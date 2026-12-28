@@ -34,7 +34,7 @@
 | ID | 任务 | 负责 | 状态 | 证据 / 备注 |
 | --- | --- | --- | --- | --- |
 | F01 | apps/web Mini App 脚手架（React + Vite + shadcn/ui + i18next zh/en） | Agent 02 | DONE | 提交 ae9efd9；Vite dev 端口 7878，`base: '/'`；`tests/web/unit.test.ts` i18n zh/en key 对齐 3 项通过 |
-| F02 | 登录页：取 Telegram.WebApp.initData 调 /api/auth/telegram | Agent 02 | DONE | `tests/web/web-app.test.tsx`「登录落地页与 dev 登录开关探测」2 项 +「Telegram initData 登录（F02）」4 项通过；token 存 sessionStorage |
+| F02 | 登录页：取 Telegram.WebApp.initData 调 /api/auth/telegram | Agent 02 | DONE | `tests/web/web-app.test.tsx`「登录落地页与 dev 登录开关探测」2 项 +「Telegram initData 登录（F02）」7 项通过（含 it.each 4 个错误码/封禁用例）；token 存 sessionStorage |
 | F03 | 首页：平台 USER ID、邀请码、复制链接、二维码、分享 | Agent 02 | DONE | 「首页（F03）」2 项通过：真实 /api/me 数据、二维码带 Authorization 取图、统计缺数据时显示 0 不发假请求 |
 | F04 | 好友列表 + 分页 + 空状态 | Agent 02 | DONE | 「好友页（F04）」3 项通过：用户名掩码、空状态、加载更多追加下一页 |
 | F05 | 站内通知列表 + 未读红点 + 已读 | Agent 02 | DONE | 「通知页（F05）」2 项通过：未读红点、单条与全部已读均 POST /api/notifications/read |
