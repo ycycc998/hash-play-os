@@ -1,7 +1,7 @@
 # ACCEPTANCE · V0.1 验收清单（20 项）
 
 > 状态说明：✅ 已有自动化测试或实跑证据；⬜ 待完成（前端/上线）。「证据」列可复查。
-> 最近一次 `pnpm test`：**4 个测试文件，61 项全部通过**（0 failed），见 `artifacts/test-summary.md`。
+> 最近一次 `pnpm test`：**5 个测试文件，67 项全部通过**（0 failed），见 `artifacts/test-summary.md`。
 
 | # | 验收项 | 状态 | 证据 |
 | --- | --- | --- | --- |
@@ -11,12 +11,12 @@
 | 4 | 分享链接格式 `https://t.me/hashtoy_bot?startapp=<CODE>` 与二维码（SVG/PNG） | ✅ | `GET /api/invite/me`、`/qr.svg`、`/qr.png` 测试（PNG 魔数校验） |
 | 5 | 首次带有效 ref 自动绑定邀请人，返回 `status: bound`，记录 `invite_bindings` / `invite_events` / `audit_logs` | ✅ | `auth-invite.test.ts`「带 ref 首次注册自动绑定」 |
 | 6 | 自邀被拒（不建立绑定） | ✅ | `auth-invite.test.ts`「自邀被拒」+ 数据库触发器用例 |
-| 7 | 重复绑定/更换邀请人被拒（首绑不可改） | ✅ | 重复登录用例 + `POST /api/invite/bind` 409 用例 + 触发器官网直写用例 |
+| 7 | 重复绑定/更换邀请人被拒（首绑不可改） | ✅ | 重复登录用例 + `POST /api/invite/bind` 409 用例 + 触发器直接写库用例 |
 | 8 | 循环邀请 A→B→A 被拒 | ✅ | `auth-invite.test.ts`「循环绑定被拒」+ 触发器用例 |
 | 9 | 无效/不存在的 ref 被忽略且正常注册（不报错） | ✅ | 「格式错误 / 不存在」两类用例 |
 | 10 | 重复登录不换号、不换邀请码、不换邀请关系 | ✅ | 「重复登录同一 telegram_id…」用例 |
 | 11 | 我的好友列表（仅授权字段、分页、不含对方 telegramId）与邀请统计 | ✅ | `GET /api/invites`、`GET /api/invite/me` 用例（含 400 分页参数） |
-| 12 | 新增好友站内通知 + 未读计数 + 标记已读；尊重 `notify_opt_in`；不发私信 | ✅ | `GET /api/notifications`、`POST /api/notifications/read` 用例；bot 代码只响应 /start、/help |
+| 12 | 新增好友站内通知 + 未读计数 + 标记已读；尊重 `notify_opt_in`；不发私信 | ✅ | `GET /api/notifications`、`POST /api/notifications/read` 用例；`tests/bot.test.ts` 验证 /start web_app 深链、运行开关与仅 /start、/help |
 | 13 | 个人中心：通知开关、语言（zh/en）、昵称修改与清除 | ✅ | `PATCH /api/me/settings` 用例（含 400 校验） |
 | 14 | 管理后台：登录、核心指标、用户列表/详情、封禁解封、邀请渠道、审计日志 | ✅ | `tests/admin-system.test.ts`（26 项） |
 | 15 | 权限：未登录/伪造 token/用户 token 访问管理接口 → 401；viewer 写操作 → 403；封禁后会话失效、禁止登录 | ✅ | 同上；`mapDbError` 兜底断言 |

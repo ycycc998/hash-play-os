@@ -7,13 +7,13 @@
 - workspace 骨架、shared-types、Drizzle schema + 迁移 SQL（含反作弊触发器）
 - Fastify API 全部 V0.1 接口 + 同源静态托管（/、/admin、/api/*）
 - grammY 机器人 @hashtoy_bot（无 token/TELEGRAM_LIVE=0 时优雅退出）
-- 61 项自动化测试全绿（`pnpm test`），typecheck 全通过（`pnpm typecheck`）
+- 67 项自动化测试全绿（`pnpm test`），typecheck 全通过（`pnpm typecheck`）
 - deploy/：docker-compose.yml、Caddyfile、.env.example、tunnel.sh、backup.sh、rollback.sh
 - docs 15 份 + README.md
 - 本地 `.env` 已生成（BOT_TOKEN 为 @hashtoy_bot，已 chmod 600、被 gitignore）；`BOT_USERNAME` 默认值统一改为 `hashtoy_bot`，原 @ycycc998_BOT 作废
 
 **实测证据**
-- `pnpm test` → Test Files 4 passed (4)，Tests 61 passed (61)，0 failed
+- `pnpm test` → Test Files 5 passed (5)，Tests 67 passed (67)，0 failed
 - `pnpm typecheck` → database / shared-types / apps/api / apps/bot 全部 Done
 - 实跑 `pnpm start:api` → `GET http://127.0.0.1:4000/api/status` 200（database.healthy=true, engine=pglite, telegram.connected=false, mode=standby）；`/api/health` 200；`/api/me` 无 token 401
 - 实跑 `pnpm start:bot`（TELEGRAM_LIVE=0）→ 打印 `[bot] not started (TELEGRAM_LIVE_NOT_ENABLED)...` 后正常退出

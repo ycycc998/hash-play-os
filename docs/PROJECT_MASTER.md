@@ -30,7 +30,7 @@ M0→M1 已批。以下每项仍需单独批准：安装新软件、修改其他
 
 ## 本批交付（Agent 01）
 - pnpm workspace：`apps/api`、`apps/bot`、`database`、`packages/shared-types`
-- Fastify API（全部 V0.1 接口，见 API_SPEC.md）、grammY 机器人、Drizzle schema + 迁移 SQL、61 项自动化测试全绿
+- Fastify API（全部 V0.1 接口，见 API_SPEC.md）、grammY 机器人、Drizzle schema + 迁移 SQL、67 项自动化测试全绿
 - 同源静态托管：`/` → Mini App，`/admin` → 管理后台，`/api/*` → API
 - `deploy/`：docker-compose.yml、Caddyfile、.env.example、tunnel.sh、backup.sh、rollback.sh
 - 文档 15 份 + 根 README

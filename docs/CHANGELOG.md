@@ -20,7 +20,7 @@
 - 机器人：grammY `@hashtoy_bot`，`/start` 带 ref 用 web_app 按钮打开 Mini App；无 token / `TELEGRAM_LIVE=0` 优雅退出
 - 同源静态托管：Fastify 托管 `apps/web/dist`（`/`）与 `apps/admin/dist`（`/admin/`），SPA 回退，`/api/*` 永远 JSON；资源长缓存
 - 部署：`deploy/tunnel.sh`（Cloudflare 免费隧道启停）、`deploy/backup.sh`、`deploy/rollback.sh`、`docker-compose.yml`（postgres:17-alpine + api + bot + caddy）、`Caddyfile`、`.env.example`
-- 测试：61 项（initData、注册/绑定/反作弊、好友列表、通知、个人设置、管理后台与 RBAC、数据库触发器直写、限流/CORS/413/安全头、dev 开关、/api/status、同源静态托管）
+- 测试：67 项（initData、注册/绑定/反作弊、好友列表、通知、个人设置、管理后台与 RBAC、数据库触发器直写、限流/CORS/413/安全头、dev 开关、/api/status、同源静态托管、grammY Bot）
 - 文档：PROJECT_MASTER、PRODUCT_PRD、ROADMAP、TASKS、ARCHITECTURE、API_SPEC、DATABASE、PROGRESS、DECISIONS、RISKS、CHANGELOG、ACCEPTANCE、LICENSE_AUDIT、DEPLOYMENT、ROLLBACK + 根 README
 
 ### Changed

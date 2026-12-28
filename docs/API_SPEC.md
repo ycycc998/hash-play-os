@@ -101,7 +101,7 @@
   "version": "0.1.0",
   "stage": "M1 / V0.1",
   "tasks": { "total": 40, "done": 35, "inProgress": 0, "failed": 0, "blocked": 1, "todo": 4 },
-  "tests": { "available": true, "total": 61, "passed": 61, "failed": 0, "generatedAt": "2026-12-28T19:20:00.000Z" },
+  "tests": { "available": true, "total": 67, "passed": 67, "failed": 0, "generatedAt": "2026-12-28T19:20:00.000Z" },
   "uptimeSeconds": 120,
   "telegram": { "connected": false, "botUsername": "hashtoy_bot", "mode": "standby" },
   "database": { "healthy": true, "engine": "pglite" },

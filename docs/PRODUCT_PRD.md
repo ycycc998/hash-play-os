@@ -25,7 +25,7 @@ HASH PLAY OS 首发入口是 Telegram Mini App（机器人 @hashtoy_bot）。V0.
 | 12 | 中/英双语 | 前端 i18next；后端只返回错误码，不返回多语言文案 |
 | 13 | 移动端适配 | 前端负责（Telegram WebApp viewport） |
 | 14 | 基础安全 | helmet、限流、CORS 白名单、请求体上限、统一错误结构、可吊销会话、scrypt 管理员密码、审计日志 |
-| 15 | 自动化测试 | vitest + PGlite，61 项，全绿 |
+| 15 | 自动化测试 | vitest + PGlite，67 项，全绿 |
 | 16 | 备份回滚 | deploy/backup.sh、deploy/rollback.sh、ROLLBACK.md |
 | 17 | 上线申请材料 | ACCEPTANCE.md、DEPLOYMENT.md、测试摘要 artifacts/test-summary.md |
 

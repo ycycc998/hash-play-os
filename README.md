@@ -44,10 +44,10 @@ curl -s http://127.0.0.1:4000/api/status
 
 ## 测试
 ```bash
-pnpm test          # vitest：61 项（PGlite + app.inject，真实走路由），输出 artifacts/test-summary.md
+pnpm test          # vitest：67 项（PGlite + app.inject，真实走路由），输出 artifacts/test-summary.md
 pnpm typecheck     # 全部 workspace 类型检查
 ```
-覆盖：initData 合法/篡改/过期/错误 token、注册建号、带 ref 首次绑定、自邀/重复/循环被拒、无效 ref 忽略、重复登录不换关系、好友列表与统计、通知与已读、个人设置、管理后台登录/401/403/分页/封禁/渠道/审计、数据库触发器直写校验、限流 429、body 413、CORS、安全头、dev 登录开关（含生产模式 404）、/api/status、二维码 SVG/PNG、同源静态托管。
+覆盖：initData 合法/篡改/过期/错误 token、注册建号、带 ref 首次绑定、自邀/重复/循环被拒、无效 ref 忽略、重复登录不换关系、好友列表与统计、通知与已读、个人设置、管理后台登录/401/403/分页/封禁/渠道/审计、数据库触发器直写校验、限流 429、body 413、CORS、安全头、dev 登录开关（含生产模式 404）、/api/status、二维码 SVG/PNG、同源静态托管、grammY Bot（/start deep-link 与优雅退出）。
 
 ## 内测（Cloudflare 免费隧道）
 ```bash
