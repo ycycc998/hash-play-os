@@ -216,6 +216,10 @@ const zh = {
     devFootNote: '此入口仅本地测试环境可见，生产环境不提供。',
   },
   errors: {
+    GAME_DISABLED: '该游戏暂未开放',
+    COMMITMENT_REQUIRED: '请先获取本轮哈希承诺',
+    COMMITMENT_MISMATCH: '承诺已更新，请刷新后重试',
+    IDEMPOTENCY_CONFLICT: '请求标识已用于其他挑战，请重新发起',
     BAD_REQUEST: '请求有误，请检查后重试',
     VALIDATION_ERROR: '提交的内容不符合要求，请检查后重试',
     NOT_FOUND: '内容不存在或已被移除',

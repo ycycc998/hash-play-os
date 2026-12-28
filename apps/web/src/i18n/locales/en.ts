@@ -216,6 +216,10 @@ const en = {
     devFootNote: 'This entry is only available in local test environments and never in production.',
   },
   errors: {
+    GAME_DISABLED: 'This game is currently unavailable.',
+    COMMITMENT_REQUIRED: 'Load the hash commitment before playing.',
+    COMMITMENT_MISMATCH: 'The commitment changed. Refresh and try again.',
+    IDEMPOTENCY_CONFLICT: 'This request key has already been used.',
     BAD_REQUEST: 'Bad request. Please check and try again.',
     VALIDATION_ERROR: 'Some fields are invalid. Please check and try again.',
     NOT_FOUND: 'The requested item does not exist or was removed.',

@@ -1,0 +1,90 @@
+import { randomBytes } from 'node:crypto';
+import { and, count, desc, eq, sql } from 'drizzle-orm';
+import { gameCommitments, gameModules, gameRounds, gameRuleVersions, userGameState, users, type Db } from '@hash-play/database';
+import { commitment, deriveRoll, evaluate, ruleDefinition, type GameCode } from '@hash-play/game-engine';
+import type { GameModule, GameRound, PlayGameRequest } from '@hash-play/shared-types';
+import { AppError } from '../errors';
+
+export function roundView(row: typeof gameRounds.$inferSelect): GameRound {
+  return { id: row.id, gameCode: row.gameCode as GameCode, rulesVersion: row.rulesVersion, option: row.option,
+    ...evaluate(row.gameCode as GameCode, row.option, row.roll), roll: row.roll, hit: row.hit,
+    clientSeed: row.clientSeed, serverSeed: row.serverSeed, serverSeedHash: row.serverSeedHash, nonce: row.nonce,
+    status: 'revealed', createdAt: row.createdAt.toISOString(), revealedAt: row.revealedAt.toISOString() };
+}
+function freshSeed() {
+  const serverSeed = randomBytes(32).toString('hex');
+  return { serverSeed, serverSeedHash: commitment(serverSeed), createdAt: new Date() };
+}
+export function commitmentView(row: typeof gameCommitments.$inferSelect) {
+  return { serverSeedHash: row.serverSeedHash, createdAt: row.createdAt.toISOString() };
+}
+export async function modules(db: Db): Promise<GameModule[]> {
+  const rows = await db.select().from(gameModules).orderBy(gameModules.sortOrder);
+  return rows.map(r => ({ ...r, code: r.code as GameCode, nameKey: `games.${r.code}.name`, rules: ruleDefinition(r.code as GameCode) }));
+}
+/** 用户行锁串行化跨游戏承诺、nonce 与幂等请求（不依赖进程内锁）。 */
+async function lockUser(db: Db, userId: string) {
+  await db.select({ id: users.id }).from(users).where(eq(users.id, userId)).for('update');
+}
+export async function getCommitment(db: Db, userId: string) {
+  return db.transaction(async tx => {
+    await lockUser(tx, userId);
+    await tx.insert(gameCommitments).values({ userId, ...freshSeed() }).onConflictDoNothing();
+    const [pending] = await tx.select().from(gameCommitments).where(eq(gameCommitments.userId, userId));
+    const [previous] = await tx.select().from(gameRounds).where(eq(gameRounds.userId, userId)).orderBy(desc(gameRounds.createdAt), desc(gameRounds.id)).limit(1);
+    return { ...commitmentView(pending), previousRound: previous ? roundView(previous) : null };
+  });
+}
+export async function play(db: Db, userId: string, code: GameCode, body: PlayGameRequest) {
+  if (!ruleDefinition(code).options.includes(body.option)) throw new AppError(400, 'VALIDATION_ERROR', 'Invalid option');
+  return db.transaction(async tx => {
+    await lockUser(tx, userId);
+    if (body.idempotencyKey) {
+      const [existing] = await tx.select().from(gameRounds).where(and(eq(gameRounds.userId, userId), eq(gameRounds.idempotencyKey, body.idempotencyKey)));
+      if (existing) {
+        if (existing.gameCode !== code || existing.option !== body.option || (body.clientSeed !== undefined && body.clientSeed !== existing.clientSeed)) {
+          throw new AppError(409, 'IDEMPOTENCY_CONFLICT', 'Key already used for another request');
+        }
+        const [pending] = await tx.select().from(gameCommitments).where(eq(gameCommitments.userId, userId));
+        return { round: roundView(existing), nextCommitment: commitmentView(pending) };
+      }
+    }
+    // 与模块开关互斥，开关提交后新场次不会穿透。
+    const [module] = await tx.select().from(gameModules).where(eq(gameModules.code, code)).for('share');
+    if (!module?.enabled) throw new AppError(403, 'GAME_DISABLED', 'Game is disabled');
+    const [pending] = await tx.select().from(gameCommitments).where(eq(gameCommitments.userId, userId));
+    if (!pending) throw new AppError(409, 'COMMITMENT_REQUIRED', 'Fetch commitment before playing');
+    if (body.commitmentHash && body.commitmentHash !== pending.serverSeedHash) throw new AppError(409, 'COMMITMENT_MISMATCH', 'Commitment has changed');
+    await tx.insert(userGameState).values({ userId, gameCode: code, nonce: 0, clientSeed: userId }).onConflictDoNothing();
+    const [state] = await tx.select().from(userGameState).where(and(eq(userGameState.userId, userId), eq(userGameState.gameCode, code)));
+    const clientSeed = body.clientSeed ?? state.clientSeed;
+    const roll = deriveRoll(pending.serverSeed, clientSeed, state.nonce);
+    const result = evaluate(code, body.option, roll);
+    const [round] = await tx.insert(gameRounds).values({ userId, gameCode: code, rulesVersion: module.rulesVersion, option: body.option,
+      roll, hit: result.hit, clientSeed, serverSeed: pending.serverSeed, serverSeedHash: pending.serverSeedHash, nonce: state.nonce,
+      idempotencyKey: body.idempotencyKey ?? null }).returning();
+    await tx.update(userGameState).set({ nonce: state.nonce + 1, clientSeed }).where(and(eq(userGameState.userId, userId), eq(userGameState.gameCode, code)));
+    const [next] = await tx.update(gameCommitments).set(freshSeed()).where(eq(gameCommitments.userId, userId)).returning();
+    return { round: roundView(round), nextCommitment: commitmentView(next) };
+  });
+}
+export async function history(db: Db, page: number, pageSize: number, game?: GameCode, userId?: string) {
+  const filter = and(userId ? eq(gameRounds.userId, userId) : undefined, game ? eq(gameRounds.gameCode, game) : undefined);
+  const [{ total }] = await db.select({ total: count() }).from(gameRounds).where(filter);
+  const rows = await db.select().from(gameRounds).where(filter).orderBy(desc(gameRounds.createdAt), desc(gameRounds.id)).limit(pageSize).offset((page - 1) * pageSize);
+  return { rows, total, page, pageSize };
+}
+export async function verify(db: Db, userId: string, id: string) {
+  const [row] = await db.select().from(gameRounds).where(and(eq(gameRounds.id, id), eq(gameRounds.userId, userId)));
+  if (!row) throw new AppError(404, 'NOT_FOUND', 'Round not found');
+  const [version] = await db.select().from(gameRuleVersions).where(and(eq(gameRuleVersions.gameCode, row.gameCode), eq(gameRuleVersions.version, row.rulesVersion)));
+  const computedRoll = deriveRoll(row.serverSeed, row.clientSeed, row.nonce);
+  const hashMatches = commitment(row.serverSeed) === row.serverSeedHash;
+  const rollMatches = computedRoll === row.roll;
+  const resultMatches = evaluate(row.gameCode as GameCode, row.option, computedRoll).hit === row.hit;
+  return { round: roundView(row), rules: version.rulesJson, computedRoll, hashMatches, rollMatches, resultMatches, valid: hashMatches && rollMatches && resultMatches };
+}
+export async function adminModules(db: Db) {
+  const stats = await db.select({ code: gameRounds.gameCode, rounds: count(), hits: sql<number>`count(*) filter (where ${gameRounds.hit})::int` }).from(gameRounds).groupBy(gameRounds.gameCode);
+  return (await modules(db)).map(m => ({ ...m, rounds: stats.find(s => s.code === m.code)?.rounds ?? 0, hits: stats.find(s => s.code === m.code)?.hits ?? 0 }));
+}
