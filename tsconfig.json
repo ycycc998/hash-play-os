@@ -19,7 +19,8 @@
       "@hash-play/game-engine": ["packages/game-engine/src/index.ts"],
       "@hash-play/database": ["database/src/index.ts"],
       "@web/*": ["apps/web/src/*"],
-      "@admin/*": ["apps/admin/src/*"]
+      "@admin/*": ["apps/admin/src/*"],
+      "react-router-dom": ["apps/web/node_modules/react-router-dom"]
     }
   },
   "include": [

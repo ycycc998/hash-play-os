@@ -180,6 +180,23 @@ describe('登录落地页与 dev 登录开关探测', () => {
 });
 
 describe('Telegram initData 登录（F02）', () => {
+  it.each(['rejected', 'ignored', 'bound'] as const)('静默登录邀请状态 %s：仅 rejected 提示拒绝', async status => {
+    window.history.pushState({}, '', '/games?startapp=ABCD2345');
+    setTelegram('query_id=test&hash=abc');
+    installFetch(call => {
+      if(call.url === '/api/auth/dev') return errorResponse(404,'NOT_FOUND');
+      if(call.url === '/api/auth/telegram') return jsonResponse({token:'tg-token',expiresAt:'2026-12-30',isNewUser:false,user:makeUser(),inviteBinding:{status,reason:'INVITE_ALREADY_BOUND'}});
+      if(call.url === '/api/me') return jsonResponse(makeMe());
+      if(call.url.startsWith('/api/notifications')) return jsonResponse(EMPTY_NOTIFICATIONS);
+      if(call.url === '/api/games') return jsonResponse({items:[]});
+      return undefined;
+    });
+    render(<App/>);
+    await screen.findByRole('heading',{name:'游戏大厅'});
+    if(status === 'rejected') expect(await screen.findByText('你已绑定过邀请人，本次邀请不再生效')).toBeInTheDocument();
+    else expect(screen.queryByText('你已绑定过邀请人，本次邀请不再生效')).not.toBeInTheDocument();
+  });
+
   it('携带 ?ref 时把规范化后的 ref 与 initData 一起提交，token 存 sessionStorage，并跟随 Telegram 深色主题', async () => {
     window.history.pushState({}, '', '/?ref=abcd2345');
     const ready = vi.fn();
@@ -360,8 +377,9 @@ describe('首页（F03）', () => {
     expect(screen.getByText('近 7 天新增 1 人')).toBeInTheDocument();
     expect(screen.getByText('其中 1 人已封禁')).toBeInTheDocument();
 
-    // 游戏大厅卡片为「即将开放」占位
-    expect(screen.getByText('即将开放')).toBeInTheDocument();
+    // 游戏大厅已开放，入口指向真实大厅
+    expect(screen.getByText('已开放')).toBeInTheDocument();
+    expect(screen.getByText('游戏大厅').closest('a')).toHaveAttribute('href', '/games');
     expect(screen.queryByText(/暂无邀请数据/)).not.toBeInTheDocument();
 
     // 底部导航固定为 首页｜分享｜好友｜我的
@@ -763,8 +781,23 @@ describe('我的页（F06）', () => {
 });
 
 describe('占位页与未知路由（F07）', () => {
+  it('旧 games 占位入口跳转真实大厅', async () => {
+    sessionStorage.setItem(USER_TOKEN_KEY, 'test-token');
+    window.history.pushState({}, '', '/coming-soon/games');
+    installFetch(call => {
+      if (call.url === '/api/auth/dev') return errorResponse(404, 'NOT_FOUND');
+      if (call.url === '/api/me') return jsonResponse(makeMe());
+      if (call.url.startsWith('/api/notifications')) return jsonResponse(EMPTY_NOTIFICATIONS);
+      if (call.url === '/api/games') return jsonResponse({items:[]});
+      return undefined;
+    });
+    render(<App />);
+    expect(await screen.findByRole('heading', {name:'游戏大厅'})).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/games');
+    expect(screen.getByText(/免费娱乐挑战/)).toBeInTheDocument();
+  });
+
   it.each([
-    ['/coming-soon/games', '游戏大厅', 'M2'],
     ['/coming-soon/points', '积分', 'M3'],
     ['/coming-soon/tasks', '任务', 'M3'],
   ])('%s 只显示「即将开放」占位，不发业务请求也不展示假数据', async (path, title, phase) => {
