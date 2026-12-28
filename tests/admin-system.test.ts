@@ -462,7 +462,7 @@ describe('GET /api/status 与 /api/health（只读监控，DSH 接入）', () =>
     expect(res.statusCode).toBe(200);
     const body = res.json();
     expect(body).toMatchObject({
-      version: '0.1.0',
+      version: '0.2.0',
       telegram: { botUsername: TEST_BOT_USERNAME },
       database: { healthy: true, engine: 'pglite' },
     });

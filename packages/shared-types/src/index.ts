@@ -4,8 +4,8 @@
  * 后端只返回错误码 code + 英文调试 message，界面文案由前端 i18next 负责。
  */
 
-export const APP_VERSION = '0.1.0';
-export const CURRENT_STAGE = 'M1 / V0.1';
+export const APP_VERSION = '0.2.0';
+export const CURRENT_STAGE = 'M2 / V0.2';
 
 // ---------- 邀请码 ----------
 export const INVITE_CODE_LENGTH = 8;

@@ -2,6 +2,13 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2026-12-29 04:35 · v0.2.0 M2 上线
+
+- 创始人批准后完成 M2 上线：停止旧 API 并备份数据库，启动新版 API（自动迁移），公网 `/`、`/admin/`、`/api/status` 均 200，Mini App 已为 M2 版本（游戏大厅 + 哈希单双/哈希大小/幸运数字）。
+- 版本号 0.1.0 → 0.2.0：根与 `apps/api`、`apps/bot`、`apps/web`、`apps/admin`、`database`、`packages/shared-types` 的 `package.json`；`APP_VERSION='0.2.0'`、`CURRENT_STAGE='M2 / V0.2'`；相关测试断言同步。
+- 全量测试 165/165 通过（12 文件，0 失败），`pnpm typecheck` 通过。
+- 文档：TASKS R05→DONE，CHANGELOG 置顶 0.2.0，DECISIONS 新增 D-29，PROJECT_MASTER 版本与阶段更新。未 push。
+
 ## 2026-12-29 · Agent 03 M2 前端独立验收
 
 独立回归 165/165，12 文件，类型/构建通过；补 viewer 游戏写拒绝审计和承诺过期前端回归。结论有条件通过；分页并发一致性、verify false 集成与真机覆盖边界见 M2_ACCEPTANCE.md。构建产物已恢复，未部署。

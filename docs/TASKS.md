@@ -52,7 +52,7 @@
 | R02 | BotFather 设置 Mini App 地址为隧道 https 地址 | 创始人 | DONE | 创始人确认 Enable Mini App；本批次 Bot API 只读复核菜单 web_app 指向当前隧道 |
 | R03 | 切换正式域名 + HTTPS（Caddy 或 Cloudflare 命名隧道） | ALMA | TODO | 需批准正式域名 |
 | R04 | 生产数据库 PostgreSQL 与备份演练 | ALMA | TODO | 需批准 Docker/服务器 |
-| R05 | 上线申请与验收确认 | ALMA → 创始人 | BLOCKED | 创始人已确认免费隧道入口发布（04:12）；正式长期生产发布仍待域名/数据库/安全待办；LAUNCH_APPLICATION.md |
+| R05 | 上线申请与验收确认 | ALMA → 创始人 | DONE | 创始人已确认免费隧道入口发布（04:12）；2026-12-29 04:35 已上线 v0.2.0（M2），公网 /、/admin/、/api/status 均 200；正式长期生产发布仍待域名/数据库/安全待办；LAUNCH_APPLICATION.md |
 
 ## Agent 03 · 测试与交付
 

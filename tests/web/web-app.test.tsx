@@ -55,8 +55,8 @@ function makeMe(userOverrides: Partial<UserPublic> = {}, inviteOverrides: Partia
 const EMPTY_NOTIFICATIONS = { items: [], unreadCount: 0 };
 
 const STATUS_RESPONSE = {
-  version: '0.1.0',
-  stage: 'M1 / V0.1',
+  version: '0.2.0',
+  stage: 'M2 / V0.2',
   tasks: { total: 10, done: 10, inProgress: 0, failed: 0, blocked: 0, todo: 0 },
   tests: { available: true, total: 0, passed: 0, failed: 0, generatedAt: null },
   uptimeSeconds: 12,
@@ -701,8 +701,8 @@ describe('我的页（F06）', () => {
     expect((await screen.findAllByText('设置已保存')).length).toBeGreaterThan(0);
 
     // 页面包含版本、阶段、平台 USER ID
-    expect(screen.getByText('v0.1.0')).toBeInTheDocument();
-    expect(screen.getByText('M1 / V0.1')).toBeInTheDocument();
+    expect(screen.getByText('v0.2.0')).toBeInTheDocument();
+    expect(screen.getByText('M2 / V0.2')).toBeInTheDocument();
     expect(document.body.textContent).toContain(USER_ID);
 
     // 退出登录需确认

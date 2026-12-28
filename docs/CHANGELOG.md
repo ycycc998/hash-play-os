@@ -2,6 +2,13 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [0.2.0] — 2026-12-29 · M2 正式上线（v0.2.0）
+
+- 版本号 0.1.0 → 0.2.0（根与 apps/*、database、packages/shared-types 的 package.json），`APP_VERSION='0.2.0'`、`CURRENT_STAGE='M2 / V0.2'`。
+- 2026-12-29 04:35（Asia/Phnom_Penh）在创始人批准的免费隧道入口上线：游戏大厅、哈希单双、哈希大小、幸运数字、历史与公开验证、成绩卡片、后台游戏管理。
+- 证据：全量测试 165/165 通过（12 文件），typecheck 通过；公网 `/`、`/admin/`、`/api/status` 均 200。
+- 正式长期生产（自定义域名、生产 PostgreSQL、安全待办）仍待批准。
+
 ## 2026-12-29 · Agent 03 M2 独立验收与拒绝审计修复
 
 独立回归 165/165，12 文件，类型/构建通过；补 viewer 游戏写拒绝审计和承诺过期前端回归。结论有条件通过；分页并发一致性、verify false 集成与真机覆盖边界见 M2_ACCEPTANCE.md。构建产物已恢复，未部署。
