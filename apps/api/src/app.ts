@@ -1,5 +1,8 @@
 import { randomUUID } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import cors from '@fastify/cors';
+import fastifyStatic from '@fastify/static';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import {
@@ -168,13 +171,61 @@ export async function createApp(options: CreateAppOptions = {}): Promise<AppBund
     });
   });
 
-  app.setNotFoundHandler((request, reply) =>
-    reply.status(404).send({
+  // 构建后的前端产物（同源托管）：/ = Mini App，/admin = 管理后台。
+  // 目录不存在（前端尚未构建）时跳过，只提供 API；/api/* 永远返回 JSON 404。
+  const webIndex = join(config.webDistDir, 'index.html');
+  const adminIndex = join(config.adminDistDir, 'index.html');
+  const hasWeb = existsSync(webIndex);
+  const hasAdmin = existsSync(adminIndex);
+  const assetCacheHeaders = (reply: { header: (key: string, value: string) => unknown }, filePath: string) => {
+    if (/[\\/]assets[\\/]/.test(filePath)) reply.header('cache-control', 'public, max-age=31536000, immutable');
+    else reply.header('cache-control', 'no-cache');
+  };
+  if (hasAdmin) {
+    await app.register(fastifyStatic, {
+      root: config.adminDistDir,
+      prefix: '/admin/',
+      wildcard: false,
+      index: ['index.html'],
+      setHeaders: assetCacheHeaders,
+    });
+  }
+  if (hasWeb) {
+    await app.register(fastifyStatic, {
+      root: config.webDistDir,
+      prefix: '/',
+      wildcard: false,
+      index: ['index.html'],
+      decorateReply: !hasAdmin,
+      setHeaders: assetCacheHeaders,
+    });
+  }
+
+  app.setNotFoundHandler((request, reply) => {
+    const path = request.url.split('?')[0] ?? '';
+    const isRead = request.method === 'GET' || request.method === 'HEAD';
+    const acceptsHtml = String(request.headers.accept ?? '').includes('text/html');
+    if (isRead && !path.startsWith('/api/') && acceptsHtml) {
+      // SPA 回退：/admin/* → 管理后台 index.html；其余 → Mini App index.html
+      if ((path === '/admin' || path.startsWith('/admin/')) && hasAdmin) {
+        return reply
+          .header('cache-control', 'no-cache')
+          .type('text/html; charset=utf-8')
+          .send(readFileSync(adminIndex, 'utf8'));
+      }
+      if (hasWeb && path !== '/admin' && !path.startsWith('/admin/')) {
+        return reply
+          .header('cache-control', 'no-cache')
+          .type('text/html; charset=utf-8')
+          .send(readFileSync(webIndex, 'utf8'));
+      }
+    }
+    return reply.status(404).send({
       code: ERROR_CODES.NOT_FOUND,
       message: 'Route not found',
       requestId: request.id,
-    }),
-  );
+    });
+  });
 
   const ctx: AppContext = {
     config,

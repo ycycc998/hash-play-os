@@ -9,3 +9,6 @@ artifacts/
 .pglite/
 *.tsbuildinfo
 .DS_Store
+
+.runtime/
+backups/

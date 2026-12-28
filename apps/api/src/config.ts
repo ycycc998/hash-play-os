@@ -36,6 +36,9 @@ export interface AppConfig {
   bodyLimitBytes: number;
 
   docsDir: string;
+  /** 构建后的前端产物目录（同源托管：/ = Mini App，/admin = 管理后台） */
+  webDistDir: string;
+  adminDistDir: string;
   testResultsPath: string;
   releaseTag: string | null;
   releasePublishedAt: string | null;
@@ -134,6 +137,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     bodyLimitBytes: int(env, 'BODY_LIMIT_BYTES', 64 * 1024, 1024, 10 * 1024 * 1024),
 
     docsDir: str(env, 'DOCS_DIR', '') ? resolveFromRoot(str(env, 'DOCS_DIR')) : join(PROJECT_ROOT, 'docs'),
+    webDistDir: str(env, 'WEB_DIST_DIR', '')
+      ? resolveFromRoot(str(env, 'WEB_DIST_DIR'))
+      : join(PROJECT_ROOT, 'apps', 'web', 'dist'),
+    adminDistDir: str(env, 'ADMIN_DIST_DIR', '')
+      ? resolveFromRoot(str(env, 'ADMIN_DIST_DIR'))
+      : join(PROJECT_ROOT, 'apps', 'admin', 'dist'),
     testResultsPath: str(env, 'TEST_RESULTS_PATH', '')
       ? resolveFromRoot(str(env, 'TEST_RESULTS_PATH'))
       : join(PROJECT_ROOT, 'artifacts', 'vitest-results.json'),
