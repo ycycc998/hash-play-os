@@ -41,7 +41,8 @@ export function LoginPage() {
     };
   }, []);
 
-  const bot = `@${botUsername}`;
+  // i18n 文案中已包含 @（如「从 @{{bot}} 重新打开」），这里只传机器人用户名
+  const bot = botUsername;
   const isLoggedOut = status === 'loggedOut';
   const isInvalid = status === 'invalidInitData';
   const title = isLoggedOut ? t('auth.loggedOutTitle') : isInvalid ? t('auth.invalidTitle') : t('auth.openTitle');

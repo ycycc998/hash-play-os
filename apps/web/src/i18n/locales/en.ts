@@ -86,6 +86,8 @@ const en = {
     emptyDesc: 'When a friend joins through your invite or your account status changes, you will see it here.',
     friendJoined: '{{name}} joined through your invite',
     friendJoinedWithUsername: '{{name}} (@{{username}}) joined through your invite',
+    friendJoinedWithUsernameNoName: 'A new friend (@{{username}}) joined through your invite',
+    friendJoinedAnonymous: 'A new friend joined through your invite',
     someone: 'A new friend',
     accountUnbanned: 'Your account has been unbanned. Welcome back.',
     systemGeneric: 'You have a new system notification.',

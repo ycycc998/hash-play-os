@@ -86,6 +86,8 @@ const zh = {
     emptyDesc: '好友通过你的邀请加入，或账号状态变化时，会在这里通知你。',
     friendJoined: '{{name}} 通过你的邀请加入了',
     friendJoinedWithUsername: '{{name}}（@{{username}}）通过你的邀请加入了',
+    friendJoinedWithUsernameNoName: '一位新好友（@{{username}}）通过你的邀请加入了',
+    friendJoinedAnonymous: '一位新好友通过你的邀请加入了',
     someone: '一位新好友',
     accountUnbanned: '账号已解除封禁，欢迎回来。',
     systemGeneric: '你有一条新的系统通知。',

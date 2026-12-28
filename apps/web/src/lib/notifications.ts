@@ -24,13 +24,16 @@ export function describeNotification(
   if (type === 'friend_joined') {
     const name = stringField(safeData, 'friendName');
     const username = maskUsername(stringField(safeData, 'friendUsername')) ?? undefined;
-    if (username) {
-      return {
-        key: 'notifications.friendJoinedWithUsername',
-        params: { ...(name ? { name } : {}), username },
-      };
+    if (name && username) {
+      return { key: 'notifications.friendJoinedWithUsername', params: { name, username } };
     }
-    return { key: 'notifications.friendJoined', params: name ? { name } : {} };
+    if (username) {
+      return { key: 'notifications.friendJoinedWithUsernameNoName', params: { username } };
+    }
+    if (name) {
+      return { key: 'notifications.friendJoined', params: { name } };
+    }
+    return { key: 'notifications.friendJoinedAnonymous', params: {} };
   }
   if (stringField(safeData, 'event') === 'account_unbanned') {
     return { key: 'notifications.accountUnbanned', params: {} };
@@ -49,6 +52,9 @@ export function renderNotificationText(
       name: d.params.name ?? t('notifications.someone'),
       username: d.params.username ?? '',
     });
+  }
+  if (d.key === 'notifications.friendJoinedWithUsernameNoName') {
+    return t(d.key, { username: d.params.username ?? '' });
   }
   if (d.key === 'notifications.friendJoined') {
     return t(d.key, { name: d.params.name ?? t('notifications.someone') });
