@@ -9,14 +9,15 @@ V0.1 只做：Telegram 登录 → 注册 → 平台 USER ID → 专属邀请码 
 ```
 apps/api             Fastify + TypeScript 后端（端口 4000，同源托管前端）
 apps/bot             grammY 机器人（长轮询；TELEGRAM_LIVE=1 才连 Telegram）
-apps/web, apps/admin 前端（Agent 02 负责，构建到各自 dist/）
+apps/web             Telegram Mini App（React + Vite，dev 7878，构建到 apps/web/dist）
+apps/admin           运营管理后台（React + Vite，dev 7879，构建到 apps/admin/dist）
 database             Drizzle schema + 迁移 SQL + PGlite/PostgreSQL 工厂
 packages/shared-types 前后端共享类型、错误码、API 路径
 deploy               docker-compose、Caddyfile、.env.example、tunnel/backup/rollback 脚本
-tests                vitest 集成测试（PGlite）
+tests                vitest 集成测试（PGlite）+ 前端组件测试（jsdom）
 docs                 项目文档（先看 docs/API_SPEC.md 与 docs/DEPLOYMENT.md）
 ```
-（`apps/web`、`apps/admin` 尚未创建，由 Agent 02 添加；`apps/README.md` 说明了各自职责与端口。）
+各目录的职责与端口也见 `apps/README.md`。
 
 ## 安装
 要求：Node ≥ 22、pnpm 11.x。
@@ -40,14 +41,35 @@ curl -s http://127.0.0.1:4000/api/status
 ```
 管理员首次启动自动 seed（`admins` 表为空且 `.env` 有 `ADMIN_USERNAME`/`ADMIN_PASSWORD`）；也可手动 `pnpm admin:seed`。
 
-前端构建（Agent 02）后，`apps/web/dist` 与 `apps/admin/dist` 由 Fastify 同源托管：`/` = Mini App，`/admin` = 管理后台；**构建后需重启 API**。
+## 前端（apps/web · apps/admin）
+开发（Vite dev server，`/api` 代理到 `http://127.0.0.1:4000`，先把 API 跑起来）：
+```bash
+pnpm web:dev                 # Mini App    http://127.0.0.1:7878
+pnpm admin:dev               # 管理后台    http://127.0.0.1:7879（自动跳 /admin/）
+```
+构建与同源托管：
+```bash
+pnpm web:build               # → apps/web/dist（base '/'）
+pnpm admin:build             # → apps/admin/dist（base '/admin/'）
+pnpm build                   # 等价于 web:build + admin:build
+```
+构建后 `apps/web/dist` 与 `apps/admin/dist` 由 Fastify 同源托管：`/` = Mini App，`/admin` = 管理后台；**构建后需重启 API**。
+
+## 截图（本地验收取证）
+用本机 Chrome 打开真实 API 托管的构建产物逐页截图（playwright-core 驱动，不下载浏览器）；输出 `artifacts/screenshots/*.png`，页面有 console 错误则退出码非 0：
+```bash
+pnpm build
+HASH_PLAY_DEV_AUTH=1 PGLITE_DIR=artifacts/screenshots-pglite pnpm start:api   # 另开一个终端
+pnpm screenshots             # 可选 SCREENSHOT_BASE_URL / CHROME_PATH / SCREENSHOT_OUT_DIR
+```
+需要根 `.env` 里有 `DEV_AUTH_SECRET`、`ADMIN_USERNAME`、`ADMIN_PASSWORD`（脚本不打印任何密钥 / 密码 / token）；`HASH_PLAY_DEV_AUTH=1` 的实例只用于本地演示，不要暴露到公网。
 
 ## 测试
 ```bash
-pnpm test          # vitest：67 项（PGlite + app.inject，真实走路由），输出 artifacts/test-summary.md
+pnpm test          # vitest：129 项 / 8 文件（后端 PGlite + app.inject 真实走路由、前端 jsdom + @testing-library/react），输出 artifacts/test-summary.md
 pnpm typecheck     # 全部 workspace 类型检查
 ```
-覆盖：initData 合法/篡改/过期/错误 token、注册建号、带 ref 首次绑定、自邀/重复/循环被拒、无效 ref 忽略、重复登录不换关系、好友列表与统计、通知与已读、个人设置、管理后台登录/401/403/分页/封禁/渠道/审计、数据库触发器直写校验、限流 429、body 413、CORS、安全头、dev 登录开关（含生产模式 404）、/api/status、二维码 SVG/PNG、同源静态托管、grammY Bot（/start deep-link 与优雅退出）。
+覆盖：initData 合法/篡改/过期/错误 token、注册建号、带 ref 首次绑定、自邀/重复/循环被拒、无效 ref 忽略、重复登录不换关系、好友列表与统计、通知与已读、个人设置、管理后台登录/401/403/分页/封禁/渠道/审计、数据库触发器直写校验、限流 429、body 413、CORS、安全头、dev 登录开关（含生产模式 404）、/api/status、二维码 SVG/PNG、同源静态托管、grammY Bot（/start deep-link 与优雅退出）、Mini App（登录与 dev 卡片探测、首页、分享、好友分页、通知、个人中心、占位与 404、i18n 中英对齐与错误码文案）、管理后台（会话与 401、仪表盘、用户列表筛选分页、详情与封禁解封 RBAC、渠道、审计只读）。
 
 ## 内测（Cloudflare 免费隧道）
 ```bash

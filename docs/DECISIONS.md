@@ -20,3 +20,7 @@
 | D-14 | 静态托管目录不存在时自动跳过 | 前端尚未构建时 API 与测试仍可独立运行 | 未构建时 `/` 返回 JSON 404 |
 | D-15 | dev 登录仅 `HASH_PLAY_DEV_AUTH=1` 且非 production 才注册路由 | 测试/演示需要；生产绝不能存在后门 | 关闭时 `/api/auth/dev` 直接 404（路由不存在） |
 | D-16 | 早期计划里的 Caddy 保留给「正式域名」阶段，内测不用 | 隧道已提供 HTTPS；少一个组件 | `deploy/Caddyfile` 仅作为正式域名时 `reverse_proxy api:4000` 配置 |
+| D-17 | 前端测试不做独立测试工程：在仓库根 `vitest.config.ts` 里配 `@web` / `@admin` 别名，需要 DOM 的用例（`tests/web/web-app.test.tsx`、`tests/admin/admin-app.test.tsx`）用文件级 `// @vitest-environment jsdom`，全局环境仍是 `node`，依赖 jsdom + `@testing-library/react` + `@testing-library/jest-dom/vitest`（`tests/setup.ts`） | 一套 `pnpm test` 跑完后端与前端，避免前端各自再装一套 vitest、避免 jsdom 拖慢后端集成测试；`pool: 'forks'` + 串行文件保证 PGlite 用例互不干扰 | 新增前端用例只需放 `tests/web` 或 `tests/admin` 并显式声明 jsdom；`pnpm test` 输出 129 项 / 8 文件 |
+| D-18 | 登录页是否显示「开发登录」卡片，靠前端探测 `POST /api/auth/dev`（空 body 返回 400 视为已开启，404 视为未开启） | 不想新增一个「dev 登录是否开启」的公开接口，也不想把 dev 开关暴露给用户；空 body 触发 zod 校验错误码正好可区分「路由存在」与「路由不存在」 | `apps/web/src/lib/devAuth.ts` 的 `probeDevAuth()` 只返回布尔值；生产环境该路由 404，卡片永不出现；签名由 Vite dev 插件 `/__dev/sign` 代签，构建产物中不存在 |
+| D-19 | 好友用户名与通知里的好友用户名在前端做掩码（如 `alice` → `a***e`），后端仍返回原值 | 好友列表是展示场景，没必要让用户名完整暴露在界面上（截图、录屏、投屏都可能外泄）；后端保留原值以便搜索与对账 | `apps/web/src/lib/utils.ts` 的 `maskUsername()` 统一处理；`tests/web/web-app.test.tsx` 断言页面不出现完整用户名 |
+| D-20 | 管理后台 `viewer` 角色只读：详情页禁用封禁/解封按钮并显示只读提示，前端不做任何写请求 | 后端已按 RBAC 拒绝写操作，但让只读角色看到可点的按钮会误导运营；前端显式只读可避免无意义的 403 往返 | `apps/admin/src/lib/utils.ts` 的 `canWrite(role)` 只放行 `super_admin` / `operator`；`tests/admin/admin-app.test.tsx` 断言 viewer 不弹确认框、不发 `PATCH` |

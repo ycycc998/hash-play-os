@@ -23,26 +23,26 @@
 | B13 | dev 登录（仅 HASH_PLAY_DEV_AUTH=1 且非生产） | Agent 01 | DONE | 生产模式 404 已测 |
 | B14 | GET /api/status + /api/health（DSH 只读接入） | Agent 01 | DONE | 解析 TASKS.md 与测试摘要 |
 | B15 | grammY 机器人 @hashtoy_bot（/start 带 ref、无 token 优雅退出） | Agent 01 | PASS | typecheck 通过；TELEGRAM_LIVE=0 时打印提示退出 |
-| B16 | 自动化测试（vitest + PGlite） | Agent 01 | PASS | `pnpm test`：67 passed / 0 failed（5 文件） |
+| B16 | 自动化测试（vitest + PGlite） | Agent 01 | PASS | `pnpm test`：129 passed / 0 failed（8 文件） |
 | B17 | 同源静态托管（/ → Mini App，/admin → 后台，/api/* → API） | Agent 01 | PASS | tests/static-hosting.test.ts |
 | B18 | 部署文件（compose、Caddyfile、.env.example、tunnel/backup/rollback） | Agent 01 | DONE | deploy/ |
 | B19 | 文档 15 份 + 根 README | Agent 01 | DONE | docs/、README.md |
 | B20 | 真实 Telegram 机器人联调（TELEGRAM_LIVE=1） | Agent 01 | TODO | 待前端构建 + 隧道 + BotFather 配置后执行 |
 
-## Agent 02 · 前端（待开始）
+## Agent 02 · 前端
 
 | ID | 任务 | 负责 | 状态 | 证据 / 备注 |
 | --- | --- | --- | --- | --- |
-| F01 | apps/web Mini App 脚手架（React + Vite + shadcn/ui + i18next zh/en） | Agent 02 | TODO | dev 端口 7878；契约见 API_SPEC.md |
-| F02 | 登录页：取 Telegram.WebApp.initData 调 /api/auth/telegram | Agent 02 | TODO | token 存 sessionStorage |
-| F03 | 首页：平台 USER ID、邀请码、复制链接、二维码、分享 | Agent 02 | TODO | GET /api/me、/api/invite/me |
-| F04 | 好友列表 + 分页 + 空状态 | Agent 02 | TODO | GET /api/invites |
-| F05 | 站内通知列表 + 未读红点 + 已读 | Agent 02 | TODO | GET /api/notifications |
-| F06 | 个人中心：通知开关、语言、昵称 | Agent 02 | TODO | PATCH /api/me/settings |
-| F07 | 「即将开放」占位（M2/M3/M4 功能不做假入口） | Agent 02 | TODO | ROADMAP_PHASES |
-| F08 | apps/admin 管理后台（登录、指标、用户、详情、封禁、渠道、审计） | Agent 02 | TODO | dev 端口 7879；base 路径 /admin/ |
-| F09 | 移动端适配 + 中英双语 + 错误码文案 | Agent 02 | TODO | 按 ERROR_CODES 映射 i18next |
-| F10 | 构建产物输出到 apps/web/dist 与 apps/admin/dist | Agent 02 | TODO | 根 base 分别为 / 与 /admin/ |
+| F01 | apps/web Mini App 脚手架（React + Vite + shadcn/ui + i18next zh/en） | Agent 02 | DONE | 提交 ae9efd9；Vite dev 端口 7878，`base: '/'`；`tests/web/unit.test.ts` i18n zh/en key 对齐 3 项通过 |
+| F02 | 登录页：取 Telegram.WebApp.initData 调 /api/auth/telegram | Agent 02 | DONE | `tests/web/web-app.test.tsx`「登录落地页与 dev 登录开关探测」2 项 +「Telegram initData 登录（F02）」4 项通过；token 存 sessionStorage |
+| F03 | 首页：平台 USER ID、邀请码、复制链接、二维码、分享 | Agent 02 | DONE | 「首页（F03）」2 项通过：真实 /api/me 数据、二维码带 Authorization 取图、统计缺数据时显示 0 不发假请求 |
+| F04 | 好友列表 + 分页 + 空状态 | Agent 02 | DONE | 「好友页（F04）」3 项通过：用户名掩码、空状态、加载更多追加下一页 |
+| F05 | 站内通知列表 + 未读红点 + 已读 | Agent 02 | DONE | 「通知页（F05）」2 项通过：未读红点、单条与全部已读均 POST /api/notifications/read |
+| F06 | 个人中心：通知开关、语言、昵称 | Agent 02 | DONE | 「我的页（F06）」3 项通过：PATCH /api/me/settings（开关/昵称/语言）、退出登录、输入邀请码绑定 |
+| F07 | 「即将开放」占位（M2/M3/M4 功能不做假入口） | Agent 02 | DONE | 「占位页与未知路由（F07）」4 项通过：/coming-soon/games、/points、/tasks 只显示「即将开放 + 计划版本」且不发业务请求，未知路由展示 404 页 |
+| F08 | apps/admin 管理后台（登录、指标、用户、详情、封禁、渠道、审计） | Agent 02 | DONE | 提交 239cbac；Vite dev 端口 7879，`base: '/admin/'`；`tests/admin/admin-app.test.tsx` 18 项全部通过（会话/401、仪表盘、搜索筛选分页、详情、封禁解封 + RBAC、渠道、审计只读） |
+| F09 | 移动端适配 + 中英双语 + 错误码文案 | Agent 02 | DONE | `tests/web/unit.test.ts`「错误码 → i18next key 映射」2 项 +「通知文案」3 项 +「管理后台工具与文案映射」6 项通过；截图脚本按 390×844 移动端视口取图 |
+| F10 | 构建产物输出到 apps/web/dist 与 apps/admin/dist | Agent 02 | PASS | `pnpm build` 成功；curl 实测 `/` 200 且其 js/css 2 个 assets 均 200、`/admin/` 200 且其 js/css 2 个 assets 均 200 |
 
 ## 上线前（需创始人批准）
 

@@ -19,8 +19,12 @@
 - 安全：initData 校验（WebAppData HMAC + 恒定时间比较 + 过期）、helmet、CORS 白名单、限流、body 上限、统一错误结构、可吊销会话、scrypt 管理员密码、RBAC 预留
 - 机器人：grammY `@hashtoy_bot`，`/start` 带 ref 用 web_app 按钮打开 Mini App；无 token / `TELEGRAM_LIVE=0` 优雅退出
 - 同源静态托管：Fastify 托管 `apps/web/dist`（`/`）与 `apps/admin/dist`（`/admin/`），SPA 回退，`/api/*` 永远 JSON；资源长缓存
+- 前端 `apps/web`（Telegram Mini App，React + Vite + shadcn/ui + i18next zh/en，dev 端口 7878，`base: '/'`）：登录页（initData 登录 + dev 登录卡片）、首页（USER ID / 邀请码 / 二维码 / 分享）、分享页、好友列表（分页 + 空状态 + 用户名掩码）、站内通知（未读红点 + 已读）、个人中心（通知开关 / 语言 / 昵称 / 绑定邀请码）、M2–M4「即将开放」占位页与 404 页、内联 SVG favicon
+- 前端 `apps/admin`（运营管理后台，dev 端口 7879，`base: '/admin/'`）：管理员登录与独立会话、仪表盘指标、用户列表（搜索 / 状态筛选 / 分页）、用户详情与封禁解封（RBAC：`viewer` 只读）、邀请渠道、审计日志（只读 + 筛选）
+- 前端测试：`tests/web/unit.test.ts`（i18n 中英 key 对齐、错误码文案映射、通知文案、工具函数、管理后台文案与 RBAC 判断）、`tests/web/web-app.test.tsx`（登录 / dev 探测 / 首页 / 分享 / 好友 / 通知 / 我的 / 占位与 404）、`tests/admin/admin-app.test.tsx`（会话与 401、仪表盘、列表筛选分页、详情与封禁解封 RBAC、渠道、审计只读），根目录 jsdom + `@testing-library/react` 测试环境
+- 截图脚本 `scripts/screenshots.mjs`（`pnpm screenshots`）：playwright-core 驱动本机 Chrome，对真实 API 托管的构建产物逐页截图并校验 console 错误
 - 部署：`deploy/tunnel.sh`（Cloudflare 免费隧道启停）、`deploy/backup.sh`、`deploy/rollback.sh`、`docker-compose.yml`（postgres:17-alpine + api + bot + caddy）、`Caddyfile`、`.env.example`
-- 测试：67 项（initData、注册/绑定/反作弊、好友列表、通知、个人设置、管理后台与 RBAC、数据库触发器直写、限流/CORS/413/安全头、dev 开关、/api/status、同源静态托管、grammY Bot）
+- 测试：129 项 / 8 文件（initData、注册/绑定/反作弊、好友列表、通知、个人设置、管理后台与 RBAC、数据库触发器直写、限流/CORS/413/安全头、dev 开关、/api/status、同源静态托管、grammY Bot、前端 i18n/错误码/组件与交互、管理后台组件与 RBAC）
 - 文档：PROJECT_MASTER、PRODUCT_PRD、ROADMAP、TASKS、ARCHITECTURE、API_SPEC、DATABASE、PROGRESS、DECISIONS、RISKS、CHANGELOG、ACCEPTANCE、LICENSE_AUDIT、DEPLOYMENT、ROLLBACK + 根 README
 
 ### Changed
@@ -33,5 +37,4 @@
 - 好友列表展示好友当前 Telegram 资料（改名后同步）
 
 ### Not yet
-- 前端 `apps/web`、`apps/admin`（Agent 02）
 - 真实 Telegram 联调（`TELEGRAM_LIVE=1`）、正式域名与生产 PostgreSQL
