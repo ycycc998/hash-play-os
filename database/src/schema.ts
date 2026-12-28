@@ -1,4 +1,7 @@
 import {
+  integer,
+  foreignKey,
+  primaryKey,
   bigint,
   boolean,
   index,
@@ -171,7 +174,39 @@ export const events = pgTable(
   (t) => [index('events_name_idx').on(t.name)],
 );
 
+/** M2 免费挑战；pending seed 绝不通过列表/后台返回。 */
+export const gameModules = pgTable('game_modules', {
+  code: text('code').primaryKey(), name: text('name').notNull(), enabled: boolean('enabled').notNull().default(true),
+  rulesVersion: integer('rules_version').notNull().default(1), sortOrder: integer('sort_order').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
+});
+export const gameRuleVersions = pgTable('game_rule_versions', {
+  gameCode: text('game_code').notNull().references(() => gameModules.code), version: integer('version').notNull(),
+  rulesJson: jsonb('rules_json').$type<Record<string, unknown>>().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+}, t => [primaryKey({ columns: [t.gameCode, t.version] })]);
+export const gameCommitments = pgTable('game_commitments', {
+  userId: uuid('user_id').primaryKey().references(() => users.id), serverSeed: text('server_seed').notNull(),
+  serverSeedHash: text('server_seed_hash').notNull(), createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+});
+export const userGameState = pgTable('user_game_state', {
+  userId: uuid('user_id').notNull().references(() => users.id), gameCode: text('game_code').notNull().references(() => gameModules.code),
+  nonce: integer('nonce').notNull().default(0), clientSeed: text('client_seed').notNull(),
+}, t => [primaryKey({ columns: [t.userId, t.gameCode] })]);
+export const gameRounds = pgTable('game_rounds', {
+  id: uuid('id').primaryKey().defaultRandom(), userId: uuid('user_id').notNull().references(() => users.id),
+  gameCode: text('game_code').notNull(), rulesVersion: integer('rules_version').notNull(),
+  option: text('option').notNull(), roll: integer('roll').notNull(), hit: boolean('hit').notNull(),
+  clientSeed: text('client_seed').notNull(), serverSeed: text('server_seed').notNull(), serverSeedHash: text('server_seed_hash').notNull(),
+  nonce: integer('nonce').notNull(), status: text('status').notNull().default('revealed'), idempotencyKey: text('idempotency_key'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  revealedAt: timestamp('revealed_at', { withTimezone: true }).notNull().default(now),
+}, t => [foreignKey({ columns: [t.gameCode, t.rulesVersion], foreignColumns: [gameRuleVersions.gameCode, gameRuleVersions.version] }),
+  uniqueIndex('game_rounds_idempotency_uq').on(t.userId, t.idempotencyKey),
+  uniqueIndex('game_rounds_nonce_uq').on(t.userId, t.gameCode, t.nonce), index('game_rounds_history_idx').on(t.userId, t.createdAt)]);
+
 export const schema = {
+  gameModules, gameRuleVersions, gameCommitments, userGameState, gameRounds,
   users,
   inviteBindings,
   inviteEvents,

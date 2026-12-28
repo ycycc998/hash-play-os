@@ -23,6 +23,10 @@ export type NotificationType = 'friend_joined' | 'system';
 
 // ---------- 错误码 ----------
 export const ERROR_CODES = {
+  GAME_DISABLED: 'GAME_DISABLED',
+  COMMITMENT_REQUIRED: 'COMMITMENT_REQUIRED',
+  COMMITMENT_MISMATCH: 'COMMITMENT_MISMATCH',
+  IDEMPOTENCY_CONFLICT: 'IDEMPOTENCY_CONFLICT',
   BAD_REQUEST: 'BAD_REQUEST',
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   NOT_FOUND: 'NOT_FOUND',
@@ -59,6 +63,15 @@ export interface ApiErrorBody {
 
 // ---------- API 路径（唯一事实来源，写入 docs/API_SPEC.md） ----------
 export const API_PATHS = {
+  games: '/api/games',
+  gamesCommitment: '/api/games/commitment',
+  gamesPlay: '/api/games/:code/play',
+  gamesHistory: '/api/games/history',
+  gamesVerify: '/api/games/rounds/:id/verify',
+  adminGames: '/api/admin/games',
+  adminGame: '/api/admin/games/:code',
+  adminGameRounds: '/api/admin/games/rounds',
+  adminGameRuleVersion: '/api/admin/games/:code/rule-version',
   health: '/api/health',
   status: '/api/status',
   authTelegram: '/api/auth/telegram',
@@ -366,3 +379,34 @@ export function normalizeChannel(input: unknown): InviteChannel {
     ? (input as InviteChannel)
     : 'unknown';
 }
+
+// ---------- M2 免费娱乐挑战 ----------
+export type GameCode = 'parity' | 'high-low' | 'lucky-number';
+export interface GameRules { derivation: string; options: string[]; summaryKey: string }
+export interface GameModule {
+  code: GameCode; name: string; nameKey: string; enabled: boolean; rulesVersion: number; sortOrder: number; rules: GameRules;
+}
+export interface GamesResponse { items: GameModule[] }
+export interface PlayGameRequest {
+  option: string; clientSeed?: string; idempotencyKey?: string;
+  /** 建议传大厅保存的承诺 hash，拒绝过期承诺。 */
+  commitmentHash?: string;
+}
+export interface GameRound {
+  id: string; gameCode: GameCode; rulesVersion: number; option: string; outcome: string; roll: number; hit: boolean;
+  clientSeed: string; serverSeed: string; serverSeedHash: string; nonce: number; status: 'revealed';
+  createdAt: string; revealedAt: string;
+}
+export interface GameCommitmentResponse {
+  serverSeedHash: string; createdAt: string; previousRound: GameRound | null;
+}
+export interface PlayGameResponse { round: GameRound; nextCommitment: { serverSeedHash: string; createdAt: string } }
+export interface GameVerificationResponse {
+  round: GameRound; rules: GameRules; computedRoll: number; hashMatches: boolean; rollMatches: boolean; resultMatches: boolean; valid: boolean;
+}
+export interface AdminGameModule extends GameModule { rounds: number; hits: number }
+export interface UpdateGameModuleRequest { enabled: boolean }
+/** 仅可追加已实现算法的同义规则快照；不激活，不接受可执行逻辑或自定义概率。 */
+export interface CreateGameRuleVersionRequest { version: number; rules: GameRules }
+export interface GameRuleVersionResponse { gameCode: GameCode; version: number; rules: GameRules; active: false }
+export interface AdminGameRound extends GameRound { userId: string }

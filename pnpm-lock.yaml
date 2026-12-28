@@ -126,6 +126,9 @@ importers:
       '@hash-play/database':
         specifier: workspace:*
         version: link:../../database
+      '@hash-play/game-engine':
+        specifier: workspace:*
+        version: link:../../packages/game-engine
       '@hash-play/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
@@ -231,6 +234,8 @@ importers:
       '@types/pg':
         specifier: ^8.23.1
         version: 8.23.1
+
+  packages/game-engine: {}
 
   packages/shared-types: {}
 

@@ -16,6 +16,7 @@
     "baseUrl": ".",
     "paths": {
       "@hash-play/shared-types": ["packages/shared-types/src/index.ts"],
+      "@hash-play/game-engine": ["packages/game-engine/src/index.ts"],
       "@hash-play/database": ["database/src/index.ts"],
       "@web/*": ["apps/web/src/*"],
       "@admin/*": ["apps/admin/src/*"]
@@ -26,6 +27,7 @@
     "apps/bot/src/**/*.ts",
     "database/src/**/*.ts",
     "packages/shared-types/src/**/*.ts",
+    "packages/game-engine/src/**/*.ts",
     "tests/**/*.ts",
     "tests/**/*.tsx",
     "apps/web/src/env.d.ts",

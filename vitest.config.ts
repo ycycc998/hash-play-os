@@ -7,6 +7,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@hash-play/shared-types': r('./packages/shared-types/src/index.ts'),
+      '@hash-play/game-engine': r('./packages/game-engine/src/index.ts'),
       '@hash-play/database': r('./database/src/index.ts'),
       '@web': r('./apps/web/src'),
       '@admin': r('./apps/admin/src'),

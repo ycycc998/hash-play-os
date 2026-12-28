@@ -13,6 +13,9 @@
     "esModuleInterop": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "forceConsistentCasingInFileNames": true
+    "forceConsistentCasingInFileNames": true,
+    "paths": {
+      "@hash-play/game-engine": ["./packages/game-engine/src/index.ts"]
+    }
   }
 }
