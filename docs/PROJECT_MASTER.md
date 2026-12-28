@@ -5,7 +5,7 @@ HASH PLAY OS 是全球轻娱乐与用户增长平台。V0.1 只做「Telegram Mi
 
 ## 当前阶段
 - 阶段：**M1 · V0.1**（M0 只读审计已通过，创始人已批准 M1 开发）
-- 目标：批准后约 48 小时内交出可验收的 V0.1（前端由 Agent 02 负责，后端/数据库/机器人/文档本批已完成）
+- 目标：批准后约 48 小时内交出可验收的 V0.1（前端与后端本批均已完成；仍待真机 Telegram 联调与上线审批）
 - 版本：0.1.0
 
 ## 角色分工
@@ -30,10 +30,17 @@ M0→M1 已批。以下每项仍需单独批准：安装新软件、修改其他
 
 ## 本批交付（Agent 01）
 - pnpm workspace：`apps/api`、`apps/bot`、`database`、`packages/shared-types`
-- Fastify API（全部 V0.1 接口，见 API_SPEC.md）、grammY 机器人、Drizzle schema + 迁移 SQL、67 项自动化测试全绿
+- Fastify API（全部 V0.1 接口，见 API_SPEC.md）、grammY 机器人、Drizzle schema + 迁移 SQL、后端 67 项自动化测试全绿
 - 同源静态托管：`/` → Mini App，`/admin` → 管理后台，`/api/*` → API
 - `deploy/`：docker-compose.yml、Caddyfile、.env.example、tunnel.sh、backup.sh、rollback.sh
 - 文档 15 份 + 根 README
+
+## 本批交付（Agent 02 · 前端）
+- `apps/web` Telegram Mini App（dev 7878、`base: '/'`）：登录（initData + dev 登录卡片）、首页、分享、好友、通知、我的、M2–M4「即将开放」占位、404
+- `apps/admin` 运营管理后台（dev 7879、`base: '/admin/'`）：登录与独立会话、仪表盘、用户列表/详情、封禁解封（viewer 只读）、邀请渠道、审计日志
+- 前端测试 62 项（`tests/web` 44 项 + `tests/admin` 18 项，根目录 jsdom + `@testing-library/react`）；仓库合计 129 项 / 8 文件全绿
+- `scripts/screenshots.mjs`（`pnpm screenshots`）真实 Chrome 逐页截图与 console 校验
+- 仍未做：真机 Telegram 联调（`TELEGRAM_LIVE=1` 需隧道地址 + BotFather 配置）、正式域名与生产 PostgreSQL
 
 ## 关键文档索引
 | 想了解 | 看 |

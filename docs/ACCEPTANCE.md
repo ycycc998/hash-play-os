@@ -1,7 +1,7 @@
 # ACCEPTANCE · V0.1 验收清单（20 项）
 
-> 状态说明：✅ 已有自动化测试或实跑证据；⬜ 待完成（前端/上线）。「证据」列可复查。
-> 最近一次 `pnpm test`：**5 个测试文件，67 项全部通过**（0 failed），见 `artifacts/test-summary.md`。
+> 状态说明：✅ 已有自动化测试或实跑证据；⬜ 待完成（上线前）。「证据」列可复查。
+> 最近一次 `pnpm test`：**8 个测试文件，129 项全部通过**（0 failed），见 `artifacts/test-summary.md`。
 
 | # | 验收项 | 状态 | 证据 |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@
 | 17 | dev 登录仅显式开关可用，生产模式不存在 | ✅ | 默认关闭 404 / 开启可登录 + 篡改 401 / `NODE_ENV=production` 404 三组用例 |
 | 18 | `GET /api/status` 只读监控（版本、阶段、任务计数、测试摘要、uptime、telegram、database、lastRelease）不含敏感信息；`/api/health` | ✅ | `tests/admin-system.test.ts` 状态组；实跑 `curl` 见 PROGRESS.md |
 | 19 | 同源静态托管：`/` Mini App、`/admin` 后台、`/api/*` 永远 JSON；未构建时自动跳过 | ✅ | `tests/static-hosting.test.ts`（6 项，临时 dist 目录真实走路由） |
-| 20 | 前端页面（Mini App + 管理后台）可用、移动端适配、中英双语，经 Cloudflare 隧道公网访问走通全流程 | ⬜ | 待 Agent 02 完成前端 + 启动隧道 + BotFather 配置（TASKS.md F01–F10、R01–R02） |
+| 20 | 前端页面（Mini App + 管理后台）可用、移动端适配、中英双语，经 Cloudflare 隧道公网访问走通全流程 | ⬜ | 页面部分已验：`pnpm build` 通过，`/` 与 `/admin/` 及其 js/css assets 均 200（2026-12-29）；`tests/web`（44 项）+ `tests/admin`（18 项）通过。仍待启动隧道 + BotFather 配置后走公网全流程（TASKS.md R01–R02） |
 
 ## 红线自查
 - [x] 无任何资金投注/充值/提现/可交易奖励代码
@@ -35,6 +35,6 @@
 - [x] 无付费模型/API 调用；未新增服务器费用；未开放公网端口（隧道为出站连接）
 
 ## 上线前必须补齐
-1. Agent 02 前端构建产物就位（`apps/web/dist`、`apps/admin/dist`），重启 API 后在本地验证 `/` 与 `/admin`。
-2. 启动隧道 + 更新 `.env`（`WEBAPP_URL`）+ BotFather 配置 Mini App 地址；完成第 20 项。
+1. ~~前端构建产物就位~~（已完成 2026-12-29）：`apps/web/dist`、`apps/admin/dist` 已构建，重启 API 后本地 `/` 与 `/admin` 及其 assets 均 200。
+2. 启动隧道 + 更新 `.env`（`WEBAPP_URL`）+ BotFather 配置 Mini App 地址；完成第 20 项的公网部分。
 3. 上线申请：把本文件 + `artifacts/test-summary.md` + 运行截图提交创始人审批后，才可 `TELEGRAM_LIVE=1` / 切正式域名。
