@@ -1,0 +1,63 @@
+import * as React from 'react';
+import { useTranslation } from 'react-i18next';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { AppShell } from '@web/components/AppShell';
+import { BannedScreen, ErrorScreen, LoadingScreen } from '@web/components/StatusScreens';
+import { ToastProvider } from '@web/components/ui/toast';
+import { AuthProvider, useAuth } from '@web/contexts/AuthContext';
+import { NotificationsProvider } from '@web/contexts/NotificationsContext';
+import { ComingSoonPage } from '@web/pages/ComingSoonPage';
+import { FriendsPage } from '@web/pages/FriendsPage';
+import { HomePage } from '@web/pages/HomePage';
+import { LoginPage } from '@web/pages/LoginPage';
+import { MePage } from '@web/pages/MePage';
+import { NotFoundPage } from '@web/pages/NotFoundPage';
+import { NotificationsPage } from '@web/pages/NotificationsPage';
+import { SharePage } from '@web/pages/SharePage';
+
+/** 登录门禁：按 AuthContext 状态展示加载 / 登录落地页 / 封禁页 / 错误页，登录后才挂载主界面 */
+function RequireAuth({ children }: { children: React.ReactNode }) {
+  const { t } = useTranslation();
+  const { status, errorCode } = useAuth();
+
+  if (status === 'authenticated') return <>{children}</>;
+  if (status === 'loading') return <LoadingScreen />;
+  if (status === 'needsTelegram' || status === 'loggedOut' || status === 'invalidInitData') {
+    return <LoginPage />;
+  }
+  if (status === 'banned') return <BannedScreen />;
+  if (status === 'rateLimited') {
+    return <ErrorScreen title={t('auth.rateLimitedTitle')} description={t('auth.rateLimitedDesc')} />;
+  }
+  return <ErrorScreen code={errorCode} />;
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <ToastProvider>
+        <AuthProvider>
+          <Routes>
+            <Route
+              element={
+                <RequireAuth>
+                  <NotificationsProvider>
+                    <AppShell />
+                  </NotificationsProvider>
+                </RequireAuth>
+              }
+            >
+              <Route index element={<HomePage />} />
+              <Route path="share" element={<SharePage />} />
+              <Route path="friends" element={<FriendsPage />} />
+              <Route path="me" element={<MePage />} />
+              <Route path="notifications" element={<NotificationsPage />} />
+              <Route path="coming-soon/:feature" element={<ComingSoonPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+          </Routes>
+        </AuthProvider>
+      </ToastProvider>
+    </BrowserRouter>
+  );
+}

@@ -16,11 +16,23 @@
     "dev:api": "pnpm --filter @hash-play/api dev",
     "dev:bot": "pnpm --filter @hash-play/bot dev",
     "start:api": "pnpm --filter @hash-play/api start",
-    "start:bot": "pnpm --filter @hash-play/bot start"
+    "start:bot": "pnpm --filter @hash-play/bot start",
+    "web:dev": "pnpm --filter web dev",
+    "web:build": "pnpm --filter web build",
+    "admin:dev": "pnpm --filter admin dev",
+    "admin:build": "pnpm --filter admin build",
+    "build": "pnpm web:build && pnpm admin:build",
+    "dev:sign": "node scripts/dev-sign.mjs",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "@types/node": "^24.19.5",
     "drizzle-orm": "^0.45.4",
+    "jsdom": "^31.3.0",
+    "playwright-core": "^1.66.1",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12"
