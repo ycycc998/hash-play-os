@@ -1,0 +1,63 @@
+import { ERROR_CODES } from '@hash-play/shared-types';
+
+/**
+ * 管理后台错误码 → 中文文案。
+ * 覆盖 shared-types 中全部 ERROR_CODES，以及前端自定义的 NETWORK_ERROR / UNKNOWN。
+ */
+export const ERROR_MESSAGES: Record<string, string> = {
+  BAD_REQUEST: '请求有误，请检查后重试',
+  VALIDATION_ERROR: '提交的内容不符合要求，请检查后重试',
+  NOT_FOUND: '请求的内容不存在或已被移除',
+  UNAUTHORIZED: '登录已失效，请重新登录',
+  FORBIDDEN: '没有权限执行此操作',
+  RATE_LIMITED: '操作过于频繁，请稍后再试',
+  PAYLOAD_TOO_LARGE: '提交的内容过大',
+  INTERNAL_ERROR: '服务暂时不可用，请稍后重试',
+  TELEGRAM_NOT_CONFIGURED: '服务尚未完成 Telegram 配置',
+  USER_BANNED: '该用户已被封禁',
+  USER_NOT_FOUND: '未找到该用户',
+  INVALID_INIT_DATA: 'Telegram 登录凭证无效',
+  INIT_DATA_EXPIRED: 'Telegram 登录凭证已过期',
+  INVALID_DEV_AUTH: '开发登录签名无效或已过期',
+  DEV_AUTH_DISABLED: '开发登录未开启',
+  INVITE_NOT_FOUND: '邀请码不存在',
+  INVITE_SELF_NOT_ALLOWED: '不能绑定自己的邀请码',
+  INVITE_ALREADY_BOUND: '已经绑定过邀请人，无法更改',
+  INVITE_CYCLE_DETECTED: '无法绑定：会形成循环邀请',
+  INVITE_FORBIDDEN: '当前账号无法使用邀请功能',
+  ADMIN_INVALID_CREDENTIALS: '管理员账号或密码错误',
+  ADMIN_FORBIDDEN: '权限不足：当前角色无法执行此操作',
+  ADMIN_ACCOUNT_DISABLED: '管理员账号已停用',
+  ADMIN_NOT_CONFIGURED: '管理员账号尚未配置',
+  NETWORK_ERROR: '网络连接失败，请检查网络后重试',
+  UNKNOWN: '操作失败，请稍后重试',
+};
+
+export const CLIENT_ERROR_CODES = ['NETWORK_ERROR', 'UNKNOWN'] as const;
+
+const KNOWN_CODES = new Set<string>([...Object.values(ERROR_CODES), ...CLIENT_ERROR_CODES]);
+
+export function errorCodeToI18nKey(code: string | null | undefined): string {
+  if (typeof code === 'string' && KNOWN_CODES.has(code)) return `errors.${code}`;
+  return 'errors.UNKNOWN';
+}
+
+/** 根据错误码返回中文提示（未知错误码回退到通用文案） */
+export function errorMessage(code: string | null | undefined): string {
+  if (typeof code === 'string' && ERROR_MESSAGES[code]) return ERROR_MESSAGES[code];
+  return ERROR_MESSAGES.UNKNOWN!;
+}
+
+export function errorMessageKey(error: unknown): string {
+  if (error && typeof error === 'object' && 'code' in error) {
+    return errorCodeToI18nKey((error as { code?: unknown }).code as string | undefined);
+  }
+  return 'errors.UNKNOWN';
+}
+
+export function errorText(error: unknown): string {
+  if (error && typeof error === 'object' && 'code' in error) {
+    return errorMessage((error as { code?: unknown }).code as string | undefined);
+  }
+  return ERROR_MESSAGES.UNKNOWN!;
+}

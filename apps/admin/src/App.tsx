@@ -1,0 +1,46 @@
+import * as React from 'react';
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { AdminLayout } from '@admin/components/AdminLayout';
+import { ToastProvider } from '@admin/components/ui/toast';
+import { AdminAuthProvider, useAdminAuth } from '@admin/contexts/AdminAuthContext';
+import { AuditLogsPage } from '@admin/pages/AuditLogsPage';
+import { ChannelsPage } from '@admin/pages/ChannelsPage';
+import { DashboardPage } from '@admin/pages/DashboardPage';
+import { LoginPage } from '@admin/pages/LoginPage';
+import { NotFoundPage } from '@admin/pages/NotFoundPage';
+import { UserDetailPage } from '@admin/pages/UserDetailPage';
+import { UsersPage } from '@admin/pages/UsersPage';
+
+/** 未登录访问管理页面 → 跳转登录页，并记住原始地址（含查询参数） */
+function RequireAdmin() {
+  const { status } = useAdminAuth();
+  const location = useLocation();
+  if (status !== 'authenticated') {
+    return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />;
+  }
+  return <Outlet />;
+}
+
+export default function App() {
+  return (
+    <BrowserRouter basename="/admin">
+      <ToastProvider>
+        <AdminAuthProvider>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route element={<RequireAdmin />}>
+              <Route element={<AdminLayout />}>
+                <Route index element={<DashboardPage />} />
+                <Route path="users" element={<UsersPage />} />
+                <Route path="users/:id" element={<UserDetailPage />} />
+                <Route path="channels" element={<ChannelsPage />} />
+                <Route path="audit-logs" element={<AuditLogsPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Route>
+            </Route>
+          </Routes>
+        </AdminAuthProvider>
+      </ToastProvider>
+    </BrowserRouter>
+  );
+}

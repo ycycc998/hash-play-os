@@ -1,0 +1,64 @@
+import type { AdminRole, InviteChannel, UserStatus } from '@hash-play/shared-types';
+
+export const ROLE_LABELS: Record<AdminRole, string> = {
+  super_admin: '超级管理员',
+  operator: '运营管理员',
+  viewer: '只读观察员',
+};
+
+export const ROLE_DESCRIPTIONS: Record<AdminRole, string> = {
+  super_admin: '可查看全部数据并执行封禁/解封操作',
+  operator: '可查看全部数据并执行封禁/解封操作',
+  viewer: '只读角色：可查看全部数据，不可执行封禁/解封',
+};
+
+export const USER_STATUS_LABELS: Record<UserStatus, string> = {
+  active: '正常',
+  banned: '已封禁',
+};
+
+export const CHANNEL_LABELS: Record<InviteChannel, string> = {
+  telegram: 'Telegram 直接打开',
+  share_link: '分享链接',
+  direct: '直接输入邀请码',
+  unknown: '未知来源',
+};
+
+export function channelLabel(channel: string): string {
+  return (CHANNEL_LABELS as Record<string, string>)[channel] ?? channel;
+}
+
+export const ACTOR_TYPE_LABELS: Record<string, string> = {
+  user: '用户',
+  admin: '管理员',
+  system: '系统',
+};
+
+export function actorTypeLabel(actorType: string): string {
+  return ACTOR_TYPE_LABELS[actorType] ?? actorType;
+}
+
+export const AUDIT_ACTIONS = [
+  'admin.seeded',
+  'admin.login',
+  'admin.login_failed',
+  'admin.user.status_changed',
+  'invite.bound',
+] as const;
+
+export const AUDIT_ACTION_LABELS: Record<string, string> = {
+  'admin.seeded': '初始化管理员账号',
+  'admin.login': '管理员登录',
+  'admin.login_failed': '管理员登录失败',
+  'admin.user.status_changed': '修改用户状态',
+  'invite.bound': '邀请关系绑定',
+};
+
+export function auditActionLabel(action: string): string {
+  return AUDIT_ACTION_LABELS[action] ?? action;
+}
+
+export const LANGUAGE_LABELS: Record<string, string> = {
+  zh: '中文',
+  en: 'English',
+};
