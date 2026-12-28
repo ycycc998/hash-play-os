@@ -72,3 +72,9 @@ Telegram Bot API ◀──长轮询── apps/bot (grammY)                     
 
 ## 技术栈与版本
 Fastify 5.12.10 · @fastify/helmet 13.2.1 · @fastify/cors 11.4.3 · @fastify/rate-limit 11.3.1 · @fastify/static 11.0.0 · zod 4.6.7 · qrcode 1.5.4 · grammY 1.48.1 · Drizzle ORM 0.45.4 · pg 8.23.1 · @electric-sql/pglite 0.6.4 · TypeScript 5.9.3 · tsx 4.23.16 · vitest 4.1.12。许可证见 LICENSE_AUDIT.md。
+
+## M2 游戏后端
+
+新增 `packages/game-engine`（`@hash-play/game-engine`）：无 IO、无状态的 TypeScript 函数 `commitment / deriveRoll / evaluate / ruleDefinition`，仅依赖 `node:crypto`。三款免费挑战共用派生 v1，不含资金或奖励模型。API 的 `routes/games.ts` 做 zod/鉴权/RBAC，`services/games.ts` 处理事务、承诺轮换、幂等、历史/验证、真实统计。迁移见 DATABASE.md，前端契约见 API_SPEC.md。
+
+随机 seed 由服务层生成，引擎只复算传入值；先 GET 公开承诺，再 POST 揭示并返回下一承诺。DB 行锁保证跨游戏承诺只消费一次，幂等重试可恢复同一结果。规则与历史只追加，无任意规则执行或单次结果管理入口。模块启停与规则版本追加写入既有 audit_logs。

@@ -345,3 +345,55 @@
 5. 二维码用 `fetch('/api/invite/qr.svg', { headers: { Authorization } })` → `URL.createObjectURL`。
 6. 所有「即将开放」模块（M2/M3/M4）只展示占位，不发任何请求、不显示虚假数据。
 7. 分享链接直接用后端返回的 `invite.link`（`https://t.me/hashtoy_bot?startapp=<CODE>`）。
+
+## M2 / V0.2 免费哈希挑战（Agent 02 交接）
+
+全部为免费娱乐，结果只有 `hit` / 未命中。下面用户接口均需要用户 token，管理接口需要独立管理员 token；沿用全局限流和统一错误结构。DTO 与路径见 shared-types 的 `Game*`、`PlayGame*`、`AdminGame*` 及 `API_PATHS.games* / adminGame*`。
+
+### 用户端流程与接口
+
+1. `GET /api/games` → `GamesResponse = { items: GameModule[] }`，顺序为 parity / high-low / lucky-number。每项含 `code, name`（中文）、`nameKey`（`games.<code>.name`，由前端补 zh/en）、`enabled, rulesVersion, sortOrder, rules`。rules 含 `derivation, options, summaryKey`（`games.<code>.rules`）。禁用模块仍显示在列表，按钮应禁用。
+2. **先调用** `GET /api/games/commitment` → `{ serverSeedHash, createdAt, previousRound: GameRound|null }`。当前 seed 不返回；hash 在用户选择/提交前保存并展示。重复读取不会轮换；响应 `Cache-Control: no-store`。当前承诺由该用户三款游戏共用，一轮只消费一次。
+3. `POST /api/games/:code/play`，请求 `PlayGameRequest`：
+   ```json
+   { "option": "even", "clientSeed": "my-seed", "idempotencyKey": "request-uuid", "commitmentHash": "大厅保存的64位小写hex哈希" }
+   ```
+   `option` 必填字符串；parity：`even / odd`，high-low：`low / high`，lucky-number：`"0"` 至 `"9"`（不是数字类型）。`clientSeed` 可选，1–128 字符；首次默认用户 UUID，同一游戏后续默认沿用最近使用值。`idempotencyKey` 可选，1–128 字符，建议每次新挑战生成 UUID，网络重试沿用同一 key 和请求体。`commitmentHash` 可选但前端应传，用来拒绝过期承诺。
+
+   响应 `200 PlayGameResponse = { round: GameRound, nextCommitment: { serverSeedHash, createdAt } }`：
+   ```json
+   { "round": {
+     "id": "uuid", "gameCode": "parity", "rulesVersion": 1, "option": "even", "outcome": "odd",
+     "roll": 4999, "hit": false, "clientSeed": "my-seed", "serverSeed": "64位hex字符串",
+     "serverSeedHash": "64位hex字符串", "nonce": 0, "status": "revealed", "createdAt": "ISO时间", "revealedAt": "ISO时间"
+   }, "nextCommitment": { "serverSeedHash": "下一轮承诺", "createdAt": "ISO时间" } }
+   ```
+   上面是字段结构示意，不是测试或历史数据。返回后用 `nextCommitment` 更新大厅承诺。幂等 key 按用户唯一、跨游戏共享；重试返回原 `round`，不消费 nonce/承诺；`nextCommitment` 是重试时的当前承诺，可能已更新。key 复用但游戏/option/显式 clientSeed 不同 → `409 IDEMPOTENCY_CONFLICT`。
+4. `GET /api/games/history?page=1&pageSize=20&game=parity` → `Paginated<GameRound>`（`items, page, pageSize, total`）。page≥1 且≤1000000，pageSize 1–100；game 可省略。时间倒序，ID 倒序作为并列次序。仅自己的已揭示轮次，含完整复算字段。
+5. `GET /api/games/rounds/:id/verify` → `GameVerificationResponse`：`{ round, rules, computedRoll, hashMatches, rollMatches, resultMatches, valid }`。rules 来自该轮规则版本快照。别人的/不存在的 UUID 返回 `404 NOT_FOUND`，非法 UUID 返回 400。验证算法公开，但记录访问仍隔离；用户可自行导出字段给第三方离线复算，无公开跨用户查询。
+
+错误：`400 VALIDATION_ERROR`（未知 gameCode、非法 option、未知 body 字段、非法分页等）；`403 GAME_DISABLED`；`409 COMMITMENT_REQUIRED`（先获取承诺）；`409 COMMITMENT_MISMATCH`（其他标签页已消费，重新取承诺再由用户发起挑战）；`409 IDEMPOTENCY_CONFLICT`；通用 `401 / 429`。错误不会消费 nonce 或承诺。禁用后幂等重试已有结果仍返回 200。
+
+### 公开复算 v1（不得用浮点截取代替）
+
+- 服务端生成 32 随机字节，编码为 64 位小写 hex **字符串** `serverSeed`；SHA-256 和 HMAC 都对该字符串按 UTF-8 编码，**不要解码成原始 32 字节**。
+- `SHA256(serverSeed)` 的 hex 必须等于事前保存的 `serverSeedHash`。
+- `digest = HMAC_SHA256(key=serverSeed, message=clientSeed + ":" + nonce十进制字符串)`；`roll = parseInt(digest前8个hex, 16) % 10000`，范围 0–9999。
+- parity：偶数 → even、奇数 → odd；high-low：0–4999 → low、5000–9999 → high；lucky-number：`String(roll % 10)`。`option === outcome` 即 `hit`。
+- 派生版本固定 `hmac-sha256-first8-mod10000-v1`；不要加入 gameCode 或规则版本作为 HMAC 消息字段。nonce 每用户每游戏从 0 开始，成功后 +1。
+- 前端验证页可依 Web Crypto 或用户端算法实现离线复算；服务端 `/verify` 只作为便利校验。
+
+### 管理端
+
+| 方法与路径 | 请求 / 响应 | 权限 |
+| --- | --- | --- |
+| GET `/api/admin/games` | `{ items: AdminGameModule[] }`，模块字段加 `rounds, hits`，均为真实累计数 | 全部管理员 |
+| PATCH `/api/admin/games/:code` | 严格只接收 `{ enabled: boolean }` → `200 { game: GameModule }`，写审计 | super_admin / operator |
+| GET `/api/admin/games/rounds` | 与用户历史相同分页/过滤 → `Paginated<AdminGameRound>`，多 `userId`，只包含已揭示轮次 | 全部管理员 |
+| POST `/api/admin/games/:code/rule-version` | `{ version: 2, rules: GameRules }` → `201 { gameCode, version, rules, active: false }`，写审计 | super_admin / operator |
+
+规则追加仅接受引擎已实现的 canonical rules（与列表 rules 完全相同，options 顺序也一致）；version 为 2–2147483647 整数。重复版本 409 BAD_REQUEST；自定义算法/选项 400 VALIDATION_ERROR。不会修改当前 `rulesVersion=1`，没有激活或单轮结果控制接口。viewer 写操作返回 `403 ADMIN_FORBIDDEN`。未揭示的 pending seed 不出现在任何管理接口。
+
+### 老用户邀请链接提示（本批确认）
+
+`POST /api/auth/telegram` **已有** `inviteBinding` 字段，不叫 inviteResult。已绑定老用户从别人的 `?startapp=CODE` 进入，签名 initData 的 `start_param` 会被读取；响应仍为 200，`inviteBinding = { status: "rejected", reason: "INVITE_ALREADY_BOUND" }`。Agent 02 应在登录成功后显示 toast/说明「你已绑定邀请关系，不能更换邀请人」，不能仅判断 HTTP 200 后静默跳页。`ignored` / `bound` / 其他 rejected reason 也按现有字段处理。本批增加真实 start_param 回归测试，无响应结构变更。

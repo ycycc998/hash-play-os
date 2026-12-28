@@ -24,3 +24,8 @@
 | D-18 | 登录页是否显示「开发登录」卡片，靠前端探测 `POST /api/auth/dev`（空 body 返回 400 视为已开启，404 视为未开启） | 不想新增一个「dev 登录是否开启」的公开接口，也不想把 dev 开关暴露给用户；空 body 触发 zod 校验错误码正好可区分「路由存在」与「路由不存在」 | `apps/web/src/lib/devAuth.ts` 的 `probeDevAuth()` 只返回布尔值；生产环境该路由 404，卡片永不出现；签名由 Vite dev 插件 `/__dev/sign` 代签，构建产物中不存在 |
 | D-19 | 好友用户名与通知里的好友用户名在前端做掩码（如 `alice` → `a***e`），后端仍返回原值 | 好友列表是展示场景，没必要让用户名完整暴露在界面上（截图、录屏、投屏都可能外泄）；后端保留原值以便搜索与对账 | `apps/web/src/lib/utils.ts` 的 `maskUsername()` 统一处理；`tests/web/web-app.test.tsx` 断言页面不出现完整用户名 |
 | D-20 | 管理后台 `viewer` 角色只读：详情页禁用封禁/解封按钮并显示只读提示，前端不做任何写请求 | 后端已按 RBAC 拒绝写操作，但让只读角色看到可点的按钮会误导运营；前端显式只读可避免无意义的 403 往返 | `apps/admin/src/lib/utils.ts` 的 `canWrite(role)` 只放行 `super_admin` / `operator`；`tests/admin/admin-app.test.tsx` 断言 viewer 不弹确认框、不发 `PATCH` |
+| D-21 | M2 使用 SHA-256 承诺 + HMAC-SHA256 前 8 hex 取模 10000，seed 为 UTF-8 hex 字符串 | 按指定 v1 实现，可用 Node/Web Crypto 独立复算；取模有极小数学偏差，非完全均匀，不宣称无偏 | 三款只判定 hit，无金额/奖励字段；规则变化须新算法实现与版本审查 |
+| D-22 | 强制先 GET 承诺，play 原子揭示并生成下一承诺；待用 seed 单独存表 | 比同时返回本轮 hash+seed 更能证明事前承诺；用户跨游戏共用待用 seed，nonce 分游戏 | 可选 commitmentHash 检查过期；客户端应保存 hash 并提交；无单独 reveal 路由，所有成功 round 立即 revealed |
+| D-23 | 锁 users 行串行化同用户 play/get commitment，模块共享行锁同步启停 | PostgreSQL/PGlite 均支持，无进程锁/队列；幂等 key 按用户唯一 | 历史只追加；旧轮重试可在模块禁用时返回；nextCommitment 返回当前值，不属于不变 round |
+| D-24 | 新规则版本仅追加已实现规则的同义快照，不自动激活 | 不接受任意脚本、概率或用户定制规则，避免后台控制结果 | 当前规则 v1；改变判定函数须代码审查/迁移，本批不做规则激活功能 |
+| D-25 | pending seed 明文保存在受控数据库，不新增加密密钥 | 当前无需改 .env；少依赖；API 和日志不泄露 pending seed | 无法防御数据库读取泄露，要求存储/备份加密；新迁移未触碰现有运行库 |

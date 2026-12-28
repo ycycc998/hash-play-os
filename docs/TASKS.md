@@ -62,3 +62,16 @@
 | A02 | 独立备份恢复演练 | Agent 03 | PASS | 合成 PGlite 离线备份恢复 /health 200；未演练真实用户库及整套 rollback.sh，见 ROLLBACK.md |
 | A03 | 轻量性能冒烟 | Agent 03 | PASS | 3 路径各 20 次，错误 0；见 ACCEPTANCE.md |
 | A04 | 验收报告与上线申请 | Agent 03 | DONE | 已归档脱敏证据；待创始人批准正式上线 |
+
+## Agent 01 · M2 第一批后端
+
+| ID | 任务 | 负责 | 状态 | 备注 |
+| --- | --- | --- | --- | --- |
+| B21 | 统一哈希引擎与三款免费挑战 | Agent 01 | DONE | 无 IO，SHA-256/HMAC v1，边界测试 |
+| B22 | 游戏表与 PostgreSQL/PGlite 迁移 | Agent 01 | DONE | 5 表，承诺单独存储，历史/规则只追加；未迁移运行库 |
+| B23 | 大厅/事前承诺/play/历史/复算 | Agent 01 | DONE | 用户隔离，跨游戏承诺轮换，分游戏 nonce |
+| B24 | 数据库事务与并发幂等 | Agent 01 | DONE | 用户行锁、唯一约束，4 个并发重试只生成一轮 |
+| B25 | 后台模块启停/统计/分页/规则版本 | Agent 01 | DONE | RBAC、审计；规则追加不激活，无结果控制入口 |
+| B26 | 老用户 startapp 邀请提示契约 | Agent 01 | DONE | 原 inviteBinding.rejected 字段可用，新增 signed start_param 回归；UI 提示待 Agent 02 |
+| B27 | 保留既有测试与类型检查 | Agent 01 | PASS | 148/148（129+19），10 文件；typecheck 通过；命令参数见 M2_ACCEPTANCE |
+| B28 | M2 文档与 Agent 02 契约交接 | Agent 01 | DONE | API_SPEC / DATABASE / ARCHITECTURE / DECISIONS / M2_ACCEPTANCE 等 |

@@ -62,3 +62,17 @@
 ## 数据保留
 - `sessions` 过期/吊销后不自动删除（V0.1 不做清理任务），可后续加定时清理。
 - 不存任何支付、资金、身份证件类字段（红线）。
+
+## M2 游戏表（迁移 `0001_games.sql`）
+
+| 表 | 主键 / 重要字段 | 约束与用途 |
+| --- | --- | --- |
+| game_modules | code PK；name、enabled、rules_version、sort_order、updated_at | 迁移初始化三款模块；无用户级结果配置 |
+| game_rule_versions | (game_code, version) PK；rules_json、created_at | FK game_modules；版本>0；规则快照只追加，触发器拒绝 UPDATE/DELETE |
+| game_commitments | user_id PK/FK users；server_seed、server_seed_hash、created_at | 用户共用的下一轮承诺；未消费 seed 仅存在服务端，不返回 API |
+| user_game_state | (user_id, game_code) PK；nonce、client_seed | FK users/game_modules；nonce≥0，各游戏从 0 开始 |
+| game_rounds | id UUID PK；user_id、game_code、rules_version、option、roll、hit、client_seed、server_seed、server_seed_hash、nonce、status、idempotency_key、created_at、revealed_at | FK users、复合 FK 规则版本；roll 0–9999、nonce≥0、status 固定 revealed；用户+幂等key唯一（NULL 可多条）；用户+游戏+nonce唯一；用户时间索引用于历史；只追加 |
+
+承诺单独存储，不创建空结果的 committed round；play 在同一事务完成揭示轮次写入、nonce+1、承诺轮换。用户行 `FOR UPDATE` 保证同用户并发不重复消费；模块 `FOR SHARE` 与后台启停更新互斥。数据库事务/行锁同时兼容 PostgreSQL 与 PGlite。访问记录时服务层固定加 user_id 条件；数据库本身不启用 RLS。
+
+seed 存储为明文 hex，待用 seed 不写日志/不经后台返回。采用此方案避免新增密钥配置；部署应使用受控数据库权限和磁盘/备份加密。拥有数据库读取权限的人可看到待用 seed，此方案不防御数据库泄露。新表迁移未应用到当前运行中的 `.pglite`；下次经批准部署启动时由现有迁移机制应用，不能在服务运行期间对其手工执行迁移。
