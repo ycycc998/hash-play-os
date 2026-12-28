@@ -88,3 +88,10 @@
 | F16 | 后台游戏模块统计、确认启停与记录分页 | Agent 02 | DONE | 29aa567 / 5d4a9d9；viewer 无开关，userId 截断，无单轮结果编辑；真实 PATCH 双向验证 |
 | F17 | 新页中英、深色移动端、邀请拒绝提示 | Agent 02 | DONE | 两套 key 对齐；390×844 无横向溢出；静默登录仅 rejected 提示，ignored/bound 不误报 |
 | F18 | M2 回归、类型与构建、安全交接 | Agent 02 | PASS | 164/164（既有 148 + 新增 16），12 文件；typecheck/build 退出 0；详见 M2_ACCEPTANCE 前端章节 |
+
+## Agent 03 · M2 独立复验
+
+| ID | 任务 | 负责 | 状态 | 备注 |
+| --- | --- | --- | --- | --- |
+| A05 | F11–F18 独立验收 | Agent 03 | PASS | 165/165，12 文件；typecheck/build 通过；有条件通过，缺口见 M2_ACCEPTANCE.md |
+| A06 | viewer 拒绝审计与过期承诺回归 | Agent 03 | DONE | 最小修复 audit + PGlite 断言；新增前端过期重新确认测试 |

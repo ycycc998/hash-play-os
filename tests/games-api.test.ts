@@ -1,7 +1,7 @@
 import { createHash, createHmac } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { admins, gameRounds, gameRuleVersions, userGameState } from '@hash-play/database';
+import { admins, auditLogs, gameRounds, gameRuleVersions, userGameState } from '@hash-play/database';
 import { ruleDefinition } from '@hash-play/game-engine';
 import { authHeader, createTestApp, loginTelegram, makeInitData, TEST_ADMIN_PASSWORD, TEST_ADMIN_USERNAME, type AuthedUser, type TestContext } from './helpers';
 
@@ -103,6 +103,9 @@ describe('M2 游戏 API（真实 PGlite）', () => {
   });
   it('管理员禁用/启用反映大厅，禁用 403；幂等重试仍返回旧轮；viewer 禁止写', async () => {
     expect((await call('PATCH', '/api/admin/games/parity', viewerToken, { enabled: false })).statusCode).toBe(403);
+    const denied = await ctx.bundle.db.select().from(auditLogs).where(eq(auditLogs.action, 'admin.game.write_denied'));
+    expect(denied).toHaveLength(1);
+    expect(denied[0].meta).toMatchObject({ method: 'PATCH', role: 'viewer' });
     expect((await call('PATCH', '/api/admin/games/parity', adminToken, { enabled: false })).statusCode).toBe(200);
     expect((await call('GET', '/api/games', alice.token)).json().items[0].enabled).toBe(false);
     const res = await call('POST', '/api/games/parity/play', alice.token, { option: 'odd' });

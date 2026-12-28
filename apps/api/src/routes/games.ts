@@ -21,7 +21,15 @@ const versionBody = z.object({ version: z.number().int().min(2).max(2147483647),
 
 export function registerGameRoutes(app: FastifyInstance, ctx: AppContext, requireUser: preHandlerHookHandler, requireAdmin: preHandlerHookHandler) {
   const { db } = ctx;
-  const writable = [requireAdmin, requireAdminRole('super_admin', 'operator')];
+  const checkWriter = requireAdminRole('super_admin', 'operator');
+  const auditWriter: preHandlerHookHandler = async (req, reply) => {
+    const admin = getAuthAdmin(req).admin;
+    if (admin.role === 'viewer') {
+      await writeAudit(db, { actorType: 'admin', actorId: admin.id, action: 'admin.game.write_denied', targetType: 'game', meta: { method: req.method, role: admin.role } });
+    }
+    await checkWriter.call(app, req, reply, () => {});
+  };
+  const writable = [requireAdmin, auditWriter];
   app.get(API_PATHS.games, { preHandler: requireUser }, async () => ({ items: await modules(db) }));
   app.get(API_PATHS.gamesCommitment, { preHandler: requireUser }, async (req, reply) => {
     reply.header('cache-control', 'no-store');

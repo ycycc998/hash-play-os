@@ -76,3 +76,25 @@ it('GAME_DISABLED 友好提示', async () => {
 it('验证按钮调用 verify，两个校验标记来源于服务端', async () => { mount('/games/parity'); await screen.findByText('a'.repeat(16) + '…'); fireEvent.click(screen.getByRole('button', { name: '偶' })); fireEvent.click(screen.getByRole('button', { name: '开始挑战' })); await screen.findByText('Roll 2486'); fireEvent.click(screen.getByRole('link', { name: '验证' })); expect(await screen.findByText('哈希匹配 ✓')).toBeInTheDocument(); expect(screen.getByText('重算 roll 一致 ✓')).toBeInTheDocument(); expect(mocks.request).toHaveBeenCalledWith('/api/games/rounds/round-1/verify'); });
 it('验证失败不能显示成功标记', async () => { mocks.request.mockResolvedValue({ round, hashMatches: false, rollMatches: false, resultMatches: false, valid: false }); mount('/games/rounds/round-1'); expect(await screen.findByText('验证未通过')).toBeInTheDocument(); expect(screen.getByText('哈希匹配 ✗')).toBeInTheDocument(); });
 it('历史分页、分享真实成绩及空状态', async () => { mocks.request.mockImplementation(async (path: string) => ({ items: path.includes('page=1') ? [round] : [], page: path.includes('page=1') ? 1 : 2, pageSize: 10, total: 11 })); mount('/games/history'); await screen.findByText('Roll 2486'); fireEvent.click(screen.getByRole('button', { name: '分享成绩' })); const url = new URL(mocks.share.mock.calls[0][0]); expect(url.searchParams.get('text')).toContain('2486 · 命中'); expect(url.searchParams.get('text')).not.toMatch(/赢|输|奖金|下注|投注|赔率/); expect(url.searchParams.get('url')).toContain('startapp=ABCD2345'); fireEvent.click(screen.getByRole('button', { name: '下一页' })); expect(await screen.findByText('还没有挑战记录')).toBeInTheDocument(); expect(mocks.request).toHaveBeenLastCalledWith('/api/games/history?page=2&pageSize=10', expect.anything()); });
+
+it('过期承诺被拒后重新读取，必须再次点击确认且使用新承诺', async () => {
+  let reads = 0;
+  mocks.request.mockImplementation(async (path: string) => {
+    if (path.includes('commitment')) return { ...commitment, serverSeedHash: (++reads === 1 ? 'a' : 'c').repeat(64) };
+    throw new ApiError(409, 'COMMITMENT_MISMATCH');
+  });
+  mount('/games/parity');
+  await screen.findByText('a'.repeat(16) + '…');
+  fireEvent.click(screen.getByRole('button', { name: '偶' }));
+  fireEvent.click(screen.getByRole('button', { name: '开始挑战' }));
+  await screen.findByRole('alert');
+  expect(screen.getByRole('button', { name: '开始挑战' })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: '重试' }));
+  await screen.findByText('c'.repeat(16) + '…');
+  expect(mocks.request.mock.calls.filter(c => c[1]?.method === 'POST')).toHaveLength(1);
+  fireEvent.click(screen.getByRole('button', { name: '开始挑战' }));
+  await waitFor(() => expect(mocks.request.mock.calls.filter(c => c[1]?.method === 'POST')).toHaveLength(2));
+  const posts = mocks.request.mock.calls.filter(c => c[1]?.method === 'POST');
+  expect(posts[1][1].body.commitmentHash).toBe('c'.repeat(64));
+  expect(posts[1][1].body.idempotencyKey).not.toBe(posts[0][1].body.idempotencyKey);
+});

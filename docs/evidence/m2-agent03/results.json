@@ -1,0 +1,14 @@
+{
+  "test": {
+    "exit": 0,
+    "seconds": 16.11
+  },
+  "typecheck": {
+    "exit": 0,
+    "seconds": 5.84
+  },
+  "build": {
+    "exit": 0,
+    "seconds": 4.58
+  }
+}
