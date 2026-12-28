@@ -39,7 +39,7 @@
 | F04 | 好友列表 + 分页 + 空状态 | Agent 02 | DONE | 「好友页（F04）」3 项通过：用户名掩码、空状态、加载更多追加下一页 |
 | F05 | 站内通知列表 + 未读红点 + 已读 | Agent 02 | DONE | 「通知页（F05）」2 项通过：未读红点、单条与全部已读均 POST /api/notifications/read |
 | F06 | 个人中心：通知开关、语言、昵称 | Agent 02 | DONE | 「我的页（F06）」3 项通过：PATCH /api/me/settings（开关/昵称/语言）、退出登录、输入邀请码绑定 |
-| F07 | 「即将开放」占位（M2/M3/M4 功能不做假入口） | Agent 02 | DONE | 「占位页与未知路由（F07）」4 项通过：/coming-soon/games、/points、/tasks 只显示「即将开放 + 计划版本」且不发业务请求，未知路由展示 404 页 |
+| F07 | 「即将开放」占位（M2/M3/M4 功能不做假入口） | Agent 02 | DONE | 「占位页与未知路由（F07）」M1 原 4 项通过；M2 的 games 已由 F11 替换；/points、/tasks 仍只显示「即将开放 + 计划版本」且不发业务请求，未知路由展示 404 页 |
 | F08 | apps/admin 管理后台（登录、指标、用户、详情、封禁、渠道、审计） | Agent 02 | DONE | 提交 239cbac；Vite dev 端口 7879，`base: '/admin/'`；`tests/admin/admin-app.test.tsx` 18 项全部通过（会话/401、仪表盘、搜索筛选分页、详情、封禁解封 + RBAC、渠道、审计只读） |
 | F09 | 移动端适配 + 中英双语 + 错误码文案 | Agent 02 | DONE | `tests/web/unit.test.ts`「错误码 → i18next key 映射」2 项 +「通知文案」3 项 +「管理后台工具与文案映射」6 项通过；截图脚本按 390×844 移动端视口取图 |
 | F10 | 构建产物输出到 apps/web/dist 与 apps/admin/dist | Agent 02 | PASS | `pnpm build` 成功；curl 实测 `/` 200 且其 js/css 2 个 assets 均 200、`/admin/` 200 且其 js/css 2 个 assets 均 200 |
@@ -75,3 +75,16 @@
 | B26 | 老用户 startapp 邀请提示契约 | Agent 01 | DONE | 原 inviteBinding.rejected 字段可用，新增 signed start_param 回归；UI 提示待 Agent 02 |
 | B27 | 保留既有测试与类型检查 | Agent 01 | PASS | 148/148（129+19），10 文件；typecheck 通过；命令参数见 M2_ACCEPTANCE |
 | B28 | M2 文档与 Agent 02 契约交接 | Agent 01 | DONE | API_SPEC / DATABASE / ARCHITECTURE / DECISIONS / M2_ACCEPTANCE 等 |
+
+## Agent 02 · M2 前端 / V0.2
+
+| ID | 任务 | 负责 | 状态 | 备注 |
+| --- | --- | --- | --- | --- |
+| F11 | 真实游戏大厅、旧入口跳转、四导航保留 | Agent 02 | DONE | 29aa567；3 模块/排序/规则/版本/灰态/免费提示；tests/web/games.test.tsx |
+| F12 | 三款共享挑战页、事前承诺与幂等重试 | Agent 02 | DONE | 29aa567；保留完整请求体、同步防双击、过期重新读取；3 款真实浏览器挑战通过 |
+| F13 | 真实历史、分页与空状态 | Agent 02 | DONE | 5d4a9d9；测试 page=2 与空态，浏览器 9 条真实合成用户记录 |
+| F14 | 验证详情及服务端校验结果 | Agent 02 | DONE | 成功 ✓ 与失败 ✗ 均有测试；不在前端重算；按当前用户权限查询 |
+| F15 | 成绩卡片及 Telegram 分享 | Agent 02 | DONE | RoundCard 展示真实 roll/hit/规则版本；分享真实文案和邀请链接；禁用词断言 |
+| F16 | 后台游戏模块统计、确认启停与记录分页 | Agent 02 | DONE | 29aa567 / 5d4a9d9；viewer 无开关，userId 截断，无单轮结果编辑；真实 PATCH 双向验证 |
+| F17 | 新页中英、深色移动端、邀请拒绝提示 | Agent 02 | DONE | 两套 key 对齐；390×844 无横向溢出；静默登录仅 rejected 提示，ignored/bound 不误报 |
+| F18 | M2 回归、类型与构建、安全交接 | Agent 02 | PASS | 164/164（既有 148 + 新增 16），12 文件；typecheck/build 退出 0；详见 M2_ACCEPTANCE 前端章节 |
