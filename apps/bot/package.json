@@ -1,0 +1,15 @@
+{
+  "name": "@hash-play/bot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hash-play/shared-types": "workspace:*",
+    "grammy": "^1.48.1"
+  }
+}
