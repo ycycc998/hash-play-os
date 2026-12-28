@@ -1,0 +1,27 @@
+HTTP/1.1 200 OK
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Resource-Policy: same-site
+Origin-Agent-Cluster: ?1
+Referrer-Policy: no-referrer
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+X-Content-Type-Options: nosniff
+X-DNS-Prefetch-Control: off
+X-Download-Options: noopen
+X-Frame-Options: SAMEORIGIN
+X-Permitted-Cross-Domain-Policies: none
+X-XSS-Protection: 0
+vary: Origin
+access-control-expose-headers: X-Request-Id, RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset
+x-ratelimit-limit: 300
+x-ratelimit-remaining: 274
+x-ratelimit-reset: 50
+accept-ranges: bytes
+cache-control: no-cache
+last-modified: Mon, 28 Dec 2026 20:33:18 GMT
+etag: W/"505-1a2be5b862e"
+content-type: text/html; charset=utf-8
+content-length: 1285
+Date: Mon, 28 Dec 2026 21:05:15 GMT
+Connection: keep-alive
+Keep-Alive: timeout=72
+

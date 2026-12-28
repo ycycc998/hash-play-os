@@ -1,7 +1,7 @@
 # ACCEPTANCE · V0.1 验收清单（20 项）
 
 > 状态说明：✅ 已有自动化测试或实跑证据；⬜ 待完成（上线前）。「证据」列可复查。
-> 最近一次 `pnpm test`：**8 个测试文件，129 项全部通过**（0 failed），见 `artifacts/test-summary.md`。
+> 本批次实跑 `pnpm test`：**8 个测试文件，129 项全部通过**（0 failed / 0 skipped，11.55s）；`pnpm typecheck` 退出 0。归档：`evidence/acceptance-2026-12-29/`。
 
 | # | 验收项 | 状态 | 证据 |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@
 | 17 | dev 登录仅显式开关可用，生产模式不存在 | ✅ | 默认关闭 404 / 开启可登录 + 篡改 401 / `NODE_ENV=production` 404 三组用例 |
 | 18 | `GET /api/status` 只读监控（版本、阶段、任务计数、测试摘要、uptime、telegram、database、lastRelease）不含敏感信息；`/api/health` | ✅ | `tests/admin-system.test.ts` 状态组；实跑 `curl` 见 PROGRESS.md |
 | 19 | 同源静态托管：`/` Mini App、`/admin` 后台、`/api/*` 永远 JSON；未构建时自动跳过 | ✅ | `tests/static-hosting.test.ts`（6 项，临时 dist 目录真实走路由） |
-| 20 | 前端页面（Mini App + 管理后台）可用、移动端适配、中英双语，经 Cloudflare 隧道公网访问走通全流程 | ⬜ | 页面部分已验：`pnpm build` 通过，`/` 与 `/admin/` 及其 js/css assets 均 200（2026-12-29）；`tests/web`（44 项）+ `tests/admin`（18 项）通过。仍待启动隧道 + BotFather 配置后走公网全流程（TASKS.md R01–R02） |
+| 20 | 前端页面（Mini App + 管理后台）可用、移动端适配、中英双语，经 Cloudflare 隧道公网访问走通全流程 | ✅ 内测链路；部分真机待补 | 前端测试本次全绿；公网 /、/admin/、/api/status 均 200；真实 Telegram 注册 3 人、手动绑定 1 次、通知已读。未新增移动端/双语逐屏人工验收；新用户 startapp 自动首绑仍只有自动化证据，不能以老号不换绑代替新号验证 |
 
 ## 红线自查
 - [x] 无任何资金投注/充值/提现/可交易奖励代码
@@ -34,7 +34,43 @@
 - [x] `.env` 未提交（`.gitignore`）；`.env.example` 只有占位符
 - [x] 无付费模型/API 调用；未新增服务器费用；未开放公网端口（隧道为出站连接）
 
-## 上线前必须补齐
-1. ~~前端构建产物就位~~（已完成 2026-12-29）：`apps/web/dist`、`apps/admin/dist` 已构建，重启 API 后本地 `/` 与 `/admin` 及其 assets 均 200。
-2. 启动隧道 + 更新 `.env`（`WEBAPP_URL`）+ BotFather 配置 Mini App 地址；完成第 20 项的公网部分。
-3. 上线申请：把本文件 + `artifacts/test-summary.md` + 运行截图提交创始人审批后，才可 `TELEGRAM_LIVE=1` / 切正式域名。
+## 本批次真实联调证据（2026-12-29 04:04–04:08，本地 UTC+7）
+
+- 交接中的真实操作发生于 2026-12-28 20:40–21:00 UTC。`.runtime/api.log` 41/85/115/149 行等为 Telegram 登录请求；369 行手动绑定请求；405 行通知已读请求。登录与通知已读对应请求完成状态为 200；369 行绑定尝试完成为 404，不能认定这条请求成功。成功手动绑定来自创始人交接，后台总数独立确认已有绑定，但不能仅凭请求日志定位成功入口；本批次后台查询复核用户 3、active 3、banned 0、boundInvites 1、todayBindings 1、渠道 telegram=1、邀请转化率 33.33%；用户列表 total=3，返回 3 条。只归档汇总，不保存用户身份字段。
+- `.runtime/bot.log:4`：`connected as @hashtoy_bot`；`/api/status.telegram` 为 connected=true、mode=live。长轮询与 BotFather Enable Mini App 为既有运行状态/创始人交接；本批次 Bot API getChatMenuButton 只读复核 type=web_app 且 URL 为当前隧道；不重启或重复设置。
+- 另一手机使用已注册老号点击 startapp，按规则不换绑；不是新用户自动首绑的真机证据。第 5 项的自动首绑当前由自动化覆盖，第 7/10 项由测试及老号行为佐证。第 12 项有真实通知已读证据。
+- `curl` 本地 `/api/health` 200、`/api/status` 200、`/` 200；管理员登录后只读查询 dashboard/users（会话只保留内存，不归档凭据）。健康 status=ok、database=ok。
+- 本批次无构建、无源码变更；第 1–19 项证据均经 129 项回归重跑，其中 16 包含独立实例 429 / Retry-After 测试，17 额外在独立 production 实例验证开关请求为 1 仍返回 404。
+
+### 安全 / 许可
+
+- 对前端 dist、docs、.runtime 共 33 文件做本机实际秘密值扫描：0 命中；`git log --all -p` 也无当前秘密值；`git log --all -p -- .env` 输出 0 字节；`.env` 权限 0600 且 `git check-ignore .env` 命中。额外 `rg` 扫描前端四种敏感变量名无命中。范围仅本地可达历史及当前配置值，不能证明未知旧密钥或外部聊天无泄漏。
+- 本地 POST `/api/auth/dev` → 404。Helmet 头实测包含 HSTS、nosniff、no-referrer、SAMEORIGIN；代码显式关闭 CSP，后续评估 Telegram WebView 兼容加固。
+- 全局限流头 limit=300、remaining=274；避免影响真实用户，未在运行实例打到 429；独立自动化限流 429 与 Retry-After 已通过。
+- `pnpm licenses list --json` 成功：328 条许可证包记录，含构建依赖 lightningcss 的 MPL-2.0；不再沿用“全部宽松”旧结论，详见 LICENSE_AUDIT.md。
+- `pnpm audit --prod --json` 成功：221 dependencies（213 普通 + 8 optional），info/low/moderate/high/critical 均 0。只代表采集时 registry 审计结果，不是绝对无漏洞保证。
+- 已知聊天中曾暴露 Bot Token：上线阻塞项，要求创始人批准并安排重置；本批次未重置，避免中断现有联调。
+
+### 备份恢复
+
+`pnpm exec tsx artifacts/acceptance/drill.ts`：独立目录创建并正常关闭合成 PGlite → 原 `deploy/backup.sh` 的逐字副本（独立 ROOT、无 .env）实际执行 → `tar -tzf` 校验 → `tar -xzf` 解包到另一临时目录 → 用当前 API createApp 启动随机本机端口 → `/api/health` HTTP 200、status=ok、database=ok → 正常关闭临时实例。备份目录约 4.4M。未碰 `.pglite`；没有复制正在写入的真实库。完整 `deploy/rollback.sh` 会停现有进程，故未执行；真实库一致性、真实用户数据恢复与生产 PostgreSQL 恢复仍未验，不能据此认定 R04 完成。
+
+### 性能冒烟（本机 curl；顺序 20 次，nearest-rank 分位数）
+
+| 路径 | 次数 | p50 ms | p95 ms | 错误 |
+| --- | --- | --- | --- | --- |
+| /api/status | 20 | 1.487 | 1.771 | 0 |
+| /api/health | 20 | 1.356 | 1.597 | 0 |
+| / | 20 | 1.438 | 3.090 | 0 |
+
+仅本机轻量抽样，不代表公网延迟、并发容量或 SLA。
+
+### /api/status 原始快照（修改任务前）
+
+完整 JSON 见 [live.json](evidence/acceptance-2026-12-29/live.json)：tasks total=35、done=29、todo=5、blocked=1；tests 129/129；database pglite healthy=true；lastRelease tag/publishedAt 均 null。更新 TASKS 后计数会变化，最终快照另存 status-final.json。
+
+## 上线前仍需补齐
+
+1. 创始人批准正式域名/HTTPS、生产 PostgreSQL、正式发布、Token 重置。
+2. 真实库维护窗口内完成一致性备份恢复，以及正式发布环境回滚；新 Telegram 账号 startapp 自动首绑真机验收、移动端/双语人工逐屏复核。
+3. 正式域名、进程托管、监控及许可声明清单落地。当前结论为“内测验收有条件通过，正式上线待批准”，不等于已经正式发布。

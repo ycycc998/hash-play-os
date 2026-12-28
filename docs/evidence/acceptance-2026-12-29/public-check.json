@@ -1,0 +1,15 @@
+{
+  "paths": {
+    "/": 200,
+    "/admin/": 200,
+    "/api/status": 200
+  },
+  "menu": {
+    "type": "web_app",
+    "text": "HASH PLAY",
+    "web_app": {
+      "url": "https://verbal-pollution-ripe-tri.trycloudflare.com/"
+    }
+  },
+  "botFatherEnableMiniApp": "founder handoff confirmation; not directly operated this batch"
+}

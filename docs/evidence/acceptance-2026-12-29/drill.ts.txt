@@ -1,0 +1,21 @@
+import { createApp } from '../../apps/api/src/app';
+import { mkdirSync, copyFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+const base = process.cwd() + '/artifacts/acceptance/drill';
+mkdirSync(base+'/deploy',{recursive:true});
+copyFileSync('deploy/backup.sh',base+'/deploy/backup.sh');
+const env = {NODE_ENV:'production',PGLITE_DIR:base+'/fixture',DATABASE_URL:'',BOT_TOKEN:'',ADMIN_PASSWORD:'',HASH_PLAY_DEV_AUTH:'1',LOG_LEVEL:'silent'};
+let b=await createApp({env,logger:false});
+await b.close();
+console.log(execFileSync('bash',[base+'/deploy/backup.sh',base+'/backup'],{env:{...process.env,PGLITE_DIR:base+'/fixture',DATABASE_URL:''}}).toString());
+execFileSync('tar',['-tzf',base+'/backup/pglite.tar.gz']);
+mkdirSync(base+'/restored',{recursive:true});
+execFileSync('tar',['-xzf',base+'/backup/pglite.tar.gz','-C',base+'/restored']);
+b=await createApp({env:{...env,PGLITE_DIR:base+'/restored/fixture'},logger:false});
+try {
+ const address=await b.app.listen({host:'127.0.0.1',port:0});
+ const health=await fetch(address+'/api/health');
+ console.log('restored health HTTP',health.status,await health.text());
+ const dev=await fetch(address+'/api/auth/dev',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+ console.log('production dev auth HTTP',dev.status);
+} finally {await b.close();}

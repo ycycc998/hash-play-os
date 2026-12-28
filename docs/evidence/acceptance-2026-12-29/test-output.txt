@@ -1,0 +1,36 @@
+Scope: all 7 workspace projects
+✓ Lockfile passes supply-chain policies (verified 1h ago)
+Lockfile is up to date, resolution step is skipped
+Already up to date
+
+Done in 411ms using pnpm v11.7.0
+$ vitest run --reporter=default --reporter=json --outputFile=artifacts/vitest-results.json && node scripts/write-test-summary.mjs
+
+ RUN  v4.1.12 /Users/herry/Documents/Alma/2026-12-29/chat-my7lbv6b/hash-play-os
+
+{"level":30,"time":1798491897680,"pid":7614,"hostname":"herrydeMacBook-Air.local","reqId":"fbc59481-c086-4c74-b6d3-565d4a147b12","req":{"method":"POST","url":"/api/auth/dev","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1798491897681,"pid":7614,"hostname":"herrydeMacBook-Air.local","reqId":"fbc59481-c086-4c74-b6d3-565d4a147b12","res":{"statusCode":404},"responseTime":0.33641700000043784,"msg":"request completed"}
+ ✓ tests/admin-system.test.ts (26 tests) 4805ms
+     ✓ 413：请求体超过上限返回 PAYLOAD_TOO_LARGE，且不泄露堆栈  469ms
+     ✓ 默认关闭：POST /api/auth/dev 不存在（404）  489ms
+     ✓ 显式开启：HMAC 签名正确可登录，签名错误或被篡改返回 401 INVALID_DEV_AUTH  473ms
+     ✓ 生产模式（NODE_ENV=production）：即使 HASH_PLAY_DEV_AUTH=1 也不存在 dev 登录  480ms
+     ✓ 管理员封禁与邀请绑定都会写入 audit_logs 表  492ms
+ ✓ tests/static-hosting.test.ts (6 tests) 1177ms
+     ✓ 404：/ 返回 JSON 404，不影响 API 与测试  469ms
+ ✓ tests/auth-invite.test.ts (18 tests) 800ms
+ ✓ tests/telegram-auth.test.ts (11 tests) 722ms
+ ✓ tests/admin/admin-app.test.tsx (18 tests) 443ms
+ ✓ tests/web/web-app.test.tsx (24 tests) 367ms
+ ✓ tests/web/unit.test.ts (20 tests) 22ms
+ ✓ tests/bot.test.ts (6 tests) 3ms
+
+ Test Files  8 passed (8)
+      Tests  129 passed (129)
+   Start at  04:04:52
+   Duration  11.55s (transform 330ms, setup 181ms, import 2.00s, tests 8.34s, environment 497ms)
+
+JSON report written to /Users/herry/Documents/Alma/2026-12-29/chat-my7lbv6b/hash-play-os/artifacts/vitest-results.json
+
+[test-summary] PASS — 129 passed, 0 failed, 0 skipped in 8 files
+[test-summary] Wrote artifacts/test-summary.md

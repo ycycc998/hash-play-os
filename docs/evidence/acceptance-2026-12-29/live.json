@@ -1,0 +1,65 @@
+{
+  "health": {
+    "status": "ok",
+    "service": "hash-play-api",
+    "version": "0.1.0",
+    "database": "ok",
+    "timestamp": "2026-12-28T21:05:15.059Z"
+  },
+  "status": {
+    "version": "0.1.0",
+    "stage": "M1 / V0.1",
+    "tasks": {
+      "total": 35,
+      "done": 29,
+      "inProgress": 0,
+      "failed": 0,
+      "blocked": 1,
+      "todo": 5
+    },
+    "tests": {
+      "available": true,
+      "total": 129,
+      "passed": 129,
+      "failed": 0,
+      "generatedAt": "2026-12-28T21:05:04.368Z"
+    },
+    "uptimeSeconds": 1651,
+    "telegram": {
+      "connected": true,
+      "botUsername": "hashtoy_bot",
+      "mode": "live"
+    },
+    "database": {
+      "healthy": true,
+      "engine": "pglite"
+    },
+    "lastRelease": {
+      "tag": null,
+      "publishedAt": null
+    },
+    "generatedAt": "2026-12-28T21:05:15.062Z"
+  },
+  "dashboard": {
+    "totalUsers": 3,
+    "activeUsers": 3,
+    "bannedUsers": 0,
+    "boundInvites": 1,
+    "todayNewUsers": 3,
+    "todayBindings": 1,
+    "inviteConversionRate": 33.33,
+    "channels": [
+      {
+        "channel": "telegram",
+        "bindings": 1
+      }
+    ],
+    "generatedAt": "2026-12-28T21:05:15.109Z"
+  },
+  "usersSummary": {
+    "page": 1,
+    "pageSize": 20,
+    "total": 3
+  },
+  "usersReturned": 3
+}

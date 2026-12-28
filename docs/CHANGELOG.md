@@ -2,6 +2,11 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## 2026-12-29 · Agent 03 验收交付
+
+- 归档真实联调汇总、安全/许可/audit、129 项回归、类型检查、60 次性能抽样、合成 PGlite 备份恢复证据。
+- 更新任务状态、部署/回滚边界、已知风险；新增创始人上线申请，正式发布待批准。
+
 ## [0.1.0] — 2026-12-29 · V0.1 开发中（M1）
 ### Added
 - pnpm workspace 骨架：`apps/api`、`apps/bot`、`database`、`packages/shared-types`

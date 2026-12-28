@@ -52,5 +52,13 @@ API 仍在 `127.0.0.1:4000` 运行，只是外网不可达。
 
 ## 注意
 - **PGlite 回滚会丢弃备份之后的所有用户数据**；内测期如无真实用户可按上执行。
-- `deploy/rollback.sh` 恢复 PostgreSQL 用 `psql` 直接重放 dump（dump 内含 `DROP/CREATE` 语句）；生产执行前先确认目标库。
+- `deploy/rollback.sh` 恢复 PostgreSQL 用 `psql` 直接重放 dump（dump 含建表语句，但未加 --clean，不保证覆盖已有对象）；生产执行前先确认目标库。
 - 不要回滚 `.env` 到旧 token；token 泄露请直接去 BotFather 吊销重发。
+
+## 2026-12-29 无停机演练与限制
+
+本批次仅对独立合成库完成原备份脚本副本打包、tar 校验、解包恢复及真实 HTTP `/api/health` 200（约 4.4M）；命令与输出摘要见 ACCEPTANCE.md / evidence/acceptance-2026-12-29/drill-output.txt。独立实例完成后正常关闭。无真实用户数据恢复证明。
+
+**运行中的 PGlite 不应直接 tar 当作一致性备份**；单进程占用/写入期间复制不能证明一致性。维护窗口先暂停入口与写入、正常关闭 API 释放库，再运行备份，恢复到独立目录验证后才考虑切换。本批次禁止停机，故不执行该流程。
+
+`rollback.sh` 当前会无条件停止隧道并 `pkill -f "tsx src/index.ts"`，且健康检查固定 4000；不可用于旁路演练。它也不启动 bot。PGlite 恢复需保持 tar 顶层目录名与目标目录名匹配。现有 PostgreSQL dump 未加 `--clean`，旧文“dump 内含 DROP/CREATE”不准确，不能假定可直接覆盖已有对象；正式演练应恢复到新空库并核验，当前脚本未经生产验证。未修改脚本或实际库。

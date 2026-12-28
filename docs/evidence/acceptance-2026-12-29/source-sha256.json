@@ -1,0 +1,8 @@
+{
+  ".runtime/api.log": "10ba7c76d5589332780173024ff0aa760a1e9411972a5d69298e6f4871d821a2",
+  ".runtime/bot.log": "f381fb0b7ab38a098f7c5c18af63d1f681c961fad7f889afd5a5c8d38ad0771f",
+  "artifacts/acceptance/test.log": "c298077293a8926e2d8dd448b5b788cf5896336f0fb8a058366ad271d236c1a8",
+  "artifacts/acceptance/typecheck.log": "4d9c09be0d865686dbf3e0acc6d7b281dc2c3bbcd8b9cee745357b7d455d29b1",
+  "deploy/backup.sh": "86cffdf70a0ffabd6633dc9718a1e5e3c9278bb4116769fae35b343c6391c07b",
+  "deploy/rollback.sh": "c9ec86106e9beea8074c8032c6bace308c141a79232658deb2767cbbf21eec45"
+}

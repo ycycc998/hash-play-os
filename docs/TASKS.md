@@ -6,7 +6,7 @@
 
 ## Agent 01 · 后端 / 数据库 / 机器人 / 文档
 
-| ID | 任务 | 负责 | 状态 | 证据 / 备注 |
+| ID | 任务 | 负责 | 状态 | 备注 |
 | --- | --- | --- | --- | --- |
 | B01 | pnpm workspace 骨架（apps/api、apps/bot、database、packages/shared-types） | Agent 01 | DONE | 提交 ba7bc41 |
 | B02 | packages/shared-types：API 路径、错误码、DTO、邀请码格式 | Agent 01 | DONE | 前后端唯一事实来源 |
@@ -27,11 +27,11 @@
 | B17 | 同源静态托管（/ → Mini App，/admin → 后台，/api/* → API） | Agent 01 | PASS | tests/static-hosting.test.ts |
 | B18 | 部署文件（compose、Caddyfile、.env.example、tunnel/backup/rollback） | Agent 01 | DONE | deploy/ |
 | B19 | 文档 15 份 + 根 README | Agent 01 | DONE | docs/、README.md |
-| B20 | 真实 Telegram 机器人联调（TELEGRAM_LIVE=1） | Agent 01 | TODO | 待前端构建 + 隧道 + BotFather 配置后执行 |
+| B20 | 真实 Telegram 机器人联调（TELEGRAM_LIVE=1） | Agent 01 | DONE | @hashtoy_bot 长轮询；3 真实用户、1 次手动绑定、通知已读；.runtime/api.log / bot.log；验收归档 live.json |
 
 ## Agent 02 · 前端
 
-| ID | 任务 | 负责 | 状态 | 证据 / 备注 |
+| ID | 任务 | 负责 | 状态 | 备注 |
 | --- | --- | --- | --- | --- |
 | F01 | apps/web Mini App 脚手架（React + Vite + shadcn/ui + i18next zh/en） | Agent 02 | DONE | 提交 ae9efd9；Vite dev 端口 7878，`base: '/'`；`tests/web/unit.test.ts` i18n zh/en key 对齐 3 项通过 |
 | F02 | 登录页：取 Telegram.WebApp.initData 调 /api/auth/telegram | Agent 02 | DONE | `tests/web/web-app.test.tsx`「登录落地页与 dev 登录开关探测」2 项 +「Telegram initData 登录（F02）」7 项通过（含 it.each 4 个错误码/封禁用例）；token 存 sessionStorage |
@@ -46,10 +46,19 @@
 
 ## 上线前（需创始人批准）
 
-| ID | 任务 | 负责 | 状态 | 证据 / 备注 |
+| ID | 任务 | 负责 | 状态 | 备注 |
 | --- | --- | --- | --- | --- |
-| R01 | 启动 API + 隧道，验证公网 https 访问 /、/admin、/api/status | ALMA | TODO | cloudflared 已装（2026.12.2） |
-| R02 | BotFather 设置 Mini App 地址为隧道 https 地址 | 创始人 | BLOCKED | 待 R01 的隧道地址 |
+| R01 | 启动 API + 隧道，验证公网 https 访问 /、/admin、/api/status | ALMA | DONE | 既有隧道运行；公网 /、/admin/、/api/status 均 200 |
+| R02 | BotFather 设置 Mini App 地址为隧道 https 地址 | 创始人 | DONE | 创始人确认 Enable Mini App；本批次 Bot API 只读复核菜单 web_app 指向当前隧道 |
 | R03 | 切换正式域名 + HTTPS（Caddy 或 Cloudflare 命名隧道） | ALMA | TODO | 需批准正式域名 |
 | R04 | 生产数据库 PostgreSQL 与备份演练 | ALMA | TODO | 需批准 Docker/服务器 |
-| R05 | 上线申请与验收确认 | ALMA → 创始人 | TODO | ACCEPTANCE.md |
+| R05 | 上线申请与验收确认 | ALMA → 创始人 | BLOCKED | 验收报告已提交，待创始人批准上线；LAUNCH_APPLICATION.md |
+
+## Agent 03 · 测试与交付
+
+| ID | 任务 | 负责 | 状态 | 备注 |
+| --- | --- | --- | --- | --- |
+| A01 | 安全与许可证体检 | Agent 03 | PASS | 密钥扫描无命中；audit 生产漏洞 0；含 MPL-2.0 构建依赖，见 LICENSE_AUDIT.md |
+| A02 | 独立备份恢复演练 | Agent 03 | PASS | 合成 PGlite 离线备份恢复 /health 200；未演练真实用户库及整套 rollback.sh，见 ROLLBACK.md |
+| A03 | 轻量性能冒烟 | Agent 03 | PASS | 3 路径各 20 次，错误 0；见 ACCEPTANCE.md |
+| A04 | 验收报告与上线申请 | Agent 03 | DONE | 已归档脱敏证据；待创始人批准正式上线 |

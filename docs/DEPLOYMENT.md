@@ -120,3 +120,9 @@ docker compose -f deploy/docker-compose.yml up -d
 - 管理后台 `/admin` 在公网可达：上线前务必使用强管理员密码；`.env` 不进 git。
 - 生产 `.env` 永远 `HASH_PLAY_DEV_AUTH=0`（代码层在 `NODE_ENV=production` 下也会强制关闭）。
 - 日志不打印 token / initData / 密码；不要把人 `.env` 贴进聊天或工单。
+
+## 已跑通的内测链路（2026-12-29）
+
+Telegram @hashtoy_bot → 已启用 Main Mini App（创始人确认）/ web_app 菜单 → https://verbal-pollution-ripe-tri.trycloudflare.com → 127.0.0.1:4000 同源前端/API → PGlite。现有机器人长轮询中，status connected=true、mode=live。后台实测 3 用户、1 次手动邀请绑定；邀请人通知已读。老号 startapp 不换绑符合规则。
+
+本批次不重启任何服务、不改 .env；临时链接重启会失效，本机 DNS 异常先用 1.1.1.1 核对。正式上线另需域名、PostgreSQL、Token 轮换、进程托管与创始人批准。验收/备份限制见 ACCEPTANCE.md；不要在现有实例旁直接执行 rollback.sh。

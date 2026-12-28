@@ -2,6 +2,16 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2026-12-29 04:04–04:08 · Agent 03 上线前验收批次
+
+- 只读复核既有 API/bot/隧道：3 真实用户、1 绑定；health ok，telegram live；归档脱敏 JSON 与日志 SHA256。未动运行进程或配置。
+- `pnpm test` 8 文件 / 129 passed / 0 failed / 0 skipped（11.55s）；`pnpm typecheck` 通过。
+- 实际秘密值扫描 33 文件与可达 git 历史无命中；.env 0600 且忽略；运行实例 dev auth 404；独立 production 强制开启开关仍 404。
+- 许可证清点 328 条，含 MPL-2.0 两条；生产 audit 漏洞各级 0。
+- 独立合成 PGlite 实际备份/恢复、随机端口 health 200，约 4.4M；未做真实用户库及整套停机回滚，R04 保留 TODO。
+- 三路径各 20 次，0 错误；p95 分别 1.771 / 1.597 / 3.090ms。
+- 提交验收与上线申请，等待创始人批准正式域名/HTTPS、生产 PostgreSQL、发布及 Token 重置。
+
 ## 2026-12-29 03:13 · Agent 02 前端批次完成（F01–F10 全部 DONE / PASS）
 **完成**
 - 两次提交收尾：`8f12ed5`（apps/web/index.html 内联 SVG favicon）、`c792d4a`（scripts/screenshots.mjs 真实 Chrome 截图脚本）

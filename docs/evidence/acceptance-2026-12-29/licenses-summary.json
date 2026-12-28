@@ -1,0 +1,1995 @@
+{
+  "MIT": [
+    {
+      "name": "@adobe/css-tools",
+      "versions": [
+        "4.5.0"
+      ]
+    },
+    {
+      "name": "@babel/code-frame",
+      "versions": [
+        "7.29.20"
+      ]
+    },
+    {
+      "name": "@babel/helper-validator-identifier",
+      "versions": [
+        "7.29.20"
+      ]
+    },
+    {
+      "name": "@babel/runtime",
+      "versions": [
+        "7.29.20"
+      ]
+    },
+    {
+      "name": "@esbuild/darwin-arm64",
+      "versions": [
+        "0.28.2"
+      ]
+    },
+    {
+      "name": "@exodus/bytes",
+      "versions": [
+        "1.16.0"
+      ]
+    },
+    {
+      "name": "@fastify/accept-negotiator",
+      "versions": [
+        "2.1.4"
+      ]
+    },
+    {
+      "name": "@fastify/ajv-compiler",
+      "versions": [
+        "4.0.9"
+      ]
+    },
+    {
+      "name": "@fastify/cors",
+      "versions": [
+        "11.4.3"
+      ]
+    },
+    {
+      "name": "@fastify/deepmerge",
+      "versions": [
+        "3.2.4"
+      ]
+    },
+    {
+      "name": "@fastify/error",
+      "versions": [
+        "4.3.0"
+      ]
+    },
+    {
+      "name": "@fastify/fast-json-stringify-compiler",
+      "versions": [
+        "5.2.0"
+      ]
+    },
+    {
+      "name": "@fastify/forwarded",
+      "versions": [
+        "3.1.2"
+      ]
+    },
+    {
+      "name": "@fastify/helmet",
+      "versions": [
+        "13.2.1"
+      ]
+    },
+    {
+      "name": "@fastify/merge-json-schemas",
+      "versions": [
+        "0.2.2"
+      ]
+    },
+    {
+      "name": "@fastify/proxy-addr",
+      "versions": [
+        "5.1.3"
+      ]
+    },
+    {
+      "name": "@fastify/rate-limit",
+      "versions": [
+        "11.3.1"
+      ]
+    },
+    {
+      "name": "@fastify/send",
+      "versions": [
+        "4.2.1"
+      ]
+    },
+    {
+      "name": "@fastify/static",
+      "versions": [
+        "11.0.0"
+      ]
+    },
+    {
+      "name": "@floating-ui/core",
+      "versions": [
+        "1.8.1"
+      ]
+    },
+    {
+      "name": "@floating-ui/dom",
+      "versions": [
+        "1.8.1"
+      ]
+    },
+    {
+      "name": "@floating-ui/react-dom",
+      "versions": [
+        "2.1.10"
+      ]
+    },
+    {
+      "name": "@floating-ui/utils",
+      "versions": [
+        "0.2.13"
+      ]
+    },
+    {
+      "name": "@grammyjs/types",
+      "versions": [
+        "5.2.0"
+      ]
+    },
+    {
+      "name": "@jridgewell/gen-mapping",
+      "versions": [
+        "0.3.13"
+      ]
+    },
+    {
+      "name": "@jridgewell/remapping",
+      "versions": [
+        "2.3.5"
+      ]
+    },
+    {
+      "name": "@jridgewell/resolve-uri",
+      "versions": [
+        "3.1.3"
+      ]
+    },
+    {
+      "name": "@jridgewell/sourcemap-codec",
+      "versions": [
+        "1.6.0"
+      ]
+    },
+    {
+      "name": "@jridgewell/trace-mapping",
+      "versions": [
+        "0.3.31"
+      ]
+    },
+    {
+      "name": "@lukeed/ms",
+      "versions": [
+        "2.0.2"
+      ]
+    },
+    {
+      "name": "@oxc-project/types",
+      "versions": [
+        "0.164.0"
+      ]
+    },
+    {
+      "name": "@pinojs/redact",
+      "versions": [
+        "0.4.0"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-accessible-icon",
+      "versions": [
+        "1.2.7"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-accordion",
+      "versions": [
+        "1.3.8"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-alert-dialog",
+      "versions": [
+        "1.2.8"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-arrow",
+      "versions": [
+        "1.1.23"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-aspect-ratio",
+      "versions": [
+        "1.2.6"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-avatar",
+      "versions": [
+        "1.3.7"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-checkbox",
+      "versions": [
+        "1.4.8"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-collapsible",
+      "versions": [
+        "1.2.8"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-collection",
+      "versions": [
+        "1.2.6"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-compose-refs",
+      "versions": [
+        "1.1.7"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-context",
+      "versions": [
+        "1.3.2"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-context-menu",
+      "versions": [
+        "2.5.3"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-dialog",
+      "versions": [
+        "1.3.8"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-direction",
+      "versions": [
+        "1.2.2"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-dismissable-layer",
+      "versions": [
+        "1.3.1"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-dropdown-menu",
+      "versions": [
+        "2.3.3"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-focus-guards",
+      "versions": [
+        "1.2.4"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-focus-scope",
+      "versions": [
+        "1.4.1"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-form",
+      "versions": [
+        "0.3.7"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-hover-card",
+      "versions": [
+        "1.3.3"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-id",
+      "versions": [
+        "1.1.9"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-label",
+      "versions": [
+        "2.1.23"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-menu",
+      "versions": [
+        "2.3.3"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-menubar",
+      "versions": [
+        "1.3.3"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-navigation-menu",
+      "versions": [
+        "1.4.8"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-one-time-password-field",
+      "versions": [
+        "0.3.1"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-password-toggle-field",
+      "versions": [
+        "0.2.8"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-popover",
+      "versions": [
+        "1.5.1"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-popper",
+      "versions": [
+        "1.5.3"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-portal",
+      "versions": [
+        "1.3.3"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-presence",
+      "versions": [
+        "1.1.17"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-primitive",
+      "versions": [
+        "2.2.6"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-progress",
+      "versions": [
+        "1.2.7"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-radio-group",
+      "versions": [
+        "1.5.8"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-roving-focus",
+      "versions": [
+        "1.3.1"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-scroll-area",
+      "versions": [
+        "1.4.7"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-select",
+      "versions": [
+        "2.5.3"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-separator",
+      "versions": [
+        "1.2.6"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-slider",
+      "versions": [
+        "1.7.3"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-slot",
+      "versions": [
+        "1.5.6"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-switch",
+      "versions": [
+        "1.4.8"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-tabs",
+      "versions": [
+        "1.2.8"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-toast",
+      "versions": [
+        "1.3.8"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-toggle",
+      "versions": [
+        "1.2.7"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-toggle-group",
+      "versions": [
+        "1.2.8"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-toolbar",
+      "versions": [
+        "1.2.8"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-tooltip",
+      "versions": [
+        "1.5.3"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-use-callback-ref",
+      "versions": [
+        "1.1.9"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-use-controllable-state",
+      "versions": [
+        "1.3.6"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-use-effect-event",
+      "versions": [
+        "0.0.9"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-use-escape-keydown",
+      "versions": [
+        "1.1.10"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-use-is-hydrated",
+      "versions": [
+        "0.1.5"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-use-layout-effect",
+      "versions": [
+        "1.1.8"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-use-previous",
+      "versions": [
+        "1.1.6"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-use-size",
+      "versions": [
+        "1.1.10"
+      ]
+    },
+    {
+      "name": "@radix-ui/react-visually-hidden",
+      "versions": [
+        "1.2.19"
+      ]
+    },
+    {
+      "name": "@radix-ui/utils",
+      "versions": [
+        "0.0.8"
+      ]
+    },
+    {
+      "name": "@rolldown/binding-darwin-arm64",
+      "versions": [
+        "1.6.0"
+      ]
+    },
+    {
+      "name": "@rolldown/pluginutils",
+      "versions": [
+        "1.1.2"
+      ]
+    },
+    {
+      "name": "@standard-schema/spec",
+      "versions": [
+        "1.1.0"
+      ]
+    },
+    {
+      "name": "@tailwindcss/node",
+      "versions": [
+        "4.3.5"
+      ]
+    },
+    {
+      "name": "@tailwindcss/oxide",
+      "versions": [
+        "4.3.5"
+      ]
+    },
+    {
+      "name": "@tailwindcss/oxide-darwin-arm64",
+      "versions": [
+        "4.3.5"
+      ]
+    },
+    {
+      "name": "@tailwindcss/oxide-wasm32-wasi",
+      "versions": [
+        "4.3.5"
+      ]
+    },
+    {
+      "name": "@tailwindcss/vite",
+      "versions": [
+        "4.3.5"
+      ]
+    },
+    {
+      "name": "@testing-library/dom",
+      "versions": [
+        "10.4.2"
+      ]
+    },
+    {
+      "name": "@testing-library/jest-dom",
+      "versions": [
+        "6.9.1"
+      ]
+    },
+    {
+      "name": "@testing-library/react",
+      "versions": [
+        "16.3.3"
+      ]
+    },
+    {
+      "name": "@testing-library/user-event",
+      "versions": [
+        "14.6.15"
+      ]
+    },
+    {
+      "name": "@types/aria-query",
+      "versions": [
+        "5.0.4"
+      ]
+    },
+    {
+      "name": "@types/chai",
+      "versions": [
+        "5.2.3"
+      ]
+    },
+    {
+      "name": "@types/deep-eql",
+      "versions": [
+        "4.0.2"
+      ]
+    },
+    {
+      "name": "@types/estree",
+      "versions": [
+        "1.0.11"
+      ]
+    },
+    {
+      "name": "@types/node",
+      "versions": [
+        "24.19.5"
+      ]
+    },
+    {
+      "name": "@types/pg",
+      "versions": [
+        "8.23.1"
+      ]
+    },
+    {
+      "name": "@types/qrcode",
+      "versions": [
+        "1.5.6"
+      ]
+    },
+    {
+      "name": "@types/react",
+      "versions": [
+        "19.3.4"
+      ]
+    },
+    {
+      "name": "@types/react-dom",
+      "versions": [
+        "19.3.0"
+      ]
+    },
+    {
+      "name": "@vitejs/plugin-react",
+      "versions": [
+        "6.4.0"
+      ]
+    },
+    {
+      "name": "@vitest/expect",
+      "versions": [
+        "4.1.12"
+      ]
+    },
+    {
+      "name": "@vitest/mocker",
+      "versions": [
+        "4.1.12"
+      ]
+    },
+    {
+      "name": "@vitest/pretty-format",
+      "versions": [
+        "4.1.12"
+      ]
+    },
+    {
+      "name": "@vitest/runner",
+      "versions": [
+        "4.1.12"
+      ]
+    },
+    {
+      "name": "@vitest/snapshot",
+      "versions": [
+        "4.1.12"
+      ]
+    },
+    {
+      "name": "@vitest/spy",
+      "versions": [
+        "4.1.12"
+      ]
+    },
+    {
+      "name": "@vitest/utils",
+      "versions": [
+        "4.1.12"
+      ]
+    },
+    {
+      "name": "abort-controller",
+      "versions": [
+        "3.0.0"
+      ]
+    },
+    {
+      "name": "abstract-logging",
+      "versions": [
+        "2.0.1"
+      ]
+    },
+    {
+      "name": "ajv",
+      "versions": [
+        "8.21.0"
+      ]
+    },
+    {
+      "name": "ajv-formats",
+      "versions": [
+        "3.0.1"
+      ]
+    },
+    {
+      "name": "ansi-regex",
+      "versions": [
+        "5.0.1"
+      ]
+    },
+    {
+      "name": "ansi-styles",
+      "versions": [
+        "4.3.0",
+        "5.2.0"
+      ]
+    },
+    {
+      "name": "assertion-error",
+      "versions": [
+        "2.0.1"
+      ]
+    },
+    {
+      "name": "atomic-sleep",
+      "versions": [
+        "1.0.0"
+      ]
+    },
+    {
+      "name": "avvio",
+      "versions": [
+        "9.3.1"
+      ]
+    },
+    {
+      "name": "balanced-match",
+      "versions": [
+        "4.0.4"
+      ]
+    },
+    {
+      "name": "bcp-47",
+      "versions": [
+        "3.0.1"
+      ]
+    },
+    {
+      "name": "bcp-47-match",
+      "versions": [
+        "3.0.0"
+      ]
+    },
+    {
+      "name": "brace-expansion",
+      "versions": [
+        "5.1.6"
+      ]
+    },
+    {
+      "name": "camelcase",
+      "versions": [
+        "5.3.1"
+      ]
+    },
+    {
+      "name": "chai",
+      "versions": [
+        "6.3.0"
+      ]
+    },
+    {
+      "name": "character-entities",
+      "versions": [
+        "2.0.2"
+      ]
+    },
+    {
+      "name": "clsx",
+      "versions": [
+        "2.1.1"
+      ]
+    },
+    {
+      "name": "color-convert",
+      "versions": [
+        "2.0.1"
+      ]
+    },
+    {
+      "name": "color-name",
+      "versions": [
+        "1.1.4"
+      ]
+    },
+    {
+      "name": "content-disposition",
+      "versions": [
+        "3.1.0"
+      ]
+    },
+    {
+      "name": "convert-source-map",
+      "versions": [
+        "2.0.0"
+      ]
+    },
+    {
+      "name": "cookie",
+      "versions": [
+        "1.1.1",
+        "2.0.2"
+      ]
+    },
+    {
+      "name": "css.escape",
+      "versions": [
+        "1.5.1"
+      ]
+    },
+    {
+      "name": "csstype",
+      "versions": [
+        "3.2.4"
+      ]
+    },
+    {
+      "name": "data-urls",
+      "versions": [
+        "8.0.0"
+      ]
+    },
+    {
+      "name": "debug",
+      "versions": [
+        "4.4.3"
+      ]
+    },
+    {
+      "name": "decamelize",
+      "versions": [
+        "1.2.0"
+      ]
+    },
+    {
+      "name": "decimal.js",
+      "versions": [
+        "10.6.0"
+      ]
+    },
+    {
+      "name": "depd",
+      "versions": [
+        "2.0.0"
+      ]
+    },
+    {
+      "name": "dequal",
+      "versions": [
+        "2.0.3"
+      ]
+    },
+    {
+      "name": "detect-node-es",
+      "versions": [
+        "1.1.0"
+      ]
+    },
+    {
+      "name": "dijkstrajs",
+      "versions": [
+        "1.0.3"
+      ]
+    },
+    {
+      "name": "dom-accessibility-api",
+      "versions": [
+        "0.5.16",
+        "0.6.3"
+      ]
+    },
+    {
+      "name": "emoji-regex",
+      "versions": [
+        "8.0.0"
+      ]
+    },
+    {
+      "name": "enhanced-resolve",
+      "versions": [
+        "5.27.3"
+      ]
+    },
+    {
+      "name": "es-module-lexer",
+      "versions": [
+        "2.3.2"
+      ]
+    },
+    {
+      "name": "esbuild",
+      "versions": [
+        "0.28.2"
+      ]
+    },
+    {
+      "name": "escape-html",
+      "versions": [
+        "1.0.3"
+      ]
+    },
+    {
+      "name": "estree-walker",
+      "versions": [
+        "3.0.3"
+      ]
+    },
+    {
+      "name": "event-target-shim",
+      "versions": [
+        "5.0.1"
+      ]
+    },
+    {
+      "name": "fast-decode-uri-component",
+      "versions": [
+        "1.0.1"
+      ]
+    },
+    {
+      "name": "fast-deep-equal",
+      "versions": [
+        "3.1.5"
+      ]
+    },
+    {
+      "name": "fast-json-stringify",
+      "versions": [
+        "7.4.2"
+      ]
+    },
+    {
+      "name": "fast-querystring",
+      "versions": [
+        "1.1.2"
+      ]
+    },
+    {
+      "name": "fastify",
+      "versions": [
+        "5.12.10"
+      ]
+    },
+    {
+      "name": "fastify-plugin",
+      "versions": [
+        "6.0.1"
+      ]
+    },
+    {
+      "name": "fdir",
+      "versions": [
+        "6.5.0"
+      ]
+    },
+    {
+      "name": "find-my-way",
+      "versions": [
+        "9.11.0"
+      ]
+    },
+    {
+      "name": "find-up",
+      "versions": [
+        "4.1.0"
+      ]
+    },
+    {
+      "name": "fsevents",
+      "versions": [
+        "2.3.3"
+      ]
+    },
+    {
+      "name": "get-nonce",
+      "versions": [
+        "1.0.1"
+      ]
+    },
+    {
+      "name": "grammy",
+      "versions": [
+        "1.48.1"
+      ]
+    },
+    {
+      "name": "helmet",
+      "versions": [
+        "8.3.1"
+      ]
+    },
+    {
+      "name": "html-encoding-sniffer",
+      "versions": [
+        "7.0.0"
+      ]
+    },
+    {
+      "name": "html-parse-stringify",
+      "versions": [
+        "4.0.1"
+      ]
+    },
+    {
+      "name": "http-errors",
+      "versions": [
+        "2.0.1"
+      ]
+    },
+    {
+      "name": "i18next",
+      "versions": [
+        "27.2.17"
+      ]
+    },
+    {
+      "name": "indent-string",
+      "versions": [
+        "4.0.0"
+      ]
+    },
+    {
+      "name": "ip-address",
+      "versions": [
+        "10.7.8"
+      ]
+    },
+    {
+      "name": "ipaddr.js",
+      "versions": [
+        "2.5.0"
+      ]
+    },
+    {
+      "name": "is-alphabetical",
+      "versions": [
+        "2.0.1"
+      ]
+    },
+    {
+      "name": "is-alphanumerical",
+      "versions": [
+        "2.0.1"
+      ]
+    },
+    {
+      "name": "is-decimal",
+      "versions": [
+        "2.0.1"
+      ]
+    },
+    {
+      "name": "is-fullwidth-code-point",
+      "versions": [
+        "3.0.0"
+      ]
+    },
+    {
+      "name": "is-potential-custom-element-name",
+      "versions": [
+        "1.0.1"
+      ]
+    },
+    {
+      "name": "jiti",
+      "versions": [
+        "2.7.0"
+      ]
+    },
+    {
+      "name": "js-tokens",
+      "versions": [
+        "4.0.0"
+      ]
+    },
+    {
+      "name": "jsdom",
+      "versions": [
+        "31.3.0"
+      ]
+    },
+    {
+      "name": "json-schema-ref-resolver",
+      "versions": [
+        "3.0.1"
+      ]
+    },
+    {
+      "name": "json-schema-traverse",
+      "versions": [
+        "1.0.0"
+      ]
+    },
+    {
+      "name": "locate-path",
+      "versions": [
+        "5.0.0"
+      ]
+    },
+    {
+      "name": "lz-string",
+      "versions": [
+        "1.5.0"
+      ]
+    },
+    {
+      "name": "magic-string",
+      "versions": [
+        "0.30.21",
+        "1.5.3"
+      ]
+    },
+    {
+      "name": "mime",
+      "versions": [
+        "3.0.0"
+      ]
+    },
+    {
+      "name": "min-indent",
+      "versions": [
+        "1.0.1"
+      ]
+    },
+    {
+      "name": "ms",
+      "versions": [
+        "2.1.3"
+      ]
+    },
+    {
+      "name": "nanoid",
+      "versions": [
+        "3.3.20"
+      ]
+    },
+    {
+      "name": "node-fetch",
+      "versions": [
+        "2.7.0"
+      ]
+    },
+    {
+      "name": "obug",
+      "versions": [
+        "2.2.1"
+      ]
+    },
+    {
+      "name": "on-exit-leak-free",
+      "versions": [
+        "2.1.2"
+      ]
+    },
+    {
+      "name": "p-limit",
+      "versions": [
+        "2.3.0"
+      ]
+    },
+    {
+      "name": "p-locate",
+      "versions": [
+        "4.1.0"
+      ]
+    },
+    {
+      "name": "p-try",
+      "versions": [
+        "2.2.0"
+      ]
+    },
+    {
+      "name": "parse5",
+      "versions": [
+        "8.1.1"
+      ]
+    },
+    {
+      "name": "parse5-parser-stream",
+      "versions": [
+        "8.1.1"
+      ]
+    },
+    {
+      "name": "path-exists",
+      "versions": [
+        "4.0.0"
+      ]
+    },
+    {
+      "name": "pathe",
+      "versions": [
+        "2.0.3"
+      ]
+    },
+    {
+      "name": "pg",
+      "versions": [
+        "8.23.1"
+      ]
+    },
+    {
+      "name": "pg-cloudflare",
+      "versions": [
+        "1.4.1"
+      ]
+    },
+    {
+      "name": "pg-connection-string",
+      "versions": [
+        "2.14.1"
+      ]
+    },
+    {
+      "name": "pg-pool",
+      "versions": [
+        "3.14.0"
+      ]
+    },
+    {
+      "name": "pg-protocol",
+      "versions": [
+        "1.16.1"
+      ]
+    },
+    {
+      "name": "pg-types",
+      "versions": [
+        "2.2.0"
+      ]
+    },
+    {
+      "name": "pgpass",
+      "versions": [
+        "1.0.5"
+      ]
+    },
+    {
+      "name": "picomatch",
+      "versions": [
+        "4.0.7"
+      ]
+    },
+    {
+      "name": "pino",
+      "versions": [
+        "10.4.0"
+      ]
+    },
+    {
+      "name": "pino-abstract-transport",
+      "versions": [
+        "3.0.0"
+      ]
+    },
+    {
+      "name": "pino-std-serializers",
+      "versions": [
+        "7.1.0"
+      ]
+    },
+    {
+      "name": "pngjs",
+      "versions": [
+        "5.0.0"
+      ]
+    },
+    {
+      "name": "postcss",
+      "versions": [
+        "8.5.35"
+      ]
+    },
+    {
+      "name": "postgres-array",
+      "versions": [
+        "2.0.0"
+      ]
+    },
+    {
+      "name": "postgres-bytea",
+      "versions": [
+        "1.0.1"
+      ]
+    },
+    {
+      "name": "postgres-date",
+      "versions": [
+        "1.0.7"
+      ]
+    },
+    {
+      "name": "postgres-interval",
+      "versions": [
+        "1.2.0"
+      ]
+    },
+    {
+      "name": "pretty-format",
+      "versions": [
+        "27.5.1"
+      ]
+    },
+    {
+      "name": "process-warning",
+      "versions": [
+        "5.1.1"
+      ]
+    },
+    {
+      "name": "punycode",
+      "versions": [
+        "2.3.1"
+      ]
+    },
+    {
+      "name": "qrcode",
+      "versions": [
+        "1.5.4"
+      ]
+    },
+    {
+      "name": "quick-format-unescaped",
+      "versions": [
+        "4.0.4"
+      ]
+    },
+    {
+      "name": "radix-ui",
+      "versions": [
+        "1.10.1"
+      ]
+    },
+    {
+      "name": "react",
+      "versions": [
+        "19.3.1"
+      ]
+    },
+    {
+      "name": "react-dom",
+      "versions": [
+        "19.3.1"
+      ]
+    },
+    {
+      "name": "react-i18next",
+      "versions": [
+        "18.0.5"
+      ]
+    },
+    {
+      "name": "react-is",
+      "versions": [
+        "17.0.2"
+      ]
+    },
+    {
+      "name": "react-remove-scroll",
+      "versions": [
+        "2.7.2"
+      ]
+    },
+    {
+      "name": "react-remove-scroll-bar",
+      "versions": [
+        "2.3.9"
+      ]
+    },
+    {
+      "name": "react-router",
+      "versions": [
+        "7.18.8"
+      ]
+    },
+    {
+      "name": "react-router-dom",
+      "versions": [
+        "7.18.8"
+      ]
+    },
+    {
+      "name": "react-style-singleton",
+      "versions": [
+        "2.2.3"
+      ]
+    },
+    {
+      "name": "real-require",
+      "versions": [
+        "1.0.0"
+      ]
+    },
+    {
+      "name": "redent",
+      "versions": [
+        "3.0.0"
+      ]
+    },
+    {
+      "name": "require-directory",
+      "versions": [
+        "2.1.1"
+      ]
+    },
+    {
+      "name": "require-from-string",
+      "versions": [
+        "2.0.2"
+      ]
+    },
+    {
+      "name": "ret",
+      "versions": [
+        "0.5.1"
+      ]
+    },
+    {
+      "name": "reusify",
+      "versions": [
+        "1.1.0"
+      ]
+    },
+    {
+      "name": "rfdc",
+      "versions": [
+        "1.4.1"
+      ]
+    },
+    {
+      "name": "rolldown",
+      "versions": [
+        "1.6.0"
+      ]
+    },
+    {
+      "name": "safe-regex2",
+      "versions": [
+        "5.1.2"
+      ]
+    },
+    {
+      "name": "safe-stable-stringify",
+      "versions": [
+        "2.5.0"
+      ]
+    },
+    {
+      "name": "scheduler",
+      "versions": [
+        "0.28.0"
+      ]
+    },
+    {
+      "name": "set-cookie-parser",
+      "versions": [
+        "2.7.3",
+        "4.1.1"
+      ]
+    },
+    {
+      "name": "sonic-boom",
+      "versions": [
+        "4.2.1"
+      ]
+    },
+    {
+      "name": "stackback",
+      "versions": [
+        "0.0.2"
+      ]
+    },
+    {
+      "name": "statuses",
+      "versions": [
+        "2.0.2"
+      ]
+    },
+    {
+      "name": "std-env",
+      "versions": [
+        "4.3.0"
+      ]
+    },
+    {
+      "name": "string-width",
+      "versions": [
+        "4.2.3"
+      ]
+    },
+    {
+      "name": "strip-ansi",
+      "versions": [
+        "6.0.1"
+      ]
+    },
+    {
+      "name": "strip-indent",
+      "versions": [
+        "3.0.0"
+      ]
+    },
+    {
+      "name": "tailwind-merge",
+      "versions": [
+        "3.7.3"
+      ]
+    },
+    {
+      "name": "tailwindcss",
+      "versions": [
+        "4.3.5"
+      ]
+    },
+    {
+      "name": "tapable",
+      "versions": [
+        "2.3.6"
+      ]
+    },
+    {
+      "name": "thread-stream",
+      "versions": [
+        "4.2.1"
+      ]
+    },
+    {
+      "name": "tinybench",
+      "versions": [
+        "2.9.0"
+      ]
+    },
+    {
+      "name": "tinyexec",
+      "versions": [
+        "1.6.0"
+      ]
+    },
+    {
+      "name": "tinyglobby",
+      "versions": [
+        "0.2.17"
+      ]
+    },
+    {
+      "name": "tinyrainbow",
+      "versions": [
+        "3.2.1"
+      ]
+    },
+    {
+      "name": "tldts",
+      "versions": [
+        "7.6.10"
+      ]
+    },
+    {
+      "name": "tldts-core",
+      "versions": [
+        "7.6.10"
+      ]
+    },
+    {
+      "name": "toad-cache",
+      "versions": [
+        "3.7.4"
+      ]
+    },
+    {
+      "name": "toidentifier",
+      "versions": [
+        "1.0.1"
+      ]
+    },
+    {
+      "name": "tr46",
+      "versions": [
+        "0.0.3",
+        "7.0.0"
+      ]
+    },
+    {
+      "name": "tsx",
+      "versions": [
+        "4.23.16"
+      ]
+    },
+    {
+      "name": "undici",
+      "versions": [
+        "8.14.1"
+      ]
+    },
+    {
+      "name": "undici-types",
+      "versions": [
+        "7.24.6"
+      ]
+    },
+    {
+      "name": "use-callback-ref",
+      "versions": [
+        "1.3.3"
+      ]
+    },
+    {
+      "name": "use-sidecar",
+      "versions": [
+        "1.1.3"
+      ]
+    },
+    {
+      "name": "vite",
+      "versions": [
+        "8.4.6"
+      ]
+    },
+    {
+      "name": "vitest",
+      "versions": [
+        "4.1.12"
+      ]
+    },
+    {
+      "name": "w3c-xmlserializer",
+      "versions": [
+        "6.0.0"
+      ]
+    },
+    {
+      "name": "whatwg-mimetype",
+      "versions": [
+        "5.0.0"
+      ]
+    },
+    {
+      "name": "whatwg-url",
+      "versions": [
+        "5.0.0",
+        "17.3.2"
+      ]
+    },
+    {
+      "name": "why-is-node-running",
+      "versions": [
+        "2.3.0"
+      ]
+    },
+    {
+      "name": "wrap-ansi",
+      "versions": [
+        "6.2.0"
+      ]
+    },
+    {
+      "name": "xmlchars",
+      "versions": [
+        "2.2.0"
+      ]
+    },
+    {
+      "name": "xtend",
+      "versions": [
+        "4.0.2"
+      ]
+    },
+    {
+      "name": "yargs",
+      "versions": [
+        "15.4.1"
+      ]
+    },
+    {
+      "name": "zod",
+      "versions": [
+        "4.6.7"
+      ]
+    }
+  ],
+  "Apache-2.0": [
+    {
+      "name": "@electric-sql/pglite",
+      "versions": [
+        "0.6.4"
+      ]
+    },
+    {
+      "name": "aria-query",
+      "versions": [
+        "5.3.0"
+      ]
+    },
+    {
+      "name": "class-variance-authority",
+      "versions": [
+        "0.7.1"
+      ]
+    },
+    {
+      "name": "detect-libc",
+      "versions": [
+        "2.1.2"
+      ]
+    },
+    {
+      "name": "drizzle-orm",
+      "versions": [
+        "0.45.4"
+      ]
+    },
+    {
+      "name": "expect-type",
+      "versions": [
+        "1.4.0"
+      ]
+    },
+    {
+      "name": "playwright-core",
+      "versions": [
+        "1.66.1"
+      ]
+    },
+    {
+      "name": "typescript",
+      "versions": [
+        "5.9.3"
+      ]
+    },
+    {
+      "name": "xml-name-validator",
+      "versions": [
+        "5.0.0"
+      ]
+    }
+  ],
+  "BlueOak-1.0.0": [
+    {
+      "name": "@isaacs/nonrecursive-glob-match",
+      "versions": [
+        "1.1.13"
+      ]
+    },
+    {
+      "name": "glob",
+      "versions": [
+        "14.0.9"
+      ]
+    },
+    {
+      "name": "graceful-fs",
+      "versions": [
+        "4.2.12"
+      ]
+    },
+    {
+      "name": "lru-cache",
+      "versions": [
+        "11.6.8"
+      ]
+    },
+    {
+      "name": "minimatch",
+      "versions": [
+        "11.0.28"
+      ]
+    },
+    {
+      "name": "minipass",
+      "versions": [
+        "7.1.3"
+      ]
+    },
+    {
+      "name": "path-scurry",
+      "versions": [
+        "3.0.3"
+      ]
+    }
+  ],
+  "ISC": [
+    {
+      "name": "cliui",
+      "versions": [
+        "6.0.0"
+      ]
+    },
+    {
+      "name": "fastq",
+      "versions": [
+        "1.20.5"
+      ]
+    },
+    {
+      "name": "get-caller-file",
+      "versions": [
+        "2.0.5"
+      ]
+    },
+    {
+      "name": "inherits",
+      "versions": [
+        "2.0.4"
+      ]
+    },
+    {
+      "name": "lucide-react",
+      "versions": [
+        "1.96.0"
+      ]
+    },
+    {
+      "name": "pg-int8",
+      "versions": [
+        "1.0.1"
+      ]
+    },
+    {
+      "name": "picocolors",
+      "versions": [
+        "1.1.1"
+      ]
+    },
+    {
+      "name": "require-main-filename",
+      "versions": [
+        "2.0.0"
+      ]
+    },
+    {
+      "name": "saxes",
+      "versions": [
+        "6.0.0"
+      ]
+    },
+    {
+      "name": "semver",
+      "versions": [
+        "7.8.6"
+      ]
+    },
+    {
+      "name": "set-blocking",
+      "versions": [
+        "2.0.0"
+      ]
+    },
+    {
+      "name": "setprototypeof",
+      "versions": [
+        "1.2.0"
+      ]
+    },
+    {
+      "name": "siginfo",
+      "versions": [
+        "2.0.0"
+      ]
+    },
+    {
+      "name": "split2",
+      "versions": [
+        "4.2.0"
+      ]
+    },
+    {
+      "name": "which-module",
+      "versions": [
+        "2.0.1"
+      ]
+    },
+    {
+      "name": "y18n",
+      "versions": [
+        "4.0.3"
+      ]
+    },
+    {
+      "name": "yargs-parser",
+      "versions": [
+        "18.1.3"
+      ]
+    }
+  ],
+  "BSD-2-Clause": [
+    {
+      "name": "entities",
+      "versions": [
+        "9.0.0"
+      ]
+    },
+    {
+      "name": "webidl-conversions",
+      "versions": [
+        "3.0.1",
+        "8.0.1"
+      ]
+    }
+  ],
+  "BSD-3-Clause": [
+    {
+      "name": "fast-uri",
+      "versions": [
+        "3.1.9",
+        "4.2.4"
+      ]
+    },
+    {
+      "name": "light-my-request",
+      "versions": [
+        "6.8.4"
+      ]
+    },
+    {
+      "name": "secure-json-parse",
+      "versions": [
+        "4.1.1"
+      ]
+    },
+    {
+      "name": "source-map-js",
+      "versions": [
+        "1.3.0"
+      ]
+    },
+    {
+      "name": "tough-cookie",
+      "versions": [
+        "6.1.1"
+      ]
+    }
+  ],
+  "MPL-2.0": [
+    {
+      "name": "lightningcss",
+      "versions": [
+        "1.33.0"
+      ]
+    },
+    {
+      "name": "lightningcss-darwin-arm64",
+      "versions": [
+        "1.33.0"
+      ]
+    }
+  ],
+  "0BSD": [
+    {
+      "name": "tslib",
+      "versions": [
+        "2.9.1"
+      ]
+    }
+  ]
+}

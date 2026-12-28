@@ -1,6 +1,6 @@
 # LICENSE_AUDIT · 依赖许可证审计（V0.1）
 
-> 直接依赖（均装在项目内 `node_modules`，未做全局安装）。传递依赖未逐一列出；全部为 MIT / Apache-2.0 / ISC / BSD 类宽松许可证，无 GPL/AGPL/SSPL 直接依赖。
+> 直接依赖（均装在项目内 `node_modules`，未做全局安装）。本批次已遍历依赖许可证，实际结果见下方；旧的“全部宽松”表述已撤销。
 > 采集方式：读取各包 `package.json` 的 `version` 与 `license` 字段（本机实际安装版本）。
 
 ## 运行时依赖
@@ -44,5 +44,24 @@
 - `qrcode` 1.5.4 为 MIT；API 只用于生成邀请链接二维码，不涉及商标问题。
 - `@electric-sql/pglite` 与 `drizzle-orm` 为 Apache-2.0，允许商业使用；保留版权声明。
 - 未使用 .NET 生态（无 MAUI）；未引入付费 SDK、AI 框架、队列、CRM。
-- 前端（Agent 02）新增依赖（React、Vite、shadcn/ui、i18next、Tailwind 等）需由 Agent 02 补录到本表；目前未安装。
+- 前端依赖已安装并纳入本批次完整清单（含 React、Vite、Radix、i18next、Tailwind 等），见归档 licenses-summary.json。
 - 任何新依赖必须：许可证为宽松型、记录版本与用途、不引入付费服务。
+
+## 2026-12-29 Agent 03 实跑
+
+`pnpm licenses list --json` 成功，含开发/可选依赖 328 条包记录（不是去重版本实例数）。完整名称/版本归档 `evidence/acceptance-2026-12-29/licenses-summary.json`。
+
+| 许可证 | 包记录数 |
+| --- | --- |
+| MIT | 285 |
+| Apache-2.0 | 9 |
+| BlueOak-1.0.0 | 7 |
+| ISC | 17 |
+| BSD-2-Clause | 2 |
+| BSD-3-Clause | 5 |
+| MPL-2.0 | 2 |
+| 0BSD | 1 |
+
+未出现 GPL / AGPL / SSPL / UNKNOWN。lightningcss 与 lightningcss-darwin-arm64 1.33.0 标注 MPL-2.0（文件级弱 copyleft），不能归为纯宽松许可；当前未修改其源码，作为 CSS 构建工具使用。对外分发相关组件时保留许可与声明，修改受覆盖文件时核对源码提供义务。BlueOak-1.0.0 共 7 条，需一并保留声明。正式打包前整理第三方 NOTICE/许可文件，当前为元数据清点，不替代法务意见。
+
+`pnpm audit --prod --json`：221 项依赖（213 + 8 optional），各等级漏洞均 0，结果已归档 audit.json。初次沙箱执行许可命令因 store 索引不可读失败、audit 因网络受限失败；扩展权限后重跑成功，未安装或升级依赖。

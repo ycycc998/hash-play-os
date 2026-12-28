@@ -1,0 +1,80 @@
+[
+  {
+    "time": 1798490427405,
+    "reqId": "7ec9f0a3-b933-4ba7-8a69-a053240b6334",
+    "msg": "incoming request",
+    "method": "POST",
+    "url": "/api/auth/telegram"
+  },
+  {
+    "time": 1798490427466,
+    "reqId": "7ec9f0a3-b933-4ba7-8a69-a053240b6334",
+    "msg": "request completed",
+    "statusCode": 200
+  },
+  {
+    "time": 1798490546193,
+    "reqId": "44454d7d-fadf-4e48-a450-c5706a1d55b2",
+    "msg": "incoming request",
+    "method": "POST",
+    "url": "/api/auth/telegram"
+  },
+  {
+    "time": 1798490546206,
+    "reqId": "44454d7d-fadf-4e48-a450-c5706a1d55b2",
+    "msg": "request completed",
+    "statusCode": 200
+  },
+  {
+    "time": 1798490650546,
+    "reqId": "714f257a-d052-49dc-a155-a5ecafa82f67",
+    "msg": "incoming request",
+    "method": "POST",
+    "url": "/api/auth/telegram"
+  },
+  {
+    "time": 1798490650558,
+    "reqId": "714f257a-d052-49dc-a155-a5ecafa82f67",
+    "msg": "request completed",
+    "statusCode": 200
+  },
+  {
+    "time": 1798490777939,
+    "reqId": "d1946ca1-63a3-44b8-8ad6-e224aa45c5bb",
+    "msg": "incoming request",
+    "method": "POST",
+    "url": "/api/auth/telegram"
+  },
+  {
+    "time": 1798490777945,
+    "reqId": "d1946ca1-63a3-44b8-8ad6-e224aa45c5bb",
+    "msg": "request completed",
+    "statusCode": 200
+  },
+  {
+    "time": 1798491507162,
+    "reqId": "30b3a826-089f-4677-8598-1aa4fdd1151d",
+    "msg": "incoming request",
+    "method": "POST",
+    "url": "/api/invite/bind"
+  },
+  {
+    "time": 1798491507173,
+    "reqId": "30b3a826-089f-4677-8598-1aa4fdd1151d",
+    "msg": "request completed",
+    "statusCode": 404
+  },
+  {
+    "time": 1798491596676,
+    "reqId": "d2714a68-a7ac-45ae-8c33-b6c34c2b8282",
+    "msg": "incoming request",
+    "method": "POST",
+    "url": "/api/notifications/read"
+  },
+  {
+    "time": 1798491596687,
+    "reqId": "d2714a68-a7ac-45ae-8c33-b6c34c2b8282",
+    "msg": "request completed",
+    "statusCode": 200
+  }
+]

@@ -1,0 +1,20 @@
+{
+  "/api/status": {
+    "requests": 20,
+    "p50_ms": 1.487,
+    "p95_ms": 1.771,
+    "errors": 0
+  },
+  "/api/health": {
+    "requests": 20,
+    "p50_ms": 1.356,
+    "p95_ms": 1.597,
+    "errors": 0
+  },
+  "/": {
+    "requests": 20,
+    "p50_ms": 1.438,
+    "p95_ms": 3.09,
+    "errors": 0
+  }
+}
