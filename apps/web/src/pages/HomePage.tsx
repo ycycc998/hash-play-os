@@ -144,7 +144,7 @@ export function HomePage() {
       </section>
 
       <Link
-        to="/coming-soon/games"
+        to="/games"
         className="mt-6 flex items-center gap-3.5 rounded-2xl border border-border/70 bg-card p-4 transition-colors hover:bg-secondary/50 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none active:scale-[0.99]"
       >
         <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
@@ -153,10 +153,10 @@ export function HomePage() {
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
             <span className="text-[15px] font-semibold">{t('home.gameLobby')}</span>
-            <Badge variant="warning">{t('home.gameLobbyBadge')}</Badge>
+            <Badge variant="warning">{t('games.enabled')}</Badge>
           </span>
           <span className="mt-1 block text-[12px] leading-relaxed text-muted-foreground">
-            {t('home.gameLobbyDesc')}
+            {t('games.free')}
           </span>
         </span>
         <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

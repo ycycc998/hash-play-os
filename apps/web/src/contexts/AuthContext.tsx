@@ -144,16 +144,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           toast(t(resp.isNewUser ? 'auth.welcomeNew' : 'auth.welcomeBack'), 'success');
           if (resp.inviteBinding.status === 'bound') {
             toast(t('auth.bindingBound'), 'success');
-          } else if (resp.inviteBinding.status === 'rejected') {
-            toast(
-              t(
-                resp.inviteBinding.reason === 'INVITE_ALREADY_BOUND'
-                  ? 'auth.bindingAlreadyBound'
-                  : 'auth.bindingRejected',
-              ),
-              'info',
-            );
           }
+        }
+        if (resp.inviteBinding.status === 'rejected') {
+          toast(
+            t(
+              resp.inviteBinding.reason === 'INVITE_ALREADY_BOUND'
+                ? 'auth.bindingAlreadyBound'
+                : 'auth.bindingRejected',
+            ),
+            'info',
+          );
         }
       } catch (error) {
         if (!handleFatalAuthError(error)) {

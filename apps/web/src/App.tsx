@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from '@web/components/AppShell';
 import { BannedScreen, ErrorScreen, LoadingScreen } from '@web/components/StatusScreens';
 import { ToastProvider } from '@web/components/ui/toast';
@@ -14,6 +14,11 @@ import { MePage } from '@web/pages/MePage';
 import { NotFoundPage } from '@web/pages/NotFoundPage';
 import { NotificationsPage } from '@web/pages/NotificationsPage';
 import { SharePage } from '@web/pages/SharePage';
+
+const GamesPage = React.lazy(() => import('@web/pages/GamesPage').then(m => ({ default: m.GamesPage })));
+const GamePage = React.lazy(() => import('@web/pages/GamesPage').then(m => ({ default: m.GamePage })));
+const GameHistoryPage = React.lazy(() => import('@web/pages/GamesPage').then(m => ({ default: m.GameHistoryPage })));
+const GameVerifyPage = React.lazy(() => import('@web/pages/GamesPage').then(m => ({ default: m.GameVerifyPage })));
 
 /** 登录门禁：按 AuthContext 状态展示加载 / 登录落地页 / 封禁页 / 错误页，登录后才挂载主界面 */
 function RequireAuth({ children }: { children: React.ReactNode }) {
@@ -37,7 +42,7 @@ export default function App() {
     <BrowserRouter>
       <ToastProvider>
         <AuthProvider>
-          <Routes>
+          <React.Suspense fallback={<LoadingScreen />}><Routes>
             <Route
               element={
                 <RequireAuth>
@@ -48,6 +53,11 @@ export default function App() {
               }
             >
               <Route index element={<HomePage />} />
+              <Route path="games" element={<GamesPage />} />
+              <Route path="games/history" element={<GameHistoryPage />} />
+              <Route path="games/rounds/:id" element={<GameVerifyPage />} />
+              <Route path="games/:code" element={<GamePage />} />
+              <Route path="coming-soon/games" element={<Navigate to="/games" replace />} />
               <Route path="share" element={<SharePage />} />
               <Route path="friends" element={<FriendsPage />} />
               <Route path="me" element={<MePage />} />
@@ -55,7 +65,7 @@ export default function App() {
               <Route path="coming-soon/:feature" element={<ComingSoonPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
-          </Routes>
+          </Routes></React.Suspense>
         </AuthProvider>
       </ToastProvider>
     </BrowserRouter>

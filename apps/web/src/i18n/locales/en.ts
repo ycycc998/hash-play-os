@@ -1,4 +1,59 @@
 const en = {
+  games: {
+  "title": "Game lobby",
+  "free": "Free entertainment challenges · No deposits · No withdrawals",
+  "history": "Challenge history",
+  "enabled": "Available",
+  "disabled": "Not available yet",
+  "version": "Rules version",
+  "commitment": "Round commitment hash",
+  "commitmentHelp": "The commitment is locked before reveal and can be verified by anyone. Each round uses a new commitment.",
+  "start": "Start challenge",
+  "again": "Play again",
+  "verify": "Verify",
+  "share": "Share result",
+  "hit": "Hit",
+  "miss": "Miss",
+  "roll": "Roll",
+  "option": "Selected option",
+  "nonce": "Nonce",
+  "hash": "Commitment hash",
+  "seed": "Revealed serverSeed",
+  "clientSeed": "Client seed",
+  "hashCheck": "Hash matches",
+  "rollCheck": "Recomputed roll matches",
+  "resultCheck": "Result matches",
+  "valid": "Verification passed",
+  "invalid": "Verification failed",
+  "empty": "No challenges yet",
+  "previous": "Previous",
+  "next": "Next",
+  "page": "Page {{page}}",
+  "copy": "Copy full hash",
+  "pending": "Result not confirmed. Retry the same challenge.",
+  "shareText": "HASH PLAY free challenge · {{game}} · Roll {{roll}} · {{result}} · Rules v{{version}}",
+  "parity": {
+    "name": "Parity challenge",
+    "rules": "Choose even or odd. Results range from 0 to 9999.",
+    "tag": "Basic · Two options"
+  },
+  "high-low": {
+    "name": "High / low challenge",
+    "rules": "Low: 0–4999. High: 5000–9999.",
+    "tag": "Basic · Ranges"
+  },
+  "lucky-number": {
+    "name": "Lucky number",
+    "rules": "Choose 0–9 to match the final digit of the result.",
+    "tag": "Advanced · Ten options"
+  },
+  "options": {
+    "even": "Even",
+    "odd": "Odd",
+    "low": "Low 0–4999",
+    "high": "High 5000–9999"
+  }
+},
   common: {
     appName: 'HASH PLAY',
     loading: 'Loading…',

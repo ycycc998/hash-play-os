@@ -1,4 +1,59 @@
 const zh = {
+  games: {
+  "title": "游戏大厅",
+  "free": "免费娱乐挑战 · 无充值 · 无提现",
+  "history": "挑战历史",
+  "enabled": "已开放",
+  "disabled": "暂未开放",
+  "version": "规则版本",
+  "commitment": "本轮承诺哈希",
+  "commitmentHelp": "结果揭示前锁定承诺，任何人可验证。每轮使用一个新承诺。",
+  "start": "开始挑战",
+  "again": "再来一次",
+  "verify": "验证",
+  "share": "分享成绩",
+  "hit": "命中",
+  "miss": "未命中",
+  "roll": "Roll",
+  "option": "所选选项",
+  "nonce": "Nonce",
+  "hash": "承诺哈希",
+  "seed": "揭示的 serverSeed",
+  "clientSeed": "Client seed",
+  "hashCheck": "哈希匹配",
+  "rollCheck": "重算 roll 一致",
+  "resultCheck": "命中结果一致",
+  "valid": "验证通过",
+  "invalid": "验证未通过",
+  "empty": "还没有挑战记录",
+  "previous": "上一页",
+  "next": "下一页",
+  "page": "第 {{page}} 页",
+  "copy": "复制完整哈希",
+  "pending": "请求结果待确认，请重试同一次挑战。",
+  "shareText": "HASH PLAY 免费挑战 · {{game}} · Roll {{roll}} · {{result}} · 规则 v{{version}}",
+  "parity": {
+    "name": "单双挑战",
+    "rules": "选择偶或单，结果范围 0–9999。",
+    "tag": "基础 · 双选项"
+  },
+  "high-low": {
+    "name": "大小挑战",
+    "rules": "小为 0–4999，大为 5000–9999。",
+    "tag": "基础 · 区间"
+  },
+  "lucky-number": {
+    "name": "幸运数字",
+    "rules": "选择 0–9，匹配结果的末位数字。",
+    "tag": "进阶 · 十选项"
+  },
+  "options": {
+    "even": "偶",
+    "odd": "单",
+    "low": "小 0–4999",
+    "high": "大 5000–9999"
+  }
+},
   common: {
     appName: 'HASH PLAY',
     loading: '加载中…',

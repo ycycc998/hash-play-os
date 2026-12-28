@@ -18,12 +18,14 @@ import { canWrite, cn } from '@admin/lib/utils';
 
 const NAV_ITEMS = [
   { to: '/', label: '仪表盘', icon: LayoutDashboard, end: true },
+  { to: '/games', label: '游戏管理', icon: LayoutDashboard, end: false },
   { to: '/users', label: '用户管理', icon: Users, end: false },
   { to: '/channels', label: '邀请渠道', icon: Radio, end: false },
   { to: '/audit-logs', label: '审计日志', icon: ScrollText, end: false },
 ] as const;
 
 function currentTitle(pathname: string): string {
+  if (pathname.startsWith('/games')) return '游戏管理';
   if (pathname.startsWith('/users/')) return '用户详情';
   if (pathname.startsWith('/users')) return '用户管理';
   if (pathname.startsWith('/channels')) return '邀请渠道';

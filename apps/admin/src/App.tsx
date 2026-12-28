@@ -11,6 +11,8 @@ import { NotFoundPage } from '@admin/pages/NotFoundPage';
 import { UserDetailPage } from '@admin/pages/UserDetailPage';
 import { UsersPage } from '@admin/pages/UsersPage';
 
+import { GamesPage } from '@admin/pages/GamesPage';
+
 /** 未登录访问管理页面 → 跳转登录页，并记住原始地址（含查询参数） */
 function RequireAdmin() {
   const { status } = useAdminAuth();
@@ -31,6 +33,7 @@ export default function App() {
             <Route element={<RequireAdmin />}>
               <Route element={<AdminLayout />}>
                 <Route index element={<DashboardPage />} />
+                <Route path="games" element={<GamesPage />} />
                 <Route path="users" element={<UsersPage />} />
                 <Route path="users/:id" element={<UserDetailPage />} />
                 <Route path="channels" element={<ChannelsPage />} />
