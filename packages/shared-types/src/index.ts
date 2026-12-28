@@ -1,0 +1,368 @@
+/**
+ * @hash-play/shared-types
+ * 前后端共享的类型、常量、错误码与 API 路径。
+ * 后端只返回错误码 code + 英文调试 message，界面文案由前端 i18next 负责。
+ */
+
+export const APP_VERSION = '0.1.0';
+export const CURRENT_STAGE = 'M1 / V0.1';
+
+// ---------- 邀请码 ----------
+export const INVITE_CODE_LENGTH = 8;
+export const INVITE_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const INVITE_CODE_REGEX = /^[A-Z0-9]{8}$/;
+
+// ---------- 枚举 ----------
+export const INVITE_CHANNELS = ['telegram', 'share_link', 'direct', 'unknown'] as const;
+export type InviteChannel = (typeof INVITE_CHANNELS)[number];
+export type LanguageCode = 'zh' | 'en';
+export type UserStatus = 'active' | 'banned';
+export type AdminRole = 'super_admin' | 'operator' | 'viewer';
+export type AdminStatus = 'active' | 'disabled';
+export type NotificationType = 'friend_joined' | 'system';
+
+// ---------- 错误码 ----------
+export const ERROR_CODES = {
+  BAD_REQUEST: 'BAD_REQUEST',
+  VALIDATION_ERROR: 'VALIDATION_ERROR',
+  NOT_FOUND: 'NOT_FOUND',
+  UNAUTHORIZED: 'UNAUTHORIZED',
+  FORBIDDEN: 'FORBIDDEN',
+  RATE_LIMITED: 'RATE_LIMITED',
+  PAYLOAD_TOO_LARGE: 'PAYLOAD_TOO_LARGE',
+  INTERNAL_ERROR: 'INTERNAL_ERROR',
+  TELEGRAM_NOT_CONFIGURED: 'TELEGRAM_NOT_CONFIGURED',
+  USER_BANNED: 'USER_BANNED',
+  USER_NOT_FOUND: 'USER_NOT_FOUND',
+  INVALID_INIT_DATA: 'INVALID_INIT_DATA',
+  INIT_DATA_EXPIRED: 'INIT_DATA_EXPIRED',
+  INVALID_DEV_AUTH: 'INVALID_DEV_AUTH',
+  DEV_AUTH_DISABLED: 'DEV_AUTH_DISABLED',
+  INVITE_NOT_FOUND: 'INVITE_NOT_FOUND',
+  INVITE_SELF_NOT_ALLOWED: 'INVITE_SELF_NOT_ALLOWED',
+  INVITE_ALREADY_BOUND: 'INVITE_ALREADY_BOUND',
+  INVITE_CYCLE_DETECTED: 'INVITE_CYCLE_DETECTED',
+  INVITE_FORBIDDEN: 'INVITE_FORBIDDEN',
+  ADMIN_INVALID_CREDENTIALS: 'ADMIN_INVALID_CREDENTIALS',
+  ADMIN_FORBIDDEN: 'ADMIN_FORBIDDEN',
+  ADMIN_ACCOUNT_DISABLED: 'ADMIN_ACCOUNT_DISABLED',
+  ADMIN_NOT_CONFIGURED: 'ADMIN_NOT_CONFIGURED',
+} as const;
+export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
+
+/** 统一错误响应：HTTP 状态码 + 本结构，不返回堆栈 */
+export interface ApiErrorBody {
+  code: ErrorCode | string;
+  message: string;
+  requestId: string;
+}
+
+// ---------- API 路径（唯一事实来源，写入 docs/API_SPEC.md） ----------
+export const API_PATHS = {
+  health: '/api/health',
+  status: '/api/status',
+  authTelegram: '/api/auth/telegram',
+  authDev: '/api/auth/dev',
+  authLogout: '/api/auth/logout',
+  me: '/api/me',
+  meSettings: '/api/me/settings',
+  inviteMe: '/api/invite/me',
+  inviteQr: '/api/invite/qr.svg',
+  inviteQrPng: '/api/invite/qr.png',
+  inviteBind: '/api/invite/bind',
+  invites: '/api/invites',
+  notifications: '/api/notifications',
+  notificationsRead: '/api/notifications/read',
+  adminLogin: '/api/admin/login',
+  adminLogout: '/api/admin/logout',
+  adminDashboard: '/api/admin/dashboard',
+  adminUsers: '/api/admin/users',
+  adminUser: '/api/admin/users/:id',
+  adminUserStatus: '/api/admin/users/:id/status',
+  adminInviteChannels: '/api/admin/invite-channels',
+  adminAuditLogs: '/api/admin/audit-logs',
+} as const;
+
+// ---------- 用户 ----------
+export interface UserPublic {
+  id: string;
+  telegramId: number;
+  username: string | null;
+  firstName: string;
+  lastName: string | null;
+  nickname: string | null;
+  /** nickname > First Last > username > Player-xxxx，由后端统一计算 */
+  displayName: string;
+  languageCode: LanguageCode;
+  status: UserStatus;
+  inviteCode: string;
+  invitedBy: string | null;
+  inviteBoundAt: string | null;
+  notifyOptIn: boolean;
+  createdAt: string;
+  lastSeenAt: string;
+}
+
+export interface InviteBindingResult {
+  status: 'bound' | 'ignored' | 'rejected';
+  reason?: ErrorCode;
+  inviterUserId?: string;
+}
+
+export interface AuthTelegramRequest {
+  initData: string;
+  ref?: string;
+  channel?: InviteChannel;
+}
+
+/** 仅 HASH_PLAY_DEV_AUTH=1 且非 production 时可用；signature = HMAC_SHA256(DEV_AUTH_SECRET, `hash-play-dev-auth:${telegramId}:${timestamp}`) */
+export interface AuthDevRequest {
+  telegramId: number;
+  username?: string;
+  firstName?: string;
+  lastName?: string;
+  languageCode?: string;
+  ref?: string;
+  channel?: InviteChannel;
+  timestamp: number;
+  signature: string;
+}
+
+export interface AuthTelegramResponse {
+  token: string;
+  expiresAt: string;
+  isNewUser: boolean;
+  user: UserPublic;
+  inviteBinding: InviteBindingResult;
+}
+
+// ---------- 邀请 / 好友 ----------
+export interface InviteStats {
+  total: number;
+  active: number;
+  banned: number;
+  last7Days: number;
+}
+
+export interface InviteOverview {
+  code: string;
+  link: string;
+  qrUrl: string;
+  stats: InviteStats;
+}
+
+export interface InviteFriendItem {
+  userId: string;
+  displayName: string;
+  username: string | null;
+  joinedAt: string;
+  status: UserStatus;
+  channel: InviteChannel;
+}
+
+export interface InviteBindRequest {
+  code: string;
+  channel?: InviteChannel;
+}
+
+export interface InviteBindResponse {
+  binding: InviteBindingResult;
+  user: UserPublic;
+}
+
+// ---------- 个人中心 ----------
+export interface MeResponse {
+  user: UserPublic;
+  invite: InviteOverview;
+}
+
+export interface UpdateSettingsRequest {
+  notifyOptIn?: boolean;
+  languageCode?: LanguageCode;
+  nickname?: string | null;
+}
+
+export interface UserResponse {
+  user: UserPublic;
+}
+
+// ---------- 通知 ----------
+export interface NotificationItem {
+  id: string;
+  type: NotificationType;
+  data: Record<string, unknown>;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface NotificationsResponse {
+  items: NotificationItem[];
+  unreadCount: number;
+}
+
+export interface MarkNotificationsReadRequest {
+  /** 不传或空数组表示全部标记已读 */
+  ids?: string[];
+}
+
+export interface MarkNotificationsReadResponse {
+  updated: number;
+  unreadCount: number;
+}
+
+// ---------- 通用分页 ----------
+export interface Paginated<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+// ---------- 只读监控 ----------
+export interface StatusResponse {
+  version: string;
+  stage: string;
+  tasks: TaskSummary;
+  tests: TestsSummary;
+  uptimeSeconds: number;
+  telegram: { connected: boolean; botUsername: string; mode: string };
+  database: { healthy: boolean; engine: 'postgres' | 'pglite' | 'unknown' };
+  lastRelease: { tag: string | null; publishedAt: string | null };
+  generatedAt: string;
+}
+
+export interface TaskSummary {
+  total: number;
+  done: number;
+  inProgress: number;
+  failed: number;
+  blocked: number;
+  todo: number;
+}
+
+export interface TestsSummary {
+  available: boolean;
+  total: number;
+  passed: number;
+  failed: number;
+  generatedAt: string | null;
+}
+
+export interface HealthResponse {
+  status: 'ok' | 'degraded';
+  service: 'hash-play-api';
+  version: string;
+  database: 'ok' | 'error';
+  timestamp: string;
+}
+
+// ---------- 管理后台 ----------
+export interface AdminSessionInfo {
+  id: string;
+  username: string;
+  role: AdminRole;
+}
+
+export interface AdminLoginRequest {
+  username: string;
+  password: string;
+}
+
+export interface AdminLoginResponse {
+  token: string;
+  expiresAt: string;
+  admin: AdminSessionInfo;
+}
+
+export interface AdminDashboardResponse {
+  totalUsers: number;
+  activeUsers: number;
+  bannedUsers: number;
+  boundInvites: number;
+  todayNewUsers: number;
+  todayBindings: number;
+  /** 已绑定邀请的用户 / 总用户，百分比，保留两位小数 */
+  inviteConversionRate: number;
+  channels: Array<{ channel: string; bindings: number }>;
+  generatedAt: string;
+}
+
+export interface AdminUserListItem {
+  id: string;
+  displayName: string;
+  username: string | null;
+  telegramIdMasked: string;
+  status: UserStatus;
+  inviteCode: string;
+  invitedBy: string | null;
+  invitedCount: number;
+  createdAt: string;
+  lastSeenAt: string;
+}
+
+export interface AdminUserDetail extends AdminUserListItem {
+  languageCode: LanguageCode;
+  nickname: string | null;
+  notifyOptIn: boolean;
+  inviteBoundAt: string | null;
+  invitedByDisplayName: string | null;
+  channel: InviteChannel | null;
+}
+
+export interface UpdateUserStatusRequest {
+  status: UserStatus;
+  reason?: string;
+}
+
+export interface AdminUserResponse {
+  user: AdminUserListItem;
+}
+
+export interface AdminUserDetailResponse {
+  user: AdminUserDetail;
+}
+
+export interface AdminInviteChannelItem {
+  channel: InviteChannel;
+  bindings: number;
+  last7Days: number;
+  /** 占全部绑定数的百分比，保留两位小数 */
+  share: number;
+}
+
+export interface AdminInviteChannelsResponse {
+  items: AdminInviteChannelItem[];
+  total: number;
+}
+
+export interface AdminAuditLogItem {
+  id: string;
+  actorType: string;
+  actorId: string | null;
+  actorLabel: string | null;
+  action: string;
+  targetType: string | null;
+  targetId: string | null;
+  meta: Record<string, unknown> | null;
+  ip: string | null;
+  createdAt: string;
+}
+
+// ---------- 工具函数 ----------
+export function maskTelegramId(telegramId: number | string): string {
+  const s = String(telegramId);
+  if (s.length <= 4) return '****';
+  return `${s.slice(0, 2)}****${s.slice(-2)}`;
+}
+
+export function normalizeInviteCode(input: unknown): string | null {
+  if (typeof input !== 'string') return null;
+  const v = input.trim().toUpperCase();
+  return INVITE_CODE_REGEX.test(v) ? v : null;
+}
+
+export function normalizeChannel(input: unknown): InviteChannel {
+  return typeof input === 'string' && (INVITE_CHANNELS as readonly string[]).includes(input)
+    ? (input as InviteChannel)
+    : 'unknown';
+}

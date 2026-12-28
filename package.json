@@ -1,0 +1,28 @@
+{
+  "name": "hash-play-os",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.7.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r --if-present typecheck && tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --reporter=default --reporter=json --outputFile=artifacts/vitest-results.json && node scripts/write-test-summary.mjs",
+    "test:watch": "vitest",
+    "db:migrate": "pnpm --filter @hash-play/database migrate",
+    "admin:seed": "pnpm --filter @hash-play/api admin:seed",
+    "dev:api": "pnpm --filter @hash-play/api dev",
+    "dev:bot": "pnpm --filter @hash-play/bot dev",
+    "start:api": "pnpm --filter @hash-play/api start",
+    "start:bot": "pnpm --filter @hash-play/bot start"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "drizzle-orm": "^0.45.4",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}

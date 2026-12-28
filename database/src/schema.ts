@@ -1,0 +1,193 @@
+import {
+  bigint,
+  boolean,
+  index,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  type AnyPgColumn,
+} from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+
+const now = sql`now()`;
+
+/** 平台用户：telegram_id 唯一决定身份，invite_code 为个人专属邀请码 */
+export const users = pgTable(
+  'users',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    telegramId: bigint('telegram_id', { mode: 'number' }).notNull(),
+    username: text('username'),
+    firstName: text('first_name').notNull().default(''),
+    lastName: text('last_name'),
+    nickname: text('nickname'),
+    languageCode: text('language_code').notNull().default('zh'),
+    status: text('status').notNull().default('active'),
+    inviteCode: text('invite_code').notNull(),
+    invitedBy: uuid('invited_by').references((): AnyPgColumn => users.id),
+    inviteBoundAt: timestamp('invite_bound_at', { withTimezone: true }),
+    notifyOptIn: boolean('notify_opt_in').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [
+    uniqueIndex('users_telegram_id_uq').on(t.telegramId),
+    uniqueIndex('users_invite_code_uq').on(t.inviteCode),
+    index('users_invited_by_idx').on(t.invitedBy),
+    index('users_created_at_idx').on(t.createdAt),
+  ],
+);
+
+/** 邀请绑定关系：只追加；每个 invitee 只能绑定一次 */
+export const inviteBindings = pgTable(
+  'invite_bindings',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    inviteeId: uuid('invitee_id')
+      .notNull()
+      .references(() => users.id),
+    inviterId: uuid('inviter_id')
+      .notNull()
+      .references(() => users.id),
+    inviteCode: text('invite_code').notNull(),
+    channel: text('channel').notNull().default('telegram'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [
+    uniqueIndex('invite_bindings_invitee_uq').on(t.inviteeId),
+    index('invite_bindings_inviter_idx').on(t.inviterId),
+    index('invite_bindings_channel_idx').on(t.channel),
+    index('invite_bindings_created_at_idx').on(t.createdAt),
+  ],
+);
+
+/** 邀请事件流水：绑定成功 / 拒绝 / 忽略，用于渠道统计与反作弊审计 */
+export const inviteEvents = pgTable(
+  'invite_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    type: text('type').notNull(),
+    inviteCode: text('invite_code'),
+    userId: uuid('user_id').references(() => users.id),
+    inviterId: uuid('inviter_id').references(() => users.id),
+    channel: text('channel').notNull().default('telegram'),
+    meta: jsonb('meta').$type<Record<string, unknown> | null>(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [
+    index('invite_events_code_idx').on(t.inviteCode),
+    index('invite_events_type_idx').on(t.type),
+    index('invite_events_user_idx').on(t.userId),
+  ],
+);
+
+/** 会话：用户与管理员共用；只存不透明 token 的 SHA-256，可即时吊销 */
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    subjectType: text('subject_type').notNull(),
+    subjectId: uuid('subject_id').notNull(),
+    tokenHash: text('token_hash').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+    ip: text('ip'),
+    userAgent: text('user_agent'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [
+    uniqueIndex('sessions_token_hash_uq').on(t.tokenHash),
+    index('sessions_subject_idx').on(t.subjectType, t.subjectId),
+    index('sessions_expires_idx').on(t.expiresAt),
+  ],
+);
+
+/** 管理后台账号（RBAC 字段预留：super_admin | operator | viewer） */
+export const admins = pgTable(
+  'admins',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    username: text('username').notNull(),
+    passwordHash: text('password_hash').notNull(),
+    role: text('role').notNull().default('super_admin'),
+    status: text('status').notNull().default('active'),
+    lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [uniqueIndex('admins_username_uq').on(t.username)],
+);
+
+/** 审计日志：管理员操作、邀请绑定、系统事件 */
+export const auditLogs = pgTable(
+  'audit_logs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    actorType: text('actor_type').notNull(),
+    actorId: text('actor_id'),
+    actorLabel: text('actor_label'),
+    action: text('action').notNull(),
+    targetType: text('target_type'),
+    targetId: text('target_id'),
+    meta: jsonb('meta').$type<Record<string, unknown> | null>(),
+    ip: text('ip'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [index('audit_logs_action_idx').on(t.action), index('audit_logs_created_at_idx').on(t.createdAt)],
+);
+
+/** 站内通知（新增好友 / 系统） */
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    type: text('type').notNull(),
+    data: jsonb('data').$type<Record<string, unknown>>().notNull(),
+    readAt: timestamp('read_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [
+    index('notifications_user_idx').on(t.userId, t.createdAt),
+    index('notifications_unread_idx').on(t.userId, t.readAt),
+  ],
+);
+
+/** 可选埋点（不存敏感信息） */
+export const events = pgTable(
+  'events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').references(() => users.id),
+    name: text('name').notNull(),
+    payload: jsonb('payload').$type<Record<string, unknown> | null>(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [index('events_name_idx').on(t.name)],
+);
+
+export const schema = {
+  users,
+  inviteBindings,
+  inviteEvents,
+  sessions,
+  admins,
+  auditLogs,
+  notifications,
+  events,
+};
+
+export type UserRow = typeof users.$inferSelect;
+export type NewUserRow = typeof users.$inferInsert;
+export type InviteBindingRow = typeof inviteBindings.$inferSelect;
+export type InviteEventRow = typeof inviteEvents.$inferSelect;
+export type SessionRow = typeof sessions.$inferSelect;
+export type AdminRow = typeof admins.$inferSelect;
+export type AuditLogRow = typeof auditLogs.$inferSelect;
+export type NotificationRow = typeof notifications.$inferSelect;
+export type AdminRole = 'super_admin' | 'operator' | 'viewer';
