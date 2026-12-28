@@ -1,0 +1,209 @@
+import { randomUUID } from 'node:crypto';
+import cors from '@fastify/cors';
+import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
+import {
+  connectDb,
+  migrateHandle,
+  type Db,
+  type DbDriver,
+  type DbHandle,
+} from '@hash-play/database';
+import { API_PATHS, ERROR_CODES } from '@hash-play/shared-types';
+import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import { loadConfig, type AppConfig } from './config';
+import type { AppContext } from './context';
+import { AppError } from './errors';
+import { makeRequireAdmin, makeRequireUser } from './lib/guards';
+import { registerAdminRoutes } from './routes/admin';
+import { registerAuthRoutes } from './routes/auth';
+import { registerInviteRoutes } from './routes/invite';
+import { registerMeRoutes } from './routes/me';
+import { registerNotificationRoutes } from './routes/notifications';
+import { registerStatusRoutes } from './routes/status';
+import { ensureInitialAdmin } from './services/admin';
+import './types';
+
+export interface CreateAppOptions {
+  /** 已加载的配置；不传时使用 env（默认 process.env）通过 loadConfig 解析 */
+  config?: AppConfig;
+  env?: NodeJS.ProcessEnv;
+  /** 测试可注入已迁移的 Db；不传时按 config 建立真实连接并自动迁移 */
+  db?: Db;
+  driver?: DbDriver | 'unknown';
+  logger?: FastifyServerOptions['logger'];
+  seedAdmin?: boolean;
+}
+
+export interface AppBundle {
+  app: FastifyInstance;
+  config: AppConfig;
+  db: Db;
+  driver: DbDriver | 'unknown';
+  startedAt: number;
+  close: () => Promise<void>;
+}
+
+export async function createApp(options: CreateAppOptions = {}): Promise<AppBundle> {
+  const config = options.config ?? loadConfig(options.env ?? process.env);
+  const startedAt = Date.now();
+
+  let handle: DbHandle | null = null;
+  let db = options.db;
+  let driver: DbDriver | 'unknown' = options.driver ?? 'pglite';
+
+  if (!db) {
+    handle = await connectDb({ databaseUrl: config.databaseUrl, pgliteDir: config.pgliteDir });
+    db = handle.db;
+    driver = handle.driver;
+    await migrateHandle(handle);
+  }
+
+  if (options.seedAdmin !== false && config.adminPassword) {
+    await ensureInitialAdmin(db, { username: config.adminUsername, password: config.adminPassword });
+  }
+
+  const defaultLogger: FastifyServerOptions['logger'] =
+    config.nodeEnv === 'test'
+      ? false
+      : {
+          level: config.logLevel,
+          redact: {
+            paths: [
+              'req.headers.authorization',
+              'req.headers.cookie',
+              'req.headers["x-api-key"]',
+              'res.headers["set-cookie"]',
+            ],
+            censor: '[REDACTED]',
+          },
+        };
+
+  const app = Fastify({
+    logger: options.logger ?? defaultLogger,
+    bodyLimit: config.bodyLimitBytes,
+    trustProxy: config.trustProxy,
+    genReqId: (req) => {
+      const incoming = req.headers['x-request-id'];
+      if (typeof incoming === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(incoming)) return incoming;
+      return randomUUID();
+    },
+  });
+  app.decorateRequest('auth', null);
+
+  // 安全响应头
+  await app.register(helmet, {
+    contentSecurityPolicy: false,
+    crossOriginResourcePolicy: { policy: 'same-site' },
+  });
+
+  // CORS 白名单（没有 Origin 的服务端调用不受影响）
+  await app.register(cors, {
+    origin(origin, callback) {
+      if (!origin) return callback(null, true);
+      const allowed = config.corsOrigins.includes('*') || config.corsOrigins.includes(origin);
+      return callback(null, allowed);
+    },
+    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id'],
+    exposedHeaders: ['X-Request-Id', 'RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset'],
+    credentials: false,
+    maxAge: 600,
+  });
+
+  // 全局限流；/api/status 与 /api/health 供只读监控使用，豁免限流
+  if (config.rateLimitEnabled) {
+    await app.register(rateLimit, {
+      global: true,
+      max: config.rateLimitMax,
+      timeWindow: config.rateLimitWindowMs,
+      allowList: (request) => {
+        const path = request.url.split('?')[0];
+        return path === API_PATHS.status || path === API_PATHS.health;
+      },
+      errorResponseBuilder: () => new AppError(429, ERROR_CODES.RATE_LIMITED, 'Too many requests'),
+    });
+  }
+
+  // 统一错误结构 { code, message, requestId }；不泄露堆栈
+  app.setErrorHandler((error, request, reply) => {
+    if (error instanceof AppError) {
+      return reply.status(error.statusCode).send({
+        code: error.code,
+        message: error.message,
+        requestId: request.id,
+      });
+    }
+
+    const err = error as { statusCode?: number; code?: string; message?: string };
+    const statusCode = typeof err.statusCode === 'number' ? err.statusCode : 500;
+
+    if (err.code === 'FST_ERR_CTP_BODY_TOO_LARGE' || statusCode === 413) {
+      return reply.status(413).send({
+        code: ERROR_CODES.PAYLOAD_TOO_LARGE,
+        message: 'Request body too large',
+        requestId: request.id,
+      });
+    }
+    if (err.code === 'FST_ERR_RATE_LIMIT' || statusCode === 429) {
+      return reply.status(429).send({
+        code: ERROR_CODES.RATE_LIMITED,
+        message: 'Too many requests',
+        requestId: request.id,
+      });
+    }
+    if (statusCode >= 400 && statusCode < 500) {
+      return reply.status(statusCode).send({
+        code: ERROR_CODES.BAD_REQUEST,
+        message: 'Invalid request',
+        requestId: request.id,
+      });
+    }
+
+    request.log.error({ err: { message: err.message, code: err.code } }, 'unhandled request error');
+    return reply.status(500).send({
+      code: ERROR_CODES.INTERNAL_ERROR,
+      message: 'Internal server error',
+      requestId: request.id,
+    });
+  });
+
+  app.setNotFoundHandler((request, reply) =>
+    reply.status(404).send({
+      code: ERROR_CODES.NOT_FOUND,
+      message: 'Route not found',
+      requestId: request.id,
+    }),
+  );
+
+  const ctx: AppContext = {
+    config,
+    db,
+    driver,
+    startedAt,
+    inviteEnv: { botUsername: config.botUsername, webappUrl: config.webappUrl },
+  };
+
+  const requireUser = makeRequireUser(db);
+  const requireAdmin = makeRequireAdmin(db);
+
+  registerStatusRoutes(app, ctx);
+  registerAuthRoutes(app, ctx, requireUser);
+  registerMeRoutes(app, ctx, requireUser);
+  registerInviteRoutes(app, ctx, requireUser);
+  registerNotificationRoutes(app, ctx, requireUser);
+  registerAdminRoutes(app, ctx, requireAdmin);
+
+  app.addHook('onClose', async () => {
+    if (handle) await handle.close();
+  });
+
+  return {
+    app,
+    config,
+    db,
+    driver,
+    startedAt,
+    close: () => app.close(),
+  };
+}

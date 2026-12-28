@@ -1,0 +1,101 @@
+import { INVITE_CHANNELS } from '@hash-play/shared-types';
+import { z } from 'zod';
+
+const channelSchema = z.enum(INVITE_CHANNELS);
+
+export const telegramAuthSchema = z
+  .object({
+    initData: z.string().min(1).max(8192),
+    ref: z.string().max(64).optional(),
+    channel: channelSchema.optional(),
+  })
+  .strict();
+
+export const devAuthSchema = z
+  .object({
+    telegramId: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
+    username: z.string().max(64).optional(),
+    firstName: z.string().max(64).optional(),
+    lastName: z.string().max(64).optional(),
+    languageCode: z.string().max(16).optional(),
+    ref: z.string().max(64).optional(),
+    channel: channelSchema.optional(),
+    timestamp: z.number().int(),
+    signature: z.string().min(1).max(128),
+  })
+  .strict();
+
+export const adminLoginSchema = z
+  .object({
+    username: z.string().trim().min(1).max(64),
+    password: z.string().min(1).max(200),
+  })
+  .strict();
+
+export const paginationSchema = z.object({
+  page: z.coerce.number().int().min(1).max(100000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+export const notificationsQuerySchema = z.object({
+  unreadOnly: z
+    .enum(['true', 'false', '1', '0'])
+    .optional()
+    .transform((v) => v === 'true' || v === '1'),
+  page: z.coerce.number().int().min(1).max(100000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export const markNotificationsReadSchema = z
+  .object({
+    ids: z.array(z.string().uuid()).max(100).optional(),
+  })
+  .strict();
+
+const nicknameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(32)
+  .refine((value) => !/[\u0000-\u001f\u007f]/.test(value), 'Nickname contains control characters');
+
+export const updateSettingsSchema = z
+  .object({
+    notifyOptIn: z.boolean().optional(),
+    languageCode: z.enum(['zh', 'en']).optional(),
+    nickname: z.union([nicknameSchema, z.null()]).optional(),
+  })
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, 'At least one setting is required');
+
+export const inviteBindSchema = z
+  .object({
+    code: z.string().trim().min(1).max(32),
+    channel: channelSchema.optional(),
+  })
+  .strict();
+
+export const adminUsersQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(100000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+  search: z.string().trim().max(64).optional(),
+  status: z.enum(['active', 'banned']).optional(),
+});
+
+export const idParamsSchema = z.object({
+  id: z.string().uuid(),
+});
+
+export const updateUserStatusSchema = z
+  .object({
+    status: z.enum(['active', 'banned']),
+    reason: z.string().trim().max(200).optional(),
+  })
+  .strict();
+
+export const adminAuditLogsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(100000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+  action: z.string().trim().min(1).max(100).optional(),
+  actorType: z.enum(['user', 'admin', 'system']).optional(),
+});
