@@ -11,12 +11,12 @@
 - 文档更新：TASKS（F 状态 + 测试计数）、PROGRESS、CHANGELOG（0.1.0 前端条目）、DECISIONS（D-17 ~ D-20）、根 README（前端命令与真实测试数）
 
 **实测证据**
-- `pnpm build` → web：`dist/index.html 1.28 kB`、`dist/assets/index-B-kQojTh.css 44.95 kB`、`dist/assets/index-Be3MEdyS.js 503.39 kB`（2433 modules，built in 242ms）；admin：`dist/index.html 0.53 kB`、`dist/assets/index-CFKV3En0.css 36.53 kB`、`dist/assets/index-Ca13gDBI.js 423.49 kB`（2394 modules，built in 137ms）
+- `pnpm build` → web：`dist/index.html 1.28 kB`、`dist/assets/index-B-kQojTh.css 44.95 kB`、`dist/assets/index-Be3MEdyS.js 503.39 kB`（2433 modules，built in 156ms）；admin：`dist/index.html 0.53 kB`、`dist/assets/index-CFKV3En0.css 36.53 kB`、`dist/assets/index-Ca13gDBI.js 423.49 kB`（2394 modules，built in 197ms）
 - `HASH_PLAY_DEV_AUTH=1 PGLITE_DIR=artifacts/tmp-pglite pnpm start:api` → 日志 `HASH PLAY API ready`（database=pglite、devAuth=true）；`GET /api/health` 200
 - `curl /` → 200（1285 bytes），引用 `/assets/index-Be3MEdyS.js`、`/assets/index-B-kQojTh.css` + 内联 SVG favicon；`curl /admin/` → 200（530 bytes），引用 `/admin/assets/index-Ca13gDBI.js`、`/admin/assets/index-CFKV3En0.css`
 - 4 个 assets 全部 200：web js 503394 bytes / css 44956 bytes；admin js 423490 bytes / css 36534 bytes
-- 停止 API 后 `lsof -i :4000` 无输出（exit 1），端口已释放
-- `pnpm test` → Test Files 8 passed (8)，Tests 129 passed (129)，0 failed，Duration 12.29s；写 `artifacts/vitest-results.json` 与 `artifacts/test-summary.md`
+- 停止 API 后 `lsof -i :4000` 无输出，端口已释放
+- `pnpm test` → Test Files 8 passed (8)，Tests 129 passed (129)，0 failed，Duration 11.83s；写 `artifacts/vitest-results.json` 与 `artifacts/test-summary.md`
 - `pnpm typecheck` → 退出码 0，database / shared-types / apps/api / apps/bot / apps/admin / apps/web 全部 Done，0 条 `error TS`
 - `docs/TASKS.md` 解析自检（`summarizeTasksFile`）：total 35、done 29、todo 5、blocked 1 —— 状态列格式未被破坏
 
