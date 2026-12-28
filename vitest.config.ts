@@ -8,11 +8,14 @@ export default defineConfig({
     alias: {
       '@hash-play/shared-types': r('./packages/shared-types/src/index.ts'),
       '@hash-play/database': r('./database/src/index.ts'),
+      '@web': r('./apps/web/src'),
+      '@admin': r('./apps/admin/src'),
     },
   },
   test: {
     environment: 'node',
-    include: ['tests/**/*.test.ts'],
+    include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'],
+    setupFiles: ['tests/setup.ts'],
     testTimeout: 30000,
     hookTimeout: 30000,
     pool: 'forks',
