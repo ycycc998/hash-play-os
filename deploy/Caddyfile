@@ -1,0 +1,21 @@
+# HASH PLAY OS · 正式域名阶段的 Caddy 反向代理（自动 HTTPS）
+# 内测用 Cloudflare 隧道时不需要 Caddy。域名由 deploy/.env 的 DOMAIN 注入。
+{$DOMAIN} {
+	encode zstd gzip
+
+	# 单域名同源：所有请求（/api/*、/、/admin）都交给 Fastify，
+	# 由 Fastify 托管构建后的前端静态文件（apps/web/dist、apps/admin/dist）。
+	reverse_proxy api:4000
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

@@ -1,0 +1,55 @@
+# TASKS · V0.1 任务清单（真实状态）
+
+> 状态取值：`TODO` / `RUNNING` / `TESTING` / `PASS` / `FAIL` / `BLOCKED` / `DONE`。
+> `GET /api/status` 会解析本文件的「状态」列做计数：`DONE`/`PASS` 计入完成，`RUNNING`/`TESTING` 计入进行中。
+> 最近更新：2026-12-29（Asia/Phnom_Penh）
+
+## Agent 01 · 后端 / 数据库 / 机器人 / 文档
+
+| ID | 任务 | 负责 | 状态 | 证据 / 备注 |
+| --- | --- | --- | --- | --- |
+| B01 | pnpm workspace 骨架（apps/api、apps/bot、database、packages/shared-types） | Agent 01 | DONE | 提交 ba7bc41 |
+| B02 | packages/shared-types：API 路径、错误码、DTO、邀请码格式 | Agent 01 | DONE | 前后端唯一事实来源 |
+| B03 | Drizzle schema + PostgreSQL 迁移 SQL（含触发器） | Agent 01 | DONE | database/migrations/0000_init.sql |
+| B04 | createDb 工厂：DATABASE_URL→node-postgres，否则 PGlite | Agent 01 | DONE | database/src/index.ts |
+| B05 | initData 服务端校验（HMAC + 恒定时间比较 + 过期） | Agent 01 | DONE | tests/telegram-auth.test.ts 11 项 |
+| B06 | Telegram 登录/注册、平台 USER ID、会话 token（可吊销） | Agent 01 | DONE | POST /api/auth/telegram |
+| B07 | 邀请码生成 + 唯一索引 + 分享链接 + 二维码 SVG/PNG | Agent 01 | DONE | tests/auth-invite.test.ts |
+| B08 | 邀请绑定 + 反作弊（自邀/重复/循环/无效 ref 忽略） | Agent 01 | DONE | 服务层 + 数据库触发器双保险 |
+| B09 | 好友列表、邀请统计、站内通知、个人中心 | Agent 01 | DONE | tests/auth-invite.test.ts |
+| B10 | 管理后台 API（登录、指标、用户、封禁、渠道、审计） | Agent 01 | DONE | tests/admin-system.test.ts |
+| B11 | 管理员 scrypt 密码 + 独立会话 + RBAC 预留 | Agent 01 | DONE | super_admin / operator / viewer |
+| B12 | HTTP 安全（helmet、限流、CORS 白名单、请求体上限、统一错误） | Agent 01 | DONE | tests/admin-system.test.ts |
+| B13 | dev 登录（仅 HASH_PLAY_DEV_AUTH=1 且非生产） | Agent 01 | DONE | 生产模式 404 已测 |
+| B14 | GET /api/status + /api/health（DSH 只读接入） | Agent 01 | DONE | 解析 TASKS.md 与测试摘要 |
+| B15 | grammY 机器人 @hashtoy_bot（/start 带 ref、无 token 优雅退出） | Agent 01 | PASS | typecheck 通过；TELEGRAM_LIVE=0 时打印提示退出 |
+| B16 | 自动化测试（vitest + PGlite） | Agent 01 | PASS | `pnpm test`：61 passed / 0 failed（4 文件） |
+| B17 | 同源静态托管（/ → Mini App，/admin → 后台，/api/* → API） | Agent 01 | PASS | tests/static-hosting.test.ts |
+| B18 | 部署文件（compose、Caddyfile、.env.example、tunnel/backup/rollback） | Agent 01 | DONE | deploy/ |
+| B19 | 文档 15 份 + 根 README | Agent 01 | DONE | docs/、README.md |
+| B20 | 真实 Telegram 机器人联调（TELEGRAM_LIVE=1） | Agent 01 | TODO | 待前端构建 + 隧道 + BotFather 配置后执行 |
+
+## Agent 02 · 前端（待开始）
+
+| ID | 任务 | 负责 | 状态 | 证据 / 备注 |
+| --- | --- | --- | --- | --- |
+| F01 | apps/web Mini App 脚手架（React + Vite + shadcn/ui + i18next zh/en） | Agent 02 | TODO | dev 端口 7878；契约见 API_SPEC.md |
+| F02 | 登录页：取 Telegram.WebApp.initData 调 /api/auth/telegram | Agent 02 | TODO | token 存 sessionStorage |
+| F03 | 首页：平台 USER ID、邀请码、复制链接、二维码、分享 | Agent 02 | TODO | GET /api/me、/api/invite/me |
+| F04 | 好友列表 + 分页 + 空状态 | Agent 02 | TODO | GET /api/invites |
+| F05 | 站内通知列表 + 未读红点 + 已读 | Agent 02 | TODO | GET /api/notifications |
+| F06 | 个人中心：通知开关、语言、昵称 | Agent 02 | TODO | PATCH /api/me/settings |
+| F07 | 「即将开放」占位（M2/M3/M4 功能不做假入口） | Agent 02 | TODO | ROADMAP_PHASES |
+| F08 | apps/admin 管理后台（登录、指标、用户、详情、封禁、渠道、审计） | Agent 02 | TODO | dev 端口 7879；base 路径 /admin/ |
+| F09 | 移动端适配 + 中英双语 + 错误码文案 | Agent 02 | TODO | 按 ERROR_CODES 映射 i18next |
+| F10 | 构建产物输出到 apps/web/dist 与 apps/admin/dist | Agent 02 | TODO | 根 base 分别为 / 与 /admin/ |
+
+## 上线前（需创始人批准）
+
+| ID | 任务 | 负责 | 状态 | 证据 / 备注 |
+| --- | --- | --- | --- | --- |
+| R01 | 启动 API + 隧道，验证公网 https 访问 /、/admin、/api/status | ALMA | TODO | cloudflared 已装（2026.12.2） |
+| R02 | BotFather 设置 Mini App 地址为隧道 https 地址 | 创始人 | BLOCKED | 待 R01 的隧道地址 |
+| R03 | 切换正式域名 + HTTPS（Caddy 或 Cloudflare 命名隧道） | ALMA | TODO | 需批准正式域名 |
+| R04 | 生产数据库 PostgreSQL 与备份演练 | ALMA | TODO | 需批准 Docker/服务器 |
+| R05 | 上线申请与验收确认 | ALMA → 创始人 | TODO | ACCEPTANCE.md |

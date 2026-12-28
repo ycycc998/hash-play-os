@@ -1,0 +1,64 @@
+# DATABASE · 表结构与约束
+
+- 生产：PostgreSQL 17（`DATABASE_URL`，docker-compose 用 `postgres:17-alpine`）。
+- 本地/测试：PGlite（`@electric-sql/pglite`），与生产**同一份迁移 SQL**（PostgreSQL 方言）。
+- 迁移文件：`database/migrations/0000_init.sql`（幂等，`IF NOT EXISTS`）；`database/src/migrate.ts` 按文件名顺序执行并记录到 `_migrations`。
+- 所有时间列为 `timestamptz`；主键 `uuid`，默认 `gen_random_uuid()`。
+- 执行迁移：`pnpm --filter @hash-play/database migrate`（本地 PGlite 目录 `.pglite`）；API 启动时也会自动迁移。
+
+## 表一览
+| 表 | 作用 | 关键约束 |
+| --- | --- | --- |
+| `users` | 平台用户 + 邀请关系 | `telegram_id` 唯一；`invite_code` 唯一且格式 `^[A-Z0-9]{8}$`；`status ∈ (active,banned)`；`language_code ∈ (zh,en)`；`invited_by <> id`；`nickname` 1–32 字符或 NULL |
+| `invite_bindings` | 邀请绑定事实（只追加） | `invitee_id` 唯一（一人只能被绑一次）；`invitee_id <> inviter_id`；`channel` 四值枚举 |
+| `invite_events` | 邀请事件流水（统计/审计） | `type ∈ (bind_attempt, bind_success, bind_rejected)` |
+| `sessions` | 用户/管理员会话（可吊销） | `token_hash` 唯一；`subject_type ∈ (user,admin)` |
+| `admins` | 管理后台账号 | `username` 唯一；`role ∈ (super_admin,operator,viewer)`；`status ∈ (active,disabled)` |
+| `audit_logs` | 审计日志 | `actor_type ∈ (admin,user,system)`；按 `action`、`created_at` 索引 |
+| `notifications` | 站内通知 | `user_id` 外键；按 `(user_id, created_at)`、`(user_id, read_at)` 索引 |
+| `events` | 可选埋点（V0.1 未写入） | 按 `name` 索引 |
+
+## users 字段说明
+| 列 | 类型 | 说明 |
+| --- | --- | --- |
+| id | uuid PK | 平台 USER ID（对外展示 `user.id`） |
+| telegram_id | bigint UNIQUE | Telegram 数字 ID，唯一身份依据（换 username 仍是同一人） |
+| username / first_name / last_name / nickname | text | 每次登录更新前三者；nickname 由用户在个人中心设置，优先作为 displayName |
+| language_code | text | 归一化为 `zh` / `en` |
+| status | text | `active` / `banned` |
+| invite_code | text UNIQUE | 专属邀请码，8 位大写字母+数字，随机生成并检查冲突 |
+| invited_by | uuid FK→users.id | 邀请人；首次绑定时写入，**之后不可更改** |
+| invite_bound_at | timestamptz | 绑定时间 |
+| notify_opt_in | boolean | 站内通知开关（默认 true）；关闭后不再为新好友生成通知 |
+| created_at / last_seen_at / last_login_at | timestamptz | 时间戳 |
+
+## 反作弊：服务层 + 数据库双保险
+服务层（`apps/api/src/services/invite.ts` `attemptBindInvite`）依次校验：ref 格式/存在性（无效→ignored）→ 同一 telegram_id/自邀 → 已绑定 → 循环（沿 `invited_by` 向上追溯）。
+
+数据库层兜底（触发器，绕过服务层直接写库也会被拒）：
+| 触发器 | 触发 | 抛出的异常文本 | 服务层映射 |
+| --- | --- | --- | --- |
+| `users_invite_binding_guard` | `users` INSERT / UPDATE OF `invited_by` | `invite_binding_immutable`（已绑定后修改 invited_by 或 invite_bound_at） | `INVITE_ALREADY_BOUND` |
+| 同上 | 同上 | `invite_self_not_allowed`（`invited_by = id`） | `INVITE_SELF_NOT_ALLOWED` |
+| 同上 | 同上 | `invite_cycle_detected`（A→B→A） | `INVITE_CYCLE_DETECTED` |
+| `invite_bindings_immutable` | `invite_bindings` UPDATE / DELETE | `invite_binding_immutable` | `INVITE_ALREADY_BOUND` |
+| 唯一索引 `invite_bindings_invitee_uq` | 同一 invitee 第二次插入 | `duplicate key ... invite_bindings_invitee_uq` | `INVITE_ALREADY_BOUND` |
+| 唯一索引 `users_invite_code_uq` / `users_telegram_id_uq` | 重复邀请码/teg id | `duplicate key` | 由建号流程处理（onConflictDoNothing / 重新生成） |
+
+触发器同时把 `invite_bound_at` 补为 `now()`（若写入 `invited_by` 时未带时间）。`mapDbError()`（`apps/api/src/errors.ts`）负责把 Drizzle 包装后的 PG 错误还原成业务错误码。
+
+> 说明：测试 `tests/admin-system.test.ts` 的「数据库层双保险」用例直接 `UPDATE/DELETE` 绕过服务层，验证上述触发器确实生效。
+
+## 本地 vs 生产
+| | 本地/测试 | 生产 |
+| --- | --- | --- |
+| 驱动 | PGlite（目录 `.pglite` 或 `memory://`） | `pg.Pool`（node-postgres） |
+| 选择逻辑 | `DATABASE_URL` 为空 → PGlite | 设置 `DATABASE_URL` → PostgreSQL |
+| 工厂 | `connectDb()` / `createDb(client, driver)`（`database/src/index.ts`） | 同一个函数 |
+
+## 备份与恢复
+见 ROLLBACK.md：PostgreSQL 用 `pg_dump`/`psql`，PGlite 用目录打包；脚本 `deploy/backup.sh`、`deploy/rollback.sh`。
+
+## 数据保留
+- `sessions` 过期/吊销后不自动删除（V0.1 不做清理任务），可后续加定时清理。
+- 不存任何支付、资金、身份证件类字段（红线）。

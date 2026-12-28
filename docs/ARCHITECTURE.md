@@ -1,0 +1,74 @@
+# ARCHITECTURE · HASH PLAY OS V0.1
+
+## 总览：模块化单体
+一个 pnpm workspace，一个部署单元（单域名同源）。**不引入**微服务、K8s、消息队列、CRM、AI 框架。
+
+```
+Telegram 用户 ──Telegram WebView──▶ https://<隧道或正式域名>            ┌──────────── Fastify :4000 ────────────┐
+                                        │  (Cloudflare Tunnel / Caddy)  │  helmet · CORS · 限流 · body 上限     │
+                                        ▼                               │  /api/*        → API 路由             │
+                              http://127.0.0.1:4000 ◀──────────────────┤  /             → apps/web/dist (SPA)  │
+                                                                        │  /admin        → apps/admin/dist(SPA) │
+Telegram Bot API ◀──长轮询── apps/bot (grammY)                          └───────────────────────┬───────────────┘
+                                                                                              │ Drizzle ORM
+                                                                                              ▼
+                                                                                PostgreSQL 17（生产）
+                                                                                PGlite（本地/测试，同 schema）
+```
+
+## 目录结构
+| 路径 | 作用 |
+| --- | --- |
+| `apps/api` | Fastify + TypeScript(ESM)。routes / services / lib / schemas |
+| `apps/bot` | grammY 机器人 @hashtoy_bot，长轮询；无 token / 未开 TELEGRAM_LIVE 时优雅退出 |
+| `apps/web` | （Agent 02）Mini App，构建到 `apps/web/dist`，由 Fastify 在 `/` 托管 |
+| `apps/admin` | （Agent 02）管理后台，构建到 `apps/admin/dist`，由 Fastify 在 `/admin/` 托管 |
+| `database` | Drizzle schema、迁移 SQL、`connectDb` / `createDb` 工厂、迁移 CLI |
+| `packages/shared-types` | 前后端共享：API_PATHS、ERROR_CODES、DTO、枚举、邀请码正则 |
+| `deploy` | docker-compose.yml、Caddyfile、.env.example、tunnel.sh、backup.sh、rollback.sh |
+| `tests` | vitest 集成测试（PGlite + `app.inject`，真实走路由） |
+| `docs` | 本目录全部文档 |
+| `scripts` | write-test-summary.mjs（测试摘要输出到 artifacts/） |
+
+## API 内部分层
+- `routes/*`：只做 HTTP 解析（zod schema `parseOrThrow`）与响应拼装，错误抛 `AppError(status, code, message)`。
+- `services/*`：业务规则（登录注册、邀请绑定、通知、管理后台统计），全部走 Drizzle 查询。
+- `lib/*`：crypto（HMAC/SHA-256/scrypt/恒定时间比较）、telegram-auth（initData 校验 + dev 签名）、session（不透明 token，只存哈希）、guards（requireUser/requireAdmin/requireAdminRole）、qr、status（解析 TASKS.md 与 vitest 摘要）、audit、user-view（对外公开字段）。
+- `app.ts`：`createApp()` 组装——helmet、CORS 白名单、全局限流（/api/status 与 /api/health 豁免）、body 上限、统一错误处理、静态托管与 SPA 回退。
+
+## 鉴权设计
+- **用户**：`POST /api/auth/telegram` 校验 initData → 建号/更新 → 发不透明 token（`Authorization: Bearer`）。`sessions` 表只存 `sha256(token)`，可吊销（登出、封禁时全部吊销）。
+- **管理员**：独立的 `admins` 表与 `subject_type='admin'` 会话，用户名 + scrypt 密码（Node 内置，无原生依赖）。角色 `super_admin` / `operator` / `viewer`：viewer 只读，写操作（封禁）403 `ADMIN_FORBIDDEN`。
+- 用户 token 不能访问管理接口；管理员 token 也不能访问用户接口。
+
+## 安全基线
+| 项 | 做法 |
+| --- | --- |
+| initData 校验 | `secret = HMAC_SHA256("WebAppData", bot_token)`；`HMAC_SHA256(secret, data_check_string)` 与 hash 恒定时间比较；auth_date 默认 1 小时过期 |
+| 密钥管理 | BOT_TOKEN / ADMIN_PASSWORD / DEV_AUTH_SECRET 只从环境变量读取；`.env` 进 `.gitignore`，提供 `.env.example`；日志 redact Authorization/Cookie |
+| dev 登录 | 仅 `HASH_PLAY_DEV_AUTH=1` 且 `NODE_ENV!==production` 时注册 `/api/auth/dev`（HMAC 签名 + 5 分钟窗口），否则路由不存在（404） |
+| 邀请反作弊 | 服务层校验 + 数据库约束/触发器（首绑不可改、自邀、循环、绑定表只追加） |
+| HTTP | helmet 安全头、@fastify/rate-limit、CORS 白名单、bodyLimit 64KB、统一 `{ code, message, requestId }`，不返回堆栈 |
+| 隐私 | 管理后台只返回掩码 telegram_id（`12****89`）+ username；好友列表不返回对方 telegramId |
+| 审计 | `audit_logs`：admin.seeded / admin.login / admin.login_failed / admin.user.status_changed / invite.bound |
+| 反向代理 | 经 Cloudflare 隧道或 Caddy 时 `TRUST_PROXY=1`，限流按真实客户端 IP 计数 |
+
+## 同源托管
+- 构建后 `apps/web/dist/index.html` 存在时，Fastify 提供 `/` 与 `/assets/*`；未知 GET 请求（Accept 含 text/html 且非 `/api/*`）回退到 Mini App 的 index.html。
+- `apps/admin/dist/index.html` 存在时，`/admin/*` 静态资源与回退到后台 index.html。
+- `/api/*` 永不回退 HTML，未知路由始终 JSON 404。
+- `/assets/*` 带 `cache-control: public, max-age=31536000, immutable`；HTML 为 `no-cache`。
+- 目录不存在（前端未构建）时自动跳过，API 正常提供服务。
+
+## 数据流（邀请绑定）
+1. `POST /api/auth/telegram` { initData } → 取 `user.id`、`start_param`（`ref_<CODE>` 或 `<CODE>`）→ 校验签名/时效。
+2. 按 telegram_id 查用户：不存在 → 生成唯一邀请码建号；存在 → 更新资料，拒绝被封禁用户。
+3. 若带 ref：格式/存在性校验（无效→`ignored`，不报错）→ 自邀 → 已绑定 → 循环（沿 invited_by 向上追溯）→ 事务内更新 `users.invited_by`、写 `invite_bindings`、`invite_events`、`audit_logs`，邀请人 `notify_opt_in=true` 时写一条 `notifications`。
+4. 返回 `{ token, expiresAt, isNewUser, user, inviteBinding }`。
+
+## 可观测 / DSH 只读接入
+- `GET /api/status`：版本、阶段、TASKS.md 任务计数、测试摘要（artifacts/vitest-results.json）、uptime、telegram 连接状态（connected/mode）、数据库健康与引擎、lastRelease（未发布为 null）。不含任何密钥。
+- `GET /api/health`：轻量健康检查，503 表示数据库不可用。
+
+## 技术栈与版本
+Fastify 5.12.10 · @fastify/helmet 13.2.1 · @fastify/cors 11.4.3 · @fastify/rate-limit 11.3.1 · @fastify/static 11.0.0 · zod 4.6.7 · qrcode 1.5.4 · grammY 1.48.1 · Drizzle ORM 0.45.4 · pg 8.23.1 · @electric-sql/pglite 0.6.4 · TypeScript 5.9.3 · tsx 4.23.16 · vitest 4.1.12。许可证见 LICENSE_AUDIT.md。
