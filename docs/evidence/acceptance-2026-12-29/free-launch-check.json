@@ -1,0 +1,72 @@
+{
+  "checkedAt": "2026-12-28T21:15:40.345Z",
+  "origin": "https://verbal-pollution-ripe-tri.trycloudflare.com",
+  "failures": 0,
+  "checks": [
+    {
+      "name": "/",
+      "ok": true,
+      "detail": "HTTP 200; text/html; charset=utf-8"
+    },
+    {
+      "name": "/ assets",
+      "ok": true,
+      "detail": "2 个同源 JS/CSS"
+    },
+    {
+      "name": "/assets/index-Be3MEdyS.js",
+      "ok": true,
+      "detail": "HTTP 200; application/javascript; charset=utf-8"
+    },
+    {
+      "name": "/assets/index-B-kQojTh.css",
+      "ok": true,
+      "detail": "HTTP 200; text/css; charset=utf-8"
+    },
+    {
+      "name": "/admin/",
+      "ok": true,
+      "detail": "HTTP 200; text/html; charset=utf-8"
+    },
+    {
+      "name": "/admin/ assets",
+      "ok": true,
+      "detail": "2 个同源 JS/CSS"
+    },
+    {
+      "name": "/admin/assets/index-Ca13gDBI.js",
+      "ok": true,
+      "detail": "HTTP 200; application/javascript; charset=utf-8"
+    },
+    {
+      "name": "/admin/assets/index-CFKV3En0.css",
+      "ok": true,
+      "detail": "HTTP 200; text/css; charset=utf-8"
+    },
+    {
+      "name": "/api/health",
+      "ok": true,
+      "detail": "HTTP 200; application/json; charset=utf-8"
+    },
+    {
+      "name": "health",
+      "ok": true,
+      "detail": "status=ok; database=ok"
+    },
+    {
+      "name": "/api/status",
+      "ok": true,
+      "detail": "HTTP 200; application/json; charset=utf-8"
+    },
+    {
+      "name": "database",
+      "ok": true,
+      "detail": "engine=pglite"
+    },
+    {
+      "name": "telegram",
+      "ok": true,
+      "detail": "connected=true; mode=live"
+    }
+  ]
+}
