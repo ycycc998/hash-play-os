@@ -28,6 +28,21 @@ export function channelLabel(channel: string): string {
   return (CHANNEL_LABELS as Record<string, string>)[channel] ?? channel;
 }
 
+/** V0.5 增长：startapp payload 里的细分分享渠道（invite_bindings.share_channel） */
+export const SHARE_CHANNEL_LABELS: Record<string, string> = {
+  dm: '私聊',
+  group: '群聊',
+  channel: '频道',
+  story: 'Story',
+  qr: '二维码',
+  inl: 'Inline 卡片',
+  other: '其他 / 未知',
+};
+
+export function shareChannelLabel(channel: string): string {
+  return SHARE_CHANNEL_LABELS[channel] ?? channel;
+}
+
 export const ACTOR_TYPE_LABELS: Record<string, string> = {
   user: '用户',
   admin: '管理员',

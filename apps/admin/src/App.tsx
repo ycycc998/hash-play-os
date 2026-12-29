@@ -8,6 +8,7 @@ import { AuditLogsPage } from '@admin/pages/AuditLogsPage';
 import { ChannelsPage } from '@admin/pages/ChannelsPage';
 import { DashboardPage } from '@admin/pages/DashboardPage';
 import { FeaturesPage } from '@admin/pages/FeaturesPage';
+import { GrowthPage } from '@admin/pages/GrowthPage';
 import { LoginPage } from '@admin/pages/LoginPage';
 import { NotFoundPage } from '@admin/pages/NotFoundPage';
 import { UserDetailPage } from '@admin/pages/UserDetailPage';
@@ -42,6 +43,7 @@ export default function App() {
                 <Route path="users" element={<UsersPage />} />
                 <Route path="users/:id" element={<UserDetailPage />} />
                 <Route path="channels" element={<ChannelsPage />} />
+                <Route path="growth" element={<GrowthPage />} />
                 <Route path="audit-logs" element={<AuditLogsPage />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>

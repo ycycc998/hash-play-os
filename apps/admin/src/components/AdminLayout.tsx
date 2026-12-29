@@ -8,6 +8,7 @@ import {
   ScrollText,
   ShieldCheck,
   SlidersHorizontal,
+  TrendingUp,
   Users,
 } from 'lucide-react';
 import { BrandMark } from '@admin/components/BrandMark';
@@ -25,6 +26,7 @@ const NAV_ITEMS = [
   { to: '/features', label: '功能开关', icon: SlidersHorizontal, end: false },
   { to: '/users', label: '用户管理', icon: Users, end: false },
   { to: '/channels', label: '邀请渠道', icon: Radio, end: false },
+  { to: '/growth', label: '增长漏斗', icon: TrendingUp, end: false },
   { to: '/audit-logs', label: '审计日志', icon: ScrollText, end: false },
 ] as const;
 
@@ -36,6 +38,7 @@ function currentTitle(pathname: string): string {
   if (pathname.startsWith('/users/')) return '用户详情';
   if (pathname.startsWith('/users')) return '用户管理';
   if (pathname.startsWith('/channels')) return '邀请渠道';
+  if (pathname.startsWith('/growth')) return '增长漏斗';
   if (pathname.startsWith('/audit-logs')) return '审计日志';
   return '仪表盘';
 }
