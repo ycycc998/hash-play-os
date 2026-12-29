@@ -78,3 +78,9 @@
 按用户指令由 Agent 02 执行，PostgreSQL 17.11 / pg.Pool 独立测试库验收 **17/17、153 次用例断言通过**；默认回归 **199/199**、typecheck 通过。并发领取/调整/挑战、事务回滚、UTC+7 日界、账本约束与最终对账均通过，无后端改动。
 
 可复跑入口：`bash scripts/verify-a07-postgres.sh`，自动创建并删除自己的临时容器；4010 API 已关闭。未操作生产环境或构建产物。完整范围、命令、证据与边界见 [A07_POSTGRES_ACCEPTANCE.md](A07_POSTGRES_ACCEPTANCE.md)。A07 标记执行 PASS、待 Agent 03 复核；A08 真机及 A09 汇总仍待办。
+
+## A08 启动预检 · 2026-12-29
+
+状态 **BLOCKED，真机执行 0 项**。本机缺少可用 adb/devicectl 通道，USB 清单未识别移动设备；未发现本轮独立测试 bot / M3 HTTPS 配置。没有以桌面 Telegram、浏览器模拟或手工主题 class 作为真机通过证据。
+
+已准备 [A08_TELEGRAM_ACCEPTANCE.md](A08_TELEGRAM_ACCEPTANCE.md) 的双端 T01–T12 验收表与脱敏记录模板。待明确真机执行方式和独立测试入口后继续；本轮未启动服务、改 bot/隧道或部署。A09 仍待真机结果及 Agent 03 复核。
