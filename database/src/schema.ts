@@ -1,4 +1,5 @@
 import {
+  date,
   integer,
   foreignKey,
   primaryKey,
@@ -418,9 +419,179 @@ export const rewardRedemptions = pgTable(
   ],
 );
 
+/** V0.5 M4-B08：轻量 CRM 标签字典与用户关联 */
+export const userTags = pgTable(
+  'user_tags',
+  {
+    code: text('code').primaryKey(),
+    name: text('name').notNull(),
+    color: text('color'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [uniqueIndex('user_tags_name_uq').on(t.name)],
+);
+export const userTagLinks = pgTable(
+  'user_tag_links',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    tagCode: text('tag_code')
+      .notNull()
+      .references(() => userTags.code),
+    assignedBy: uuid('assigned_by').references(() => admins.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.tagCode] }),
+    index('user_tag_links_tag_created_idx').on(t.tagCode, t.createdAt),
+    index('user_tag_links_user_created_idx').on(t.userId, t.createdAt),
+  ],
+);
+
+/** V0.5 M4-B08：用户备注（只存纯文本，不存隐私列） */
+export const userNotes = pgTable(
+  'user_notes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    authorAdminId: uuid('author_admin_id')
+      .notNull()
+      .references(() => admins.id),
+    body: text('body').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [
+    index('user_notes_user_created_idx').on(t.userId, t.createdAt),
+    index('user_notes_admin_created_idx').on(t.authorAdminId, t.createdAt),
+  ],
+);
+
+/** V0.5 M4-B08：活动配置与参与（M4-B11 消费；仅固定 HP/XP/内置装饰） */
+export const campaigns = pgTable('campaigns', {
+  code: text('code').primaryKey(),
+  name: text('name').notNull(),
+  nameKey: text('name_key'),
+  descriptionKey: text('description_key'),
+  startsAt: timestamp('starts_at', { withTimezone: true }).notNull().default(now),
+  endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+  rewardHp: integer('reward_hp').notNull().default(0),
+  rewardXp: integer('reward_xp').notNull().default(0),
+  rewardCosmeticCode: text('reward_cosmetic_code').references(() => cosmeticItems.code),
+  enabled: boolean('enabled').notNull().default(false),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+});
+export const campaignParticipations = pgTable(
+  'campaign_participations',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    campaignId: text('campaign_id')
+      .notNull()
+      .references(() => campaigns.code),
+    joinedAt: timestamp('joined_at', { withTimezone: true }).notNull().default(now),
+    claimedAt: timestamp('claimed_at', { withTimezone: true }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.campaignId] }),
+    index('campaign_participations_campaign_joined_idx').on(t.campaignId, t.joinedAt),
+    index('campaign_participations_user_joined_idx').on(t.userId, t.joinedAt),
+  ],
+);
+
+/** V0.5 M4-B08：消息模板与幂等派发批次（M4-B11 消费） */
+export const messageTemplates = pgTable('message_templates', {
+  code: text('code').primaryKey(),
+  titleKey: text('title_key').notNull(),
+  body: text('body').notNull(),
+  audienceFilter: jsonb('audience_filter').$type<Record<string, unknown>>().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+});
+export const messageDispatches = pgTable(
+  'message_dispatches',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    templateCode: text('template_code')
+      .notNull()
+      .references(() => messageTemplates.code),
+    adminId: uuid('admin_id')
+      .notNull()
+      .references(() => admins.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    total: integer('total').notNull().default(0),
+    enqueuedCount: integer('enqueued_count').notNull().default(0),
+    skippedCount: integer('skipped_count').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [
+    uniqueIndex('message_dispatches_idempotency_uq').on(t.idempotencyKey),
+    index('message_dispatches_template_created_idx').on(t.templateCode, t.createdAt),
+    index('message_dispatches_admin_created_idx').on(t.adminId, t.createdAt),
+  ],
+);
+
+/** V0.5 M4-B08：用户反馈工单与回复（M4-B12 消费） */
+export const feedbackTickets = pgTable(
+  'feedback_tickets',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    body: text('body').notNull(),
+    status: text('status').notNull().default('open'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [
+    index('feedback_tickets_user_created_idx').on(t.userId, t.createdAt),
+    index('feedback_tickets_status_created_idx').on(t.status, t.createdAt),
+  ],
+);
+export const feedbackReplies = pgTable(
+  'feedback_replies',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ticketId: uuid('ticket_id')
+      .notNull()
+      .references(() => feedbackTickets.id),
+    adminId: uuid('admin_id')
+      .notNull()
+      .references(() => admins.id),
+    body: text('body').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [index('feedback_replies_ticket_created_idx').on(t.ticketId, t.createdAt)],
+);
+
+/** V0.5 M4-B08：日指标快照（可选只读缓存） */
+export const dailyMetricsSnapshots = pgTable(
+  'daily_metrics_snapshots',
+  {
+    date: date('date', { mode: 'string' }).notNull(),
+    metricKey: text('metric_key').notNull(),
+    valueJson: jsonb('value_json').$type<Record<string, unknown>>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [primaryKey({ columns: [t.date, t.metricKey] })],
+);
+
 export const schema = {
   featureFlags,
   growthRewards,
+  userTags,
+  userTagLinks,
+  userNotes,
+  campaigns,
+  campaignParticipations,
+  messageTemplates,
+  messageDispatches,
+  feedbackTickets,
+  feedbackReplies,
+  dailyMetricsSnapshots,
   achievementDefinitions,
   userAchievements,
   cosmeticItems,
@@ -458,4 +629,13 @@ export type CosmeticItemRow = typeof cosmeticItems.$inferSelect;
 export type UserCosmeticRow = typeof userCosmetics.$inferSelect;
 export type RewardItemRow = typeof rewardItems.$inferSelect;
 export type RewardRedemptionRow = typeof rewardRedemptions.$inferSelect;
+export type UserTagRow = typeof userTags.$inferSelect;
+export type UserTagLinkRow = typeof userTagLinks.$inferSelect;
+export type UserNoteRow = typeof userNotes.$inferSelect;
+export type CampaignRow = typeof campaigns.$inferSelect;
+export type CampaignParticipationRow = typeof campaignParticipations.$inferSelect;
+export type MessageTemplateRow = typeof messageTemplates.$inferSelect;
+export type MessageDispatchRow = typeof messageDispatches.$inferSelect;
+export type FeedbackTicketRow = typeof feedbackTickets.$inferSelect;
+export type FeedbackReplyRow = typeof feedbackReplies.$inferSelect;
 export type AdminRole = 'super_admin' | 'operator' | 'viewer';
