@@ -2,6 +2,13 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2026-12-29 · M4-A02 V0.4 页面隔离验收（4010）
+
+- 在隔离环境（4010 + `artifacts/tmp-pglite-v04b` + `/tmp/v04-web-dist` / `/tmp/v04-admin-dist` 临时构建）完成 V0.4 页面验收，**未改线上 dist、未开启线上 flag、未触碰 4000/.pglite**。
+- 新增 `scripts/v04-acceptance-browser.ts`：真实 Chrome headless 78 项检查全过（flag 关闭态零业务请求/无导航入口、成就领取刷新 HP/XP、装饰白名单 SVG/未拥有限制、好友脱敏、非现金声明、二次确认取消零 POST、同 key 幂等重试、兑换记录、后台三页与 viewer 只读零写、深色 390×844 无溢出）；9 张截图与日志见 `docs/evidence/m4-a02/`。
+- 独立复跑：全量 `pnpm test` 36 文件 426 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0；禁词扫描 `grep -rnE ... apps/web/src apps/admin/src` 0 命中；线上 dist 时间戳与 9 个 flag 保持未变。
+- 未做：Telegram 真机抽检（A08 仍阻塞）、生产 PostgreSQL 并发复验、线上前端重建与开关开启（仍等通知）。
+
 ## 2026-12-29 · Agent 02 M4-F03/F04 前端第二批交付（未部署）
 
 - M4-F03：新增 Mini App 成就页 `/achievements`（受 `v04.achievements` 控制；flag 关无导航入口且零业务请求），名称 `nameKey` 走 i18n、缺 key 回退 `name`，展示进度/阈值、HP/XP 奖励与未解锁/可领取/已领取状态；领取 `POST /api/achievements/:code/claim` 防双击，成功用响应 `points` 刷新顶部 HP/XP、广播 points 变更并重取成就列表刷新徽章，覆盖 5 类错误码文案。个人中心新增 `CosmeticsSection`（受 `v04.cosmetics` 控制，flag 关不渲染不发请求）：展示当前佩戴并支持从已拥有内置装饰中佩戴/卸下（`PATCH /api/me/cosmetics`，`null` 卸下），未拥有不可提交，`CosmeticIcon` 仅渲染 `COSMETIC_ASSET_KEYS` 白名单内联 SVG、不请求外部 URL。好友列表展示 `/api/invites` 返回的脱敏 `cosmetics` 键，不含 `telegramId`。中英 i18n 新增 `achievements` / `cosmetics` / `rewards` 对齐。

@@ -2,6 +2,12 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [0.4.0-alpha] — 2026-12-29 · M4-A02 V0.4 页面隔离验收
+
+- 新增 `scripts/v04-acceptance-browser.ts`：在 4010 + 独立 PGlite + `/tmp` 临时构建上执行真实 Chrome 页面验收，78 项检查通过，9 张截图与日志归档 `docs/evidence/m4-a02/`；未触碰线上 dist/开关/服务。
+- 覆盖 flag 关闭态隔离、成就领取刷新、装饰白名单与未拥有限制、好友脱敏、非现金声明、二次确认取消零 POST、幂等重试、兑换记录、后台三页确认与 viewer 只读零写、深色 390×844 无横向溢出。
+- 独立复跑：全量 `pnpm test` 36 文件 426 passed / 0 failed / 0 skipped，`typecheck` 退出 0，禁词扫描 0 命中；Telegram 真机抽检与生产 PostgreSQL 并发未做。
+
 ## [0.4.0-alpha] — 2026-12-29 · M4 前端第二批 F03–F04（未部署）
 
 - Mini App 新增成就页 `/achievements`（`v04.achievements` 门禁与导航入口）：名称 `nameKey` 缺 key 回退 `name`，展示描述、进度/阈值、奖励 HP/XP 与三态；领取带防双击、成功后刷新顶部 HP/XP 与徽章列表，并映射已领取/未解锁/不存在/关闭/需批准错误码；新增 `POINTS_CHANGED_EVENT` 供积分摘要重取。

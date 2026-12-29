@@ -1,0 +1,18 @@
+{
+  "result": "PASS",
+  "checks": 78,
+  "port": 4010,
+  "dbDir": "artifacts/tmp-pglite-v04b",
+  "screenshots": [
+    "web-me-flag-off-390.png",
+    "web-achievements-390.png",
+    "web-me-cosmetics-390.png",
+    "web-rewards-390.png",
+    "web-rewards-history-390.png",
+    "admin-rewards.png",
+    "web-achievements-dark-390.png",
+    "web-me-cosmetics-dark-390.png",
+    "web-rewards-dark-390.png"
+  ]
+}
+Temporary browser, API and isolated PGlite closed.

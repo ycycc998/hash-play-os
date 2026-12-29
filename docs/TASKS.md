@@ -169,3 +169,11 @@
 | M4-F04 | Mini App 内部权益兑换商城/记录页 + 后台成就/装饰/权益管理页 | Agent 02 | PASS | `tests/web/rewards.test.tsx` 14 项 + `tests/admin/v04.test.tsx` 13 项：非现金声明、二次确认取消零写、防双击、网络重试复用同一 `idempotencyKey` 与 `replayed` 处理、409/400 与审批/关闭错误文案、记录分页追加；后台三页列表/创建/启停/发放/兑换记录筛选分页，白名单 `assetKey`，viewer 只读零写、operator/super_admin 可写、二次确认、错误映射，管理列表不受业务 flag 门禁；[证据](evidence/m4-f03-f04/targeted.txt) |
 
 第二批前端验证实跑：定向 4 文件 43 passed；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 35 文件 421 passed / 0 failed / 0 skipped（基线 378 + 新 43）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0。未改 apps/api、database、packages/shared-types 后端逻辑，未改迁移 0000–0011；未部署、未 push；M4-A02 独立验收仍未做。
+
+## M4 / V0.4 页面独立验收（M4-A02，隔离环境）
+
+| ID | 任务 | 负责 | 状态 | 备注 |
+| --- | --- | --- | --- | --- |
+| M4-A02 | V0.4 页面隔离独立验收（4010 + artifacts/tmp-pglite-v04b + /tmp 构建，不改线上 dist/开关） | 本轮会话（隔离验收） | PASS（隔离验收完成；Telegram 真机抽检未做） | 全量 36 文件 426 passed / 0 failed / 0 skipped，typecheck 退出 0；web/admin 临时构建成功（dist 未改）；`scripts/v04-acceptance-browser.ts` 在 4010 隔离环境执行 **78 项检查全过**（flag 关闭态隔离、成就领取刷新、装饰白名单/未拥有限制、好友脱敏、非现金声明、二次确认/取消零 POST、幂等重试、兑换记录、后台三页、viewer 只读零写、深色 390×844 无溢出）；禁词扫描 0 命中；9 张截图与日志见 [验收小节](M4_V04_ACCEPTANCE.md) / [证据](evidence/m4-a02/browser.txt)；真机抽检/线上前端重建未做 |
+
+独立验收实跑：`pnpm_config_verify_deps_before_run=false pnpm test` 36 文件 426 passed；`typecheck` 退出 0；线上 dist 时间戳保持 12:24:31 / 12:38:17，9 个线上 flag 仍全为 `false`。

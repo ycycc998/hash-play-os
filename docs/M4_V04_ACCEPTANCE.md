@@ -115,3 +115,36 @@ pnpm 11 默认在新增 workspace 后自动尝试安装，非交互模式首次�
 
 - 本批无阻塞；M4-A02 独立验收、正式发布/部署、运行库迁移、构建产物更新与真机/浏览器抽检均未做。
 - 仅运行测试与类型检查；未启动 4010/临时 API、未做 HTTP 冒烟；未触碰线上 4000 API、`.pglite`、`@hashtoy_bot`、cloudflared、`.env`、`dist`；未安装依赖、未改 lockfile；未 push。
+
+---
+
+# M4 / V0.4 页面独立验收记录（M4-A02，隔离环境）
+
+日期：2026-12-29（Asia/Phnom_Penh）。范围：本轮在 **4010 端口 + `artifacts/tmp-pglite-v04b` 独立 PGlite + `/tmp/v04-web-dist` / `/tmp/v04-admin-dist` 临时构建** 上完成 V0.4 页面隔离验收；**未触碰线上 4000 API、真实 `.pglite`、线上 `dist`，未开启任何线上功能开关**。**Telegram 真机抽检与生产 PostgreSQL 并发锁未在本轮完成**。
+
+## 实测结果
+
+| 命令 | 真实结果 | 证据 |
+| --- | --- | --- |
+| `pnpm_config_verify_deps_before_run=false pnpm --filter web exec vite build --outDir /tmp/v04-web-dist --emptyOutDir` | 成功，built in 212ms（输出到 /tmp，未改 dist） | 见下方 browser/test 记录 |
+| `pnpm_config_verify_deps_before_run=false pnpm --filter admin exec vite build --outDir /tmp/v04-admin-dist --emptyOutDir` | 成功，built in 128ms（输出到 /tmp，未改 dist） | 见下方记录 |
+| `pnpm_config_verify_deps_before_run=false pnpm exec tsx scripts/v04-acceptance-browser.ts` | **78 项检查 PASS**；4010 隔离端口；独立 PGlite；9 张截图 | [browser.txt](evidence/m4-a02/browser.txt) + `docs/evidence/m4-a02/*.png` |
+| `pnpm_config_verify_deps_before_run=false pnpm test` | 36 文件、426 passed、0 failed、0 skipped | [test.txt](evidence/m4-a02/test.txt) |
+| `pnpm_config_verify_deps_before_run=false pnpm typecheck` | 全部 workspace 与根 tsc 退出 0 | [typecheck.txt](evidence/m4-a02/typecheck.txt) |
+| `grep -rnE "提现\|兑换现金\|充值\|下注\|赔率\|返佣" apps/web/src apps/admin/src` | 0 命中 | [banned-scan.txt](evidence/m4-a02/banned-scan.txt)（0 行） |
+
+## 覆盖（真实浏览器 + HTTP）
+
+- **Flag 关闭态安全隔离**：用户端 `/api/achievements`、`/api/cosmetics`、`/api/rewards`、`/api/rewards/history` 均 403 `FEATURE_DISABLED`；`/api/me` cosmetics 全 `null`；管理端列表仍可读（成就 7 / 装饰 14 / 权益 4），兑换记录不含 `telegramId`；viewer 写成就 403 `ADMIN_FORBIDDEN`；`v04.rewards` 未批准启用 403 `FEATURE_APPROVAL_REQUIRED`。
+- **浏览器关闭态**：导航仅「首页 / 分享 / 好友 / 我的」；直达 `/achievements`、`/rewards` 显示未开放且全程零 `/api/achievements`、`/api/cosmetics`、`/api/rewards` 业务请求；`/me` 不渲染装饰区。
+- **成就页（开关仅隔离库开启）**：导航出现「成就 / 权益」；显示 `首次挑战`、`+5 HP · +10 XP`、真实进度 `1/1`；点「领取」后状态变「已领取」、顶部 HP +5、API `claimed=true`。
+- **装饰与好友**：`/me` 装饰区无 `<img>`、无 `http(s)://` 外部 URL；未拥有 `avatar_pixel` 按钮禁用；佩戴默认头像/青铜框/初次挑战徽章后 `/api/cosmetics` equipped 正确；外部 URL 佩戴 400 `VALIDATION_ERROR`、未拥有 `avatar_nova` 403 `COSMETIC_NOT_OWNED`；好友页显示脱敏装饰键 `avatar_nova`，`/api/invites` 与页面文本均不含 `telegramId`/`telegram_id`。
+- **内部权益商城与记录**：非现金声明原文「平台内非现金虚拟权益，不可交易/不可退换现金」；点击「兑换」弹二次确认，取消不发 POST；确认后兑换成功、扣 20 HP、`已兑 1 次`、拥有 `avatar_nova`；同 `idempotencyKey` 重试返回 `replayed: true`、不重复扣 HP、返回同一记录；兑换记录页展示真实记录；商城/记录页无禁词。
+- **后台三页**：`/admin/achievements` 停用/启用二次确认（取消不改变状态）；`/admin/cosmetics` 的 `assetKey` 下拉仅 `COSMETIC_ASSET_KEYS.avatar` 白名单；`/admin/rewards` 展示兑换记录且不含 `telegramId`；viewer 登录三页均显示只读提示、无写控件、全程零非 GET 请求；浏览器控制台无页面错误。
+- **深色窄屏 390×844**：`dark` class 生效；成就/我的装饰/权益页 `scrollWidth - clientWidth <= 1` 无横向溢出；深色权益页仍显示非现金声明。
+
+## 与规格 / 差异与未完成
+
+- 本轮是隔离环境页面验收；**Telegram 真机抽检未做**（无真机通道，沿用 A08 阻塞状态）；正式发布、线上前端重建、线上开关开启均未做，线上 `dist` 时间戳保持 `12:24:31` / `12:38:17`，9 个线上 flag 仍全 `false`。
+- 生产 PostgreSQL 并发锁未在本轮独立复验（本轮为 PGlite 隔离库；并发幂等由已有 API 测试覆盖，全量 426 项通过）。
+- 验收脚本 `scripts/v04-acceptance-browser.ts` 仅操作 4010 + `artifacts/tmp-pglite-v04b` + `/tmp` 构建产物，不触碰线上服务。
