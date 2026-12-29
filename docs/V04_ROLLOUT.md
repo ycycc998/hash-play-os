@@ -173,7 +173,8 @@ pnpm_config_verify_deps_before_run=false pnpm build     # web:build + admin:buil
 ## 5. 起 API 并验证
 
 ```bash
-nohup pnpm_config_verify_deps_before_run=false pnpm start:api >> .runtime/api.log 2>&1 &
+# 若 0009–0011 尚未上线，必须带 MIGRATIONS_MAX=0008，否则启动时会自动补迁 0009–0011
+nohup env MIGRATIONS_MAX=0008 pnpm_config_verify_deps_before_run=false pnpm start:api >> .runtime/api.log 2>&1 &
 echo $! > .runtime/api.pid        # 这是 pnpm 的 PID；判断是否在跑仍以 lsof 4000 为准
 sleep 3
 tail -n 30 .runtime/api.log

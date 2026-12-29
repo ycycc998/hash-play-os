@@ -106,6 +106,16 @@
 - 单测：新增 `tests/migrations-limit.test.ts` 2 项，覆盖 `maxVersion=0008` 只到 0008、之后去掉限制补齐 `0009`–`0011`、环境变量生效、非法值 fail fast；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 36 文件 426 passed / 0 failed / 0 skipped，`typecheck` 退出 0。
 - 使用提醒：限制生效期间每次启动 API/执行迁移都需带同一 `MIGRATIONS_MAX=0008`，否则会立即补迁 `0009`–`0011`；目前尚未对线上执行任何迁移。
 
+## 5.3 线上 growth 迁移执行记录（2026-12-29 16:42）
+
+经创始人明确授权后执行（`MIGRATIONS_MAX=0008`，跳过 `0009`–`0011`）：
+
+1. 停 4000 API（PID 37946）→ 备份 `.pglite` 到 `.runtime/backups/pglite-pre-growth-20261229-164220.tar.gz`（4.7M）。
+2. 执行迁移：`PGLITE_DIR="$PWD/.pglite" MIGRATIONS_MAX=0008 pnpm_config_verify_deps_before_run=false pnpm --filter @hash-play/database exec tsx src/cli.ts` → `applied: 0003_feature_flags.sql, 0004_v04_games.sql, 0005_v05_growth.sql, 0006_v05_growth_events.sql, 0007_v05_growth_rewards.sql, 0008_v05_growth_funnel.sql (driver=pglite, max=0008)`；再次执行 `up to date (driver=pglite, max=0008)`。
+3. 线上库验证：`_migrations` 共 9 条（`0000`–`0008`）；`0009`–`0011` 未应用、未建 V0.4 表/列；仅新增 `growth_rewards` 与 `invite_bindings.share_channel`；既有数据 `users 4`、`invite_bindings 2`、`game_rounds 0`、`point_ledger 0` 不变；9 个 flag 全 `false`。
+4. 带 `MIGRATIONS_MAX=0008` 重启 API（确认进程环境含 `MIGRATIONS_MAX=0008`）：`/api/health` 200、`/api/status` `telegram.connected=true`/`database.healthy=true`；`/api/features` 401、`/` 200、`/admin` 200；后台 9 个开关全 `false`（`v04.rewards` 需批准）、6 款游戏（老三款启用，新三款关闭）；隧道与 bot 未重启。
+5. 证据：[live-migration-0002-0008.txt](evidence/v05-growth/live-migration-0002-0008.txt)。**后续重启 API 仍需带 `MIGRATIONS_MAX=0008`，直到决定上线 `0009`–`0011`。**
+
 ## 6. 复跑方式
 
 ```bash

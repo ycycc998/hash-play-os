@@ -1,0 +1,59 @@
+2026-12-29 16:42 Asia/Phnom_Penh
+Pre-migration backup: .runtime/backups/pglite-pre-growth-20261229-164220.tar.gz (4.7M)
+Backup info: pre-growth-0008 20261229-164220 558a18a2dcb0ad825fbda6543490ade7e7f7b34e
+
+$ PGLITE_DIR="$PWD/.pglite" MIGRATIONS_MAX=0008 pnpm_config_verify_deps_before_run=false pnpm --filter @hash-play/database exec tsx src/cli.ts
+[db:migrate] applied: 0003_feature_flags.sql, 0004_v04_games.sql, 0005_v05_growth.sql, 0006_v05_growth_events.sql, 0007_v05_growth_rewards.sql, 0008_v05_growth_funnel.sql (driver=pglite, max=0008)
+
+$ PGLITE_DIR="$PWD/.pglite" MIGRATIONS_MAX=0008 pnpm_config_verify_deps_before_run=false pnpm --filter @hash-play/database exec tsx src/cli.ts
+[db:migrate] up to date (driver=pglite, max=0008)
+
+$ pnpm_config_verify_deps_before_run=false pnpm exec tsx scripts/rehearse-growth-migration.ts .pglite 0008
+BEFORE {
+  "row": { "users": 4, "bindings": 2, "rounds": 0, "ledger": 0, "flags": 9, "migrations": 9 },
+  "applied": [
+    "0000_init.sql", "0001_games.sql", "0002_points.sql",
+    "0003_feature_flags.sql", "0004_v04_games.sql", "0005_v05_growth.sql",
+    "0006_v05_growth_events.sql", "0007_v05_growth_rewards.sql", "0008_v05_growth_funnel.sql"
+  ]
+}
+MAX_VERSION 0008
+APPLIED []
+AFTER {
+  "row": { "users": 4, "bindings": 2, "rounds": 0, "ledger": 0, "flags": 9, "migrations": 9 },
+  "applied": [
+    "0000_init.sql", "0001_games.sql", "0002_points.sql",
+    "0003_feature_flags.sql", "0004_v04_games.sql", "0005_v05_growth.sql",
+    "0006_v05_growth_events.sql", "0007_v05_growth_rewards.sql", "0008_v05_growth_funnel.sql"
+  ]
+}
+{
+  "maxVersion": "0008",
+  "shareChannelColumn": true,
+  "featureFlags": [
+    "v04.achievements=false", "v04.cosmetics=false", "v04.hash_color=false",
+    "v04.hash_flip=false", "v04.lucky_wheel=false", "v04.rewards=false",
+    "v05.growth_attribution=false", "v05.growth_funnel=false", "v05.growth_rewards=false"
+  ],
+  "newTables": ["growth_rewards"],
+  "deferredMigrations": [
+    "0009_v04_achievements.sql", "0010_v04_cosmetics.sql", "0011_v04_rewards.sql"
+  ],
+  "deferredApplied": [],
+  "deferredV04Tables": [],
+  "deferredV04UserColumns": [],
+  "appliedNow": [],
+  "idempotentRerun": []
+}
+
+Restart API with MIGRATIONS_MAX=0008 (process env verified MIGRATIONS_MAX=0008):
+$ lsof -nP -iTCP:4000 -sTCP:LISTEN
+node    48826 herry  76u  IPv4 ... TCP 127.0.0.1:4000 (LISTEN)
+$ curl -s http://127.0.0.1:4000/api/health
+{"status":"ok","service":"hash-play-api","version":"0.2.0","database":"ok",...}
+$ curl -s http://127.0.0.1:4000/api/status
+version=0.2.0 stage="M2 / V0.2" tests=426 telegram.connected=true botUsername=hashtoy_bot mode=live database.healthy=true engine=pglite
+HTTP: /api/features=401, /=200, /admin(Accept html)=200
+Admin /api/admin/features: 9 keys all enabled=false (v04.rewards requiresApproval=true)
+Admin /api/admin/games: parity/high-low/lucky-number enabled=true; hash-color/lucky-wheel/hash-flip enabled=false
+Tunnel: running pid 2581; Bot: connected as @hashtoy_bot
