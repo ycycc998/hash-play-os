@@ -2,13 +2,16 @@ import * as React from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   ChevronRight,
+  Gift,
   LayoutDashboard,
   LogOut,
+  Palette,
   Radio,
   ScrollText,
   ShieldCheck,
   SlidersHorizontal,
   TrendingUp,
+  Trophy,
   Users,
 } from 'lucide-react';
 import { BrandMark } from '@admin/components/BrandMark';
@@ -23,6 +26,9 @@ const NAV_ITEMS = [
   { to: '/tasks', label: '任务管理', icon: ScrollText, end: false },
   { to: '/', label: '仪表盘', icon: LayoutDashboard, end: true },
   { to: '/games', label: '游戏管理', icon: LayoutDashboard, end: false },
+  { to: '/achievements', label: '成就管理', icon: Trophy, end: false },
+  { to: '/cosmetics', label: '装饰管理', icon: Palette, end: false },
+  { to: '/rewards', label: '权益管理', icon: Gift, end: false },
   { to: '/features', label: '功能开关', icon: SlidersHorizontal, end: false },
   { to: '/users', label: '用户管理', icon: Users, end: false },
   { to: '/channels', label: '邀请渠道', icon: Radio, end: false },
@@ -34,6 +40,9 @@ function currentTitle(pathname: string): string {
   if (pathname.startsWith('/points')) return '积分中心';
   if (pathname.startsWith('/tasks')) return '任务管理';
   if (pathname.startsWith('/games')) return '游戏管理';
+  if (pathname.startsWith('/achievements')) return '成就管理';
+  if (pathname.startsWith('/cosmetics')) return '装饰管理';
+  if (pathname.startsWith('/rewards')) return '权益管理';
   if (pathname.startsWith('/features')) return '功能开关';
   if (pathname.startsWith('/users/')) return '用户详情';
   if (pathname.startsWith('/users')) return '用户管理';

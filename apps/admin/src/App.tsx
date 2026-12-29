@@ -4,8 +4,11 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'rea
 import { AdminLayout } from '@admin/components/AdminLayout';
 import { ToastProvider } from '@admin/components/ui/toast';
 import { AdminAuthProvider, useAdminAuth } from '@admin/contexts/AdminAuthContext';
+import { AdminAchievementsPage } from '@admin/pages/AchievementsPage';
 import { AuditLogsPage } from '@admin/pages/AuditLogsPage';
 import { ChannelsPage } from '@admin/pages/ChannelsPage';
+import { AdminCosmeticsPage } from '@admin/pages/CosmeticsPage';
+import { AdminRewardsPage } from '@admin/pages/RewardsPage';
 import { DashboardPage } from '@admin/pages/DashboardPage';
 import { FeaturesPage } from '@admin/pages/FeaturesPage';
 import { GrowthPage } from '@admin/pages/GrowthPage';
@@ -39,6 +42,9 @@ export default function App() {
                 <Route path="points" element={<PointsPage />} />
                 <Route path="tasks" element={<TasksPage />} />
                 <Route path="games" element={<GamesPage />} />
+                <Route path="achievements" element={<AdminAchievementsPage />} />
+                <Route path="cosmetics" element={<AdminCosmeticsPage />} />
+                <Route path="rewards" element={<AdminRewardsPage />} />
                 <Route path="features" element={<FeaturesPage />} />
                 <Route path="users" element={<UsersPage />} />
                 <Route path="users/:id" element={<UserDetailPage />} />
