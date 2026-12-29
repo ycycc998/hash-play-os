@@ -141,3 +141,12 @@
 | M4-B04 | 三款新游戏 v1、0004 种子、双开关与跨游戏日限 | Agent 01 | PASS | 引擎新增 12 项 + API 集成；全量 236/236；4010 独立库冒烟 11 断言 |
 
 本批由创始人明确授权提前开发；M3 A08/A09 状态不因此改变。M4-B05–B07 与 Agent 02 页面、Agent 03 独立验收未在本批完成；所有新 flag/模块种子默认关闭，未部署或迁移运行库。
+
+## Agent 02 · M4 / V0.4 第一批前端（未部署）
+
+| ID | 任务 | 负责 | 状态 | 备注 |
+| --- | --- | --- | --- | --- |
+| M4-F01 | `useFeatureFlags()` 钩子与后台「功能开关」管理页 | Agent 02 | PASS | `tests/web/features.test.tsx` 12 项 + `tests/admin/features.test.tsx` 11 项：六个 key 默认关闭、失败/缺失/未知 key 一律关闭、登出与换用户清空重取；大厅关闭态零业务请求；仅 super_admin 有写控件、启用二次确认（取消不请求）、需批准项先批准后开启（批准不自动启用）、operator/viewer 只读零写请求、错误码 `FEATURE_APPROVAL_REQUIRED`/`FEATURE_FLAG_NOT_FOUND`/`ADMIN_FORBIDDEN` 映射与失败重取 |
+| M4-F02 | 大厅接入哈希猜色（4 色）、幸运转盘（8 扇区）、哈希翻牌（正反） | Agent 02 | PASS | `tests/web/games-v04.test.tsx` 8 项：先 GET 承诺再 play、选项按 code 映射、请求体含 commitmentHash 与幂等 key、网络重试复用同一请求体、`FEATURE_DISABLED`/`GAME_DISABLED`/`FEATURE_APPROVAL_REQUIRED` 提示、中英选项对齐 |
+
+本批只做前端：flag 关不渲染入口且不发业务请求，flag 与 `/api/games` 模块 enabled 双开才可进入；未改 apps/api、database、packages 后端逻辑，未部署、未 push，未触碰线上 4000、.env 与 .pglite；新 flag 仍全部默认关闭。M4-F03/F04 与 Agent 03 独立验收未在本批范围内。

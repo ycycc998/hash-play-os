@@ -2,6 +2,15 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2026-12-29 · Agent 02 M4-F01/F02 前端交付（未部署）
+
+- M4-F01：新增 `FeatureFlagsProvider` + `useFeatureFlags()`，登录后读 `GET /api/features`；加载中、失败、缺失 key、未知 key 一律关闭，失败可重试；登出/换用户/401 重新登录都会清空旧 flags 并重取，未登录不发该请求。Provider 挂在登录门禁内，管理接口仍只走管理员 token。
+- M4-F02：大厅三个新入口同时受 feature flag 与 `/api/games` 模块 `enabled` 控制——flag 关不渲染入口且不发该游戏业务请求，模块关显示不可用；新游戏页复用「承诺 → 挑战 → 结果 → 验证 → 分享」流程，选项按 code 映射（hash-color 4 色 / lucky-wheel 8 扇区 / hash-flip 正反），沿用 `commitmentHash` 与幂等 key 重试。
+- 后台新增「功能开关」页：读取 `GET /api/admin/features` 真实列表（key、说明、开关、需批准、批准人、批准时间、更新时间，未批准明确标注）；operator/viewer 只读且不渲染写控件、不发写请求；super_admin 启用前二次确认（取消不请求、请求中防重复）、需批准项先 `POST .../approve` 再单独确认 PATCH 启用，成功后以 `{ feature }` 更新行，失败提示错误并重取列表。
+- 中英 key 对齐（web `games` 新增 3 款玩法 + 14 个选项 key；admin 新增功能开关键）；`apps/web/src` 与 `apps/admin/src` 禁词扫描 0 命中。
+- 测试新增 `tests/web/features.test.tsx`（12）、`tests/web/games-v04.test.tsx`（8）、`tests/admin/features.test.tsx`（11）；全量与 typecheck 实跑数字见提交说明。
+- 未改 apps/api、database、packages 后端逻辑；未部署、未 push；未触碰 4000 线上服务、.env、.pglite；构建验证前备份 dist、验证后已还原并清理临时备份。
+
 ## 2026-12-29 · A08 已启动，前置条件阻塞
 
 - 完成设备与测试配置预检：无可用 adb/devicectl 通道，USB 清单未识别移动设备；未发现独立测试 bot/M3 HTTPS 配置。真机执行 0 项，A08 标为 BLOCKED。

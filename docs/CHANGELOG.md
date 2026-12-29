@@ -2,6 +2,13 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [0.4.0-alpha] — 2026-12-29 · M4 前端第一批（未部署）
+
+- 新增功能开关能力：`useFeatureFlags()` / `FeatureFlagsProvider` 读取 `GET /api/features`，六个 key 默认关闭；加载中、失败、缺失或未知 key 一律按关闭，失败可重试；登出、切换用户与 401 重新登录会清空并重取。
+- 游戏大厅接入哈希猜色（4 色）、幸运转盘（8 扇区）、哈希翻牌（正反）：入口同时受 feature flag 与 `/api/games` 模块 enabled 控制，flag 关闭不渲染入口且不发该游戏业务请求；页面复用承诺 → 挑战 → 结果 → 验证 → 分享与幂等重试。
+- 后台新增「功能开关」页：三角色均可读真实列表（含需批准与批准记录）；仅 super_admin 有写控件，启用前二次确认、需批准项先批准后开启（批准不自动启用），失败提示并重取列表；operator/viewer 只读且不发写请求。
+- 中英双语文案对齐、禁词扫描通过；新增 31 项前端测试（web 20 + admin 11）；未改后端逻辑，未部署。
+
 ## [0.3.0-alpha] — 2026-12-29 · A07 PostgreSQL 验证
 
 - 新增 PostgreSQL 17 独立验收脚本/配置，临时容器自动清理，不回退至 PGlite。
