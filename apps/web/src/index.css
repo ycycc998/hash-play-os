@@ -176,3 +176,9 @@
 @utility text-balance {
   text-wrap: balance;
 }
+
+/* Native progress retains accessible semantics with the platform theme. */
+progress { appearance: none; overflow: hidden; border: 0; border-radius: 999px; background: var(--color-secondary, #eeeafc); }
+progress::-webkit-progress-bar { background: #eeeafc; border-radius: 999px; }
+progress::-webkit-progress-value { background: #6254ef; border-radius: 999px; }
+progress::-moz-progress-bar { background: #6254ef; border-radius: 999px; }

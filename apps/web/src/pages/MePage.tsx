@@ -354,7 +354,7 @@ export function MePage() {
         </CardHeader>
         <CardContent className="px-0 pb-0">
           <Link
-            to="/coming-soon/points"
+            to="/points"
             className="flex items-center gap-3 border-t border-border/60 px-4 py-3.5 transition-colors hover:bg-secondary/50 focus-visible:bg-secondary/50 focus-visible:outline-none"
           >
             <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
@@ -363,16 +363,13 @@ export function MePage() {
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2 text-[14px] font-semibold">
                 {t('me.points')}
-                <Badge variant="outline" className="text-muted-foreground">
-                  {t('common.soon')}
-                </Badge>
               </span>
               <span className="mt-0.5 block text-[12px] text-muted-foreground">{t('me.pointsDesc')}</span>
             </span>
             <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           </Link>
           <Link
-            to="/coming-soon/tasks"
+            to="/tasks"
             className="flex items-center gap-3 border-t border-border/60 px-4 py-3.5 transition-colors hover:bg-secondary/50 focus-visible:bg-secondary/50 focus-visible:outline-none"
           >
             <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
@@ -381,9 +378,6 @@ export function MePage() {
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2 text-[14px] font-semibold">
                 {t('me.tasks')}
-                <Badge variant="outline" className="text-muted-foreground">
-                  {t('common.soon')}
-                </Badge>
               </span>
               <span className="mt-0.5 block text-[12px] text-muted-foreground">{t('me.tasksDesc')}</span>
             </span>

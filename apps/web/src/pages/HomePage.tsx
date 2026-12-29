@@ -1,3 +1,4 @@
+import { PointsSummary } from './PointsPage';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -58,6 +59,7 @@ export function HomePage() {
 
   return (
     <div className="animate-fade-in">
+      <PointsSummary />
       <section className="brand-gradient relative overflow-hidden rounded-3xl p-5 text-white shadow-lg shadow-primary/25">
         <div className="pointer-events-none absolute -top-16 -right-12 size-48 rounded-full bg-white/12 blur-2xl" />
         <div className="pointer-events-none absolute -bottom-20 -left-10 size-44 rounded-full bg-black/15 blur-2xl" />

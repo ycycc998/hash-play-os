@@ -1,3 +1,4 @@
+import { PointsPage, TasksPage } from '@web/pages/PointsPage';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
@@ -53,11 +54,13 @@ export default function App() {
               }
             >
               <Route index element={<HomePage />} />
-              <Route path="games" element={<GamesPage />} />
+              <Route path="points" element={<PointsPage />} />
+                <Route path="tasks" element={<TasksPage />} />
+                <Route path="games" element={<GamesPage />} />
               <Route path="games/history" element={<GameHistoryPage />} />
               <Route path="games/rounds/:id" element={<GameVerifyPage />} />
               <Route path="games/:code" element={<GamePage />} />
-              <Route path="coming-soon/games" element={<Navigate to="/games" replace />} />
+              <Route path="coming-soon/points" element={<Navigate to="/points" replace />} /><Route path="coming-soon/tasks" element={<Navigate to="/tasks" replace />} /><Route path="coming-soon/games" element={<Navigate to="/games" replace />} />
               <Route path="share" element={<SharePage />} />
               <Route path="friends" element={<FriendsPage />} />
               <Route path="me" element={<MePage />} />

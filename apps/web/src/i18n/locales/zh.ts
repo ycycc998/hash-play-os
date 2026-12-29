@@ -1,7 +1,65 @@
 const zh = {
+  tasks: {
+  "newbie_bind_invite": {
+    "name": "绑定邀请人",
+    "desc": "在我的页面绑定邀请人"
+  },
+  "newbie_first_game": {
+    "name": "完成首次挑战",
+    "desc": "免费完成一局挑战"
+  },
+  "newbie_set_nickname": {
+    "name": "设置昵称",
+    "desc": "在我的页面设置昵称"
+  },
+  "daily_signin": {
+    "name": "每日签到",
+    "desc": "每天来领取签到奖励"
+  },
+  "daily_play_3": {
+    "name": "每日 3 次免费挑战",
+    "desc": "当天完成三局免费挑战"
+  }
+},
+  points: {
+  "title": "积分中心",
+  "tasks": "任务中心",
+  "today": "今日已得",
+  "level": "成长等级",
+  "max": "已满级",
+  "next": "下一级累计 XP",
+  "history": "积分明细",
+  "empty": "暂无积分记录",
+  "newbie": "新手任务",
+  "daily": "每日任务",
+  "claim": "领取",
+  "claimed": "已领取",
+  "pending": "未达标",
+  "disabled": "暂未开放",
+  "reward": "已获得 +{{hp}} HP +{{xp}} XP",
+  "help": "HP 是免费获得的平台内部非现金娱乐积分，仅限平台内使用，不可交易或换取真实货币。XP 只增，用于成长等级。",
+  "go": "去任务中心领取每日奖励",
+  "unknown": "其他积分变动",
+  "game_complete": "完成免费挑战",
+  "admin_adjust": "管理员调整",
+  "names": {
+    "newbie_bind_invite": "绑定邀请人",
+    "newbie_first_game": "完成首次挑战",
+    "newbie_set_nickname": "设置昵称",
+    "daily_signin": "每日签到",
+    "daily_play_3": "每日 3 次免费挑战"
+  },
+  "descriptions": {
+    "newbie_bind_invite": "在我的页面绑定邀请人",
+    "newbie_first_game": "免费完成一局挑战",
+    "newbie_set_nickname": "在我的页面设置昵称",
+    "daily_signin": "每天来领取签到奖励",
+    "daily_play_3": "当天完成三局免费挑战"
+  }
+},
   games: {
   "title": "游戏大厅",
-  "free": "免费娱乐挑战 · 无充值 · 无提现",
+  "free": "免费娱乐挑战 · 仅限平台内娱乐",
   "history": "挑战历史",
   "enabled": "已开放",
   "disabled": "暂未开放",
@@ -192,7 +250,7 @@ const zh = {
     version: '版本',
     stage: '阶段',
     aboutDesc:
-      'HASH PLAY V0.1 仅提供 Telegram 登录、邀请好友、站内通知与个人中心。当前版本没有任何充值、提现或投注功能。',
+      'HASH PLAY 提供免费娱乐挑战、成长积分、任务、邀请好友与站内通知，仅限平台内非现金娱乐。',
     logout: '退出登录',
     logoutTitle: '确认退出登录？',
     logoutDesc: '退出后需要重新登录才能查看邀请数据。',
@@ -208,7 +266,7 @@ const zh = {
     games: {
       title: '游戏大厅',
       phase: 'M2',
-      desc: '轻娱乐小游戏将在 M2 版本开放。游戏仅用于娱乐，不含任何真实资金投注、充值或提现。',
+      desc: '免费娱乐挑战已开放，结果可验证，仅限平台内部娱乐。',
       note: '当前版本尚未开放游戏大厅，本页面不展示任何游戏数据。',
     },
     points: {

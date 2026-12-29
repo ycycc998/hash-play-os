@@ -147,6 +147,7 @@ function GameSession({ code }: {
     </h2>{error ? <p role="alert">{t(errorMessageKey(error))}
     </p> : null}{round ? <>
       <RoundCard round={round} />
+      <Link className="block text-primary" to="/tasks">{t('points.go')}</Link>
       <Button onClick={() => { setRound(undefined); setOption(''); void load(); }}>{t('games.again')}
       </Button>
     </> : <>

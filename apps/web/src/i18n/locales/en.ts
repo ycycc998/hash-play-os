@@ -1,7 +1,65 @@
 const en = {
+  tasks: {
+  "newbie_bind_invite": {
+    "name": "Bind an inviter",
+    "desc": "Bind an inviter on My page"
+  },
+  "newbie_first_game": {
+    "name": "Complete first challenge",
+    "desc": "Complete one free challenge"
+  },
+  "newbie_set_nickname": {
+    "name": "Set a nickname",
+    "desc": "Set a nickname on My page"
+  },
+  "daily_signin": {
+    "name": "Daily check-in",
+    "desc": "Claim your daily check-in reward"
+  },
+  "daily_play_3": {
+    "name": "3 free daily challenges",
+    "desc": "Complete three free challenges today"
+  }
+},
+  points: {
+  "title": "Points center",
+  "tasks": "Task center",
+  "today": "Earned today",
+  "level": "Growth level",
+  "max": "Maximum level",
+  "next": "Total XP for next level",
+  "history": "Points history",
+  "empty": "No points records yet",
+  "newbie": "New player tasks",
+  "daily": "Daily tasks",
+  "claim": "Claim",
+  "claimed": "Claimed",
+  "pending": "Not completed",
+  "disabled": "Unavailable",
+  "reward": "Received +{{hp}} HP +{{xp}} XP",
+  "help": "HP are free internal non-cash entertainment points, for platform use only. They cannot be traded or converted to real currency. XP only increases and determines your growth level.",
+  "go": "Claim daily rewards in Task center",
+  "unknown": "Other points activity",
+  "game_complete": "Free challenge completed",
+  "admin_adjust": "Admin adjustment",
+  "names": {
+    "newbie_bind_invite": "Bind an inviter",
+    "newbie_first_game": "Complete first challenge",
+    "newbie_set_nickname": "Set a nickname",
+    "daily_signin": "Daily check-in",
+    "daily_play_3": "3 free daily challenges"
+  },
+  "descriptions": {
+    "newbie_bind_invite": "Bind an inviter on My page",
+    "newbie_first_game": "Complete one free challenge",
+    "newbie_set_nickname": "Set a nickname on My page",
+    "daily_signin": "Claim your daily check-in reward",
+    "daily_play_3": "Complete three free challenges today"
+  }
+},
   games: {
   "title": "Game lobby",
-  "free": "Free entertainment challenges · No deposits · No withdrawals",
+  "free": "Free entertainment challenges · Platform use only",
   "history": "Challenge history",
   "enabled": "Available",
   "disabled": "Not available yet",
@@ -192,7 +250,7 @@ const en = {
     version: 'Version',
     stage: 'Stage',
     aboutDesc:
-      'HASH PLAY V0.1 only provides Telegram sign-in, inviting friends, in-app notifications and profile settings. This version has no deposits, withdrawals or betting features.',
+      'HASH PLAY offers free entertainment challenges, growth points, tasks, friend invites and in-app notifications, for internal non-cash entertainment only.',
     logout: 'Sign out',
     logoutTitle: 'Sign out?',
     logoutDesc: 'You will need to sign in again to view your invite data.',
@@ -208,7 +266,7 @@ const en = {
     games: {
       title: 'Game lobby',
       phase: 'M2',
-      desc: 'Casual mini games will open in M2. Games are for entertainment only and involve no real-money betting, deposits or withdrawals.',
+      desc: 'Free entertainment challenges are available with verifiable results, for internal platform entertainment only.',
       note: 'The game lobby is not available yet. This page shows no game data.',
     },
     points: {
