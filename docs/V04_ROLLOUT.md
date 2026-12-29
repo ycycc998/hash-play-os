@@ -417,6 +417,7 @@ nohup pnpm_config_verify_deps_before_run=false pnpm start:api >> .runtime/api.lo
    node deploy/check-live.mjs "${WEBAPP_URL}"
    ```
    `BOT_TOKEN` 只在 shell 变量里用，别贴进聊天或日志。另外 BotFather 里 Main Mini App 的地址也需同步改新域名：`/mybots` → @hashtoy_bot → Bot Settings → Configure Mini App / Menu Button（由创始人在 Telegram 里操作）。
+   **隧道协议诊断（2026-12-29）**：本机网络到 Cloudflare 边缘的 QUIC(UDP 443) 不稳定，cloudflared 日志反复出现 `Failed to dial a quic connection ... timeout` / `Register tunnel error`，进程仍在但 trycloudflare 域名在 Cloudflare 侧失效、公网 530；`deploy/tunnel.sh` 现默认 `--protocol http2`（TCP 443），HTTP/2 下 `Registered tunnel connection ... protocol=http2` 稳定且日志 0 ERR；如回退 QUIC 可用 `TUNNEL_PROTOCOL=quic deploy/tunnel.sh start`。重启隧道后务必用 `curl --resolve <域名>:443:104.16.231.132 https://<域名>/api/health` 复验（本机 DNS 有污染）。
 2. **本机 DNS 对 `*.trycloudflare.com` 的污染。** 本机解析可能返回错误 IP，看起来像服务挂了。用 1.1.1.1 只读核对：
    ```bash
    dig +short @1.1.1.1 <域名>

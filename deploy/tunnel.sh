@@ -35,11 +35,10 @@ cmd_start() {
   fi
   mkdir -p "$RUNTIME_DIR"
   rm -f "$URL_FILE"
-  protocol_args=()
-  if [ -n "${TUNNEL_PROTOCOL:-}" ]; then
-    protocol_args=(--protocol "$TUNNEL_PROTOCOL")
-  fi
-  nohup "$BIN" tunnel --no-autoupdate --url "$TARGET" "${protocol_args[@]}" >"$LOG_FILE" 2>&1 &
+  # 本机网络到 Cloudflare 边缘的 QUIC(UDP 443) 不稳定（会反复 dial timeout），默认走 HTTP/2(TCP 443)；
+  # 可用 TUNNEL_PROTOCOL=quic 显式覆盖。
+  PROTOCOL="${TUNNEL_PROTOCOL:-http2}"
+  nohup "$BIN" tunnel --no-autoupdate --url "$TARGET" --protocol "$PROTOCOL" >"$LOG_FILE" 2>&1 &
   echo $! >"$PID_FILE"
   for _ in $(seq 1 40); do
     if [ -f "$LOG_FILE" ]; then

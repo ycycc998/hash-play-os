@@ -33,15 +33,16 @@ curl -sI -H 'Accept: text/html' http://127.0.0.1:4000/admin   # 200，管理后�
 脚本：`deploy/tunnel.sh`（日志 `.runtime/cloudflared.log`，地址 `.runtime/cloudflared.url`，pid `.runtime/cloudflared.pid`，均已 gitignore）。
 
 ```bash
-deploy/tunnel.sh start     # 后台启动：cloudflared tunnel --no-autoupdate --url http://127.0.0.1:4000
+deploy/tunnel.sh start     # 后台启动：cloudflared tunnel --no-autoupdate --url http://127.0.0.1:4000 --protocol http2
                            # 成功后会打印 https://<随机>.trycloudflare.com
 deploy/tunnel.sh url       # 查看当前公网地址
 deploy/tunnel.sh status    # 是否在运行 + 地址
 deploy/tunnel.sh stop      # 停止隧道
 ```
+- 默认 `--protocol http2`（走 TCP 443）。**诊断结论（2026-12-29）**：本机到 Cloudflare 边缘的 QUIC(UDP 443) 连接不稳定，日志反复出现 `Failed to dial a quic connection ... timeout` / `Register tunnel error`（网络探测显示 UDP/TCP 初始均可达、`suggested_protocol=http2`），表现为 cloudflared 进程还在但 trycloudflare 域名在 Cloudflare 侧失效、公网返回 530；改用 HTTP/2 后 `Registered tunnel connection ... protocol=http2` 保持稳定且日志无 ERR。需要切回 QUIC 时用 `TUNNEL_PROTOCOL=quic deploy/tunnel.sh start`。
 等价的手动命令（调试用）：
 ```bash
-~/.local/bin/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:4000
+~/.local/bin/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:4000 --protocol http2
 ```
 **每次 `start` 得到的 `*.trycloudflare.com` 域名都不同**（免费快速隧道不保留域名）。
 

@@ -4,10 +4,11 @@
 
 ## 2026-12-29 18:16 · V0.4 内测隧道改用 HTTP/2（TCP 443）恢复公网入口
 
-- 现象：`standard-coat-happiness-patrol.trycloudflare.com`（cloudflared 77061，QUIC）自 `11:07Z` 起反复 `Failed to dial a quic connection ... timeout` / `Register tunnel error`，公网复验 530。判断为本机到 Cloudflare 边缘的 QUIC(UDP 443) 连接不稳定所致。
+- 现象：`standard-coat-happiness-patrol.trycloudflare.com`（cloudflared 77061，QUIC）自 `11:07Z` 起反复 `Failed to dial a quic connection ... timeout` / `Register tunnel error`，公网复验 530。
+- 诊断结论：非本机 API/出网全阻断；cloudflared 自带 precheck 显示 region1/region2 `UDP Connectivity PASS`、`TCP Connectivity PASS`、API reachable，但 `suggested_protocol=http2`，且 QUIC 隧道连接约 1–2 分钟即 `datagram manager error: no recent network activity` 后无法重新拨号，Cloudflare 侧随即返回 530。改用 `--protocol http2` 走 TCP 443 后 `Registered tunnel connection ... protocol=http2` 持续在线、请求正常；根因锁定为本机网络到 Cloudflare 边缘的 QUIC(UDP 443) 丢包/超时不稳定。`deploy/tunnel.sh` 已把默认协议改为 `http2`（可用 `TUNNEL_PROTOCOL=quic` 覆盖），并写入 DEPLOYMENT.md 与 V04_ROLLOUT.md §8。
 - 处理：`deploy/tunnel.sh` 增加可选 `TUNNEL_PROTOCOL` 环境变量（传给 cloudflared `--protocol`，并将 URL 提取 grep 加 `-a` 避免二进制日志误判）；以 `TUNNEL_PROTOCOL=http2 deploy/tunnel.sh start` 重启，新进程 pid 88081，`--protocol http2`，新域名 `https://harrison-perl-knowledgestorm-bracelet.trycloudflare.com`；日志 `Registered tunnel connection ... protocol=http2`（11:11:13Z），precheck `SUGGESTED_PROTOCOL=http2`。
 - 同步：`.env` 的 `WEBAPP_URL` 更新为新域名（其余未动）；按端口 4000 重启 API（新 pid 88873，`/api/health` 200）；重启 bot（日志 `connected as @hashtoy_bot`，Mini App URL 为新域名）；`setChatMenuButton` 更新并经 `getChatMenuButton` 读回一致。
-- 公网复验（`--resolve harrison-perl-knowledgestorm-bracelet.trycloudflare.com:443:104.16.231.132`）连续 4 轮（18:14:51 / 18:15:04 / 18:15:16 / 18:15:46，跨度约 55 秒）：`/` 200、`/admin/` 200、`/api/status` 200、`/api/features` 401 全部稳定；隧道返回新资产 `index-DKewEYMD.js` / `index-D2Cqdnoi.js`；cloudflared 运行约 5 分钟日志 0 条 `ERR`。本地 `127.0.0.1:4000` 健康；`v04.rewards` 与 3 个 `v05.*` 仍关闭。
+- 公网复验（`--resolve harrison-perl-knowledgestorm-bracelet.trycloudflare.com:443:104.16.231.132`）连续 4 轮（18:14:51 / 18:15:04 / 18:15:16 / 18:15:46，跨度约 55 秒）及 18:34 追加复验：`/` 200、`/admin/` 200、`/api/status` 200、`/api/features` 401 全部通过；隧道返回新资产 `index-DKewEYMD.js` / `index-D2Cqdnoi.js`；`node deploy/check-live.mjs "https://<新域名>"` 13 项检查 0 失败（系统 DNS 亦正常）。运行约 24 分钟内日志有 1 次 `connection with edge closed`（11:32:29Z）与 1 次 DNS resolver 刷新超时，HTTP/2 均在约 8 秒内自动重连回 `Registered tunnel connection ... protocol=http2`（11:32:38Z），期间复验仍 200；本机网络整体有间歇抖动，但 HTTP/2 可自愈，未再出现 QUIC 那种长时间 `failed to dial` 掉线。本地 `127.0.0.1:4000` 健康；`v04.rewards` 与 3 个 `v05.*` 仍关闭。
 
 ## 2026-12-29 18:05 · V0.4 内测隧道恢复与公网复验（创始人授权）
 
