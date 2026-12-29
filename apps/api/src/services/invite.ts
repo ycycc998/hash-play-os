@@ -28,6 +28,7 @@ import { writeAudit } from '../lib/audit';
 import { displayNameForUser, toUserPublic } from '../lib/user-view';
 import { handleInviteBoundTx } from './points';
 import { isFlagOn } from './features';
+import { trackEvent } from './events';
 
 export interface InviteEnv {
   botUsername: string;
@@ -322,6 +323,8 @@ export async function attemptBindInvite(
     throw error;
   }
 
+  // 埋点：绑定成功（失败只影响埋点本身，不影响绑定结果）
+  await trackEvent(db, 'invite_bound', invitee.id, { channel, shareChannel });
   return { status: 'bound', inviterUserId: inviter.id };
 }
 

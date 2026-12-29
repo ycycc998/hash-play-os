@@ -134,10 +134,10 @@ describe('M4 迁移原 SQL 重复执行', () => {
     const handle = await connectDb();
     try {
       const first = await migrateHandle(handle);
-      expect(first.applied).toHaveLength(6);
+      expect(first.applied).toHaveLength(7);
       await handle.db.update(featureFlags).set({ enabled: true, approvedBy: 'test-approval', approvedAt: new Date() }).where(eq(featureFlags.key, 'v04.rewards'));
       await handle.db.update(gameModules).set({ enabled: true }).where(eq(gameModules.code, 'hash-color'));
-      for (let i = 0; i < 2; i++) for (const file of ['0003_feature_flags.sql', '0004_v04_games.sql', '0005_v05_growth.sql']) {
+      for (let i = 0; i < 2; i++) for (const file of ['0003_feature_flags.sql', '0004_v04_games.sql', '0005_v05_growth.sql', '0006_v05_growth_events.sql']) {
         const sqlText = readFileSync(join(MIGRATIONS_DIR, file), 'utf8');
         await (handle.raw as { exec(sql: string): Promise<unknown> }).exec(sqlText);
       }

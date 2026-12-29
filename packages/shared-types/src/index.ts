@@ -108,6 +108,7 @@ export const API_PATHS = {
   inviteQr: '/api/invite/qr.svg',
   inviteQrPng: '/api/invite/qr.png',
   inviteBind: '/api/invite/bind',
+  events: '/api/events',
   invites: '/api/invites',
   notifications: '/api/notifications',
   notificationsRead: '/api/notifications/read',

@@ -24,6 +24,7 @@ import { registerPointRoutes } from './routes/points';
 import { registerAdminRoutes } from './routes/admin';
 import { registerAuthRoutes } from './routes/auth';
 import { registerInviteRoutes } from './routes/invite';
+import { registerEventRoutes } from './routes/events';
 import { registerMeRoutes } from './routes/me';
 import { registerNotificationRoutes } from './routes/notifications';
 import { registerStatusRoutes } from './routes/status';
@@ -249,6 +250,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<AppBund
   registerMeRoutes(app, ctx, requireUser);
   registerInviteRoutes(app, ctx, requireUser);
   registerNotificationRoutes(app, ctx, requireUser);
+  registerEventRoutes(app, ctx, requireUser);
   registerAdminRoutes(app, ctx, requireAdmin);
 
   app.addHook('onClose', async () => {

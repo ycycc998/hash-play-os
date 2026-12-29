@@ -7,6 +7,7 @@ import { InitDataError, validateInitData, verifyDevAuth } from '../lib/telegram-
 import { toUserPublic } from '../lib/user-view';
 import { devAuthSchema, telegramAuthSchema } from '../schemas';
 import { loginWithTelegram } from '../services/users';
+import { trackEvent } from '../services/events';
 import { requestMeta } from '../types';
 
 export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext, requireUser: preHandlerHookHandler): void {
@@ -47,6 +48,7 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext, requir
       ip: meta.ip,
     });
     const session = await issueSession(result.user.id, meta);
+    await trackEvent(db, 'auth_success', result.user.id, { isNew: result.isNewUser });
 
     const response: AuthTelegramResponse = {
       token: session.token,
@@ -84,6 +86,7 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext, requir
         { ref: body.ref ?? null, channel: body.channel ?? 'telegram', ip: meta.ip },
       );
       const session = await issueSession(result.user.id, meta);
+      await trackEvent(db, 'auth_success', result.user.id, { isNew: result.isNewUser });
 
       const response: AuthTelegramResponse = {
         token: session.token,

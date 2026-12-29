@@ -6,6 +6,7 @@ import type { GameModule, GameRound, PlayGameRequest } from '@hash-play/shared-t
 import { AppError } from '../errors';
 import { assertFeatureEnabled, GAME_FEATURE_FLAGS } from './features';
 import { handleGameRoundCompletedTx } from './points';
+import { trackEvent } from './events';
 
 export function roundView(row: typeof gameRounds.$inferSelect): GameRound {
   return { id: row.id, gameCode: row.gameCode as GameCode, rulesVersion: row.rulesVersion, option: row.option,
@@ -64,12 +65,15 @@ export async function play(db: Db, userId: string, code: GameCode, body: PlayGam
     const clientSeed = body.clientSeed ?? state.clientSeed;
     const roll = deriveRoll(pending.serverSeed, clientSeed, state.nonce);
     const result = evaluate(code, body.option, roll);
+    const priorRounds = await tx.select({ n: count() }).from(gameRounds).where(eq(gameRounds.userId, userId));
     const [round] = await tx.insert(gameRounds).values({ userId, gameCode: code, rulesVersion: module.rulesVersion, option: body.option,
       roll, hit: result.hit, clientSeed, serverSeed: pending.serverSeed, serverSeedHash: pending.serverSeedHash, nonce: state.nonce,
       idempotencyKey: body.idempotencyKey ?? null }).returning();
     await tx.update(userGameState).set({ nonce: state.nonce + 1, clientSeed }).where(and(eq(userGameState.userId, userId), eq(userGameState.gameCode, code)));
     const [next] = await tx.update(gameCommitments).set(freshSeed()).where(eq(gameCommitments.userId, userId)).returning();
     await handleGameRoundCompletedTx(tx as unknown as Db, userId, round.id);
+    // 首局 = 激活动作（V0.5 增长漏斗的 activation_first）
+    if (Number(priorRounds[0]?.n ?? 0) === 0) await trackEvent(tx as unknown as Db, 'activation_first', userId, { gameId: code });
     return { round: roundView(round), nextCommitment: commitmentView(next) };
   });
 }

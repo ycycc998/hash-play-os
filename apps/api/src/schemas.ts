@@ -1,4 +1,4 @@
-import { INVITE_CHANNELS } from '@hash-play/shared-types';
+import { INVITE_CHANNELS, SHARE_CHANNELS } from '@hash-play/shared-types';
 import { z } from 'zod';
 
 const channelSchema = z.enum(INVITE_CHANNELS);
@@ -99,3 +99,19 @@ export const adminAuditLogsQuerySchema = z.object({
   action: z.string().trim().min(1).max(100).optional(),
   actorType: z.enum(['user', 'admin', 'system']).optional(),
 });
+
+/** V0.5 增长：前端埋点上报，只允许白名单事件名与白名单字段（strict 拒绝多余字段） */
+export const trackEventSchema = z
+  .object({
+    name: z.enum(['landing_view', 'share_open', 'share_click']),
+    payload: z
+      .object({
+        shareType: z.enum(['invite', 'result', 'daily', 'assist']).optional(),
+        channel: z.enum(SHARE_CHANNELS).optional(),
+        hasRef: z.boolean().optional(),
+        gameId: z.string().max(32).optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
