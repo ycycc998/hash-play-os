@@ -1,0 +1,42 @@
+2026-12-29 16:50 Asia/Phnom_Penh · copy-only rollback rehearsal (live 4000 API and .pglite untouched)
+
+1) Fresh copy + backup tar (simulating pre-migration backup under stopped API):
+$ cp -R .pglite artifacts/tmp-pglite-v04b
+$ tar -czf artifacts/tmp-pglite-v04b-backup.tar.gz -C artifacts/tmp-pglite-v04b .
+backup size: 4.8M; tar -tzf head: ./, ./pg_multixact/, ./pg_wal/, ./pg_snapshots/, ./pg_commit_ts/
+
+2) Before migration on copy (rehearse script maxVersion=0008, no-op):
+migrations=9; applied=0000-0008; APPLIED []; maxVersion=0008
+
+3) Simulate migration 0009-0011 on copy:
+$ pnpm_config_verify_deps_before_run=false pnpm exec tsx scripts/rehearse-growth-migration.ts artifacts/tmp-pglite-v04b
+APPLIED ["0009_v04_achievements.sql","0010_v04_cosmetics.sql","0011_v04_rewards.sql"]
+AFTER row: users=4 bindings=2 rounds=0 ledger=0 flags=9 migrations=12
+seedCounts: achievement_definitions=7 cosmetic_items=14 reward_items=4 user_achievements=0 user_cosmetics=0 reward_redemptions=0
+triggers: growth_rewards_immutable, reward_redemptions_immutable
+idempotentRerun: []
+
+4) Simulate rollback (move away migrated copy, restore tar):
+$ rm -rf artifacts/tmp-pglite-v04b
+$ mkdir -p artifacts/tmp-pglite-v04b
+$ tar -xzf artifacts/tmp-pglite-v04b-backup.tar.gz -C artifacts/tmp-pglite-v04b
+$ pnpm_config_verify_deps_before_run=false pnpm exec tsx scripts/rehearse-growth-migration.ts artifacts/tmp-pglite-v04b 0008
+AFTER row: users=4 bindings=2 rounds=0 ledger=0 flags=9 migrations=9
+applied: 0000-0008 only
+deferredMigrations: 0009_v04_achievements.sql, 0010_v04_cosmetics.sql, 0011_v04_rewards.sql
+deferredApplied: []
+deferredV04Tables: []
+deferredV04UserColumns: []
+seedCounts: all null (V0.4 tables absent)
+triggers: growth_rewards_immutable only
+idempotentRerun: []
+featureFlags: 9 flags all false
+
+5) Confirm current main code cannot run against restored pre-0010 DB:
+$ pnpm_config_verify_deps_before_run=false pnpm exec tsx artifacts/tmp-check-users-select.ts
+SELECT_FAILED: Failed query: select "id", "telegram_id", ..., "avatar_cosmetic", "frame_cosmetic", "badge_cosmetic", ... from "users" limit $1
+=> after restoring pre-0009 backup, code must also be rolled back to 0b95f62 (last commit before V0.4 B05-B07, migrations only 0000-0008, no avatar columns).
+
+6) Live untouched:
+lsof TCP:4000 -> node pid 48826 listening
+GET /api/health -> {"status":"ok","service":"hash-play-api","version":"0.2.0","database":"ok",...}

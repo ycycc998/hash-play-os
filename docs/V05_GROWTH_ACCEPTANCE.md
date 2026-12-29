@@ -129,6 +129,16 @@
   - 既有数据行数不变：`users` 4、`invite_bindings` 2、`game_rounds` 0、`point_ledger` 0；9 个 flag 仍全部为 `false`。
 - 尚未执行线上 `0009`–`0011` 迁移；线上 API 仍以 `MIGRATIONS_MAX=0008` 运行。
 
+## 5.5 `0009`–`0011` 回滚演练（2026-12-29 16:50，副本）
+
+只对 `artifacts/tmp-pglite-v04b` 副本操作，线上 API 与真实 `.pglite` 未动：
+
+1. 复制当前线上 `.pglite`（`0000`–`0008`）并打包备份 `artifacts/tmp-pglite-v04b-backup.tar.gz`（4.8M，tar 可读）。
+2. 副本上施加 `0009`–`0011`：`_migrations` 9 → 12，种子 7/14/4，触发器齐全，既有数据行数不变。
+3. 删除迁移后的副本并从备份 tar 还原：`_migrations` 回到 9 条、仅 `0000`–`0008`；`0009`–`0011` 列为 deferred；V0.4 表与 `users` 装饰列不存在；`growth_rewards_immutable` 保留；9 个 flag 全 `false`；`idempotentRerun: []`。
+4. 实测确认：当前 main 代码在还原后的 pre-0010 库上执行 `db.select().from(users)` 会因缺 `avatar_cosmetic / frame_cosmetic / badge_cosmetic` 列失败。因此**完整回滚数据库备份时必须同时把代码回滚到 `0b95f62`**（V0.4 B05–B07 之前，迁移仅 `0000`–`0008`，schema 无装饰列）；不可只还原数据库而保留 main 代码。证据：[rollback-rehearsal-0009-0011.txt](evidence/v05-growth/rollback-rehearsal-0009-0011.txt)。
+5. 另：当前线上本身就是 main 代码 + `0000`–`0008` 库，已登录用户请求会命中同一缺列问题（健康检查与管理后台正常）；应尽快执行 `0009`–`0011` 迁移恢复 schema 兼容，或立即回滚代码到 `0b95f62`。
+
 ## 6. 复跑方式
 
 ```bash
