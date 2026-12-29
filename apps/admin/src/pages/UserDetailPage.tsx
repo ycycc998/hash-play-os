@@ -1,9 +1,16 @@
 import * as React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
+  API_PATHS,
+  type AdminTagsResponse,
+  type AdminTagItem,
   type AdminUserDetail,
   type AdminUserDetailResponse,
+  type AdminUserNoteItem,
+  type AdminUserNoteResponse,
+  type AdminUserNotesResponse,
   type AdminUserResponse,
+  type AdminUserTagsResponse,
 } from '@hash-play/shared-types';
 import {
   ArrowLeft,
@@ -15,7 +22,9 @@ import {
   Link2,
   Loader2,
   Lock,
+  MessageSquare,
   ShieldCheck,
+  Tag,
   UserCheck,
   UserRound,
 } from 'lucide-react';
@@ -24,8 +33,10 @@ import { ErrorState, InlineSpinner } from '@admin/components/States';
 import { Badge } from '@admin/components/ui/badge';
 import { Button } from '@admin/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@admin/components/ui/card';
+import { Textarea } from '@admin/components/ui/textarea';
 import { useToast } from '@admin/components/ui/toast';
 import { useAdminAuth } from '@admin/contexts/AdminAuthContext';
+import { useAdminFeatureFlags } from '@admin/contexts/AdminFeatureFlagsContext';
 import { adminUserPath, adminUserStatusPath, isApiError } from '@admin/lib/api';
 import { errorMessage, errorText } from '@admin/lib/errors';
 import { CHANNEL_LABELS, LANGUAGE_LABELS, USER_STATUS_LABELS } from '@admin/lib/labels';
@@ -55,11 +66,30 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export function UserDetailPage() {
   const { id = '' } = useParams<{ id: string }>();
   const { request, admin } = useAdminAuth();
+  const flags = useAdminFeatureFlags();
   const { toast } = useToast();
+  const crmEnabled = flags.enabled('v05.crm');
 
   const [user, setUser] = React.useState<AdminUserDetail | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [errorCode, setErrorCode] = React.useState<string | null>(null);
+
+  // V0.5 CRM：用户标签分配与备注（受 v05.crm 门禁）
+  const [allTags, setAllTags] = React.useState<AdminTagItem[]>([]);
+  const [tagsLoading, setTagsLoading] = React.useState(false);
+  const [selectedTags, setSelectedTags] = React.useState<string[]>([]);
+  const [savingTags, setSavingTags] = React.useState(false);
+  const [tagsError, setTagsError] = React.useState('');
+  const [tagsNotice, setTagsNotice] = React.useState('');
+  const [notes, setNotes] = React.useState<AdminUserNoteItem[] | null>(null);
+  const [notesLoading, setNotesLoading] = React.useState(false);
+  const [notesError, setNotesError] = React.useState('');
+  const [noteBody, setNoteBody] = React.useState('');
+  const [noteError, setNoteError] = React.useState('');
+  const [noteSaving, setNoteSaving] = React.useState(false);
+  const [noteNotice, setNoteNotice] = React.useState('');
+  const crmBusyRef = React.useRef(false);
+  const crmSeqRef = React.useRef(0);
 
   const [dialog, setDialog] = React.useState<'ban' | 'unban' | null>(null);
   const [reason, setReason] = React.useState('');
@@ -92,6 +122,138 @@ export function UserDetailPage() {
   React.useEffect(() => {
     void load();
   }, [load]);
+
+  const userTagsKey = user ? user.tags.join(',') : '';
+  React.useEffect(() => {
+    if (!user) return;
+    setSelectedTags(user.tags);
+  }, [user?.id, userTagsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const notesPath = React.useMemo(
+    () => API_PATHS.adminUserNotes.replace(':id', encodeURIComponent(id)),
+    [id],
+  );
+  const tagsPath = React.useMemo(
+    () => API_PATHS.adminUserTags.replace(':id', encodeURIComponent(id)),
+    [id],
+  );
+
+  React.useEffect(() => {
+    if (!crmEnabled || !user || !UUID_RE.test(id)) {
+      if (!crmEnabled) {
+        setAllTags([]);
+        setNotes(null);
+      }
+      return;
+    }
+    const seq = ++crmSeqRef.current;
+    setTagsLoading(true);
+    setNotesLoading(true);
+    setTagsError('');
+    setNotesError('');
+    void Promise.allSettled([
+      request<AdminTagsResponse>(API_PATHS.adminTags),
+      request<AdminUserNotesResponse>(notesPath),
+    ]).then((results) => {
+      if (seq !== crmSeqRef.current) return;
+      const [tagsRes, notesRes] = results;
+      if (tagsRes.status === 'fulfilled') {
+        setAllTags(tagsRes.value.items);
+      } else if (!(isApiError(tagsRes.reason) && tagsRes.reason.status === 401)) {
+        setTagsError(errorText(tagsRes.reason));
+      }
+      if (notesRes.status === 'fulfilled') {
+        setNotes(notesRes.value.items);
+      } else if (!(isApiError(notesRes.reason) && notesRes.reason.status === 401)) {
+        setNotesError(errorText(notesRes.reason));
+      }
+      setTagsLoading(false);
+      setNotesLoading(false);
+    });
+    return () => {
+      crmSeqRef.current += 1;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [crmEnabled, id, notesPath, request, user?.id]);
+
+  const toggleTag = (code: string) => {
+    if (!writable) return;
+    setTagsNotice('');
+    setTagsError('');
+    setSelectedTags((prev) =>
+      prev.includes(code) ? prev.filter((entry) => entry !== code) : [...prev, code],
+    );
+  };
+
+  const tagsDirty = React.useMemo(() => {
+    if (!user) return false;
+    const a = [...selectedTags].sort();
+    const b = [...user.tags].sort();
+    return a.length !== b.length || a.some((code, index) => code !== b[index]);
+  }, [selectedTags, user]);
+
+  const saveTags = async () => {
+    if (!user || !writable || !crmEnabled || crmBusyRef.current) return;
+    setTagsError('');
+    setTagsNotice('');
+    if (selectedTags.length > 50) {
+      setTagsError('最多可分配 50 个标签');
+      return;
+    }
+    const normalized = [...new Set(selectedTags)].sort();
+    crmBusyRef.current = true;
+    setSavingTags(true);
+    try {
+      const res = await request<AdminUserTagsResponse>(tagsPath, {
+        method: 'PUT',
+        body: { tags: normalized },
+      });
+      setUser((prev) => (prev ? { ...prev, tags: res.tags } : prev));
+      setSelectedTags(res.tags);
+      setTagsNotice('用户标签已保存');
+      toast('用户标签已保存', 'success');
+    } catch (error) {
+      if (isApiError(error) && error.status === 401) return;
+      setTagsError(errorText(error));
+    } finally {
+      crmBusyRef.current = false;
+      setSavingTags(false);
+    }
+  };
+
+  const addNote = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!user || !writable || !crmEnabled || crmBusyRef.current) return;
+    setNoteError('');
+    setNoteNotice('');
+    const normalized = noteBody.replace(/\r\n?/g, '\n').trim();
+    if (normalized.length < 1 || normalized.length > 2000) {
+      setNoteError('备注需为 1–2000 个字符');
+      return;
+    }
+    if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(normalized)) {
+      setNoteError('备注包含不支持的字符');
+      return;
+    }
+    crmBusyRef.current = true;
+    setNoteSaving(true);
+    try {
+      const res = await request<AdminUserNoteResponse>(notesPath, {
+        method: 'POST',
+        body: { body: normalized },
+      });
+      setNotes((prev) => [res.note, ...(prev ?? [])]);
+      setNoteBody('');
+      setNoteNotice('备注已添加（仅纯文本保存，审计不记录正文）');
+      toast('备注已添加', 'success');
+    } catch (error) {
+      if (isApiError(error) && error.status === 401) return;
+      setNoteError(errorText(error));
+    } finally {
+      crmBusyRef.current = false;
+      setNoteSaving(false);
+    }
+  };
 
   const openDialog = (kind: 'ban' | 'unban') => {
     if (!writable) return;
@@ -331,6 +493,188 @@ export function UserDetailPage() {
           </Card>
         </div>
       </div>
+
+      {crmEnabled && (
+        <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-2">
+          <Card data-testid="user-tags-card">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Tag className="size-4 text-primary" aria-hidden="true" />
+                用户标签
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {!writable && (
+                <p className="rounded-xl border border-warning/25 bg-warning/10 px-3.5 py-2.5 text-[12.5px] text-warning">
+                  只读角色（viewer）可以查看用户标签，但不能修改分配。
+                </p>
+              )}
+              {tagsLoading ? (
+                <p className="text-[12.5px] text-muted-foreground">正在加载标签…</p>
+              ) : allTags.length === 0 ? (
+                <p className="text-[12.5px] text-muted-foreground">
+                  暂无可用标签{user.tags.length > 0 ? '（当前已分配标签见下方）' : '，请先在「用户标签」页创建'}。
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2" data-testid="user-tag-options">
+                  {allTags.map((tag) => {
+                    const checked = selectedTags.includes(tag.code);
+                    return (
+                      <label
+                        key={tag.code}
+                        data-testid={`user-tag-option-${tag.code}`}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[12.5px]',
+                          checked
+                            ? 'border-primary bg-accent text-accent-foreground'
+                            : 'border-border bg-card',
+                          !writable && 'cursor-default opacity-80',
+                        )}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={!writable || savingTags}
+                          onChange={() => toggleTag(tag.code)}
+                          className="size-3.5 accent-[var(--primary)]"
+                        />
+                        <span className="font-medium">{tag.name}</span>
+                        <span className="font-mono text-[11px] text-muted-foreground">{tag.code}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+              {user.tags.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5" data-testid="user-current-tags">
+                  <span className="text-[12px] text-muted-foreground">当前标签：</span>
+                  {user.tags.map((code) => (
+                    <Badge key={code} variant="outline" className="font-mono">
+                      {code}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+              {tagsError && (
+                <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-[12.5px] text-destructive">
+                  {tagsError}
+                </p>
+              )}
+              {tagsNotice && (
+                <p role="status" className="rounded-lg bg-success/10 px-3 py-2 text-[12.5px] text-success">
+                  {tagsNotice}
+                </p>
+              )}
+              {writable && (
+                <Button
+                  type="button"
+                  size="sm"
+                  data-testid="user-tags-save"
+                  disabled={savingTags || tagsLoading || !tagsDirty}
+                  onClick={() => void saveTags()}
+                >
+                  {savingTags && <Loader2 className="animate-spin" aria-hidden="true" />}
+                  保存标签
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card data-testid="user-notes-card">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <MessageSquare className="size-4 text-primary" aria-hidden="true" />
+                用户备注
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {writable ? (
+                <form onSubmit={(event) => void addNote(event)} noValidate className="space-y-2">
+                  <label htmlFor="user-note-body" className="text-[13px] font-medium">
+                    添加备注（纯文本 1–2000 字）
+                  </label>
+                  <Textarea
+                    id="user-note-body"
+                    data-testid="user-note-input"
+                    rows={3}
+                    maxLength={2000}
+                    disabled={noteSaving}
+                    placeholder="记录运营备注（纯文本）"
+                    value={noteBody}
+                    onChange={(event) => {
+                      setNoteBody(event.target.value);
+                      if (noteError) setNoteError('');
+                    }}
+                  />
+                  <p
+                    data-testid="user-notes-privacy-hint"
+                    className="text-[12px] leading-relaxed text-muted-foreground"
+                  >
+                    请勿填写证件号/手机号等敏感信息。
+                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <Button type="submit" size="sm" disabled={noteSaving} data-testid="user-note-submit">
+                      {noteSaving && <Loader2 className="animate-spin" aria-hidden="true" />}
+                      添加备注
+                    </Button>
+                    <span className="text-[12px] tabular-nums text-muted-foreground">
+                      {noteBody.length}/2000
+                    </span>
+                  </div>
+                </form>
+              ) : (
+                <p className="rounded-xl border border-warning/25 bg-warning/10 px-3.5 py-2.5 text-[12.5px] text-warning">
+                  只读角色（viewer）可以查看备注，但不能新增备注。
+                </p>
+              )}
+
+              {noteError && (
+                <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-[12.5px] text-destructive">
+                  {noteError}
+                </p>
+              )}
+              {noteNotice && (
+                <p role="status" className="rounded-lg bg-success/10 px-3 py-2 text-[12.5px] text-success">
+                  {noteNotice}
+                </p>
+              )}
+              {notesError && (
+                <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-[12.5px] text-destructive">
+                  {notesError}
+                </p>
+              )}
+
+              <div className="space-y-2 border-t border-border/60 pt-3">
+                <div className="text-[12.5px] font-medium text-muted-foreground">
+                  备注记录（{notes ? notes.length : user.notes.length}）
+                </div>
+                {notesLoading && !notes ? (
+                  <p className="text-[12.5px] text-muted-foreground">正在加载备注…</p>
+                ) : (notes ?? user.notes).length === 0 ? (
+                  <p className="text-[12.5px] text-muted-foreground">暂无备注</p>
+                ) : (
+                  <ul className="space-y-2" data-testid="user-notes-list">
+                    {(notes ?? user.notes).map((note) => (
+                      <li
+                        key={note.id}
+                        data-testid={`user-note-${note.id}`}
+                        className="rounded-xl border border-border/70 bg-secondary/30 px-3.5 py-2.5"
+                      >
+                        <p className="text-[13px] leading-relaxed break-words whitespace-pre-wrap">
+                          {note.body}
+                        </p>
+                        <p className="mt-1 text-[11.5px] text-muted-foreground">
+                          {note.authorLabel ?? '管理员'} · {formatDateTime(note.createdAt, 'zh')}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       <Card className="mt-5">
         <CardHeader>

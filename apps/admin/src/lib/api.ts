@@ -37,7 +37,7 @@ export function adminUserStatusPath(id: string): string {
   return API_PATHS.adminUserStatus.replace(':id', encodeURIComponent(id));
 }
 
-export type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'DELETE';
+export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 export interface RequestOptions {
   method?: HttpMethod;

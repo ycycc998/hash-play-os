@@ -4,16 +4,22 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'rea
 import { AdminLayout } from '@admin/components/AdminLayout';
 import { ToastProvider } from '@admin/components/ui/toast';
 import { AdminAuthProvider, useAdminAuth } from '@admin/contexts/AdminAuthContext';
+import { AdminFeatureFlagsProvider } from '@admin/contexts/AdminFeatureFlagsContext';
 import { AdminAchievementsPage } from '@admin/pages/AchievementsPage';
+import { AnalyticsPage } from '@admin/pages/AnalyticsPage';
 import { AuditLogsPage } from '@admin/pages/AuditLogsPage';
 import { ChannelsPage } from '@admin/pages/ChannelsPage';
 import { AdminCosmeticsPage } from '@admin/pages/CosmeticsPage';
+import { CampaignsPage } from '@admin/pages/CampaignsPage';
 import { AdminRewardsPage } from '@admin/pages/RewardsPage';
 import { DashboardPage } from '@admin/pages/DashboardPage';
+import { FeedbackPage } from '@admin/pages/FeedbackPage';
+import { MessagesPage } from '@admin/pages/MessagesPage';
 import { FeaturesPage } from '@admin/pages/FeaturesPage';
 import { GrowthPage } from '@admin/pages/GrowthPage';
 import { LoginPage } from '@admin/pages/LoginPage';
 import { NotFoundPage } from '@admin/pages/NotFoundPage';
+import { TagsPage } from '@admin/pages/TagsPage';
 import { UserDetailPage } from '@admin/pages/UserDetailPage';
 import { UsersPage } from '@admin/pages/UsersPage';
 
@@ -37,7 +43,13 @@ export default function App() {
           <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route element={<RequireAdmin />}>
-              <Route element={<AdminLayout />}>
+              <Route
+                element={
+                  <AdminFeatureFlagsProvider>
+                    <AdminLayout />
+                  </AdminFeatureFlagsProvider>
+                }
+              >
                 <Route index element={<DashboardPage />} />
                 <Route path="points" element={<PointsPage />} />
                 <Route path="tasks" element={<TasksPage />} />
@@ -48,8 +60,13 @@ export default function App() {
                 <Route path="features" element={<FeaturesPage />} />
                 <Route path="users" element={<UsersPage />} />
                 <Route path="users/:id" element={<UserDetailPage />} />
+                <Route path="tags" element={<TagsPage />} />
                 <Route path="channels" element={<ChannelsPage />} />
+                <Route path="analytics" element={<AnalyticsPage />} />
                 <Route path="growth" element={<GrowthPage />} />
+                <Route path="campaigns" element={<CampaignsPage />} />
+                <Route path="messages" element={<MessagesPage />} />
+                <Route path="feedback" element={<FeedbackPage />} />
                 <Route path="audit-logs" element={<AuditLogsPage />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>

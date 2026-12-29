@@ -44,6 +44,10 @@ export const featureMessages = {
     name_achievements: '成就',
     name_cosmetics: '装饰',
     name_rewards: '平台内部虚拟权益',
+    name_v05_crm: '轻量 CRM（标签与备注）',
+    name_v05_analytics: '渠道分析与运营统计',
+    name_v05_campaigns: '活动配置与消息自动化',
+    name_v05_feedback: '用户反馈',
   },
   en: {
     title: 'Feature switches',
@@ -90,6 +94,10 @@ export const featureMessages = {
     name_achievements: 'Achievements',
     name_cosmetics: 'Cosmetics',
     name_rewards: 'Internal platform benefits',
+    name_v05_crm: 'Light CRM (tags and notes)',
+    name_v05_analytics: 'Channel analytics and operations',
+    name_v05_campaigns: 'Campaigns and message automation',
+    name_v05_feedback: 'User feedback',
   },
 } as const;
 
@@ -102,4 +110,8 @@ export const FEATURE_NAME_KEYS: Readonly<Record<string, FeatureMessageKey>> = {
   'v04.achievements': 'name_achievements',
   'v04.cosmetics': 'name_cosmetics',
   'v04.rewards': 'name_rewards',
+  'v05.crm': 'name_v05_crm',
+  'v05.analytics': 'name_v05_analytics',
+  'v05.campaigns': 'name_v05_campaigns',
+  'v05.feedback': 'name_v05_feedback',
 };

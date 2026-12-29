@@ -1,15 +1,20 @@
 import * as React from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
+  BarChart3,
   ChevronRight,
   Gift,
   LayoutDashboard,
   LogOut,
+  Megaphone,
+  MessageSquare,
   Palette,
   Radio,
   ScrollText,
+  Send,
   ShieldCheck,
   SlidersHorizontal,
+  Tag,
   TrendingUp,
   Trophy,
   Users,
@@ -18,6 +23,7 @@ import { BrandMark } from '@admin/components/BrandMark';
 import { Badge } from '@admin/components/ui/badge';
 import { Button } from '@admin/components/ui/button';
 import { useAdminAuth } from '@admin/contexts/AdminAuthContext';
+import { useAdminFeatureFlags } from '@admin/contexts/AdminFeatureFlagsContext';
 import { ROLE_DESCRIPTIONS, ROLE_LABELS } from '@admin/lib/labels';
 import { canWrite, cn } from '@admin/lib/utils';
 
@@ -31,8 +37,13 @@ const NAV_ITEMS = [
   { to: '/rewards', label: '权益管理', icon: Gift, end: false },
   { to: '/features', label: '功能开关', icon: SlidersHorizontal, end: false },
   { to: '/users', label: '用户管理', icon: Users, end: false },
+  { to: '/tags', label: '用户标签', icon: Tag, end: false, flag: 'v05.crm' },
   { to: '/channels', label: '邀请渠道', icon: Radio, end: false },
+  { to: '/analytics', label: '运营统计', icon: BarChart3, end: false, flag: 'v05.analytics' },
   { to: '/growth', label: '增长漏斗', icon: TrendingUp, end: false },
+  { to: '/campaigns', label: '活动管理', icon: Megaphone, end: false, flag: 'v05.campaigns' },
+  { to: '/messages', label: '消息派发', icon: Send, end: false, flag: 'v05.campaigns' },
+  { to: '/feedback', label: '用户反馈', icon: MessageSquare, end: false, flag: 'v05.feedback' },
   { to: '/audit-logs', label: '审计日志', icon: ScrollText, end: false },
 ] as const;
 
@@ -46,16 +57,23 @@ function currentTitle(pathname: string): string {
   if (pathname.startsWith('/features')) return '功能开关';
   if (pathname.startsWith('/users/')) return '用户详情';
   if (pathname.startsWith('/users')) return '用户管理';
+  if (pathname.startsWith('/tags')) return '用户标签';
   if (pathname.startsWith('/channels')) return '邀请渠道';
+  if (pathname.startsWith('/analytics')) return '运营统计';
   if (pathname.startsWith('/growth')) return '增长漏斗';
+  if (pathname.startsWith('/campaigns')) return '活动管理';
+  if (pathname.startsWith('/messages')) return '消息派发';
+  if (pathname.startsWith('/feedback')) return '用户反馈';
   if (pathname.startsWith('/audit-logs')) return '审计日志';
   return '仪表盘';
 }
 
 function NavItems({ onNavigate }: { onNavigate?: () => void }) {
+  const flags = useAdminFeatureFlags();
+  const visibleItems = NAV_ITEMS.filter((item) => !('flag' in item) || flags.enabled(item.flag));
   return (
     <nav className="space-y-1" aria-label="管理后台导航">
-      {NAV_ITEMS.map((item) => {
+      {visibleItems.map((item) => {
         const Icon = item.icon;
         return (
           <NavLink
@@ -91,6 +109,8 @@ export function AdminLayout() {
   const location = useLocation();
   const [loggingOut, setLoggingOut] = React.useState(false);
   const writable = canWrite(admin?.role);
+  const flags = useAdminFeatureFlags();
+  const visibleNavItems = NAV_ITEMS.filter((item) => !('flag' in item) || flags.enabled(item.flag));
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -186,7 +206,7 @@ export function AdminLayout() {
 
         {/* 小屏顶部菜单（管理后台以桌面为主，小屏仍可操作） */}
         <div className="flex gap-1.5 overflow-x-auto border-b border-border/70 bg-card px-4 py-2 lg:hidden">
-          {NAV_ITEMS.map((item) => (
+          {visibleNavItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
