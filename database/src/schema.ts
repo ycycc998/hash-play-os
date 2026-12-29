@@ -287,8 +287,35 @@ export const featureFlags = pgTable('feature_flags', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
 });
 
+/** V0.5 增长激励：只追加（触发器禁止 UPDATE/DELETE）；冲正以新的 reversal 行表达 */
+export const growthRewards = pgTable(
+  'growth_rewards',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    inviterId: uuid('inviter_id')
+      .notNull()
+      .references(() => users.id),
+    inviteeId: uuid('invitee_id')
+      .notNull()
+      .references(() => users.id),
+    kind: text('kind').notNull(),
+    amountHp: integer('amount_hp').notNull(),
+    amountXp: integer('amount_xp').notNull(),
+    status: text('status').notNull(),
+    reason: text('reason'),
+    roundId: uuid('round_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [
+    uniqueIndex('growth_rewards_inviter_invitee_kind_uq').on(t.inviterId, t.inviteeId, t.kind),
+    index('growth_rewards_inviter_created_idx').on(t.inviterId, t.createdAt),
+    index('growth_rewards_invitee_idx').on(t.inviteeId),
+  ],
+);
+
 export const schema = {
   featureFlags,
+  growthRewards,
   gameModules, gameRuleVersions, gameCommitments, userGameState, gameRounds,
   pointAccounts, pointLedger, taskDefinitions, userTaskProgress,
   users,
@@ -313,4 +340,5 @@ export type PointAccountRow = typeof pointAccounts.$inferSelect;
 export type PointLedgerRow = typeof pointLedger.$inferSelect;
 export type TaskDefinitionRow = typeof taskDefinitions.$inferSelect;
 export type UserTaskProgressRow = typeof userTaskProgress.$inferSelect;
+export type GrowthRewardRow = typeof growthRewards.$inferSelect;
 export type AdminRole = 'super_admin' | 'operator' | 'viewer';

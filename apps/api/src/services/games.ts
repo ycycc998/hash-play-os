@@ -7,6 +7,7 @@ import { AppError } from '../errors';
 import { assertFeatureEnabled, GAME_FEATURE_FLAGS } from './features';
 import { handleGameRoundCompletedTx } from './points';
 import { trackEvent } from './events';
+import { grantInviteActivationRewardTx } from './growth';
 
 export function roundView(row: typeof gameRounds.$inferSelect): GameRound {
   return { id: row.id, gameCode: row.gameCode as GameCode, rulesVersion: row.rulesVersion, option: row.option,
@@ -73,7 +74,11 @@ export async function play(db: Db, userId: string, code: GameCode, body: PlayGam
     const [next] = await tx.update(gameCommitments).set(freshSeed()).where(eq(gameCommitments.userId, userId)).returning();
     await handleGameRoundCompletedTx(tx as unknown as Db, userId, round.id);
     // 首局 = 激活动作（V0.5 增长漏斗的 activation_first）
-    if (Number(priorRounds[0]?.n ?? 0) === 0) await trackEvent(tx as unknown as Db, 'activation_first', userId, { gameId: code });
+    if (Number(priorRounds[0]?.n ?? 0) === 0) {
+      await trackEvent(tx as unknown as Db, 'activation_first', userId, { gameId: code });
+      // 激活后给邀请人发固定激励（开关关闭时直接跳过，不影响首局结果）
+      await grantInviteActivationRewardTx(tx as unknown as Db, userId, round.id);
+    }
     return { round: roundView(round), nextCommitment: commitmentView(next) };
   });
 }

@@ -25,8 +25,8 @@ describe('V0.5 增长埋点（G03）', () => {
     return ctx.bundle.db.select().from(events).where(eq(events.userId, userId));
   }
 
-  const call = (method: string, url: string, token: string, payload?: unknown) =>
-    ctx.bundle.app.inject({ method: method as 'GET', url, headers: authHeader(token), ...(payload === undefined ? {} : { payload }) });
+  const call = (method: 'GET' | 'POST', url: string, token: string, payload?: object) =>
+    ctx.bundle.app.inject({ method, url, headers: authHeader(token), ...(payload === undefined ? {} : { payload }) });
 
   beforeAll(async () => {
     ctx = await createTestApp();

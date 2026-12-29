@@ -34,6 +34,7 @@ import { writeAudit } from '../lib/audit';
 import { DUMMY_PASSWORD_HASH, hashPassword, sha256Hex, verifyPassword } from '../lib/crypto';
 import { createSession, revokeAllSubjectSessions, revokeSession } from '../lib/session';
 import { displayNameForUser, normalizeLanguageCode } from '../lib/user-view';
+import { reverseInviteActivationRewardTx } from './growth';
 import type { RequestMeta } from '../types';
 
 const ADMIN_ROLES: AdminRole[] = ['super_admin', 'operator', 'viewer'];
@@ -370,6 +371,11 @@ export async function updateUserStatusByAdmin(
         data: { event: 'account_unbanned' },
         createdAt: now,
       });
+    }
+
+    // 封禁被邀请人：冲正其带来的邀请激励（只追加 reversal 流水，开关关闭时跳过）
+    if (input.status === 'banned') {
+      await reverseInviteActivationRewardTx(txDb, target.id, now);
     }
 
     await writeAudit(txDb, {
