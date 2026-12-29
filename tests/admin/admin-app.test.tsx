@@ -44,6 +44,9 @@ function makeDetail(overrides: Partial<AdminUserDetail> = {}): AdminUserDetail {
     inviteBoundAt: '2026-12-29T01:05:00.000Z',
     invitedByDisplayName: 'Alice',
     channel: 'telegram',
+    level: 1,
+    tags: [],
+    notes: [],
     ...overrides,
   };
 }
@@ -60,6 +63,8 @@ function toListItem(detail: AdminUserDetail): AdminUserListItem {
     invitedCount: detail.invitedCount,
     createdAt: detail.createdAt,
     lastSeenAt: detail.lastSeenAt,
+    level: detail.level,
+    tags: detail.tags,
   };
 }
 
@@ -76,6 +81,8 @@ function makeListItem(index: number, overrides: Partial<AdminUserListItem> = {})
     invitedCount: 0,
     createdAt: '2026-12-29T01:00:00.000Z',
     lastSeenAt: '2026-12-29T02:00:00.000Z',
+    level: 1,
+    tags: [],
     ...overrides,
   };
 }

@@ -33,11 +33,14 @@ describe('M4 功能开关 / 新游戏 / 通知（独立内存 PGlite）', () => 
     expect((await call('GET', '/api/admin/features', user.token)).statusCode).toBe(401);
     const res = await call('GET', '/api/features', user.token);
     expect(res.headers['cache-control']).toBe('no-store');
-    expect(res.json().items).toEqual([...['achievements', 'cosmetics', 'hash_color', 'hash_flip', 'lucky_wheel', 'rewards'].map(k => ({ key: `v04.${k}`, enabled: false })), { key: 'v05.growth_attribution', enabled: false }, { key: 'v05.growth_funnel', enabled: false }, { key: 'v05.growth_rewards', enabled: false }]);
+    expect(res.json().items).toEqual([
+      ...['achievements', 'cosmetics', 'hash_color', 'hash_flip', 'lucky_wheel', 'rewards'].map(k => ({ key: `v04.${k}`, enabled: false })),
+      ...['analytics', 'campaigns', 'crm', 'feedback', 'growth_attribution', 'growth_funnel', 'growth_rewards'].map(k => ({ key: `v05.${k}`, enabled: false })),
+    ]);
     for (const token of [admin, viewer, operator]) {
       const res = await call('GET', '/api/admin/features', token);
       expect(res.statusCode).toBe(200);
-      expect(res.json().items).toHaveLength(9);
+      expect(res.json().items).toHaveLength(13);
       expect(res.json().items.find((f: { key: string }) => f.key === 'v04.rewards')).toMatchObject({ enabled: false, requiresApproval: true, approvedAt: null, approvedBy: null });
     }
   });
@@ -134,15 +137,15 @@ describe('M4 迁移原 SQL 重复执行', () => {
     const handle = await connectDb();
     try {
       const first = await migrateHandle(handle);
-      expect(first.applied).toHaveLength(12);
+      expect(first.applied).toHaveLength(13);
       await handle.db.update(featureFlags).set({ enabled: true, approvedBy: 'test-approval', approvedAt: new Date() }).where(eq(featureFlags.key, 'v04.rewards'));
       await handle.db.update(gameModules).set({ enabled: true }).where(eq(gameModules.code, 'hash-color'));
-      for (let i = 0; i < 2; i++) for (const file of ['0003_feature_flags.sql', '0004_v04_games.sql', '0005_v05_growth.sql', '0006_v05_growth_events.sql', '0007_v05_growth_rewards.sql', '0008_v05_growth_funnel.sql', '0009_v04_achievements.sql', '0010_v04_cosmetics.sql', '0011_v04_rewards.sql']) {
+      for (let i = 0; i < 2; i++) for (const file of ['0003_feature_flags.sql', '0004_v04_games.sql', '0005_v05_growth.sql', '0006_v05_growth_events.sql', '0007_v05_growth_rewards.sql', '0008_v05_growth_funnel.sql', '0009_v04_achievements.sql', '0010_v04_cosmetics.sql', '0011_v04_rewards.sql', '0012_v05_crm_ops.sql']) {
         const sqlText = readFileSync(join(MIGRATIONS_DIR, file), 'utf8');
         await (handle.raw as { exec(sql: string): Promise<unknown> }).exec(sqlText);
       }
       expect((await migrateHandle(handle)).applied).toEqual([]);
-      expect(await handle.db.select().from(featureFlags)).toHaveLength(9);
+      expect(await handle.db.select().from(featureFlags)).toHaveLength(13);
       const [flag] = await handle.db.select().from(featureFlags).where(eq(featureFlags.key, 'v04.rewards'));
       expect(flag).toMatchObject({ enabled: true, approvedBy: 'test-approval', approvedAt: expect.any(Date) });
       expect((await handle.db.select().from(gameModules).where(eq(gameModules.code, 'hash-color')))[0].enabled).toBe(true);
