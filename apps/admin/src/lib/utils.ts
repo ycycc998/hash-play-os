@@ -51,6 +51,11 @@ export function canWrite(role: AdminRole | null | undefined): boolean {
   return role === 'super_admin' || role === 'operator';
 }
 
+/** M4-F01 功能开关：只有 super_admin 能改写或记录批准（operator/viewer 只读）。 */
+export function canManageFeatures(role: AdminRole | null | undefined): boolean {
+  return role === 'super_admin';
+}
+
 export function isUserStatus(value: unknown): value is UserStatus {
   return value === 'active' || value === 'banned';
 }

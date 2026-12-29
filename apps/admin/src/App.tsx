@@ -7,6 +7,7 @@ import { AdminAuthProvider, useAdminAuth } from '@admin/contexts/AdminAuthContex
 import { AuditLogsPage } from '@admin/pages/AuditLogsPage';
 import { ChannelsPage } from '@admin/pages/ChannelsPage';
 import { DashboardPage } from '@admin/pages/DashboardPage';
+import { FeaturesPage } from '@admin/pages/FeaturesPage';
 import { LoginPage } from '@admin/pages/LoginPage';
 import { NotFoundPage } from '@admin/pages/NotFoundPage';
 import { UserDetailPage } from '@admin/pages/UserDetailPage';
@@ -37,6 +38,7 @@ export default function App() {
                 <Route path="points" element={<PointsPage />} />
                 <Route path="tasks" element={<TasksPage />} />
                 <Route path="games" element={<GamesPage />} />
+                <Route path="features" element={<FeaturesPage />} />
                 <Route path="users" element={<UsersPage />} />
                 <Route path="users/:id" element={<UserDetailPage />} />
                 <Route path="channels" element={<ChannelsPage />} />

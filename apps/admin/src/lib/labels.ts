@@ -51,6 +51,9 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'admin.login': '管理员登录',
   'admin.login_failed': '管理员登录失败',
   'admin.user.status_changed': '修改用户状态',
+  'admin.feature.updated': '修改功能开关',
+  'admin.feature.approved': '记录功能开关批准',
+  'admin.feature.write_denied': '功能开关写入被拒绝',
   'invite.bound': '邀请关系绑定',
 };
 
