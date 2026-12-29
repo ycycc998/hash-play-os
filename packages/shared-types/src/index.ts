@@ -599,3 +599,16 @@ export interface AdminFeatureItem extends FeatureItem {
 export interface AdminFeaturesResponse { items: AdminFeatureItem[] }
 export interface UpdateFeatureRequest { enabled: boolean }
 export interface FeatureResponse { feature: AdminFeatureItem }
+
+// 增长归因：startapp payload 解析（`<邀请码>` / `<邀请码>--<渠道>`），见 docs/GROWTH_V05_SPEC.md G01。
+// 放在文件末尾再 re-export，避免 growth.ts 引用本文件函数时形成初始化顺序问题。
+export {
+  SHARE_CHANNELS,
+  START_PARAM_MAX_LENGTH,
+  START_PARAM_SEPARATOR,
+  isShareChannel,
+  parseStartParam,
+  buildStartParam,
+  type ShareChannel,
+  type ParsedStartParam,
+} from './growth';
