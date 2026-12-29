@@ -2,6 +2,14 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2026-12-29 · Agent 02 M4 V0.5 前端 F05–F06（未部署）
+
+- M4-F05 后台：新增「用户标签」页（`GET/POST/DELETE /api/admin/tags`，删除二次确认显示解除关联数）；用户列表在 `v05.crm` 开启时加载标签下拉并按 `tag`/`level` 筛选、展示 `level` 与 `tags` 列；用户详情新增标签分配（`PUT /api/admin/users/:id/tags` 覆盖式保存）与备注（`GET/POST /api/admin/users/:id/notes`，隐私提示「请勿填写证件号/手机号等敏感信息」、纯文本渲染）；新增「运营统计」页（`GET /api/admin/analytics/overview` + `/channels`、时间范围前端预校验 ≤90 天超限/倒置不发请求、标注 Asia/Phnom_Penh（UTC+7）、空库 0/空态、全部真实聚合数字）。
+- M4-F05 通用：新增 `AdminFeatureFlagsContext` 读取 `/api/admin/features`，后台导航按 `v05.crm`/`v05.analytics`/`v05.campaigns`/`v05.feedback` 隐藏入口；页面级门禁关时只显示未开启且不发业务请求；viewer 只读不渲染写控件且不发写请求；admin API 客户端 `HttpMethod` 增加 `PUT`。
+- M4-F06 Mini App：新增活动页（`GET /api/campaigns` 卡片、进行中/未开始/已结束状态、固定 HP/XP/装饰白名单奖励、`POST /api/campaigns/:code/join` 防双击与 409/403 处理、空态、flag 关不渲染不发请求）与反馈页（`POST /api/feedback` 纯文本 1–2000 校验与防重复提交、429 文案、`GET /api/feedback/me` 历史与回复、XSS 纯文本渲染）；「我的」更多功能入口按 `v05.campaigns`/`v05.feedback` 显示；web `FEATURE_KEYS` 补入 `v05.*` key 并新增 zh/en `campaigns`/`feedback` 文案（key 完全对齐、无禁词）。
+- M4-F06 后台：新增「活动管理」页（列表真实参与/领取计数，新建/编辑/启停二次确认，时间按 Asia/Phnom_Penh UTC+7 输入转 UTC，奖励仅固定 HP/XP 与 `/api/admin/cosmetics` 白名单下拉）；「消息派发」页（模板列表与创建、合并模板/目标等级筛选、通过 `GET /api/admin/users?status=active&minLevel=&maxLevel=` 预览真实受众 total 后弹窗二次确认、展示 `notify_opt_in` 跳过说明与单批 5000 说明、同一 `idempotencyKey` 失败重试复用/成功后轮换、409 冲突提示）；「反馈处理」页（状态筛选/分页/详情、回复 `PATCH /api/admin/feedback/:id` 并提示写入 `support_reply` 站内通知、状态更新、纯文本防 XSS、viewer 只读）。
+- 验证：新增 7 个测试文件 52 项全部通过；既有前端 9 文件 117 项回归通过；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 47 文件 509 项 504 passed / 5 failed（5 项失败全部来自同工作区另一 chat 未提交的 V1.0 改动，非本次文件，详见 `docs/evidence/m4-f05-f06/verification.md`）；`web` typecheck 退出 0，admin/根 tsc 仅剩另一 chat `GamesPage.tsx` 的 `hash-racing` 4 条错误；4010 + `artifacts/tmp-pglite-v05-front` 独立 HTTP 契约冒烟 57 项、真实 Chrome 冒烟 29 项（390×844 无横向溢出）均通过；web/admin 构建到 `/tmp` 成功且 `diff -r` 确认线上 dist 未变。未改 apps/api、database、packages 后端逻辑；未触碰线上 4000、`.env`、`.pglite`、`dist`、bot、隧道与线上开关；未 push；M4-A03 未做。
+
 ## 2026-12-29 · Agent 01 M4 V0.5 第二批后端 B11–B12（未部署）
 
 - M4-B11 活动：新增 `services/campaigns.ts` + `routes/campaigns.ts`。用户 `GET /api/campaigns`（仅 enabled，状态按 `starts_at/ends_at` 实时算 `upcoming|active|ended`）与 `POST /api/campaigns/:code/join`（校验活动状态与参与唯一性，事务内锁用户行、发固定 HP/XP/内置装饰并写幂等账本 `campaign:<code>:HP|XP`、装饰入 `user_cosmetics`）；管理端 `GET/POST /api/admin/campaigns`、`PATCH /api/admin/campaigns/:code`（strict 拒绝现金/赔率等字段，校验时间窗/非负奖励/存在装饰键，写 `admin.campaign.created/updated`）。

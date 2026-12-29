@@ -2,6 +2,21 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [0.5.0-alpha] — 2026-12-29 · V0.5 前端 F05–F06（未部署）
+
+### Added
+- 后台（M4-F05，受 `v05.crm` / `v05.analytics`）：用户标签页（GET/POST/DELETE `/api/admin/tags`，删除二次确认与解除关联数）；用户列表标签/等级筛选与 `level`/`tags` 列；用户详情标签分配 `PUT /api/admin/users/:id/tags` 与备注 `GET/POST /api/admin/users/:id/notes`（隐私提示 + 纯文本渲染）；运营统计页（overview + channels、≤90 天预校验、UTC+7 标注、空库 0/空态）。
+- Mini App（M4-F06，受 `v05.campaigns` / `v05.feedback`）：活动卡片/参与页（进行中·未开始·已结束、固定 HP/XP/装饰奖励、参与防双击与错误码、空态）；用户反馈页（纯文本 1–2000 校验、防重复提交、429 文案、历史与回复、XSS 防注入）；「我的」入口按开关显示。
+- 后台（M4-F06，受 `v05.campaigns` / `v05.feedback`）：活动管理页（新建/编辑/启停二次确认、UTC+7 时间窗、HP/XP/白名单装饰下拉）；消息派发页（模板创建、受众等级筛选合并与真实受众人数预览确认弹窗、`notify_opt_in` 说明、单批 5000 说明、idempotencyKey 失败复用/成功轮换、409 冲突提示）；反馈处理页（状态筛选/分页/详情/回复 PATCH 触发 support_reply 说明/状态更新）；后台导航与页面按 `v05.*` 开关门禁，viewer 只读零写请求。
+- 测试：新增 `tests/web/v05-campaigns.test.tsx`、`tests/web/v05-feedback.test.tsx` 与 `tests/admin/v05-crm.test.tsx`、`tests/admin/v05-analytics.test.tsx`、`tests/admin/v05-campaigns.test.tsx`、`tests/admin/v05-feedback.test.tsx`、`tests/admin/v05-nav.test.tsx`（7 文件 52 项）；i18n zh/en 全 key 对齐与禁词扫描覆盖。
+- 共享前端：web `FEATURE_KEYS` 增加 `v05.*` key；admin API 客户端支持 `PUT`；`docs/evidence/m4-f05-f06/verification.md` 记录 4010 独立 HTTP 冒烟 57 项、真实 Chrome 冒烟 29 项与构建验证。
+
+### Fixed
+- 无后端逻辑改动；未触碰线上 4000/`.pglite`/`.env`/`dist`/bot/隧道与线上开关。
+
+### Known issues（本次未处理，属另一 chat 未提交改动）
+- 全量测试 509 项 504 passed / 5 failed：失败均来自同工作区未提交的 V1.0 迁移/类型/错误码改动（`0013_v10_social_factory.sql`、新增 flag、`hash-racing` GameCode、`PUZZLE_*` 错误码未同步文案）；admin/根 tsc 仅剩 `GamesPage.tsx` 对 `hash-racing` 的 4 条错误。详见 `docs/evidence/m4-f05-f06/verification.md`。
+
 ## [0.5.0-alpha] — 2026-12-29 · V0.5 第二批后端 B11–B12（未部署）
 
 - 新增活动 API（受 `v05.campaigns` 门禁）：用户 `GET /api/campaigns`、`POST /api/campaigns/:code/join`（按时间状态过滤、重复 409 `CAMPAIGN_ALREADY_JOINED`、过期/未开始/未启用 403 `CAMPAIGN_INACTIVE`、未知 404 `CAMPAIGN_NOT_FOUND`；参与事务内发固定 HP/XP/内置装饰并写幂等账本 `campaign:<code>:HP|XP`）；管理端 `GET/POST /api/admin/campaigns`、`PATCH /api/admin/campaigns/:code`（strict schema 拒绝现金/赔率等多余字段，校验时间窗/非负奖励/已知装饰键，写 `admin.campaign.created/updated` 审计，viewer 拒绝审计 `admin.campaign.write_denied`）。
