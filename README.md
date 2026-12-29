@@ -92,7 +92,7 @@ docs/PROJECT_MASTER.md · PRODUCT_PRD.md · ROADMAP.md · TASKS.md · ARCHITECTU
 
 `packages/game-engine` 提供三款免费哈希挑战；接口契约见 [API_SPEC](docs/API_SPEC.md)，交付范围见 [M2_ACCEPTANCE](docs/M2_ACCEPTANCE.md)。先 GET `/api/games/commitment`，再 POST `/api/games/:code/play`；前端尚待 Agent 02 接入。
 
-- 全量：`pnpm test`（原 129 项 + M2 新增项，PGlite 内存库，不访问运行中 `.pglite`）。
+- 全量：`pnpm test`（当前 179 项 / 14 文件，含 M1/M2/M3；PGlite 内存库，不访问运行中 `.pglite`）。
 - 类型：`pnpm typecheck`。
 - 仅新测试：`pnpm exec vitest run tests/games-engine.test.ts tests/games-api.test.ts`。
 - 当前 pnpm 11 若预检试图重建运行环境依赖，可用 `pnpm --config.manage-package-manager-versions=false --config.verify-deps-before-run=false test`（typecheck 同样添加这两个命令行参数），避免重建依赖目录；不修改 `.env`。
