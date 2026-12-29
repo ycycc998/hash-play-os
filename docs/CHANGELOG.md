@@ -71,7 +71,7 @@
 - 好友列表展示好友当前 Telegram 资料（改名后同步）
 
 ### Not yet
-- 正式域名与生产 PostgreSQL
+- 真实 Telegram 联调（`TELEGRAM_LIVE=1`）、正式域名与生产 PostgreSQL
 
 ## 2026-12-29 · M2 后端第一批（未部署）
 
