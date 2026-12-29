@@ -6,6 +6,7 @@ import { AppShell } from '@web/components/AppShell';
 import { BannedScreen, ErrorScreen, LoadingScreen } from '@web/components/StatusScreens';
 import { ToastProvider } from '@web/components/ui/toast';
 import { AuthProvider, useAuth } from '@web/contexts/AuthContext';
+import { FeatureFlagsProvider } from '@web/contexts/FeatureFlagsContext';
 import { NotificationsProvider } from '@web/contexts/NotificationsContext';
 import { ComingSoonPage } from '@web/pages/ComingSoonPage';
 import { FriendsPage } from '@web/pages/FriendsPage';
@@ -47,9 +48,11 @@ export default function App() {
             <Route
               element={
                 <RequireAuth>
-                  <NotificationsProvider>
-                    <AppShell />
-                  </NotificationsProvider>
+                  <FeatureFlagsProvider>
+                    <NotificationsProvider>
+                      <AppShell />
+                    </NotificationsProvider>
+                  </FeatureFlagsProvider>
                 </RequireAuth>
               }
             >

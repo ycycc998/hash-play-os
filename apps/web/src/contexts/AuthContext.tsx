@@ -34,6 +34,8 @@ interface AuthContextValue {
   devEnabled: boolean;
   devChecked: boolean;
   pendingRef: string | null;
+  /** 每次新会话建立/重新登录递增，供依赖会话的上下文（如 feature flags）清理并重取 */
+  sessionVersion: number;
   request: <T>(path: string, options?: Omit<RequestOptions, 'token'>) => Promise<T>;
   refreshMe: () => Promise<void>;
   updateUser: (user: UserPublic) => void;
@@ -60,6 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [devEnabled, setDevEnabled] = React.useState(false);
   const [devChecked, setDevChecked] = React.useState(false);
   const [pendingRef, setPendingRefState] = React.useState<string | null>(null);
+  const [sessionVersion, setSessionVersion] = React.useState(0);
 
   const tokenRef = React.useRef<string | null>(null);
   const reauthRef = React.useRef<Promise<void> | null>(null);
@@ -112,6 +115,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       applyLanguage(me.user.languageCode);
       setErrorCode(null);
       setStatus('authenticated');
+      setSessionVersion((n) => n + 1);
     } catch (error) {
       if (isApiError(error) && error.status === 401) {
         tokenRef.current = null;
@@ -259,6 +263,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setInvite(null);
     setErrorCode(null);
     setStatus('loggedOut');
+    setSessionVersion((n) => n + 1);
     navigate('/', { replace: true });
   }, [navigate]);
 
@@ -348,6 +353,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       devEnabled,
       devChecked,
       pendingRef,
+      sessionVersion,
       request,
       refreshMe,
       updateUser,
@@ -367,6 +373,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       devEnabled,
       devChecked,
       pendingRef,
+      sessionVersion,
       request,
       refreshMe,
       updateUser,

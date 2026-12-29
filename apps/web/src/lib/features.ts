@@ -1,0 +1,65 @@
+import type { GameCode } from '@hash-play/shared-types';
+
+/**
+ * M4-F01 受控功能开关：六个 key 与后端 `feature_flags` 种子一致，全部默认关闭。
+ * 用户态接口只返回 `{ key, enabled }`（后端已折叠审批门禁），前端不看审批细节。
+ */
+export const FEATURE_KEYS = [
+  'v04.hash_color',
+  'v04.lucky_wheel',
+  'v04.hash_flip',
+  'v04.achievements',
+  'v04.cosmetics',
+  'v04.rewards',
+] as const;
+
+export type FeatureKey = (typeof FEATURE_KEYS)[number];
+
+export type FeatureFlagMap = Record<FeatureKey, boolean>;
+
+/** 三款新游戏对应 flag；旧三款不受 flag 控制。 */
+export const GAME_FEATURE_FLAGS: Readonly<Partial<Record<GameCode, FeatureKey>>> = {
+  'hash-color': 'v04.hash_color',
+  'lucky-wheel': 'v04.lucky_wheel',
+  'hash-flip': 'v04.hash_flip',
+};
+
+export function allFlagsOff(): FeatureFlagMap {
+  const flags = {} as FeatureFlagMap;
+  for (const key of FEATURE_KEYS) flags[key] = false;
+  return flags;
+}
+
+export function isFeatureKey(value: unknown): value is FeatureKey {
+  return typeof value === 'string' && (FEATURE_KEYS as readonly string[]).includes(value);
+}
+
+/**
+ * 解析 `FeaturesResponse`：只有响应里明确 `enabled === true` 的已知 key 才算开启；
+ * 缺失 key、未知 key、字段类型不对一律按关闭（不允许默认开启）。
+ */
+export function parseFeatureFlags(payload: unknown): FeatureFlagMap {
+  const flags = allFlagsOff();
+  const items = (payload as { items?: unknown } | null | undefined)?.items;
+  if (!Array.isArray(items)) return flags;
+  for (const item of items) {
+    if (!item || typeof item !== 'object') continue;
+    const { key, enabled } = item as { key?: unknown; enabled?: unknown };
+    if (isFeatureKey(key) && enabled === true) flags[key] = true;
+  }
+  return flags;
+}
+
+export function gameFlagKey(code: string): FeatureKey | undefined {
+  return GAME_FEATURE_FLAGS[code as GameCode];
+}
+
+/** 大厅使用：新游戏必须模块与 flag 同时开启；旧三款只看模块配置。 */
+export function isGameFlagOn(code: string, flags: FeatureFlagMap): boolean {
+  const flagKey = gameFlagKey(code);
+  return !flagKey || flags[flagKey] === true;
+}
+
+export function isGamePlayable(game: { code: string; enabled: boolean }, flags: FeatureFlagMap): boolean {
+  return game.enabled && isGameFlagOn(game.code, flags);
+}

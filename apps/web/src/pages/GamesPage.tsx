@@ -4,13 +4,15 @@ import { useTranslation } from 'react-i18next';
 import { API_PATHS, type GamesResponse, type GameRound, type GameCommitmentResponse, type PlayGameRequest, type PlayGameResponse, type GameVerificationResponse, type Paginated } from '@hash-play/shared-types';
 import { NotFoundPage } from '@web/pages/NotFoundPage';
 import { useAuth } from '@web/contexts/AuthContext';
+import { useFeatureFlags } from '@web/contexts/FeatureFlagsContext';
 import { Button } from '@web/components/ui/button';
 import { CopyButton } from '@web/components/CopyButton';
 import { isApiError } from '@web/lib/api';
 import { errorMessageKey } from '@web/lib/errors';
+import { isGameFlagOn, isGamePlayable } from '@web/lib/features';
 import { buildTelegramShareUrl } from '@web/lib/share';
 import { openTelegramShare } from '@web/lib/telegram';
-const options: Record<string, string[]> = { parity: ['even', 'odd'], 'high-low': ['low', 'high'], 'lucky-number': Array.from({ length: 10 }, (_, n) => String(n)) };
+const options: Record<string, string[]> = { parity: ['even', 'odd'], 'high-low': ['low', 'high'], 'lucky-number': Array.from({ length: 10 }, (_, n) => String(n)), 'hash-color': ['red', 'blue', 'green', 'yellow'], 'lucky-wheel': Array.from({ length: 8 }, (_, n) => `s${n}`), 'hash-flip': ['heads', 'tails'] };
 const panel = 'rounded-2xl border border-border bg-card p-4 space-y-3';
 export function GameFrame({ children }: {
   children: React.ReactNode;
@@ -32,28 +34,38 @@ export function GameFrame({ children }: {
 export function GamesPage() {
   const { request } = useAuth();
   const { t } = useTranslation();
+  const flags = useFeatureFlags();
   const [data, setData] = React.useState<GamesResponse>();
   const [error, setError] = React.useState<unknown>();
   const load = React.useCallback(() => { setError(undefined); void request<GamesResponse>(API_PATHS.games).then(setData).catch(setError); }, [request]);
   React.useEffect(load, [load]);
-  return <GameFrame>{error ? <>
+  return <GameFrame>{flags.failed ? <section className={`${panel} text-sm`} role="status">
+    <p>{t('games.flagsError')}
+    </p>
+    <Button variant="outline" size="sm" onClick={flags.reload}>{t('games.flagsRetry')}
+    </Button>
+  </section> : null}{error ? <>
     <p role="alert">{t(errorMessageKey(error))}
     </p>
     <Button onClick={load}>{t('common.retry')}
     </Button>
   </> : !data ? <p>{t('common.loading')}
-  </p> : [...data.items].sort((a, b) => a.sortOrder - b.sortOrder).map(game => <article key={game.code} className={`${panel} ${game.enabled ? '' : 'opacity-50'}`}>
-    <h2 className="font-bold">{t(`games.${game.code}.name`)}
-    </h2>
-    <p>{t(`games.${game.code}.rules`)}
-    </p>
-    <p className="text-sm text-muted-foreground">{game.enabled && <span>{t('games.enabled')} · </span>}{t(`games.${game.code}.tag`)} · {t('games.version')} {game.rulesVersion}
-    </p>{game.enabled ? <Button asChild>
-      <Link to={`/games/${game.code}`}>{t('games.start')}
-      </Link>
-    </Button> : <Button disabled>{t('games.disabled')}
-    </Button>}
-  </article>)}
+  </p> : [...data.items].sort((a, b) => a.sortOrder - b.sortOrder).filter(game => isGameFlagOn(game.code, flags.flags)).map(game => {
+    // 新游戏必须同时满足 feature flag 与模块 enabled；任一关闭都不可进入。
+    const playable = isGamePlayable(game, flags.flags);
+    return <article key={game.code} data-testid={`game-card-${game.code}`} className={`${panel} ${playable ? '' : 'opacity-50'}`}>
+      <h2 className="font-bold">{t(`games.${game.code}.name`)}
+      </h2>
+      <p>{t(`games.${game.code}.rules`)}
+      </p>
+      <p className="text-sm text-muted-foreground">{playable && <span>{t('games.enabled')} · </span>}{t(`games.${game.code}.tag`)} · {t('games.version')} {game.rulesVersion}
+      </p>{playable ? <Button asChild>
+        <Link to={`/games/${game.code}`}>{t('games.start')}
+        </Link>
+      </Button> : <Button disabled>{t('games.disabled')}
+      </Button>}
+    </article>;
+  })}
   </GameFrame>;
 }
 export function RoundCard({ round }: {
@@ -98,6 +110,9 @@ function GameSession({ code }: {
 }) {
   const { request } = useAuth();
   const { t } = useTranslation();
+  const flags = useFeatureFlags();
+  // 三款新游戏：flag 关闭时直接不进入挑战流程，也不请求承诺/挑战接口。
+  const locked = !isGameFlagOn(code, flags.flags);
   const [commitment, setCommitment] = React.useState<GameCommitmentResponse>();
   const [option, setOption] = React.useState('');
   const [round, setRound] = React.useState<GameRound>();
@@ -114,7 +129,7 @@ function GameSession({ code }: {
         setError(e);
       }
   }, [request]);
-  React.useEffect(() => { void load(); }, [load]);
+  React.useEffect(() => { if (!locked) void load(); }, [load, locked]);
   async function play() {
     if (lock.current || !commitment || !option)
       return;
@@ -142,6 +157,20 @@ function GameSession({ code }: {
       setBusy(false);
     }
   }
+  if (locked)
+    return <GameFrame>
+      <section className={panel} role="status">
+        <h2 className="text-lg font-bold">{flags.loading ? t('common.loading') : t('games.unavailable')}
+        </h2>{flags.loading ? null : <>
+          <p>{t(`games.${code}.name`)} · {t('games.lockedHint')}
+          </p>{flags.failed ? <Button variant="outline" size="sm" onClick={flags.reload}>{t('games.flagsRetry')}
+          </Button> : null}
+        </>}<Button asChild variant="outline">
+          <Link to="/games">{t('common.back')}
+          </Link>
+        </Button>
+      </section>
+    </GameFrame>;
   return <GameFrame>
     <h2 className="text-lg font-bold">{t(`games.${code}.name`)}
     </h2>{error ? <p role="alert">{t(errorMessageKey(error))}

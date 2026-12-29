@@ -90,6 +90,10 @@ const en = {
   "page": "Page {{page}}",
   "copy": "Copy full hash",
   "pending": "Result not confirmed. Retry the same challenge.",
+  "unavailable": "This feature is currently unavailable",
+  "lockedHint": "The entry is not available. Return to the lobby to see the challenges you can play.",
+  "flagsError": "Could not load feature flags. New game entries are hidden.",
+  "flagsRetry": "Reload switches",
   "shareText": "HASH PLAY free challenge · {{game}} · Roll {{roll}} · {{result}} · Rules v{{version}}",
   "parity": {
     "name": "Parity challenge",
@@ -106,11 +110,40 @@ const en = {
     "rules": "Choose 0–9 to match the final digit of the result.",
     "tag": "Advanced · Ten options"
   },
+  "hash-color": {
+    "name": "Hash color",
+    "rules": "Pick one of four colors: red, blue, green or yellow. The result maps the roll to a color.",
+    "tag": "Advanced · Four options"
+  },
+  "lucky-wheel": {
+    "name": "Lucky wheel",
+    "rules": "Pick one of eight sectors. The result maps the roll to a sector.",
+    "tag": "Advanced · Eight sectors"
+  },
+  "hash-flip": {
+    "name": "Hash flip",
+    "rules": "Pick heads or tails. Rolls below 5000 are heads.",
+    "tag": "Basic · Two sides"
+  },
   "options": {
     "even": "Even",
     "odd": "Odd",
     "low": "Low 0–4999",
-    "high": "High 5000–9999"
+    "high": "High 5000–9999",
+    "red": "Red",
+    "blue": "Blue",
+    "green": "Green",
+    "yellow": "Yellow",
+    "heads": "Heads",
+    "tails": "Tails",
+    "s0": "Sector 1",
+    "s1": "Sector 2",
+    "s2": "Sector 3",
+    "s3": "Sector 4",
+    "s4": "Sector 5",
+    "s5": "Sector 6",
+    "s6": "Sector 7",
+    "s7": "Sector 8"
   }
 },
   common: {

@@ -90,6 +90,10 @@ const zh = {
   "page": "第 {{page}} 页",
   "copy": "复制完整哈希",
   "pending": "请求结果待确认，请重试同一次挑战。",
+  "unavailable": "该功能暂未开放",
+  "lockedHint": "入口暂不可用，请返回大厅查看当前可玩的挑战。",
+  "flagsError": "功能开关读取失败，新玩法入口暂不显示。",
+  "flagsRetry": "重新读取开关",
   "shareText": "HASH PLAY 免费挑战 · {{game}} · Roll {{roll}} · {{result}} · 规则 v{{version}}",
   "parity": {
     "name": "单双挑战",
@@ -106,11 +110,40 @@ const zh = {
     "rules": "选择 0–9，匹配结果的末位数字。",
     "tag": "进阶 · 十选项"
   },
+  "hash-color": {
+    "name": "哈希猜色",
+    "rules": "从红、蓝、绿、黄四色中选择，结果按 roll 对应颜色。",
+    "tag": "进阶 · 四选项"
+  },
+  "lucky-wheel": {
+    "name": "幸运转盘",
+    "rules": "选择 8 个扇区之一，结果按 roll 对应扇区。",
+    "tag": "进阶 · 八扇区"
+  },
+  "hash-flip": {
+    "name": "哈希翻牌",
+    "rules": "选择正面或反面，roll 小于 5000 为正面。",
+    "tag": "基础 · 正反两面"
+  },
   "options": {
     "even": "偶",
     "odd": "单",
     "low": "小 0–4999",
-    "high": "大 5000–9999"
+    "high": "大 5000–9999",
+    "red": "红",
+    "blue": "蓝",
+    "green": "绿",
+    "yellow": "黄",
+    "heads": "正面",
+    "tails": "反面",
+    "s0": "扇区 1",
+    "s1": "扇区 2",
+    "s2": "扇区 3",
+    "s3": "扇区 4",
+    "s4": "扇区 5",
+    "s5": "扇区 6",
+    "s6": "扇区 7",
+    "s7": "扇区 8"
   }
 },
   common: {
