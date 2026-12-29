@@ -2,6 +2,15 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [0.4.0-alpha] — 2026-12-29 · M4 后端第二批 B05–B07（未部署）
+
+- 新增迁移 `0009_v04_achievements.sql`、`0010_v04_cosmetics.sql`、`0011_v04_rewards.sql` 与 Drizzle schema：成就定义/领取、装饰目录/拥有/佩戴列、内部虚拟权益与只追加兑换记录（`reward_redemptions_immutable` 触发器，`grant_type` CHECK 仅 `cosmetic/title/event_pass`）。
+- 新增成就 API：`GET /api/achievements`（只读真实事实聚合）、`POST /api/achievements/:code/claim`（行锁事务、HP/XP 账本幂等、徽章、通知），管理端 `GET/PATCH /api/admin/achievements`；受 `v04.achievements` 控制。
+- 新增装饰 API：`GET /api/cosmetics`、`GET /api/profile/cosmetics`（别名）、`PATCH /api/me/cosmetics`，管理端创建/启停/发放；内置白名单键、拒外部 URL、禁用回退默认；`/api/me` 与 `/api/invites` 附带脱敏 `cosmetics`；受 `v04.cosmetics` 控制。
+- 新增内部权益 API：`GET /api/rewards`、`POST /api/rewards/:code/redeem`、`GET /api/rewards/history`，管理端 `GET/POST/PATCH /api/admin/rewards` 与 `GET /api/admin/rewards/redemptions`；受 `v04.rewards` 控制且必须批准；扣 HP 不动 XP，幂等/限购/库存防超卖，`title/event_pass` 仅记录在兑换凭据。
+- 新增 11 个错误码及中英文/管理端文案；新增 `lib/admin-write.ts` 管理写守卫（viewer 拒绝审计）；明确记录与草案差异（如 `/api/cosmetics` 主路径、`title/event_pass` 只在 redemption）。
+- 测试：新增 30 项（achievements 10 + cosmetics 8 + rewards 12）；全量 31 文件 378 passed / 0 failed / 0 skipped，`typecheck` 通过；`tests/features-api.test.ts` 迁移数更新为 12。所有 flag 默认关闭，未部署、未 push、未迁移运行库。
+
 ## [0.4.0-alpha] — 2026-12-29 · M4 前端第一批（未部署）
 
 - 新增功能开关能力：`useFeatureFlags()` / `FeatureFlagsProvider` 读取 `GET /api/features`，六个 key 默认关闭；加载中、失败、缺失或未知 key 一律按关闭，失败可重试；登出、切换用户与 401 重新登录会清空并重取。
@@ -105,3 +114,10 @@
 - 新增纯 TS achievement-engine；扩展 hash-color/lucky-wheel/hash-flip 与 0004 默认关闭种子。新游戏受 flag 和模块双门禁，跨六款积分日限仍为五次。
 - 扩展共享 DTO/错误码/通知类型与最小兼容字典；无前端页面改动或新第三方依赖。
 - 全量 236/236（+37，18 文件），typecheck 通过；4010 独立库 HTTP 冒烟 11 断言通过，临时进程已关闭。详见 M4_V04_ACCEPTANCE；未触碰运行库及服务。
+
+## [0.4.0-alpha] — 2026-12-29 · B05–B07 第二批后端（未部署）
+
+- 新增 0009 成就定义/用户成就、0010 内置装饰与用户佩戴列、0011 内部权益与只追加兑换记录（触发器禁止 UPDATE/DELETE）。
+- 新接口：成就 `GET /api/achievements`、`POST /api/achievements/:code/claim`；装饰 `GET /api/cosmetics`、`PATCH /api/me/cosmetics`；权益 `GET /api/rewards`、`POST /api/rewards/:code/redeem`、`GET /api/rewards/history`；及对应 `/api/admin/*` 管理与审计接口。
+- `/api/me`、`/api/invites` 好友项增脱敏 `cosmetics` 字段；新增 11 个错误码及中英/管理端文案；无提现、兑换现金、转赠、返佣字段或接口。
+- 全量 378/378（31 文件，本批新增 30 项），typecheck 通过；`v04.achievements / v04.cosmetics / v04.rewards` 仍默认关闭，`v04.rewards` 需先批准。未部署、未迁移运行库。

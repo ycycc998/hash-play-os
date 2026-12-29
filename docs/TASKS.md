@@ -142,6 +142,16 @@
 
 本批由创始人明确授权提前开发；M3 A08/A09 状态不因此改变。M4-B05–B07 与 Agent 02 页面、Agent 03 独立验收未在本批完成；所有新 flag/模块种子默认关闭，未部署或迁移运行库。
 
+## Agent 01 · M4 / V0.4 第二批后端（B05–B07，未部署）
+
+| ID | 任务 | 负责 | 状态 | 备注 |
+| --- | --- | --- | --- | --- |
+| M4-B05 | 成就表（0009）、真实事实聚合、`/api/achievements` + `/claim` + 后台启停 API | Agent 01 | PASS | `tests/achievements-api.test.ts` 10 项：flag 默认关闭、GET 只读对齐真实进度、领取写账本/徽章/通知、重复与并发 409、viewer 拒绝审计、operator/super_admin 启停、关闭恢复 403；[验收](M4_V04_ACCEPTANCE.md)、[证据](evidence/m4-b05-b07/test.txt) |
+| M4-B06 | 装饰表（0010）与 `users` 可空佩戴列、`/api/cosmetics`（别名 `/api/profile/cosmetics`）、`PATCH /api/me/cosmetics`、后台管理与发放 API | Agent 01 | PASS | `tests/cosmetics-api.test.ts` 8 项：内置白名单目录 14 条、未拥有 403、外部 URL/未知字段 400、管理端 RBAC/审计/发放、好友列表脱敏装饰键不含 telegramId、禁用回退与 flag 关闭恢复；[证据](evidence/m4-b05-b07/test.txt) |
+| M4-B07 | 内部权益表（0011，只追加触发器）、`/api/rewards` + `/redeem` + `/history`、后台 CRUD/兑换记录 API | Agent 01 | PASS | `tests/rewards-api.test.ts` 12 项：flag 默认关闭、未批准 403 `FEATURE_APPROVAL_REQUIRED`、HP 不足不扣款、扣 HP 不动 XP、幂等重试/冲突、限购与并发不超卖、title/event_pass 记录、触发器只追加与 grant_type CHECK、无现金/提现路由；[证据](evidence/m4-b05-b07/test.txt) |
+
+第二批验证实跑：定向 3 文件 30 passed；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 31 文件 378 passed / 0 failed / 0 skipped；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0。`tests/features-api.test.ts` 迁移数更新为 12 并重跑 0009–0011 幂等。所有新 flag 仍默认关闭；未部署、未 push、未迁移运行库；M4-F03/F04 前端与 Agent 03 独立验收未做。
+
 ## Agent 02 · M4 / V0.4 第一批前端（未部署）
 
 | ID | 任务 | 负责 | 状态 | 备注 |
@@ -150,13 +160,3 @@
 | M4-F02 | 大厅接入哈希猜色（4 色）、幸运转盘（8 扇区）、哈希翻牌（正反） | Agent 02 | PASS | `tests/web/games-v04.test.tsx` 8 项：先 GET 承诺再 play、选项按 code 映射、请求体含 commitmentHash 与幂等 key、网络重试复用同一请求体、`FEATURE_DISABLED`/`GAME_DISABLED`/`FEATURE_APPROVAL_REQUIRED` 提示、中英选项对齐 |
 
 本批只做前端：flag 关不渲染入口且不发业务请求，flag 与 `/api/games` 模块 enabled 双开才可进入；未改 apps/api、database、packages 后端逻辑，未部署、未 push，未触碰线上 4000、.env 与 .pglite；新 flag 仍全部默认关闭。M4-F03/F04 与 Agent 03 独立验收未在本批范围内。
-
-## Agent 01 · M4 / V0.4 第二批后端（B05–B07，未部署）
-
-| ID | 任务 | 负责 | 状态 | 备注 |
-| --- | --- | --- | --- | --- |
-| M4-B05 | 成就：0009 迁移与种子、`GET /api/achievements`、`POST /api/achievements/:code/claim`、管理端列表与启停 | Agent 01 | PASS | `tests/achievements-api.test.ts` 10 项；[测试证据](evidence/m4-b05-b07/test.txt) |
-| M4-B06 | 装饰：0010 迁移与内置白名单、`GET /api/cosmetics`、`PATCH /api/me/cosmetics`、`/api/me` 与好友列表装饰键、管理端创建/启停/发放 | Agent 01 | PASS | `tests/cosmetics-api.test.ts` 8 项 |
-| M4-B07 | 内部权益兑换：0011 迁移与只追加触发器、`GET /api/rewards`、`POST /api/rewards/:code/redeem`、`GET /api/rewards/history`、管理端启停与兑换记录 | Agent 01 | PASS | `tests/rewards-api.test.ts` 12 项；无现金/提现类接口 |
-
-全量 378/378（31 文件），`pnpm typecheck` 通过；证据见 [M4_V04_ACCEPTANCE](M4_V04_ACCEPTANCE.md) 与 `evidence/m4-b05-b07/`。三个开关 `v04.achievements / v04.cosmetics / v04.rewards` 仍默认关闭，`v04.rewards` 仍需 super_admin 批准后启用；未部署、未迁移运行库、未 push。前端成就页/兑换商城页与 Agent 03 独立验收仍未完成。

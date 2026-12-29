@@ -92,3 +92,21 @@ API 层：`routes/points.ts` 负责 zod 参数校验、鉴权、RBAC（含 viewe
 `packages/achievement-engine`（`@hash-play/achievement-engine`）：纯 TS，无 IO、随机数、第三方依赖。`evaluateAchievements(metrics, definitions, alreadyUnlocked?)` 支持 roundsCount / inviteCount / level / streakDays / distinctGamesPlayed / puzzleSolvedCount / hp / xp；缺失指标为 0，非法计数、目标或重复 code 拒绝。只返回新达标 code、实际 progress、target 和固定奖励计划（含 `ach:<code>` 幂等 key），不修改输入或发放。调用方须从真实表聚合指标，并持久化解锁集合；引擎的纯函数本身不提供跨请求状态与数据库幂等。成就业务接入留在 B05，由该层检查 `v04.achievements`，连续签到日界沿用 D-30。
 
 game-engine 的派生不变，仅扩展三种 canonical options/outcome，服务层复用原承诺/历史/积分事务。通知扩展只改共享枚举、库 CHECK 和合法类型透传，无 Bot 推送或新任务调度器。
+
+## M4 第二批：成就、装饰与内部权益（B05–B07）
+
+`services/achievements.ts`：只读聚合真实事实（`game_rounds`、`users.invited_by`、`point_accounts`、正向 HP 账本、按 `Asia/Phnom_Penh` 计算的连续挑战天数、去重游戏数）计算进度，不写库、不伪造；`claimAchievement` 在事务内锁用户行、校验已解锁未领取，复用 `points.recordLedgerEntryTx`（本批由非导出改为导出）写正向账本并同步等级，徽章写 `user_cosmetics`，按通知偏好写 `achievement_unlocked`。
+
+`services/cosmetics.ts`：目录/拥有/佩戴分离；`effectiveEquipped` 只返回启用且类型与槽位匹配的装饰，否则回退 `null` 而不改用户已选键；`/api/me` 与 `services/invite.ts` 的好友列表在 `v04.cosmetics` 开启时才返回装饰键，关闭时一律全 `null`。`lib/admin-write.ts` 的 `makeAdminWriteGuard` 为三类后台写接口统一做角色校验，viewer 写入先落拒绝审计再返回 403。
+
+`services/rewards.ts`：`redeemReward` 单事务内持 flag 共享锁（未批准/关闭即刻拒绝）→ 锁用户行 → 按 `(user_id, idempotency_key)` 幂等预检 → 锁权益行 → 限购与条件扣减库存 → 负向 HP 账本（余额不为负、XP 不变）→ 插入只追加兑换记录 → 发放 cosmetic 或记录 title/event_pass → 按偏好写 `reward_redeemed`。同 key 重试返回原记录并标记 `replayed: true`。无提现、兑换现金、转赠或返佣路径，未引入新依赖或队列。
+
+## M4 第二批：成就 / 装饰 / 内部权益（B05–B07）
+
+- `routes/achievements.ts`、`routes/cosmetics.ts`、`routes/rewards.ts` 只做 zod 严格参数解析、鉴权 preHandler 与响应拼装；业务在 `services/achievements.ts`、`services/cosmetics.ts`、`services/rewards.ts`。`app.ts` 注册三组路由。
+- 开关门禁：用户端路由均挂 `makeFeatureFlagGuard(db)(key)`（`v04.achievements` / `v04.cosmetics` / `v04.rewards`），并在领取/佩戴/兑换事务内再 `assertFeatureEnabled` 持共享锁复查；`v04.rewards` 需批准，未批准即使 `enabled=true` 也返回 `FEATURE_APPROVAL_REQUIRED`。管理端读取列表不挂业务 flag，便于关闭态配置。
+- 管理写守卫：新增 `lib/admin-write.ts` 的 `makeAdminWriteGuard`，仅 `super_admin` / `operator` 可写，`viewer` 先持久化拒绝审计（`admin.achievement.write_denied` / `admin.cosmetic.write_denied` / `admin.reward.write_denied`）再返回 `403 ADMIN_FORBIDDEN`；成功后写 `admin.achievement.*` / `admin.cosmetic.*` / `admin.user.cosmetic_granted` / `admin.reward.*` 审计。
+- 成就：`services/achievements.ts` 从真实表聚合指标（`game_rounds`、`users.invited_by`、`point_accounts`、`point_ledger` 正向 HP），`GET` 纯读取不写库；`claimAchievement` 在事务内锁 `users` 行，经导出复用的 `recordLedgerEntryTx`（`services/points.ts`）写 HP/XP 账本，幂等发徽章到 `user_cosmetics`，写 `achievement_unlocked` 通知（尊重 `notify_opt_in`）。
+- 装饰：内置白名单 `COSMETIC_ASSET_KEYS`（shared-types）；`effectiveEquipped` 统一计算有效佩戴，物品禁用/类型不符/不存在回退 `null` 且不清除 `users` 已选列；`getUserEquipped` 在 `v04.cosmetics` 关闭时返回全 `null`，供 `GET /api/me` 使用；`services/invite.ts` 的 `listInvitedFriends` 按 flag 附带好友脱敏 `cosmetics`（不含 `telegramId`）。
+- 内部权益：`redeemReward` 事务内持 flag 共享锁 → 锁 `users` 行 → 幂等预检 → 锁 `reward_items` 行 → 限购/条件扣减库存 → `recordLedgerEntryTx` 扣 HP（XP 不变、余额非负）→ 写只追加 `reward_redemptions` → 发 `cosmetic` 或记录 `title`/`event_pass` 凭据 → 写 `reward_redeemed` 通知。`reward_redemptions_immutable` 触发器错误在 `errors.ts` 的 `mapDbError` 映射为 `409 BAD_REQUEST`。
+- 红线：三组接口只涉及平台内非现金 HP/XP、内置装饰与虚拟权益记录，无提现/兑换现金/充值/下注/赔率/返佣字段或路由。

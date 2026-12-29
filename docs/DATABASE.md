@@ -30,6 +30,7 @@
 | invited_by | uuid FK→users.id | 邀请人；首次绑定时写入，**之后不可更改** |
 | invite_bound_at | timestamptz | 绑定时间 |
 | notify_opt_in | boolean | 站内通知开关（默认 true）；关闭后不再为新好友生成通知 |
+| avatar_cosmetic / frame_cosmetic / badge_cosmetic | text NULL（迁移 0010 新增，FK `cosmetic_items.code`） | M4-B06 当前佩戴装饰键；展示时若物品禁用/类型不符回退 `null`，不清除已选键 |
 | created_at / last_seen_at / last_login_at | timestamptz | 时间戳 |
 
 ## 反作弊：服务层 + 数据库双保险
@@ -102,3 +103,54 @@ PostgreSQL 17 方言（兼容 PGlite），全程 `IF NOT EXISTS` / `CREATE OR RE
 新游戏种子：hash-color / lucky-wheel / hash-flip，sort_order 4/5/6；规则快照与引擎 canonical options 一致；原三款及账本约束不变。play 先锁用户，再共享锁 flag，再共享锁模块，管理端更新对应行时互斥。
 
 本批不包含 B05–B07 成就/装饰/兑换表，后续必须使用新的迁移序号，**不得回写已经交付的 0004**。测试使用独立内存 PGlite 与 `artifacts/tmp-pglite-v04`；未对 `.pglite` 运行迁移。
+
+## M4 第二批迁移（`0009`–`0011`，未应用到运行库）
+
+全部兼容 PostgreSQL 17 与 PGlite，`IF NOT EXISTS` / `ON CONFLICT (code) DO NOTHING` / `CREATE OR REPLACE FUNCTION`，可重复执行且不覆盖已有配置、库存与兑换记录；未修改 0000–0008。
+
+| 文件 | 新增对象 | 要点 |
+| --- | --- | --- |
+| `0009_v04_achievements.sql` | `achievement_definitions`、`user_achievements` | 定义表 `code` PK，`metric_key` CHECK 限八种指标，`threshold > 0`，奖励仅非负 HP/XP 与 `badge_key`；进度表 `(user_id, achievement_code)` PK，`period_key` 恒为 `lifetime`，`claimed_at` 非空必须有 `unlocked_at`；种子 7 条 |
+| `0010_v04_cosmetics.sql` | `cosmetic_items`、`user_cosmetics`；`users` 新增 `avatar_cosmetic / frame_cosmetic / badge_cosmetic` | `type IN ('avatar','frame','badge')`，`code/asset_key` 仅 `[a-z0-9_]`（禁止外部 URL）；`users` 三列可空并 `REFERENCES cosmetic_items(code)`；用户拥有表 `(user_id, cosmetic_code)` PK；种子 14 条内置装饰，与 `COSMETIC_ASSET_KEYS` 一一对应 |
+| `0011_v04_rewards.sql` | `reward_items`、`reward_redemptions`、触发器 `reward_redemptions_immutable` | `cost_hp > 0`，`grant_type IN ('cosmetic','title','event_pass')`，`stock`/`per_user_limit` 可空表示不限；兑换记录 `id uuid` PK，`(user_id, idempotency_key)` 唯一索引，`status` 仅 `completed`；BEFORE UPDATE OR DELETE 触发器抛 `reward_redemptions_immutable`（`errors.ts` 映射为 409 `BAD_REQUEST`）；种子 4 条内部虚拟权益 |
+
+无现金、钱包、充值、提现、卡密或可交易字段；`title` / `event_pass` 不另建权益表，凭据即只追加的 `reward_redemptions` 行（`grant_type + grant_ref`）。兑换事务持 flag 共享锁、锁 `users` 行与 `reward_items` 行后条件扣减库存并写负向 HP 账本。测试用内存 PGlite；未对 `.pglite` 运行迁移。
+
+## M4 第二批迁移（B05–B07，未应用到运行库）
+
+三个文件均为 PostgreSQL 17 方言（兼容 PGlite），全程 `CREATE TABLE/INDEX IF NOT EXISTS`、`ALTER TABLE ... ADD COLUMN IF NOT EXISTS`、`CREATE OR REPLACE FUNCTION`、`DROP TRIGGER IF EXISTS`、`ON CONFLICT DO NOTHING`，重复执行幂等且保留已有配置、库存与兑换记录。未回写 0000–0008。
+
+| 文件 | 变更 |
+| --- | --- |
+| `0009_v04_achievements.sql` | 新增 `achievement_definitions`、`user_achievements`；种子 7 条成就 |
+| `0010_v04_cosmetics.sql` | 新增 `cosmetic_items`、`user_cosmetics`；`users` 增加 `avatar_cosmetic / frame_cosmetic / badge_cosmetic` 三列（可空，FK → `cosmetic_items.code`）；种子 14 条内置装饰 |
+| `0011_v04_rewards.sql` | 新增 `reward_items`、`reward_redemptions`（只追加触发器）；种子 4 条内部虚拟权益 |
+
+### B05 成就表（0009）
+
+| 表 | 主键 / 字段 | 约束与用途 |
+| --- | --- | --- |
+| `achievement_definitions` | `code` PK；`name`、`name_key`、`description_key`、`metric_key`、`threshold`、`reward_hp`、`reward_xp`、`badge_key`、`enabled`、`sort_order`、`version`、`updated_at` | `metric_key IN (roundsCount, inviteCount, level, streakDays, distinctGamesPlayed, puzzleSolvedCount, hp, xp)`；`threshold > 0`；`reward_hp >= 0`、`reward_xp >= 0`；`version > 0`；奖励仅平台内非现金 HP/XP 与内置徽章键 |
+| `user_achievements` | `(user_id, achievement_code)` PK；`unlocked_at`、`claimed_at`、`period_key` | FK `users` / `achievement_definitions`；`period_key = 'lifetime'`；`claimed_at IS NULL OR unlocked_at IS NOT NULL`；索引 `(user_id)` |
+
+种子（`ON CONFLICT DO NOTHING`）：`first_round`、`rounds_10`、`rounds_50`、`invite_1`、`level_2`、`hp_100`、`explorer_3`。`GET /api/achievements` 只读聚合真实事实表，不写 `user_achievements`；领取时在用户行锁内写入/更新并写账本（幂等键 `ach:<code>:HP` / `ach:<code>:XP`）。
+
+### B06 装饰表（0010）
+
+| 表 | 主键 / 字段 | 约束与用途 |
+| --- | --- | --- |
+| `cosmetic_items` | `code` PK；`type`、`name`、`name_key`、`asset_key`、`enabled`、`sort_order`、`updated_at` | `type IN (avatar, frame, badge)`；`code` / `asset_key` 格式 `^[a-z0-9_]{1,64}$`；索引 `(type, asset_key)`、`(type, sort_order)`；不存外部 URL，白名单由 shared-types `COSMETIC_ASSET_KEYS` 强制 |
+| `user_cosmetics` | `(user_id, cosmetic_code)` PK；`acquired_at` | FK `users` / `cosmetic_items`；索引 `(cosmetic_code)` |
+
+种子 14 条（avatar 4 / frame 4 / badge 6），`asset_key` 与 `COSMETIC_ASSET_KEYS` 一致。佩戴状态存 `users.avatar_cosmetic / frame_cosmetic / badge_cosmetic`（可空表示默认外观），不建独立佩戴表。
+
+### B07 内部权益表（0011）
+
+| 表 | 主键 / 字段 | 约束与用途 |
+| --- | --- | --- |
+| `reward_items` | `code` PK；`name`、`name_key`、`description_key`、`cost_hp`、`grant_type`、`grant_ref`、`stock`、`per_user_limit`、`enabled`、`sort_order`、`updated_at` | `code` 格式 `^[a-z0-9_]{1,64}$`；`cost_hp > 0`；`grant_type IN ('cosmetic','title','event_pass')`；`grant_ref` 非空；`stock IS NULL OR stock >= 0`；`per_user_limit IS NULL OR per_user_limit > 0`；索引 `(enabled, sort_order, code)`；无现金/卡密/实物字段 |
+| `reward_redemptions` | `id` uuid PK；`user_id`、`reward_code`、`cost_hp`、`grant_type`、`grant_ref`、`status`、`idempotency_key`、`created_at` | FK `users` / `reward_items`；`cost_hp > 0`；`grant_type` 同上三值 CHECK；`status = 'completed'`；`idempotency_key` 长度 1–128；唯一索引 `(user_id, idempotency_key)`；索引 `(user_id, created_at)`、`(reward_code, user_id)`；触发器 `reward_redemptions_immutable` 禁止 UPDATE/DELETE（只追加），异常文本 `reward_redemptions_immutable` 由 `mapDbError` 映射为 `409 BAD_REQUEST` |
+
+种子 4 条（`ON CONFLICT DO NOTHING`）：`reward_avatar_nova`、`reward_frame_bronze`、`reward_title_veteran`、`reward_event_pass_weekly`。`title` / `event_pass` 仅在 `reward_redemptions` 记录 `grant_type + grant_ref` 凭据，不另建表；库存用单列 `stock` 条件扣减（`WHERE stock > 0`）防超卖。
+
+本地验证仅用独立 PGlite（`artifacts/tmp-pglite-v04b` 或测试内存库），未对运行中 `.pglite` 执行迁移。

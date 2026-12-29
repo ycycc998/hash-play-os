@@ -509,46 +509,90 @@
 
 ## M4 / V0.4 第二批后端（B05–B07，未部署）
 
-用户端接口均要求用户 token，并由对应开关守卫：开关不存在/未启用返回 403 `FEATURE_DISABLED`；`v04.rewards` 未批准时返回 403 `FEATURE_APPROVAL_REQUIRED`。管理端接口要求管理员 token；写操作仅 super_admin / operator，viewer 返回 403 `ADMIN_FORBIDDEN` 并先持久化拒绝审计（`admin.achievement.write_denied` / `admin.cosmetic.write_denied` / `admin.reward.write_denied`）。
+本节描述成就（B05）、装饰（B06）、内部权益兑换（B07）的真实接口。全部路径/错误码/DTO 以 `packages/shared-types/src/index.ts` 为准；用户 token 与管理员 token 仍严格隔离。红线：所有奖励只有平台内非现金 HP/XP、内置装饰与虚拟权益记录，无提现、兑换现金、充值、下注、赔率、返佣或可交易字段。
 
-### 成就（flag `v04.achievements`）
+### 新增错误码（已加入 `ERROR_CODES` 与中英文/管理端字典）
 
-| 方法与路径 | 请求 / 响应 | 说明 |
+| code | 典型 HTTP | 含义 / 前端处理 |
 | --- | --- | --- |
-| `GET /api/achievements` | `AchievementsResponse = { items: AchievementItem[] }` | 定义 + 真实进度；`progress/unlocked` 只读聚合真实表（`game_rounds` 行数、`users.invited_by`、`point_accounts` 等级、正向 HP 账本累计、连续挑战天数、去重游戏数），不写库、不伪造；`puzzleSolvedCount` 恒为 0 |
-| `POST /api/achievements/:code/claim` | `200 ClaimAchievementResponse = { achievement, points, granted: { hp, xp, badgeKey } }` | 事务内锁用户 → 校验已解锁且未领 → 写正向 HP/XP 账本 → 相应徽章写入 `user_cosmetics` → `notify_opt_in=true` 时写 `achievement_unlocked` 通知；重复领 409 `ACHIEVEMENT_ALREADY_CLAIMED`，未解锁 400 `ACHIEVEMENT_NOT_UNLOCKED`，不存在 404 `ACHIEVEMENT_NOT_FOUND` |
-| `GET /api/admin/achievements` | `{ items: AdminAchievementDefinition[] }`（含真实 `claimCount` / `unlockedCount`） | 全部管理员可读 |
-| `PATCH /api/admin/achievements/:code` | 严格 `{ enabled: boolean }` → `{ achievement }`；审计 `admin.achievement.updated` | super_admin / operator |
+| ACHIEVEMENT_NOT_FOUND | 404 | 成就不存在或已停用 |
+| ACHIEVEMENT_NOT_UNLOCKED | 400 | 尚未达到成就领取条件 |
+| ACHIEVEMENT_ALREADY_CLAIMED | 409 | 该成就奖励已领取（幂等） |
+| COSMETIC_NOT_FOUND | 404 | 装饰物品不存在 |
+| COSMETIC_NOT_OWNED | 403 | 尚未拥有该装饰，不能佩戴 |
+| COSMETIC_ALREADY_EXISTS | 409 | 管理端创建时装饰 code 已存在 |
+| REWARD_NOT_FOUND | 404 | 内部权益不存在 |
+| REWARD_DISABLED | 403 | 内部权益已停用 / 发放目标不可用 |
+| REWARD_OUT_OF_STOCK | 409 | 库存为 0 或并发扣减失败 |
+| REWARD_LIMIT_REACHED | 409 | 达到该权益个人兑换上限 |
+| REWARD_ALREADY_EXISTS | 409 | 管理端创建时权益 code 已存在 |
 
-迁移 `0009` 种子 7 条（`first_round`、`rounds_10`、`rounds_50`、`invite_1`、`level_2`、`hp_100`、`explorer_3`），均 `enabled=true`，功能整体由 `v04.achievements` 控制（默认关闭）。
+`reward_redemptions_immutable` 触发器错误（直写 UPDATE/DELETE）在 `mapDbError` 映射为 `409 BAD_REQUEST`。
 
-### 装饰（flag `v04.cosmetics`）
+### 公共对象
 
-| 方法与路径 | 请求 / 响应 | 说明 |
+```ts
+export const COSMETIC_TYPES = ['avatar', 'frame', 'badge'] as const;
+export const COSMETIC_ASSET_KEYS = {
+  avatar: ['avatar_default', 'avatar_nova', 'avatar_pixel', 'avatar_leaf'],
+  frame: ['frame_bronze', 'frame_silver', 'frame_gold', 'frame_neon'],
+  badge: ['badge_first_challenge', 'badge_veteran', 'badge_inviter', 'badge_level2', 'badge_hp100', 'badge_collector'],
+};
+interface EquippedCosmetics { avatar: string | null; frame: string | null; badge: string | null }
+```
+
+### B05 成就（用户端受 `v04.achievements` 控制；默认关闭返回 `403 FEATURE_DISABLED`）
+
+| 方法与路径 | 请求 / 响应 | 权限 |
 | --- | --- | --- |
-| `GET /api/cosmetics`（别名 `GET /api/profile/cosmetics`） | `CosmeticsResponse = { catalog: CosmeticCatalogItem[], owned: OwnedCosmeticItem[], equipped: EquippedCosmetics }` | 目录只含启用物品，带 `owned` 标记；`equipped = { avatar, frame, badge }` 为当前有效佩戴 |
-| `PATCH /api/me/cosmetics` | `{ avatar?, frame?, badge? }`（兼容旧字段 `avatarCode/frameCode/badgeCode`，不可同槽并用）→ `{ equipped }` | 只能佩戴已拥有且启用、类型匹配的装饰；未拥有 403 `COSMETIC_NOT_OWNED`，不存在/非法值/外部 URL/未知字段/空 body 为 400；传 `null` 可清空槽位 |
-| `GET /api/me` | 新增 `cosmetics: EquippedCosmetics` | flag 关闭时三项全 `null` |
-| `GET /api/invites` | 好友项新增 `cosmetics?: EquippedCosmetics` | 脱敏装饰键，不含 `telegramId`；flag 关闭全 `null` |
-| `GET /api/admin/cosmetics` | `{ items: AdminCosmeticItem[] }`（含 `ownedCount`） | 全部管理员 |
-| `POST /api/admin/cosmetics` | `{ code, type, name, nameKey, assetKey, enabled?, sortOrder? }` → `201 { item }`；审计 `admin.cosmetic.created` | `assetKey` 必须在 `COSMETIC_ASSET_KEYS` 白名单内；重复 409 `COSMETIC_ALREADY_EXISTS` |
-| `PATCH /api/admin/cosmetics/:code` | `{ enabled: boolean }` → `{ item }`；审计 `admin.cosmetic.updated` | 禁用物品展示回退默认、不可新佩戴，重新启用恢复 |
-| `POST /api/admin/users/:id/cosmetics` | `{ cosmeticCode }` → `{ userId, cosmeticCode, granted }`；审计 `admin.user.cosmetic_granted` | 用户不存在 404 `USER_NOT_FOUND` |
+| GET `/api/achievements` | `AchievementsResponse = { items: AchievementItem[] }`；字段 `code, name, nameKey, descriptionKey, metricKey, threshold, progress, unlocked, unlockedAt, claimed, claimedAt, rewardHp, rewardXp, badgeKey, enabled, sortOrder, version`；仅 `enabled=true`，按 `sortOrder, code` 排序 | 已登录用户 + flag |
+| POST `/api/achievements/:code/claim` | `ClaimAchievementResponse = { achievement, points: PointsMeResponse, granted: { hp, xp, badgeKey } }`；幂等重试 409 `ACHIEVEMENT_ALREADY_CLAIMED`，未解锁 400 `ACHIEVEMENT_NOT_UNLOCKED`，不存在/停用 404 `ACHIEVEMENT_NOT_FOUND` | 已登录用户 + flag |
+| GET `/api/admin/achievements` | `{ items: AdminAchievementDefinition[] }`（在定义字段外加 `claimCount, unlockedCount, updatedAt`） | 全部管理员（不受业务 flag 门禁） |
+| PATCH `/api/admin/achievements/:code` | 严格 `{ enabled: boolean }` → `{ achievement: AdminAchievementDefinition }`；写审计 `admin.achievement.updated` | super_admin / operator（viewer 403 并审计 `admin.achievement.write_denied`） |
 
-内置白名单 `COSMETIC_ASSET_KEYS`：avatar `avatar_default/avatar_nova/avatar_pixel/avatar_leaf`；frame `frame_bronze/frame_silver/frame_gold/frame_neon`；badge `badge_first_challenge/badge_veteran/badge_inviter/badge_level2/badge_hp100/badge_collector`。迁移 `0010` 种子 14 条（每个 key 一条）。佩戴键存于 `users.avatar_cosmetic / frame_cosmetic / badge_cosmetic`（可空，`REFERENCES cosmetic_items(code)`）；有效展示还要求物品 `enabled` 且类型与槽位一致，否则回退 `null`，不改用户已选键。
+- `code` 参数必须匹配 `^[a-z0-9_]{1,64}$`，否则 400 `VALIDATION_ERROR`。
+- `GET /api/achievements` 纯读取、不写库；进度按真实事实表聚合：`roundsCount`（`game_rounds` 行数）、`inviteCount`（`users.invited_by` 指向本人）、`level`/`xp`（`point_accounts`）、`hp`（`point_ledger` 正向 HP 累计）、`streakDays`（`Asia/Phnom_Penh` 连续有挑战的天数，今日无记录为 0）、`distinctGamesPlayed`；`puzzleSolvedCount` 在 V0.4 恒为 0（无解谜表，不虚构）。
+- 领取在事务内持 flag 共享锁并锁 `users` 行：写入/更新 `user_achievements`（`unlocked_at`、`claimed_at`、`period_key='lifetime'`）；按定义写 `point_ledger`（`reason='achievement_reward'`、`ref_type='achievement'`、幂等键 `ach:<code>:HP` / `ach:<code>:XP`，仅在奖励 >0 时）；若 `badgeKey` 命中 `cosmetic_items` 中同 code 的 `badge` 物品则幂等发到 `user_cosmetics`；尊重 `notify_opt_in` 写 `achievement_unlocked` 站内通知。
+- 种子 7 条：`first_round`(roundsCount 1 / +5 HP +10 XP / badge_first_challenge)、`rounds_10`(10 / +10 +20 / badge_veteran)、`rounds_50`(50 / +20 +50 / badge_veteran)、`invite_1`(inviteCount 1 / +10 +20 / badge_inviter)、`level_2`(level 2 / +10 +20 / badge_level2)、`hp_100`(hp 100 / 0 +0 / badge_hp100)、`explorer_3`(distinctGamesPlayed 3 / +15 +30 / badge_collector)。
 
-### 内部权益兑换（flag `v04.rewards`，需先批准）
+### B06 装饰（用户端受 `v04.cosmetics` 控制；默认关闭返回 `403 FEATURE_DISABLED`）
 
-| 方法与路径 | 请求 / 响应 | 说明 |
+| 方法与路径 | 请求 / 响应 | 权限 |
 | --- | --- | --- |
-| `GET /api/rewards` | `RewardsResponse = { items: RewardItem[] }` | 仅启用项；每项含 `redeemedByMe`、`nonCash: true`、`transferable: false` |
-| `POST /api/rewards/:code/redeem` | `{ idempotencyKey }`（1–128 字符）→ `200 RedeemRewardResponse = { redemption, points, granted: { grantType, grantRef, cosmeticCode }, replayed }` | 事务内持 flag 共享锁 → 锁用户行 → 幂等预检 → 锁权益行 → 限购/库存校验与条件扣减 → 写负向 HP 账本（XP 不变，余额不为负）→ 插入只追加兑换记录 → `cosmetic` 发放 `user_cosmetics`，`title/event_pass` 仅记录于兑换记录 → 写 `reward_redeemed` 通知（`notify_opt_in=false` 不写） |
-| `GET /api/rewards/history?page&pageSize` | `Paginated<RewardRedemptionItem>` | 仅本人记录，`pageSize` ≤ 100 |
-| `GET /api/admin/rewards` | `{ items: AdminRewardItem[] }`（含 `redemptionCount`） | 全部管理员 |
-| `POST /api/admin/rewards` | `{ code, name, nameKey, descriptionKey, costHp, grantType, grantRef, stock?, perUserLimit?, enabled?, sortOrder? }` → `201 { reward }`；审计 `admin.reward.created` | `grantType ∈ cosmetic / title / event_pass`；重复 409 `REWARD_ALREADY_EXISTS`；`cosmetic` 的 `grantRef` 须为存在的白名单装饰，否则 409 `REWARD_DISABLED` |
-| `PATCH /api/admin/rewards/:code` | `{ enabled: boolean }` → `{ reward }`；审计 `admin.reward.updated` | super_admin / operator |
-| `GET /api/admin/rewards/redemptions?page&pageSize&rewardCode&userId` | `Paginated<AdminRewardRedemptionItem>`（含 `userId`、`userDisplayName`） | 全部管理员 |
+| GET `/api/cosmetics` | `CosmeticsResponse = { catalog: CosmeticCatalogItem[], owned: OwnedCosmeticItem[], equipped: EquippedCosmetics }`；`catalog` 仅启用物品并带 `owned: boolean`，`owned` 为已拥有记录（含 `acquiredAt`），`equipped` 为有效佩戴键 | 已登录用户 + flag |
+| GET `/api/profile/cosmetics` | 兼容别名，响应与 `GET /api/cosmetics` 完全相同 | 已登录用户 + flag |
+| PATCH `/api/me/cosmetics` | 至少一个槽位；严格对象，字段 `avatar?, frame?, badge?`（`string | null`），兼容旧草案字段名 `avatarCode?, frameCode?, badgeCode?`（同一槽位不可混用）；`null` 卸下 → `UpdateCosmeticsResponse = { equipped }` | 已登录用户 + flag |
+| GET `/api/admin/cosmetics` | `{ items: AdminCosmeticItem[] }`（装饰字段 + `ownedCount`） | 全部管理员（不受业务 flag 门禁） |
+| POST `/api/admin/cosmetics` | `CreateCosmeticRequest = { code, type, name, nameKey, assetKey, enabled?, sortOrder? }` → `201 { item }`；`assetKey` 必须在 `COSMETIC_ASSET_KEYS[type]` 白名单内；重复 code 409 `COSMETIC_ALREADY_EXISTS`；审计 `admin.cosmetic.created` | super_admin / operator（viewer 403 审计 `admin.cosmetic.write_denied`） |
+| PATCH `/api/admin/cosmetics/:code` | 严格 `{ enabled: boolean }` → `{ item }`；404 `COSMETIC_NOT_FOUND`；审计 `admin.cosmetic.updated` | super_admin / operator（viewer 403 审计） |
+| POST `/api/admin/users/:id/cosmetics` | `{ cosmeticCode }` → `{ userId, cosmeticCode, granted }`（已拥有时 `granted=false`，幂等）；404 `USER_NOT_FOUND` / `COSMETIC_NOT_FOUND`；审计 `admin.user.cosmetic_granted` | super_admin / operator（viewer 403 审计） |
 
-兑换错误：HP 不足 400 `INSUFFICIENT_POINTS`；不存在 404 `REWARD_NOT_FOUND`；未启用/不可发放 409 或 403 `REWARD_DISABLED`；库存 0 返回 `REWARD_OUT_OF_STOCK`；超个人限购 `REWARD_LIMIT_REACHED`；同一 `idempotencyKey` 换到另一权益 409 `IDEMPOTENCY_CONFLICT`。同 key 重试返回同一条 `redemption` 且 `replayed: true`，不重复扣 HP。迁移 `0011` 种子 4 条：`reward_avatar_nova`（20 HP，cosmetic）、`reward_frame_bronze`（30 HP，cosmetic）、`reward_title_veteran`（50 HP，title）、`reward_event_pass_weekly`（40 HP，event_pass，库存 100）。全部为平台内非现金虚拟权益，无提现、兑换现金、转赠、返佣接口或字段。
+- 佩戴校验：code 正则 `^[a-z0-9_]{1,64}$`；不存在 404 `COSMETIC_NOT_FOUND`；类型与槽位不符、`assetKey` 不在内置白名单、物品已停用均 400 `VALIDATION_ERROR`；未拥有 403 `COSMETIC_NOT_OWNED`；空 body / 未知字段 400。外部 URL 字符串在格式校验即被拒绝，不存任何外部资源地址。
+- 佩戴键保存在 `users.avatar_cosmetic / frame_cosmetic / badge_cosmetic`；展示时若物品被停用、不存在或类型不符，回退为 `null` 但不清除用户已选键，重新启用后恢复；`v04.cosmetics` 关闭时 `/api/me`、`/api/invites` 与用户端接口的装饰一律 `null`（接口本身 403）。
+- 种子 14 条：avatar 4（`avatar_default`、`avatar_nova`、`avatar_pixel`、`avatar_leaf`）、frame 4（`frame_bronze`、`frame_silver`、`frame_gold`、`frame_neon`）、badge 6（`badge_first_challenge`、`badge_veteran`、`badge_inviter`、`badge_level2`、`badge_hp100`、`badge_collector`）。
 
-新增错误码（web 中英与管理端字典均已补）：`ACHIEVEMENT_NOT_FOUND / ACHIEVEMENT_NOT_UNLOCKED / ACHIEVEMENT_ALREADY_CLAIMED / COSMETIC_NOT_FOUND / COSMETIC_NOT_OWNED / COSMETIC_ALREADY_EXISTS / REWARD_NOT_FOUND / REWARD_DISABLED / REWARD_OUT_OF_STOCK / REWARD_LIMIT_REACHED / REWARD_ALREADY_EXISTS`。
+### B07 内部权益兑换（用户端受 `v04.rewards` 控制，且必须已批准：关闭 403 `FEATURE_DISABLED`，未批准即使 enabled=true 也 403 `FEATURE_APPROVAL_REQUIRED`）
+
+| 方法与路径 | 请求 / 响应 | 权限 |
+| --- | --- | --- |
+| GET `/api/rewards` | `RewardsResponse = { items: RewardItem[] }`；仅启用项，字段 `code, name, nameKey, descriptionKey, costHp, grantType, grantRef, stock`（`null` 不限库存，否则剩余库存）, `perUserLimit, enabled, sortOrder, redeemedByMe, nonCash: true, transferable: false` | 已登录用户 + flag 已批准 |
+| POST `/api/rewards/:code/redeem` | 严格 `{ idempotencyKey }`（1–128 字符）→ `RedeemRewardResponse = { redemption, points, granted: { grantType, grantRef, cosmeticCode }, replayed }` | 已登录用户 + flag 已批准 |
+| GET `/api/rewards/history?page&pageSize` | 严格 query（`page` 1–1000000 默认 1；`pageSize` 1–100 默认 20）→ `Paginated<RewardRedemptionItem>`（`id, rewardCode, costHp, grantType, grantRef, status:'completed', idempotencyKey, createdAt`），按 `createdAt DESC, id DESC` | 已登录用户 + flag 已批准 |
+| GET `/api/admin/rewards` | `{ items: AdminRewardItem[] }`（加 `redemptionCount, updatedAt`） | 全部管理员（不受业务 flag 门禁） |
+| POST `/api/admin/rewards` | 严格 `CreateRewardRequest = { code, name, nameKey, descriptionKey, costHp(1–1000000), grantType, grantRef, stock?(≥0|null), perUserLimit?(≥1|null), enabled?, sortOrder? }` → `201 { reward }`；重复 code 409 `REWARD_ALREADY_EXISTS`；审计 `admin.reward.created` | super_admin / operator（viewer 403 审计 `admin.reward.write_denied`） |
+| PATCH `/api/admin/rewards/:code` | 严格 `{ enabled: boolean }` → `{ reward }`；404 `REWARD_NOT_FOUND`；审计 `admin.reward.updated` | super_admin / operator（viewer 403 审计） |
+| GET `/api/admin/rewards/redemptions?page&pageSize&rewardCode&userId` | 严格 query（`userId` 必须 UUID）→ `Paginated<AdminRewardRedemptionItem>`，在兑换记录字段外加 `userId, userDisplayName`，**不含 telegramId** | 全部管理员 |
+
+- `grantType ∈ ('cosmetic', 'title', 'event_pass')`；管理端创建时 `grantRef` 需匹配 `^[a-z0-9_.:-]{1,64}$`，`cosmetic` 必须引用已存在且 `assetKey` 在 14 条白名单内的装饰 code，否则 400 `VALIDATION_ERROR`；`cash`/`voucher`/`crypto` 等被 zod 拒绝，数据库 CHECK 同样锁定三值。
+- 兑换事务：持 flag 共享锁（复查批准）→ 锁 `users` 行 → 幂等预检 `(user_id, idempotency_key)`（同 key 同权益返回原记录 `replayed:true` 且不重复扣；同 key 不同权益 409 `IDEMPOTENCY_CONFLICT`）→ 锁 `reward_items` 行 → 停用 403 `REWARD_DISABLED`、个人上限 409 `REWARD_LIMIT_REACHED`、条件扣减库存（`stock > 0`）失败 409 `REWARD_OUT_OF_STOCK` → 写负向 HP 账本（`delta=-costHp`、`reason='reward_redeem'`、`ref_type='reward_redemption'`、`ref_id=兑换 id`、幂等键 `reward_redeem:<idempotencyKey>:HP`；HP 不足 400 `INSUFFICIENT_POINTS` 且不扣款）→ 插入 `reward_redemptions`（触发器只追加）→ 发放：`cosmetic` 幂等写 `user_cosmetics`（若目标装饰不可用 409 `REWARD_DISABLED`），**`title` / `event_pass` 只记录在本次 `reward_redemptions` 的 `grant_type + grant_ref` 作为权益凭据，不另建表或用户字段，也不在 `/api/me` 返回** → 尊重 `notify_opt_in` 写 `reward_redeemed` 站内通知（`data` 含 `redemptionId, rewardCode, nameKey, costHp, grantType, grantRef`）。XP 全程不变。
+- 种子 4 条：`reward_avatar_nova`（20 HP，cosmetic `avatar_nova`，个人限 1）、`reward_frame_bronze`（30 HP，cosmetic `frame_bronze`，个人限 1）、`reward_title_veteran`（50 HP，title `title_veteran`，个人限 1）、`reward_event_pass_weekly`（40 HP，event_pass `weekly_event_pass`，库存 100，个人限 1）。
+- 无任何提现、兑换现金、充值、转账、返佣类路由（相关路径 404）。
+
+### 与 M4_SPEC / M4_TASKS 草案的差异（如实记录）
+
+- 开关 key 沿用 D-37：使用 `v04.rewards`（草案写作 `v04.rewards_redeem`）。
+- 装饰目录主路径为 `GET /api/cosmetics`；草案 `GET /api/profile/cosmetics` 作为兼容别名保留；`PATCH /api/me/cosmetics` 同时接受 `avatar/frame/badge` 与旧草案 `avatarCode/frameCode/badgeCode`。
+- `users` 佩戴列名为 `avatar_cosmetic / frame_cosmetic / badge_cosmetic`（草案为 `avatar_code / frame_code / badge_code`）；`cosmetic_items` 无 `rarity/obtain_type/source` 列，白名单由 `COSMETIC_ASSET_KEYS` 与管理端校验强制。
+- 成就表列名为 `metric_key / threshold / badge_key`（草案为 `metric / target / reward_badge_code`）；`puzzleSolvedCount` 指标保留但 V0.4 恒为 0。
+- `reward_items` 使用单一 `stock` 列（草案拆 `total_stock / remaining_stock`）；`title` / `event_pass` 只在 `reward_redemptions` 留凭据，无独立持有表；管理端额外提供 `GET /api/admin/rewards/redemptions`、`POST /api/admin/cosmetics` 与 `POST /api/admin/users/:id/cosmetics`。
+- 管理端列表不受业务 flag 门禁（关闭态也可配置/查看）。
