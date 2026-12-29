@@ -66,7 +66,7 @@ pnpm screenshots             # 可选 SCREENSHOT_BASE_URL / CHROME_PATH / SCREEN
 
 ## 测试
 ```bash
-pnpm test          # vitest：165 项 / 12 文件（后端 PGlite + app.inject 真实走路由、前端 jsdom + @testing-library/react），输出 artifacts/test-summary.md
+pnpm test          # vitest：179 项 / 14 文件（后端 PGlite + app.inject 真实走路由、前端 jsdom + @testing-library/react），输出 artifacts/test-summary.md
 pnpm typecheck     # 全部 workspace 类型检查
 ```
 覆盖：initData 合法/篡改/过期/错误 token、注册建号、带 ref 首次绑定、自邀/重复/循环被拒、无效 ref 忽略、重复登录不换关系、好友列表与统计、通知与已读、个人设置、管理后台登录/401/403/分页/封禁/渠道/审计、数据库触发器直写校验、限流 429、body 413、CORS、安全头、dev 登录开关（含生产模式 404）、/api/status、二维码 SVG/PNG、同源静态托管、grammY Bot（/start deep-link 与优雅退出）、Mini App（登录与 dev 卡片探测、首页、分享、好友分页、通知、个人中心、占位与 404、i18n 中英对齐与错误码文案）、管理后台（会话与 401、仪表盘、用户列表筛选分页、详情与封禁解封 RBAC、渠道、审计只读）。

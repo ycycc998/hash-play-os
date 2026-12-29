@@ -23,7 +23,7 @@
 | B13 | dev 登录（仅 HASH_PLAY_DEV_AUTH=1 且非生产） | Agent 01 | DONE | 生产模式 404 已测 |
 | B14 | GET /api/status + /api/health（DSH 只读接入） | Agent 01 | DONE | 解析 TASKS.md 与测试摘要 |
 | B15 | grammY 机器人 @hashtoy_bot（/start 带 ref、无 token 优雅退出） | Agent 01 | PASS | typecheck 通过；TELEGRAM_LIVE=0 时打印提示退出 |
-| B16 | 自动化测试（vitest + PGlite） | Agent 01 | PASS | `pnpm test`：165 passed / 0 failed（12 文件） |
+| B16 | 自动化测试（vitest + PGlite） | Agent 01 | PASS | `pnpm test`：179 passed / 0 failed（14 文件） |
 | B17 | 同源静态托管（/ → Mini App，/admin → 后台，/api/* → API） | Agent 01 | PASS | tests/static-hosting.test.ts |
 | B18 | 部署文件（compose、Caddyfile、.env.example、tunnel/backup/rollback） | Agent 01 | DONE | deploy/ |
 | B19 | 文档 15 份 + 根 README | Agent 01 | DONE | docs/、README.md |
