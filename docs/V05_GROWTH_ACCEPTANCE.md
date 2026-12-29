@@ -114,7 +114,7 @@
 2. 执行迁移：`PGLITE_DIR="$PWD/.pglite" MIGRATIONS_MAX=0008 pnpm_config_verify_deps_before_run=false pnpm --filter @hash-play/database exec tsx src/cli.ts` → `applied: 0003_feature_flags.sql, 0004_v04_games.sql, 0005_v05_growth.sql, 0006_v05_growth_events.sql, 0007_v05_growth_rewards.sql, 0008_v05_growth_funnel.sql (driver=pglite, max=0008)`；再次执行 `up to date (driver=pglite, max=0008)`。
 3. 线上库验证：`_migrations` 共 9 条（`0000`–`0008`）；`0009`–`0011` 未应用、未建 V0.4 表/列；仅新增 `growth_rewards` 与 `invite_bindings.share_channel`；既有数据 `users 4`、`invite_bindings 2`、`game_rounds 0`、`point_ledger 0` 不变；9 个 flag 全 `false`。
 4. 带 `MIGRATIONS_MAX=0008` 重启 API（确认进程环境含 `MIGRATIONS_MAX=0008`）：`/api/health` 200、`/api/status` `telegram.connected=true`/`database.healthy=true`；`/api/features` 401、`/` 200、`/admin` 200；后台 9 个开关全 `false`（`v04.rewards` 需批准）、6 款游戏（老三款启用，新三款关闭）；隧道与 bot 未重启。
-5. 证据：[live-migration-0002-0008.txt](evidence/v05-growth/live-migration-0002-0008.txt)。**后续重启 API 仍需带 `MIGRATIONS_MAX=0008`，直到决定上线 `0009`–`0011`。**
+5. 证据：[live-migration-0002-0008.txt](evidence/v05-growth/live-migration-0002-0008.txt)。**当时**后续重启 API 需带 `MIGRATIONS_MAX=0008`，直到 `0009`–`0011` 上线；该限制已于 §5.6 解除。
 
 ## 5.4 `0009`–`0011` 副本预演（2026-12-29 16:46，未上线）
 
@@ -127,7 +127,7 @@
   - 种子数：`achievement_definitions` 7、`cosmetic_items` 14、`reward_items` 4；用户成就/装饰/兑换记录初始均为 0；
   - 触发器存在：`growth_rewards_immutable`、`reward_redemptions_immutable`；
   - 既有数据行数不变：`users` 4、`invite_bindings` 2、`game_rounds` 0、`point_ledger` 0；9 个 flag 仍全部为 `false`。
-- 尚未执行线上 `0009`–`0011` 迁移；线上 API 仍以 `MIGRATIONS_MAX=0008` 运行。
+- 预演时尚未执行线上 `0009`–`0011` 迁移；后续执行见 §5.6。
 
 ## 5.5 `0009`–`0011` 回滚演练（2026-12-29 16:50，副本）
 
@@ -137,7 +137,18 @@
 2. 副本上施加 `0009`–`0011`：`_migrations` 9 → 12，种子 7/14/4，触发器齐全，既有数据行数不变。
 3. 删除迁移后的副本并从备份 tar 还原：`_migrations` 回到 9 条、仅 `0000`–`0008`；`0009`–`0011` 列为 deferred；V0.4 表与 `users` 装饰列不存在；`growth_rewards_immutable` 保留；9 个 flag 全 `false`；`idempotentRerun: []`。
 4. 实测确认：当前 main 代码在还原后的 pre-0010 库上执行 `db.select().from(users)` 会因缺 `avatar_cosmetic / frame_cosmetic / badge_cosmetic` 列失败。因此**完整回滚数据库备份时必须同时把代码回滚到 `0b95f62`**（V0.4 B05–B07 之前，迁移仅 `0000`–`0008`，schema 无装饰列）；不可只还原数据库而保留 main 代码。证据：[rollback-rehearsal-0009-0011.txt](evidence/v05-growth/rollback-rehearsal-0009-0011.txt)。
-5. 另：当前线上本身就是 main 代码 + `0000`–`0008` 库，已登录用户请求会命中同一缺列问题（健康检查与管理后台正常）；应尽快执行 `0009`–`0011` 迁移恢复 schema 兼容，或立即回滚代码到 `0b95f62`。
+5. 另：当时线上是 main 代码 + `0000`–`0008` 库，已登录用户请求会命中同一缺列问题；已通过 §5.6 迁移 `0009`–`0011` 恢复 schema 兼容（或可回滚代码到 `0b95f62`）。
+
+## 5.6 线上 `0009`–`0011` 迁移执行记录（2026-12-29 16:53，只迁库）
+
+经授权“只迁库不重建前端”，在回滚演练通过后执行：
+
+1. 停 4000 API（PID 48826）→ 新备份 `.runtime/backups/pglite-pre-v04b-20261229-165139.tar.gz`（4.8M，tar 校验通过）。
+2. 执行：`PGLITE_DIR="$PWD/.pglite" MIGRATIONS_MAX=0011 pnpm_config_verify_deps_before_run=false pnpm --filter @hash-play/database exec tsx src/cli.ts` → `applied: 0009_v04_achievements.sql, 0010_v04_cosmetics.sql, 0011_v04_rewards.sql (driver=pglite, max=0011)`；再次执行 `up to date (driver=pglite, max=0011)`。
+3. 线上库核验：`_migrations` 12 条（`0000`–`0011`）；既有数据 `users 4` / `invite_bindings 2` / `game_rounds 0` / `point_ledger 0` 不变；种子 7/14/4；`growth_rewards_immutable`、`reward_redemptions_immutable` 触发器存在；`users` 已含三个装饰列；9 个 flag 仍全为 `false`。
+4. 不带 `MIGRATIONS_MAX` 重启 API（进程确认无该环境变量，监听 PID 50742）：`/api/health` 200、`/api/status` 数据库健康且 Telegram connected；`/api/features` 401、`/` 200、`/admin` 200；后台 9 个开关全关闭（`v04.rewards` 需批准）、6 款游戏状态正常；bot 与 cloudflared 未重启。
+5. 前端未重建：`apps/web/dist/index.html` 仍为 12:24:31、`apps/admin/dist/index.html` 仍为 12:38:17；V0.4 页面尚未进入运行前端。
+6. 证据：[live-migration-0009-0011.txt](evidence/v05-growth/live-migration-0009-0011.txt)。回滚基线备份为 `pglite-pre-v04b-20261229-165139.tar.gz`；若恢复该备份必须同时把代码回滚到 `0b95f62`（见 §5.5）。
 
 ## 6. 复跑方式
 
