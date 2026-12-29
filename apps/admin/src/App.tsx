@@ -1,3 +1,4 @@
+import { PointsPage, TasksPage } from '@admin/pages/PointsPage';
 import * as React from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { AdminLayout } from '@admin/components/AdminLayout';
@@ -33,6 +34,8 @@ export default function App() {
             <Route element={<RequireAdmin />}>
               <Route element={<AdminLayout />}>
                 <Route index element={<DashboardPage />} />
+                <Route path="points" element={<PointsPage />} />
+                <Route path="tasks" element={<TasksPage />} />
                 <Route path="games" element={<GamesPage />} />
                 <Route path="users" element={<UsersPage />} />
                 <Route path="users/:id" element={<UserDetailPage />} />
