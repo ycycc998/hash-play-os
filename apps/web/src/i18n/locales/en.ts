@@ -32,6 +32,7 @@ const en = {
   "empty": "No points records yet",
   "newbie": "New player tasks",
   "daily": "Daily tasks",
+  "ready": "Ready to claim",
   "claim": "Claim",
   "claimed": "Claimed",
   "pending": "Not completed",

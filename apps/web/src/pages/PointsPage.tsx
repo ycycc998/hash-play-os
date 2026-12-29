@@ -138,5 +138,5 @@ export function TasksPage() {
           <p>{t(task.descriptionKey, { defaultValue: t(`points.descriptions.${task.code}`) })}</p>
           <p>+{task.rewardHp} HP · +{task.rewardXp} XP</p>
           <progress className="w-full accent-primary" aria-label={t(`points.names.${task.code}`)} max={task.target} value={task.progress} />
-          <p>{task.progress}/{task.target} · {t(!task.enabled ? 'points.disabled' : task.claimed ? 'points.claimed' : task.claimable ? 'points.claim' : 'points.pending')}</p>{task.enabled && task.claimable && !task.claimed && <Button disabled={busy} onClick={() => void claim(task.code)}>{t('points.claim')}</Button>}</article>)}</section>)}</>}</div>;
+          <p>{task.progress}/{task.target} · {t(!task.enabled ? 'points.disabled' : task.claimed ? 'points.claimed' : task.claimable ? 'points.ready' : 'points.pending')}</p>{task.enabled && task.claimable && !task.claimed && <Button disabled={busy} onClick={() => void claim(task.code)}>{t('points.claim')}</Button>}</article>)}</section>)}</>}</div>;
 }

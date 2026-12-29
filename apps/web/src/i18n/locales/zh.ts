@@ -32,6 +32,7 @@ const zh = {
   "empty": "暂无积分记录",
   "newbie": "新手任务",
   "daily": "每日任务",
+  "ready": "可领取",
   "claim": "领取",
   "claimed": "已领取",
   "pending": "未达标",
