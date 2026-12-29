@@ -12,8 +12,10 @@ import {
 } from '@hash-play/shared-types';
 import type { FastifyInstance, preHandlerHookHandler } from 'fastify';
 import type { AppContext } from '../context';
-import { parseOrThrow } from '../errors';
+import { AppError, parseOrThrow } from '../errors';
 import { requireAdminRole } from '../lib/guards';
+import { CRM_FLAG } from '../services/crm';
+import { isFlagOn } from '../services/features';
 import { getGrowthFunnel, resolveFunnelRange } from '../services/growth-funnel';
 import {
   adminAuditLogsQuerySchema,
@@ -63,6 +65,14 @@ export function registerAdminRoutes(app: FastifyInstance, ctx: AppContext, requi
 
   app.get(API_PATHS.adminUsers, { preHandler: requireAdmin }, async (request) => {
     const query = parseOrThrow(adminUsersQuerySchema, request.query);
+    const usesCrmFilters =
+      query.tag !== undefined ||
+      query.level !== undefined ||
+      query.minLevel !== undefined ||
+      query.maxLevel !== undefined;
+    if (usesCrmFilters && !(await isFlagOn(db, CRM_FLAG))) {
+      throw new AppError(403, 'FEATURE_DISABLED', 'Feature is disabled');
+    }
     const response: Paginated<AdminUserListItem> = await listAdminUsers(db, query);
     return response;
   });

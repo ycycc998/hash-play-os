@@ -80,7 +80,60 @@ export const adminUsersQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
   search: z.string().trim().max(64).optional(),
   status: z.enum(['active', 'banned']).optional(),
+  /** V0.5 CRM 筛选（需 v05.crm 开启；关闭时携带这些参数返回 403 FEATURE_DISABLED） */
+  tag: z.string().trim().regex(/^[a-z0-9_]{1,64}$/).optional(),
+  level: z.coerce.number().int().min(1).max(1000).optional(),
+  minLevel: z.coerce.number().int().min(1).max(1000).optional(),
+  maxLevel: z.coerce.number().int().min(1).max(1000).optional(),
 });
+
+/** V0.5 CRM：标签与备注（纯文本、无隐私列） */
+export const tagCodeParamsSchema = z.object({ code: z.string().regex(/^[a-z0-9_]{1,64}$/) });
+
+export const createTagSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1)
+      .max(32)
+      .refine((v) => !/[\u0000-\u001f\u007f]/.test(v), 'Tag name contains control characters'),
+  })
+  .strict();
+
+export const setUserTagsSchema = z
+  .object({
+    tags: z
+      .array(z.string().trim().regex(/^[a-z0-9_]{1,64}$/))
+      .max(50),
+  })
+  .strict();
+
+export const createUserNoteSchema = z
+  .object({
+    body: z
+      .string()
+      .min(1)
+      .max(2000)
+      .refine((v) => !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(v), 'Note body contains control characters'),
+  })
+  .strict();
+
+/** V0.5 渠道分析 / 运营统计查询：from/to 为 Asia/Phnom_Penh 自然日；跨度 ≤ 90 天在服务层校验 */
+export const analyticsQuerySchema = z
+  .object({
+    from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    granularity: z.enum(['day']).default('day'),
+  })
+  .strict();
+
+export const analyticsOverviewQuerySchema = z
+  .object({
+    from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  })
+  .strict();
 
 export const idParamsSchema = z.object({
   id: z.string().uuid(),

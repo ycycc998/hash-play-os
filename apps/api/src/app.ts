@@ -25,6 +25,8 @@ import { registerRewardRoutes } from './routes/rewards';
 import { registerGameRoutes } from './routes/games';
 import { registerPointRoutes } from './routes/points';
 import { registerAdminRoutes } from './routes/admin';
+import { registerAdminAnalyticsRoutes } from './routes/admin-analytics';
+import { registerAdminCrmRoutes } from './routes/admin-crm';
 import { registerAuthRoutes } from './routes/auth';
 import { registerInviteRoutes } from './routes/invite';
 import { registerEventRoutes } from './routes/events';
@@ -114,7 +116,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<AppBund
       const allowed = config.corsOrigins.includes('*') || config.corsOrigins.includes(origin);
       return callback(null, allowed);
     },
-    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id'],
     exposedHeaders: ['X-Request-Id', 'RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset'],
     credentials: false,
@@ -258,6 +260,8 @@ export async function createApp(options: CreateAppOptions = {}): Promise<AppBund
   registerNotificationRoutes(app, ctx, requireUser);
   registerEventRoutes(app, ctx, requireUser);
   registerAdminRoutes(app, ctx, requireAdmin);
+  registerAdminCrmRoutes(app, ctx, requireAdmin);
+  registerAdminAnalyticsRoutes(app, ctx, requireAdmin);
 
   app.addHook('onClose', async () => {
     if (handle) await handle.close();

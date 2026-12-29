@@ -34,8 +34,14 @@ import { writeAudit } from '../lib/audit';
 import { DUMMY_PASSWORD_HASH, hashPassword, sha256Hex, verifyPassword } from '../lib/crypto';
 import { createSession, revokeAllSubjectSessions, revokeSession } from '../lib/session';
 import { displayNameForUser, normalizeLanguageCode } from '../lib/user-view';
+import { CRM_FLAG, getUserTagCodes, getUserTagsMap, listUserNotesRaw } from './crm';
+import { isFlagOn } from './features';
 import { reverseInviteActivationRewardTx } from './growth';
 import type { RequestMeta } from '../types';
+
+/** 用户等级：point_accounts 缺失时按 1 级展示（真实默认值，不做估算） */
+const userLevelSql = () =>
+  sql<number>`coalesce((select pa.level from point_accounts pa where pa.user_id = users.id), 1)`.mapWith(Number);
 
 const ADMIN_ROLES: AdminRole[] = ['super_admin', 'operator', 'viewer'];
 
@@ -193,7 +199,7 @@ function invitedCountSql() {
   return sql<number>`(select count(*)::int from users invitees where invitees.invited_by = users.id)`.mapWith(Number);
 }
 
-function toAdminListItem(row: {
+interface AdminListRow {
   id: string;
   nickname: string | null;
   firstName: string;
@@ -204,9 +210,12 @@ function toAdminListItem(row: {
   inviteCode: string;
   invitedBy: string | null;
   invitedCount: number;
+  level: number;
   createdAt: Date;
   lastSeenAt: Date;
-}): AdminUserListItem {
+}
+
+function toAdminListItem(row: AdminListRow, tags: string[] = []): AdminUserListItem {
   return {
     id: row.id,
     displayName: displayNameForUser({
@@ -222,6 +231,8 @@ function toAdminListItem(row: {
     inviteCode: row.inviteCode,
     invitedBy: row.invitedBy,
     invitedCount: Number(row.invitedCount ?? 0),
+    level: Number(row.level ?? 1),
+    tags,
     createdAt: row.createdAt.toISOString(),
     lastSeenAt: row.lastSeenAt.toISOString(),
   };
@@ -229,10 +240,27 @@ function toAdminListItem(row: {
 
 export async function listAdminUsers(
   db: Db,
-  opts: { page: number; pageSize: number; search?: string; status?: UserStatus },
+  opts: {
+    page: number;
+    pageSize: number;
+    search?: string;
+    status?: UserStatus;
+    tag?: string;
+    level?: number;
+    minLevel?: number;
+    maxLevel?: number;
+  },
 ): Promise<Paginated<AdminUserListItem>> {
   const conditions: SQL[] = [];
   if (opts.status) conditions.push(eq(users.status, opts.status));
+  if (opts.tag) {
+    conditions.push(
+      sql`exists (select 1 from user_tag_links utl where utl.user_id = ${users.id} and utl.tag_code = ${opts.tag})`,
+    );
+  }
+  if (opts.level !== undefined) conditions.push(sql`${userLevelSql()} = ${opts.level}`);
+  if (opts.minLevel !== undefined) conditions.push(sql`${userLevelSql()} >= ${opts.minLevel}`);
+  if (opts.maxLevel !== undefined) conditions.push(sql`${userLevelSql()} <= ${opts.maxLevel}`);
   if (opts.search && opts.search.trim()) {
     const q = opts.search.trim().slice(0, 64);
     const pattern = `%${escapeLike(q)}%`;
@@ -264,6 +292,7 @@ export async function listAdminUsers(
       inviteCode: users.inviteCode,
       invitedBy: users.invitedBy,
       invitedCount: invitedCountSql(),
+      level: userLevelSql(),
       createdAt: users.createdAt,
       lastSeenAt: users.lastSeenAt,
     })
@@ -273,8 +302,11 @@ export async function listAdminUsers(
     .limit(opts.pageSize)
     .offset((opts.page - 1) * opts.pageSize);
 
+  const crmOn = await isFlagOn(db, CRM_FLAG);
+  const tagMap = crmOn ? await getUserTagsMap(db, rows.map((r) => r.id)) : new Map<string, string[]>();
+
   return {
-    items: rows.map(toAdminListItem),
+    items: rows.map((row) => toAdminListItem(row, tagMap.get(row.id) ?? [])),
     page: opts.page,
     pageSize: opts.pageSize,
     total: Number(totalRow?.total ?? 0),
@@ -294,13 +326,17 @@ async function getAdminListItem(db: Db, userId: string): Promise<AdminUserListIt
       inviteCode: users.inviteCode,
       invitedBy: users.invitedBy,
       invitedCount: invitedCountSql(),
+      level: userLevelSql(),
       createdAt: users.createdAt,
       lastSeenAt: users.lastSeenAt,
     })
     .from(users)
     .where(eq(users.id, userId))
     .limit(1);
-  return row ? toAdminListItem(row) : null;
+  if (!row) return null;
+  const crmOn = await isFlagOn(db, CRM_FLAG);
+  const tags = crmOn ? await getUserTagCodes(db, userId) : [];
+  return toAdminListItem(row, tags);
 }
 
 export async function getAdminUserDetail(db: Db, userId: string): Promise<AdminUserDetail> {
@@ -322,6 +358,9 @@ export async function getAdminUserDetail(db: Db, userId: string): Promise<AdminU
     .where(eq(inviteBindings.inviteeId, user.id))
     .limit(1);
 
+  const crmOn = await isFlagOn(db, CRM_FLAG);
+  const notes = crmOn ? await listUserNotesRaw(db, user.id) : [];
+
   return {
     ...listItem,
     languageCode: normalizeLanguageCode(user.languageCode),
@@ -330,6 +369,7 @@ export async function getAdminUserDetail(db: Db, userId: string): Promise<AdminU
     inviteBoundAt: user.inviteBoundAt ? user.inviteBoundAt.toISOString() : null,
     invitedByDisplayName,
     channel: binding ? normalizeChannel(binding.channel) : null,
+    notes,
   };
 }
 
