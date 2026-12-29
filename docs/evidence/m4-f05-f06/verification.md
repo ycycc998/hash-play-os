@@ -28,12 +28,17 @@
 
 - 全量 `pnpm_config_verify_deps_before_run=false pnpm test`：**47 文件 / 509 项：504 passed、5 failed**
   （基线 457 + 本次新增 52 = 509，本次新增 52 项 0 失败）。
-- 5 项失败全部来自**同一工作区中另一 chat 未提交的 V1.0 改动**（不在本次提交内、未修改）：
-  1. `tests/features-api.test.ts` 2 项：`database/migrations/0013_v10_social_factory.sql`（untracked）与
-     `apps/api/src/services/features.ts` 未提交改动新增 flag 种子，既有断言 13 → 实际 14/15。
-  2. `tests/games-api.test.ts` 1 项：`packages/shared-types` 未提交改动新增 `hash-racing` GameCode 与种子。
-  3. `tests/web/unit.test.ts` 2 项：`packages/shared-types` 未提交改动新增错误码
-     `PUZZLE_NOT_FOUND` / `PUZZLE_ALREADY_SOLVED`，web/admin 文案尚未同步（该工作由对应 chat 负责）。
+- 5 项失败全部来自**同一工作区中另一 chat 未提交的 V1.0 改动**（不在本次 M4-F05/F06 提交内、本次未修改）：
+
+| # | 失败测试（完整用例名） | 归属改动（另一 chat 工作区） | 失败原因 / 责任范围 |
+| --- | --- | --- | --- |
+| 1 | `tests/features-api.test.ts` › 六个种子全部关闭，内部权益需批准；用户仅见 key/enabled；双向鉴权隔离 | `apps/api/src/services/features.ts` + `database/migrations/0013_v10_social_factory.sql`（未提交、未跟踪） | 新增 V1.0 flag 种子使实际 flag 数 15 ≠ 既有断言 13；应由 V1.0 改动方同步 `tests/features-api.test.ts` 断言 |
+| 2 | `tests/features-api.test.ts` › 0003/0004 幂等，保留配置与批准、规则种子与引擎一致 | `database/migrations/0013_v10_social_factory.sql`（未提交、未跟踪） | 迁移数实际 14（含 0013）≠ 既有断言 13；应由 V1.0 改动方同步迁移计数断言 |
+| 3 | `tests/games-api.test.ts` › 三款真实模块、规则/选项/名称 key 与启用状态 | `packages/shared-types/src/index.ts` + `database/src/schema.ts` + `packages/game-engine/src/index.ts` + `apps/api/src/services/games.ts`（均未提交） | 新增 `hash-racing` GameCode 与模块规则种子使模块列表多 1 项 ≠ 既有断言；应由 V1.0（M4-B13）改动方同步测试与 admin Games 页面字典 |
+| 4 | `tests/web/unit.test.ts` › shared-types 中每个 ERROR_CODE 都有 key，且 zh/en 文案都存在 | `packages/shared-types/src/index.ts`（未提交） | 新增 `PUZZLE_NOT_FOUND` / `PUZZLE_ALREADY_SOLVED` 错误码但 `apps/web/src/i18n/locales/{zh,en}.ts` 未同步文案；属 V1.0 解谜功能（M4-B13）对应改动方职责，不在 M4-F05/F06 范围 |
+| 5 | `tests/web/unit.test.ts` › 所有 shared-types 错误码和管理端补充码都有中文文案 | `packages/shared-types/src/index.ts`（未提交） | 同上，`apps/admin/src/lib/errors.ts` 缺少 `PUZZLE_*` 文案；属 V1.0 解谜功能（M4-B13）对应改动方职责 |
+
+> 复跑确认：上述 5 项在本次 M4-F05/F06 提交前后失败集合一致，均为另一 chat 未提交文件引起；本次新增的 52 项测试与既有前端 9 文件 117 项回归均 0 失败。另一 chat 后续提交/修复这些文件后需重新运行全量 `pnpm test`。
 - 类型检查：`pnpm --filter web typecheck` **退出 0**；`pnpm --filter admin typecheck` 与根
   `tsc --noEmit -p tsconfig.json` 仅剩 `apps/admin/src/pages/GamesPage.tsx` 4 条错误（因另一 chat 的
   `GameCode` 新增 `hash-racing` 但 admin Games 页面字典未同步，非本次文件）；本次新增/修改文件 0 类型错误。
