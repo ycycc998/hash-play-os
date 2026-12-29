@@ -1,8 +1,9 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { Bell, House, QrCode, UserRound, Users } from 'lucide-react';
+import { Bell, Gift, House, QrCode, Trophy, UserRound, Users } from 'lucide-react';
 import { Button } from '@web/components/ui/button';
+import { useFeatureFlags } from '@web/contexts/FeatureFlagsContext';
 import { useNotifications } from '@web/contexts/NotificationsContext';
 import { cn } from '@web/lib/utils';
 import { BrandMark } from './BrandMark';
@@ -37,11 +38,21 @@ const NAV_ITEMS = [
   { key: 'home', to: '/', icon: House, end: true },
   { key: 'share', to: '/share', icon: QrCode, end: false },
   { key: 'friends', to: '/friends', icon: Users, end: false },
+  { key: 'achievements', to: '/achievements', icon: Trophy, end: false, flag: 'v04.achievements' as const },
+  { key: 'rewards', to: '/rewards', icon: Gift, end: false, flag: 'v04.rewards' as const },
   { key: 'me', to: '/me', icon: UserRound, end: false },
 ] as const;
 
 export function AppShell() {
   const { t } = useTranslation();
+  const flags = useFeatureFlags();
+  const visibleNavItems = NAV_ITEMS.filter((item) => !('flag' in item) || flags.enabled(item.flag));
+  const navColsClass =
+    visibleNavItems.length >= 6
+      ? 'grid-cols-6'
+      : visibleNavItems.length === 5
+        ? 'grid-cols-5'
+        : 'grid-cols-4';
 
   return (
     <div className="min-h-dvh w-full bg-background md:bg-[radial-gradient(1100px_600px_at_50%_-10%,color-mix(in_srgb,var(--primary)_22%,transparent),transparent_62%)]">
@@ -65,8 +76,8 @@ export function AppShell() {
           aria-label={t('nav.home')}
           className="fixed bottom-0 left-1/2 z-40 w-full max-w-[480px] -translate-x-1/2 border-t border-border/70 bg-card/92 backdrop-blur-xl"
         >
-          <div className="grid grid-cols-4 px-2 pt-1.5 pb-safe">
-            {NAV_ITEMS.map((item) => {
+          <div className={`grid ${navColsClass} px-2 pt-1.5 pb-safe`}>
+            {visibleNavItems.map((item) => {
               const Icon = item.icon;
               return (
                 <NavLink

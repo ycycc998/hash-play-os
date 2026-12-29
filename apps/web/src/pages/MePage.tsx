@@ -9,8 +9,9 @@ import {
   type LanguageCode,
   type UserResponse,
 } from '@hash-play/shared-types';
-import { Bell, Check, ChevronRight, Coins, ListChecks, Loader2, LogOut } from 'lucide-react';
+import { Bell, Check, ChevronRight, Coins, Gift, ListChecks, Loader2, LogOut, Trophy } from 'lucide-react';
 import { Avatar } from '@web/components/Avatar';
+import { CosmeticsSection } from '@web/components/CosmeticsSection';
 import { PageHeader } from '@web/components/PageHeader';
 import { Badge } from '@web/components/ui/badge';
 import { Button } from '@web/components/ui/button';
@@ -28,6 +29,7 @@ import { Label } from '@web/components/ui/label';
 import { Switch } from '@web/components/ui/switch';
 import { useToast } from '@web/components/ui/toast';
 import { useAuth } from '@web/contexts/AuthContext';
+import { useFeatureFlags } from '@web/contexts/FeatureFlagsContext';
 import { applyLanguage, normalizeLanguage } from '@web/i18n';
 import { errorMessageKey } from '@web/lib/errors';
 import { getTelegramUser } from '@web/lib/telegram';
@@ -57,6 +59,9 @@ export function MePage() {
   const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const { user, request, updateUser, refreshMe, logout } = useAuth();
+  const flags = useFeatureFlags();
+  const achievementsEnabled = flags.enabled('v04.achievements');
+  const rewardsEnabled = flags.enabled('v04.rewards');
 
   const [nickname, setNickname] = React.useState(user?.nickname ?? '');
   const [savingNickname, setSavingNickname] = React.useState(false);
@@ -212,6 +217,8 @@ export function MePage() {
           </dl>
         </CardContent>
       </Card>
+
+      <CosmeticsSection />
 
       <Card className="mt-4">
         <CardHeader>
@@ -383,6 +390,44 @@ export function MePage() {
             </span>
             <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           </Link>
+          {achievementsEnabled && (
+            <Link
+              to="/achievements"
+              className="flex items-center gap-3 border-t border-border/60 px-4 py-3.5 transition-colors hover:bg-secondary/50 focus-visible:bg-secondary/50 focus-visible:outline-none"
+            >
+              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+                <Trophy className="size-4" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-2 text-[14px] font-semibold">
+                  {t('achievements.title')}
+                </span>
+                <span className="mt-0.5 block text-[12px] text-muted-foreground">
+                  {t('achievements.subtitle')}
+                </span>
+              </span>
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </Link>
+          )}
+          {rewardsEnabled && (
+            <Link
+              to="/rewards"
+              className="flex items-center gap-3 border-t border-border/60 px-4 py-3.5 transition-colors hover:bg-secondary/50 focus-visible:bg-secondary/50 focus-visible:outline-none"
+            >
+              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+                <Gift className="size-4" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-2 text-[14px] font-semibold">
+                  {t('rewards.title')}
+                </span>
+                <span className="mt-0.5 block text-[12px] text-muted-foreground">
+                  {t('rewards.subtitle')}
+                </span>
+              </span>
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </Link>
+          )}
         </CardContent>
       </Card>
 

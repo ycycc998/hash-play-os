@@ -8,6 +8,7 @@ import { ToastProvider } from '@web/components/ui/toast';
 import { AuthProvider, useAuth } from '@web/contexts/AuthContext';
 import { FeatureFlagsProvider } from '@web/contexts/FeatureFlagsContext';
 import { NotificationsProvider } from '@web/contexts/NotificationsContext';
+import { AchievementsPage } from '@web/pages/AchievementsPage';
 import { ComingSoonPage } from '@web/pages/ComingSoonPage';
 import { FriendsPage } from '@web/pages/FriendsPage';
 import { HomePage } from '@web/pages/HomePage';
@@ -15,6 +16,7 @@ import { LoginPage } from '@web/pages/LoginPage';
 import { MePage } from '@web/pages/MePage';
 import { NotFoundPage } from '@web/pages/NotFoundPage';
 import { NotificationsPage } from '@web/pages/NotificationsPage';
+import { RewardsPage } from '@web/pages/RewardsPage';
 import { SharePage } from '@web/pages/SharePage';
 
 const GamesPage = React.lazy(() => import('@web/pages/GamesPage').then(m => ({ default: m.GamesPage })));
@@ -66,6 +68,9 @@ export default function App() {
               <Route path="coming-soon/points" element={<Navigate to="/points" replace />} /><Route path="coming-soon/tasks" element={<Navigate to="/tasks" replace />} /><Route path="coming-soon/games" element={<Navigate to="/games" replace />} />
               <Route path="share" element={<SharePage />} />
               <Route path="friends" element={<FriendsPage />} />
+              <Route path="achievements" element={<AchievementsPage />} />
+              <Route path="rewards" element={<RewardsPage />} />
+              <Route path="rewards/history" element={<RewardsPage />} />
               <Route path="me" element={<MePage />} />
               <Route path="notifications" element={<NotificationsPage />} />
               <Route path="coming-soon/:feature" element={<ComingSoonPage />} />

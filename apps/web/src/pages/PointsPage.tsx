@@ -6,6 +6,7 @@ import { useAuth } from '@web/contexts/AuthContext';
 import { Button } from '@web/components/ui/button';
 import { useToast } from '@web/components/ui/toast';
 import { errorMessageKey } from '@web/lib/errors';
+import { POINTS_CHANGED_EVENT } from '@web/lib/points';
 const panel = 'rounded-2xl border border-border bg-card p-4 space-y-3';
 export function PointsBalance({ data }: {
   data: PointsMeResponse;
@@ -31,15 +32,20 @@ export function PointsSummary() {
   const [error, setError] = React.useState<unknown>();
   React.useEffect(() => {
     let active = true;
-    request<PointsMeResponse>(API_PATHS.pointsMe).then(d => {
-      if (active)
-        setData(d);
-    }).catch(e => {
-      if (active)
-        setError(e);
-    });
+    const load = () => {
+      request<PointsMeResponse>(API_PATHS.pointsMe).then(d => {
+        if (active)
+          setData(d);
+      }).catch(e => {
+        if (active)
+          setError(e);
+      });
+    };
+    load();
+    window.addEventListener(POINTS_CHANGED_EVENT, load);
     return () => {
       active = false;
+      window.removeEventListener(POINTS_CHANGED_EVENT, load);
     };
   }, [request]);
   return <div className="mb-4 space-y-3">{data && <PointsBalance data={data} />}{error ? <p role="alert">{t(errorMessageKey(error))}</p> : !data && <p>{t('common.loading')}</p>}<nav className="grid grid-cols-2 gap-3 text-primary">
