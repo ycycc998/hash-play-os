@@ -27,6 +27,8 @@ import { registerPointRoutes } from './routes/points';
 import { registerAdminRoutes } from './routes/admin';
 import { registerAdminAnalyticsRoutes } from './routes/admin-analytics';
 import { registerAdminCrmRoutes } from './routes/admin-crm';
+import { registerCampaignRoutes } from './routes/campaigns';
+import { registerFeedbackRoutes } from './routes/feedback';
 import { registerAuthRoutes } from './routes/auth';
 import { registerInviteRoutes } from './routes/invite';
 import { registerEventRoutes } from './routes/events';
@@ -262,6 +264,8 @@ export async function createApp(options: CreateAppOptions = {}): Promise<AppBund
   registerAdminRoutes(app, ctx, requireAdmin);
   registerAdminCrmRoutes(app, ctx, requireAdmin);
   registerAdminAnalyticsRoutes(app, ctx, requireAdmin);
+  registerCampaignRoutes(app, ctx, requireUser, requireAdmin);
+  registerFeedbackRoutes(app, ctx, requireUser, requireAdmin);
 
   app.addHook('onClose', async () => {
     if (handle) await handle.close();

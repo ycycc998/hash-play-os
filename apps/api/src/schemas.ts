@@ -139,6 +139,109 @@ export const idParamsSchema = z.object({
   id: z.string().uuid(),
 });
 
+// ---------- V0.5 活动 / 消息 / 反馈（M4-B11 / M4-B12）----------
+const plainText = (min: number, max: number) =>
+  z
+    .string()
+    .refine((v) => {
+      const trimmed = v.replace(/\r\n?/g, '\n').trim();
+      return trimmed.length >= min && trimmed.length <= max;
+    }, `Must be ${min}-${max} characters`)
+    .refine(
+      (v) => !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(v.replace(/\r\n?/g, '\n').trim()),
+      'Contains control characters',
+    );
+
+const isoDateTime = z
+  .string()
+  .trim()
+  .min(10)
+  .max(64)
+  .refine((v) => !Number.isNaN(Date.parse(v)), 'Invalid datetime');
+
+const campaignCode = z.string().regex(/^[a-z0-9_]{1,64}$/);
+export const campaignCodeParamsSchema = z.object({ code: campaignCode });
+
+const campaignFields = {
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(64)
+    .refine((v) => !/[\u0000-\u001f\u007f]/.test(v), 'Campaign name contains control characters'),
+  nameKey: z.string().trim().min(1).max(128).nullable().optional(),
+  descriptionKey: z.string().trim().min(1).max(128).nullable().optional(),
+  startsAt: isoDateTime,
+  endsAt: isoDateTime,
+  rewardHp: z.number().int().min(0).max(1000000).optional(),
+  rewardXp: z.number().int().min(0).max(1000000).optional(),
+  rewardCosmeticCode: z.string().trim().regex(/^[a-z0-9_]{1,64}$/).nullable().optional(),
+  enabled: z.boolean().optional(),
+};
+
+export const createCampaignSchema = z.object({ code: campaignCode, ...campaignFields }).strict();
+
+export const updateCampaignSchema = z
+  .object({
+    name: campaignFields.name.optional(),
+    nameKey: campaignFields.nameKey,
+    descriptionKey: campaignFields.descriptionKey,
+    startsAt: campaignFields.startsAt.optional(),
+    endsAt: campaignFields.endsAt.optional(),
+    rewardHp: campaignFields.rewardHp,
+    rewardXp: campaignFields.rewardXp,
+    rewardCosmeticCode: campaignFields.rewardCosmeticCode,
+    enabled: campaignFields.enabled,
+  })
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, 'At least one field is required');
+
+export const messageAudienceFilterSchema = z
+  .object({
+    levelMin: z.number().int().min(1).max(1000).optional(),
+    levelMax: z.number().int().min(1).max(1000).optional(),
+  })
+  .strict()
+  .refine((v) => v.levelMin === undefined || v.levelMax === undefined || v.levelMin <= v.levelMax, {
+    message: 'levelMin must be <= levelMax',
+    path: ['levelMin'],
+  });
+
+export const createMessageTemplateSchema = z
+  .object({
+    code: campaignCode,
+    titleKey: z.string().trim().min(1).max(128),
+    body: plainText(1, 2000),
+    audienceFilter: messageAudienceFilterSchema.optional(),
+  })
+  .strict();
+
+export const dispatchNotificationSchema = z
+  .object({
+    templateCode: campaignCode,
+    idempotencyKey: z.string().trim().min(1).max(128),
+    targetFilter: messageAudienceFilterSchema.optional(),
+  })
+  .strict();
+
+export const createFeedbackSchema = z.object({ body: plainText(1, 2000) }).strict();
+
+export const adminFeedbackQuerySchema = z
+  .object({
+    page: z.coerce.number().int().min(1).max(1000000).default(1),
+    pageSize: z.coerce.number().int().min(1).max(100).default(20),
+    status: z.enum(['open', 'replied', 'closed']).optional(),
+  })
+  .strict();
+
+export const updateAdminFeedbackSchema = z
+  .object({
+    status: z.enum(['open', 'replied', 'closed']).optional(),
+    reply: plainText(1, 2000).optional(),
+  })
+  .strict()
+  .refine((v) => v.status !== undefined || v.reply !== undefined, 'At least one field is required');
+
 export const updateUserStatusSchema = z
   .object({
     status: z.enum(['active', 'banned']),
