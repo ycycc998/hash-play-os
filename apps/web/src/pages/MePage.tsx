@@ -9,7 +9,19 @@ import {
   type LanguageCode,
   type UserResponse,
 } from '@hash-play/shared-types';
-import { Bell, Check, ChevronRight, Coins, Gift, ListChecks, Loader2, LogOut, Trophy } from 'lucide-react';
+import {
+  Bell,
+  Check,
+  ChevronRight,
+  Coins,
+  Gift,
+  ListChecks,
+  Loader2,
+  LogOut,
+  Megaphone,
+  MessageSquare,
+  Trophy,
+} from 'lucide-react';
 import { Avatar } from '@web/components/Avatar';
 import { CosmeticsSection } from '@web/components/CosmeticsSection';
 import { PageHeader } from '@web/components/PageHeader';
@@ -62,6 +74,8 @@ export function MePage() {
   const flags = useFeatureFlags();
   const achievementsEnabled = flags.enabled('v04.achievements');
   const rewardsEnabled = flags.enabled('v04.rewards');
+  const campaignsEnabled = flags.enabled('v05.campaigns');
+  const feedbackEnabled = flags.enabled('v05.feedback');
 
   const [nickname, setNickname] = React.useState(user?.nickname ?? '');
   const [savingNickname, setSavingNickname] = React.useState(false);
@@ -390,6 +404,46 @@ export function MePage() {
             </span>
             <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           </Link>
+          {campaignsEnabled && (
+            <Link
+              to="/campaigns"
+              data-testid="me-link-campaigns"
+              className="flex items-center gap-3 border-t border-border/60 px-4 py-3.5 transition-colors hover:bg-secondary/50 focus-visible:bg-secondary/50 focus-visible:outline-none"
+            >
+              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+                <Megaphone className="size-4" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-2 text-[14px] font-semibold">
+                  {t('campaigns.title')}
+                </span>
+                <span className="mt-0.5 block text-[12px] text-muted-foreground">
+                  {t('campaigns.subtitle')}
+                </span>
+              </span>
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </Link>
+          )}
+          {feedbackEnabled && (
+            <Link
+              to="/feedback"
+              data-testid="me-link-feedback"
+              className="flex items-center gap-3 border-t border-border/60 px-4 py-3.5 transition-colors hover:bg-secondary/50 focus-visible:bg-secondary/50 focus-visible:outline-none"
+            >
+              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+                <MessageSquare className="size-4" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-2 text-[14px] font-semibold">
+                  {t('feedback.title')}
+                </span>
+                <span className="mt-0.5 block text-[12px] text-muted-foreground">
+                  {t('feedback.subtitle')}
+                </span>
+              </span>
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </Link>
+          )}
           {achievementsEnabled && (
             <Link
               to="/achievements"

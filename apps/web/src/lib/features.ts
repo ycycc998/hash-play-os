@@ -11,6 +11,14 @@ export const FEATURE_KEYS = [
   'v04.achievements',
   'v04.cosmetics',
   'v04.rewards',
+  // V0.5 用户态入口：活动参与与用户反馈（其余 v05.* 为后台/埋点开关）
+  'v05.growth_attribution',
+  'v05.growth_rewards',
+  'v05.growth_funnel',
+  'v05.crm',
+  'v05.analytics',
+  'v05.campaigns',
+  'v05.feedback',
 ] as const;
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number];

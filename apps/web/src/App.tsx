@@ -9,7 +9,9 @@ import { AuthProvider, useAuth } from '@web/contexts/AuthContext';
 import { FeatureFlagsProvider } from '@web/contexts/FeatureFlagsContext';
 import { NotificationsProvider } from '@web/contexts/NotificationsContext';
 import { AchievementsPage } from '@web/pages/AchievementsPage';
+import { CampaignsPage } from '@web/pages/CampaignsPage';
 import { ComingSoonPage } from '@web/pages/ComingSoonPage';
+import { FeedbackPage } from '@web/pages/FeedbackPage';
 import { FriendsPage } from '@web/pages/FriendsPage';
 import { HomePage } from '@web/pages/HomePage';
 import { LoginPage } from '@web/pages/LoginPage';
@@ -69,6 +71,8 @@ export default function App() {
               <Route path="share" element={<SharePage />} />
               <Route path="friends" element={<FriendsPage />} />
               <Route path="achievements" element={<AchievementsPage />} />
+              <Route path="campaigns" element={<CampaignsPage />} />
+              <Route path="feedback" element={<FeedbackPage />} />
               <Route path="rewards" element={<RewardsPage />} />
               <Route path="rewards/history" element={<RewardsPage />} />
               <Route path="me" element={<MePage />} />
