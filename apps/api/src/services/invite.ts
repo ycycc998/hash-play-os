@@ -28,6 +28,12 @@ import { writeAudit } from '../lib/audit';
 import { displayNameForUser, toUserPublic } from '../lib/user-view';
 import { handleInviteBoundTx } from './points';
 import { isFlagOn } from './features';
+import {
+  COSMETICS_FLAG,
+  EMPTY_EQUIPPED,
+  effectiveEquipped,
+  loadEnabledCosmeticStatusMap,
+} from './cosmetics';
 import { trackEvent } from './events';
 
 export interface InviteEnv {
@@ -378,6 +384,8 @@ export async function listInvitedFriends(
   pageSize: number,
 ): Promise<Paginated<InviteFriendItem>> {
   const [totalRow] = await db.select({ total: count() }).from(users).where(eq(users.invitedBy, inviterId));
+  const cosmeticsOn = await isFlagOn(db, COSMETICS_FLAG);
+  const statusMap = cosmeticsOn ? await loadEnabledCosmeticStatusMap(db) : new Map();
   const rows = await db
     .select({
       userId: users.id,
@@ -388,6 +396,9 @@ export async function listInvitedFriends(
       status: users.status,
       inviteBoundAt: users.inviteBoundAt,
       createdAt: users.createdAt,
+      avatarCosmetic: users.avatarCosmetic,
+      frameCosmetic: users.frameCosmetic,
+      badgeCosmetic: users.badgeCosmetic,
       channel: inviteBindings.channel,
       joinedAt: sql<Date>`coalesce(${inviteBindings.createdAt}, ${users.inviteBoundAt}, ${users.createdAt})`,
     })
@@ -413,6 +424,16 @@ export async function listInvitedFriends(
       joinedAt: joined.toISOString(),
       status: row.status === 'banned' ? 'banned' : 'active',
       channel: row.channel ? normalizeChannel(row.channel) : 'unknown',
+      cosmetics: cosmeticsOn
+        ? effectiveEquipped(
+            {
+              avatarCosmetic: row.avatarCosmetic,
+              frameCosmetic: row.frameCosmetic,
+              badgeCosmetic: row.badgeCosmetic,
+            },
+            statusMap,
+          )
+        : { ...EMPTY_EQUIPPED },
     };
   });
 

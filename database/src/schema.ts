@@ -33,6 +33,10 @@ export const users = pgTable(
     invitedBy: uuid('invited_by').references((): AnyPgColumn => users.id),
     inviteBoundAt: timestamp('invite_bound_at', { withTimezone: true }),
     notifyOptIn: boolean('notify_opt_in').notNull().default(true),
+    /** M4-B06 当前佩戴装饰键（可空；禁用物品展示时回退为 null） */
+    avatarCosmetic: text('avatar_cosmetic'),
+    frameCosmetic: text('frame_cosmetic'),
+    badgeCosmetic: text('badge_cosmetic'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().default(now),
   },
@@ -313,9 +317,116 @@ export const growthRewards = pgTable(
   ],
 );
 
+/** M4-B05 成就定义与用户领取状态 */
+export const achievementDefinitions = pgTable('achievement_definitions', {
+  code: text('code').primaryKey(),
+  name: text('name').notNull(),
+  nameKey: text('name_key').notNull(),
+  descriptionKey: text('description_key').notNull(),
+  metricKey: text('metric_key').notNull(),
+  threshold: integer('threshold').notNull(),
+  rewardHp: integer('reward_hp').notNull().default(0),
+  rewardXp: integer('reward_xp').notNull().default(0),
+  badgeKey: text('badge_key'),
+  enabled: boolean('enabled').notNull().default(true),
+  sortOrder: integer('sort_order').notNull().default(0),
+  version: integer('version').notNull().default(1),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
+});
+export const userAchievements = pgTable(
+  'user_achievements',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    achievementCode: text('achievement_code')
+      .notNull()
+      .references(() => achievementDefinitions.code),
+    unlockedAt: timestamp('unlocked_at', { withTimezone: true }),
+    claimedAt: timestamp('claimed_at', { withTimezone: true }),
+    periodKey: text('period_key').notNull().default('lifetime'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.achievementCode] }),
+    index('user_achievements_user_idx').on(t.userId),
+  ],
+);
+
+/** M4-B06 虚拟装饰目录与用户拥有关系（仅内置白名单资源键） */
+export const cosmeticItems = pgTable('cosmetic_items', {
+  code: text('code').primaryKey(),
+  type: text('type').notNull(),
+  name: text('name').notNull(),
+  nameKey: text('name_key').notNull(),
+  assetKey: text('asset_key').notNull(),
+  enabled: boolean('enabled').notNull().default(true),
+  sortOrder: integer('sort_order').notNull().default(0),
+});
+export const userCosmetics = pgTable(
+  'user_cosmetics',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    cosmeticCode: text('cosmetic_code')
+      .notNull()
+      .references(() => cosmeticItems.code),
+    acquiredAt: timestamp('acquired_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.cosmeticCode] }),
+    index('user_cosmetics_cosmetic_idx').on(t.cosmeticCode),
+  ],
+);
+
+/** M4-B07 内部虚拟权益与只追加兑换记录 */
+export const rewardItems = pgTable('reward_items', {
+  code: text('code').primaryKey(),
+  name: text('name').notNull(),
+  nameKey: text('name_key').notNull(),
+  descriptionKey: text('description_key').notNull(),
+  costHp: integer('cost_hp').notNull(),
+  grantType: text('grant_type').notNull(),
+  grantRef: text('grant_ref').notNull(),
+  stock: integer('stock'),
+  perUserLimit: integer('per_user_limit'),
+  enabled: boolean('enabled').notNull().default(true),
+  sortOrder: integer('sort_order').notNull().default(0),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
+});
+export const rewardRedemptions = pgTable(
+  'reward_redemptions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    rewardCode: text('reward_code')
+      .notNull()
+      .references(() => rewardItems.code),
+    costHp: integer('cost_hp').notNull(),
+    grantType: text('grant_type').notNull(),
+    grantRef: text('grant_ref').notNull(),
+    status: text('status').notNull().default('completed'),
+    idempotencyKey: text('idempotency_key').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [
+    uniqueIndex('reward_redemptions_user_idempotency_uq').on(t.userId, t.idempotencyKey),
+    index('reward_redemptions_user_created_idx').on(t.userId, t.createdAt),
+    index('reward_redemptions_reward_idx').on(t.rewardCode, t.userId),
+  ],
+);
+
 export const schema = {
   featureFlags,
   growthRewards,
+  achievementDefinitions,
+  userAchievements,
+  cosmeticItems,
+  userCosmetics,
+  rewardItems,
+  rewardRedemptions,
   gameModules, gameRuleVersions, gameCommitments, userGameState, gameRounds,
   pointAccounts, pointLedger, taskDefinitions, userTaskProgress,
   users,
@@ -341,4 +452,10 @@ export type PointLedgerRow = typeof pointLedger.$inferSelect;
 export type TaskDefinitionRow = typeof taskDefinitions.$inferSelect;
 export type UserTaskProgressRow = typeof userTaskProgress.$inferSelect;
 export type GrowthRewardRow = typeof growthRewards.$inferSelect;
+export type AchievementDefinitionRow = typeof achievementDefinitions.$inferSelect;
+export type UserAchievementRow = typeof userAchievements.$inferSelect;
+export type CosmeticItemRow = typeof cosmeticItems.$inferSelect;
+export type UserCosmeticRow = typeof userCosmetics.$inferSelect;
+export type RewardItemRow = typeof rewardItems.$inferSelect;
+export type RewardRedemptionRow = typeof rewardRedemptions.$inferSelect;
 export type AdminRole = 'super_admin' | 'operator' | 'viewer';

@@ -19,6 +19,9 @@ import type { AppContext } from './context';
 import { AppError } from './errors';
 import { makeRequireAdmin, makeRequireUser } from './lib/guards';
 import { registerFeatureRoutes } from './routes/features';
+import { registerAchievementRoutes } from './routes/achievements';
+import { registerCosmeticRoutes } from './routes/cosmetics';
+import { registerRewardRoutes } from './routes/rewards';
 import { registerGameRoutes } from './routes/games';
 import { registerPointRoutes } from './routes/points';
 import { registerAdminRoutes } from './routes/admin';
@@ -243,6 +246,9 @@ export async function createApp(options: CreateAppOptions = {}): Promise<AppBund
   const requireAdmin = makeRequireAdmin(db);
 
   registerFeatureRoutes(app, ctx, requireUser, requireAdmin);
+  registerAchievementRoutes(app, ctx, requireUser, requireAdmin);
+  registerCosmeticRoutes(app, ctx, requireUser, requireAdmin);
+  registerRewardRoutes(app, ctx, requireUser, requireAdmin);
   registerGameRoutes(app, ctx, requireUser, requireAdmin);
   registerPointRoutes(app, ctx, requireUser, requireAdmin);
   registerStatusRoutes(app, ctx);

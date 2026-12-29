@@ -1,0 +1,72 @@
+$ vitest run --reporter=default --reporter=json --out$ vitest run --reporter=default --reporter=json --outputFile=artifacts/vitest-results.json && node scripts/write-test-summary.mjs
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/Users/herry/Documents/Alma/2026-12-29/chat-my7lbv6b/hash-play-os[39m
+
+ [32m✓[39m tests/admin-system.test.ts [2m([22m[2m26 tests[22m[2m)[22m[33m 4972[2mms[22m[39m
+     [33m[2m✓[22m[39m 413：请求体超过上限返回 PAYLOAD_TOO_LARGE，且不泄露堆栈 [33m 492[2mms[22m[39m
+     [33m[2m✓[22m[39m 默认关闭：POST /api/auth/dev 不存在（404） [33m 481[2mms[22m[39m
+     [33m[2m✓[22m[39m 显式开启：HMAC 签名正确可登录，签名错误或被篡改返回 401 INVALID_DEV_AUTH [33m 495[2mms[22m[39m
+     [33m[2m✓[22m[39m 生产模式（NODE_ENV=production）：即使 HASH_PLAY_DEV_AUTH=1 也不存在 dev 登录 [33m 492[2mms[22m[39m
+     [33m[2m✓[22m[39m 管理员封禁与邀请绑定都会写入 audit_logs 表 [33m 521[2mms[22m[39m
+ [32m✓[39m tests/games-api.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 1395[2mms[22m[39m
+     [33m[2m✓[22m[39m 超过阈值 429 + 统一错误 + Retry-After [33m 502[2mms[22m[39m
+ [32m✓[39m tests/features-api.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 1438[2mms[22m[39m
+     [33m[2m✓[22m[39m 0003/0004 幂等，保留配置与批准、规则种子与引擎一致 [33m 505[2mms[22m[39m
+ [32m✓[39m tests/static-hosting.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 1271[2mms[22m[39m
+     [33m[2m✓[22m[39m 404：/ 返回 JSON 404，不影响 API 与测试 [33m 506[2mms[22m[39m
+ [32m✓[39m tests/growth-rewards.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 10 ✓ tests/growth-funnel.test.ts (8 tests) 1067ms
+ ✓ tests/growth-events.test.ts (10 tests) 1782ms
+ ✓ tests/auth-invite.test.ts (18 tests) 1004ms
+ ✓ tests/growth-attribution.test.ts (15 tests) 978ms
+ ✓ tests/web/web-app.test.tsx (27 tests) 782ms
+     ✓ 静默登录邀请状态 rejected：仅 rejected 提示拒绝  328ms
+ ✓ tests/telegram-auth.test.ts (11 tests) 760ms
+ ✓ tests/admin/admin-app.test.tsx (18 tests) 423ms
+ ✓ tests/admin/features.test.tsx (11 tests) 230ms
+ ✓ tests/admin/points.test.tsx (9 tests) 192ms
+ ✓ tests/admin/growth.test.tsx (9 tests) 163ms
+ ✓ tests/web/growth.test.tsx (13 tests) 155ms
+ ✓ tests/web/games-v04.test.tsx (8 tests) 139ms
+ ✓ tests/web/games.test.tsx (10 tests) 149ms
+ ✓ tests/web/points.test.tsx (11 tests) 116ms
+ ✓ tests/admin/games.test.tsx (4 tests) 103ms
+ ✓ tests/web/features.test.tsx (12 tests) 83ms
+ ✓ tests/web/unit.test.ts (20 tests) 26ms
+ ✓ tests/games-engine.test.ts (18 tests) 8ms
+ ✓ tests/points-engine.test.ts (6 tests) 3ms
+ ✓ tests/bot.test.ts (6 tests) 3ms
+ ✓ tests/achievement-engine.test.ts (12 tests) 3ms
+ ✓ tests/growth-startparam.test.ts (16 tests) 3ms
+
+ Test Files  31 passed (31)
+      Tests  378 passed (378)
+   Start at  13:15:54
+   Duration  36.15s (transform 632ms, setup 687ms, import 7.60s, tests 23.52s, environment 2.15s)
+
+JSON report written to /Users/herry/Documents/Alma/2026-12-29/chat-my7lbv6b/hash-play-os/artifacts/vitest-results.json
+
+[test-summary] PASS — 378 passed, 0 failed, 0 skipped in 31 files
+[test-summary] Wrote artifacts/test-summary.md
+[2m9 tests[22m[2m)[22m[32m 179[2mms[22m[39m
+ [32m✓[39m tests/web/growth.test.tsx [2m([22m[2m13 tests[22m[2m)[22m[32m 168[2mms[22m[39m
+ [32m✓[39m tests/web/games-v04.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[32m 154[2mms[22m[39m
+ [32m✓[39m tests/web/games.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[32m 220[2mms[22m[39m
+ [32m✓[39m tests/web/points.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[32m 131[2mms[22m[39m
+ [32m✓[39m tests/admin/games.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 121[2mms[22m[39m
+ [32m✓[39m tests/web/features.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[32m 94[2mms[22m[39m
+ [32m✓[39m tests/web/unit.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m tests/games-engine.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/points-engine.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/bot.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/achievement-engine.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/growth-startparam.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m31 passed[39m[22m[90m (31)[39m
+[2m      Tests [22m [1m[32m378 passed[39m[22m[90m (378)[39m
+[2m   Start at [22m 13:15:40
+[2m   Duration [22m 34.66s[2m (transform 629ms, setup 668ms, import 7.38s, tests 21.90s, environment 2.52s)[22m
+
+JSON report written to /Users/herry/Documents/Alma/2026-12-29/chat-my7lbv6b/hash-play-os/artifacts/vitest-results.json
+
+[test-summary] PASS — 378 passed, 0 failed, 0 skipped in 31 files
+[test-summary] Wrote artifacts/test-summary.md

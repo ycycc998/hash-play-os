@@ -109,7 +109,7 @@ interface RecordLedgerInput {
  * 事务内写入账本并同步账户余额/等级。
  * 调用方必须已持有 users 行锁（lockUser）。
  */
-async function recordLedgerEntryTx(tx: Db, input: RecordLedgerInput) {
+export async function recordLedgerEntryTx(tx: Db, input: RecordLedgerInput) {
   const account = await ensurePointAccountTx(tx, input.userId);
   const currentBalance = input.currency === 'HP' ? account.hpBalance : account.xp;
 

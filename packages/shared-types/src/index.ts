@@ -39,6 +39,17 @@ export const ERROR_CODES = {
   TASK_NOT_COMPLETED: 'TASK_NOT_COMPLETED',
   TASK_ALREADY_CLAIMED: 'TASK_ALREADY_CLAIMED',
   TASK_DAILY_LIMIT_REACHED: 'TASK_DAILY_LIMIT_REACHED',
+  ACHIEVEMENT_NOT_FOUND: 'ACHIEVEMENT_NOT_FOUND',
+  ACHIEVEMENT_NOT_UNLOCKED: 'ACHIEVEMENT_NOT_UNLOCKED',
+  ACHIEVEMENT_ALREADY_CLAIMED: 'ACHIEVEMENT_ALREADY_CLAIMED',
+  COSMETIC_NOT_FOUND: 'COSMETIC_NOT_FOUND',
+  COSMETIC_NOT_OWNED: 'COSMETIC_NOT_OWNED',
+  COSMETIC_ALREADY_EXISTS: 'COSMETIC_ALREADY_EXISTS',
+  REWARD_NOT_FOUND: 'REWARD_NOT_FOUND',
+  REWARD_DISABLED: 'REWARD_DISABLED',
+  REWARD_OUT_OF_STOCK: 'REWARD_OUT_OF_STOCK',
+  REWARD_LIMIT_REACHED: 'REWARD_LIMIT_REACHED',
+  REWARD_ALREADY_EXISTS: 'REWARD_ALREADY_EXISTS',
   BAD_REQUEST: 'BAD_REQUEST',
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   NOT_FOUND: 'NOT_FOUND',
@@ -97,6 +108,22 @@ export const API_PATHS = {
   adminPointsAdjust: '/api/admin/points/adjust',
   adminTasks: '/api/admin/tasks',
   adminTask: '/api/admin/tasks/:code',
+  achievements: '/api/achievements',
+  achievementClaim: '/api/achievements/:code/claim',
+  adminAchievements: '/api/admin/achievements',
+  adminAchievement: '/api/admin/achievements/:code',
+  cosmetics: '/api/cosmetics',
+  profileCosmetics: '/api/profile/cosmetics',
+  meCosmetics: '/api/me/cosmetics',
+  adminCosmetics: '/api/admin/cosmetics',
+  adminCosmetic: '/api/admin/cosmetics/:code',
+  adminUserCosmetics: '/api/admin/users/:id/cosmetics',
+  rewards: '/api/rewards',
+  rewardRedeem: '/api/rewards/:code/redeem',
+  rewardsHistory: '/api/rewards/history',
+  adminRewards: '/api/admin/rewards',
+  adminReward: '/api/admin/rewards/:code',
+  adminRewardRedemptions: '/api/admin/rewards/redemptions',
   health: '/api/health',
   status: '/api/status',
   authTelegram: '/api/auth/telegram',
@@ -206,6 +233,8 @@ export interface InviteFriendItem {
   joinedAt: string;
   status: UserStatus;
   channel: InviteChannel;
+  /** 好友当前佩戴的脱敏装饰键（v04.cosmetics 关闭时全为 null；不含 telegramId） */
+  cosmetics?: EquippedCosmetics;
 }
 
 export interface InviteBindRequest {
@@ -222,6 +251,8 @@ export interface InviteBindResponse {
 export interface MeResponse {
   user: UserPublic;
   invite: InviteOverview;
+  /** 本人当前佩戴的装饰键（v04.cosmetics 关闭时全为 null） */
+  cosmetics?: EquippedCosmetics;
 }
 
 export interface UpdateSettingsRequest {
@@ -657,6 +688,165 @@ export interface AdminFeatureItem extends FeatureItem {
 export interface AdminFeaturesResponse { items: AdminFeatureItem[] }
 export interface UpdateFeatureRequest { enabled: boolean }
 export interface FeatureResponse { feature: AdminFeatureItem }
+
+// ---------- M4 / V0.4 成就（B05，受 v04.achievements 控制）----------
+export interface AchievementItem {
+  code: string;
+  name: string;
+  nameKey: string;
+  descriptionKey: string;
+  metricKey: string;
+  threshold: number;
+  progress: number;
+  unlocked: boolean;
+  unlockedAt: string | null;
+  claimed: boolean;
+  claimedAt: string | null;
+  rewardHp: number;
+  rewardXp: number;
+  badgeKey: string | null;
+  enabled: boolean;
+  sortOrder: number;
+  version: number;
+}
+export interface AchievementsResponse { items: AchievementItem[] }
+export interface ClaimAchievementResponse {
+  achievement: AchievementItem;
+  points: PointsMeResponse;
+  granted: { hp: number; xp: number; badgeKey: string | null };
+}
+export interface AdminAchievementDefinition extends Omit<AchievementItem, 'progress' | 'unlocked' | 'unlockedAt' | 'claimed' | 'claimedAt'> {
+  claimCount: number;
+  unlockedCount: number;
+  updatedAt: string;
+}
+export interface AdminAchievementsResponse { items: AdminAchievementDefinition[] }
+export interface AdminAchievementResponse { achievement: AdminAchievementDefinition }
+export interface UpdateAdminAchievementRequest { enabled: boolean }
+
+// ---------- M4 / V0.4 装饰（B06，受 v04.cosmetics 控制）----------
+export const COSMETIC_TYPES = ['avatar', 'frame', 'badge'] as const;
+export type CosmeticType = (typeof COSMETIC_TYPES)[number];
+/** 内置资源白名单键：只允许这些静态键，绝不接受外部 URL 或任意字符串 */
+export const COSMETIC_ASSET_KEYS: Readonly<Record<CosmeticType, readonly string[]>> = {
+  avatar: ['avatar_default', 'avatar_nova', 'avatar_pixel', 'avatar_leaf'],
+  frame: ['frame_bronze', 'frame_silver', 'frame_gold', 'frame_neon'],
+  badge: ['badge_first_challenge', 'badge_veteran', 'badge_inviter', 'badge_level2', 'badge_hp100', 'badge_collector'],
+};
+export function isCosmeticAssetKey(type: CosmeticType, assetKey: string): boolean {
+  return (COSMETIC_ASSET_KEYS[type] as readonly string[]).includes(assetKey);
+}
+export interface EquippedCosmetics {
+  avatar: string | null;
+  frame: string | null;
+  badge: string | null;
+}
+export interface CosmeticItem {
+  code: string;
+  type: CosmeticType;
+  name: string;
+  nameKey: string;
+  assetKey: string;
+  enabled: boolean;
+  sortOrder: number;
+}
+export interface CosmeticCatalogItem extends CosmeticItem { owned: boolean }
+export interface OwnedCosmeticItem extends CosmeticItem { acquiredAt: string }
+export interface CosmeticsResponse {
+  catalog: CosmeticCatalogItem[];
+  owned: OwnedCosmeticItem[];
+  equipped: EquippedCosmetics;
+}
+export interface UpdateCosmeticsRequest {
+  avatar?: string | null;
+  frame?: string | null;
+  badge?: string | null;
+}
+export interface UpdateCosmeticsResponse { equipped: EquippedCosmetics }
+export interface AdminCosmeticItem extends CosmeticItem { ownedCount: number }
+export interface AdminCosmeticsResponse { items: AdminCosmeticItem[] }
+export interface CreateCosmeticRequest {
+  code: string;
+  type: CosmeticType;
+  name: string;
+  nameKey: string;
+  assetKey: string;
+  enabled?: boolean;
+  sortOrder?: number;
+}
+export interface AdminCosmeticResponse { item: AdminCosmeticItem }
+export interface UpdateAdminCosmeticRequest { enabled: boolean }
+export interface AdminGrantCosmeticRequest { cosmeticCode: string }
+export interface AdminGrantCosmeticResponse {
+  userId: string;
+  cosmeticCode: string;
+  granted: boolean;
+}
+
+// ---------- M4 / V0.4 内部权益（B07，受 v04.rewards 控制且需批准）----------
+export const REWARD_GRANT_TYPES = ['cosmetic', 'title', 'event_pass'] as const;
+export type RewardGrantType = (typeof REWARD_GRANT_TYPES)[number];
+export interface RewardItem {
+  code: string;
+  name: string;
+  nameKey: string;
+  descriptionKey: string;
+  costHp: number;
+  grantType: RewardGrantType;
+  grantRef: string;
+  /** null 表示不限库存；非负整数为剩余库存 */
+  stock: number | null;
+  perUserLimit: number | null;
+  enabled: boolean;
+  sortOrder: number;
+  redeemedByMe: number;
+  /** 平台内非现金虚拟权益，不可交易 */
+  nonCash: true;
+  transferable: false;
+}
+export interface RewardsResponse { items: RewardItem[] }
+export interface RedeemRewardRequest { idempotencyKey: string }
+export interface RewardRedemptionItem {
+  id: string;
+  rewardCode: string;
+  costHp: number;
+  grantType: RewardGrantType;
+  grantRef: string;
+  status: 'completed';
+  idempotencyKey: string;
+  createdAt: string;
+}
+export interface RedeemRewardResponse {
+  redemption: RewardRedemptionItem;
+  points: PointsMeResponse;
+  granted: { grantType: RewardGrantType; grantRef: string; cosmeticCode: string | null };
+  replayed: boolean;
+}
+export type RewardsHistoryResponse = Paginated<RewardRedemptionItem>;
+export interface AdminRewardItem extends Omit<RewardItem, 'redeemedByMe'> {
+  redemptionCount: number;
+  updatedAt: string;
+}
+export interface AdminRewardsResponse { items: AdminRewardItem[] }
+export interface CreateRewardRequest {
+  code: string;
+  name: string;
+  nameKey: string;
+  descriptionKey: string;
+  costHp: number;
+  grantType: RewardGrantType;
+  grantRef: string;
+  stock?: number | null;
+  perUserLimit?: number | null;
+  enabled?: boolean;
+  sortOrder?: number;
+}
+export interface AdminRewardResponse { reward: AdminRewardItem }
+export interface UpdateAdminRewardRequest { enabled: boolean }
+export interface AdminRewardRedemptionItem extends RewardRedemptionItem {
+  userId: string;
+  userDisplayName: string;
+}
 
 // 增长归因：startapp payload 解析（`<邀请码>` / `<邀请码>--<渠道>`），见 docs/GROWTH_V05_SPEC.md G01。
 // 放在文件末尾再 re-export，避免 growth.ts 引用本文件函数时形成初始化顺序问题。

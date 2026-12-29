@@ -4,6 +4,7 @@ import type { AppContext } from '../context';
 import { parseOrThrow } from '../errors';
 import { toUserPublic } from '../lib/user-view';
 import { updateSettingsSchema } from '../schemas';
+import { getUserEquipped } from '../services/cosmetics';
 import { getInviteOverview } from '../services/invite';
 import { updateUserSettings } from '../services/users';
 import { getAuthUser } from '../types';
@@ -13,8 +14,11 @@ export function registerMeRoutes(app: FastifyInstance, ctx: AppContext, requireU
 
   app.get(API_PATHS.me, { preHandler: requireUser }, async (request) => {
     const { user } = getAuthUser(request);
-    const invite = await getInviteOverview(db, user, inviteEnv);
-    const response: MeResponse = { user: toUserPublic(user), invite };
+    const [invite, cosmetics] = await Promise.all([
+      getInviteOverview(db, user, inviteEnv),
+      getUserEquipped(db, user),
+    ]);
+    const response: MeResponse = { user: toUserPublic(user), invite, cosmetics };
     return response;
   });
 

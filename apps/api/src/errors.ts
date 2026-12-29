@@ -64,6 +64,9 @@ export function mapDbError(error: unknown): AppError | null {
   if (message.includes('point_ledger_immutable')) {
     return new AppError(409, ERROR_CODES.BAD_REQUEST, 'Point ledger is append-only');
   }
+  if (message.includes('reward_redemptions_immutable')) {
+    return new AppError(409, ERROR_CODES.BAD_REQUEST, 'Reward redemptions are append-only');
+  }
   if (message.includes('point_ledger_user_idempotency_uq')) {
     return new AppError(409, ERROR_CODES.IDEMPOTENCY_CONFLICT, 'Duplicate ledger idempotency key');
   }
