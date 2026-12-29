@@ -7,14 +7,17 @@ import {
   type AdminUserDetailResponse,
   type AdminUserListItem,
   type AdminUserResponse,
+  type GrowthFunnelResponse,
   type Paginated,
 } from '@hash-play/shared-types';
 import type { FastifyInstance, preHandlerHookHandler } from 'fastify';
 import type { AppContext } from '../context';
 import { parseOrThrow } from '../errors';
 import { requireAdminRole } from '../lib/guards';
+import { getGrowthFunnel, resolveFunnelRange } from '../services/growth-funnel';
 import {
   adminAuditLogsQuerySchema,
+  funnelQuerySchema,
   adminLoginSchema,
   adminUsersQuerySchema,
   idParamsSchema,
@@ -91,6 +94,14 @@ export function registerAdminRoutes(app: FastifyInstance, ctx: AppContext, requi
 
   app.get(API_PATHS.adminInviteChannels, { preHandler: requireAdmin }, async () => {
     const response: AdminInviteChannelsResponse = await getAdminInviteChannels(db);
+    return response;
+  });
+
+  // V0.5 增长漏斗（只读；viewer 也可读，无写入口）。时间范围按 Asia/Phnom_Penh 自然日，最长 90 天。
+  app.get(API_PATHS.adminAnalyticsFunnel, { preHandler: requireAdmin }, async (request) => {
+    const query = parseOrThrow(funnelQuerySchema, request.query);
+    const range = resolveFunnelRange(query.from, query.to);
+    const response: GrowthFunnelResponse = await getGrowthFunnel(db, range);
     return response;
   });
 

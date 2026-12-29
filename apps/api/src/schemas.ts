@@ -115,3 +115,11 @@ export const trackEventSchema = z
       .optional(),
   })
   .strict();
+
+/** V0.5 增长漏斗查询：from/to 为 Asia/Phnom_Penh 自然日（YYYY-MM-DD，两端包含）；不传由服务层默认最近 7 天 */
+export const funnelQuerySchema = z
+  .object({
+    from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  })
+  .strict();

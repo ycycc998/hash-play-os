@@ -119,6 +119,7 @@ export const API_PATHS = {
   adminUser: '/api/admin/users/:id',
   adminUserStatus: '/api/admin/users/:id/status',
   adminInviteChannels: '/api/admin/invite-channels',
+  adminAnalyticsFunnel: '/api/admin/analytics/funnel',
   adminAuditLogs: '/api/admin/audit-logs',
 } as const;
 
@@ -372,6 +373,54 @@ export interface AdminInviteChannelItem {
 export interface AdminInviteChannelsResponse {
   items: AdminInviteChannelItem[];
   total: number;
+}
+
+// ---------- V0.5 增长漏斗（M4-B10 / G06）----------
+/** 漏斗窗口事件名（顺序即漏斗顺序） */
+export type GrowthFunnelWindowName =
+  | 'landing_view'
+  | 'auth_success'
+  | 'invite_bound'
+  | 'activation_first'
+  | 'share_click';
+
+export interface GrowthFunnelWindow {
+  name: GrowthFunnelWindowName;
+  /** 真实事件计数；没有数据为 0 */
+  count: number;
+}
+
+export interface GrowthFunnelChannelRow {
+  /** 细分渠道（来自 startapp 的 --<渠道>，老数据为 other / 未细分） */
+  shareChannel: string;
+  /** 前端上报的落地页曝光数（payload.channel 归属）；没有为 0 */
+  opens: number;
+  /** 该渠道带来的首次绑定数（事实表 invite_bindings.share_channel） */
+  signups: number;
+  /** 该渠道绑定用户中完成首局（激活）的人数（事实表 game_rounds / events） */
+  activations: number;
+  /** activations / signups 的百分比，两位小数；signups 为 0 时为 0 */
+  activationRate: number;
+}
+
+export interface GrowthFunnelRewards {
+  granted: number;
+  pendingReview: number;
+  reversed: number;
+  denied: number;
+}
+
+export interface GrowthFunnelResponse {
+  from: string;
+  to: string;
+  days: number;
+  timezone: 'Asia/Phnom_Penh';
+  windows: GrowthFunnelWindow[];
+  byChannel: GrowthFunnelChannelRow[];
+  /** 老数据/未归因（share_channel 为 NULL）的绑定数，单列不混入渠道 */
+  unattributedSignups: number;
+  rewards: GrowthFunnelRewards;
+  generatedAt: string;
 }
 
 export interface AdminAuditLogItem {

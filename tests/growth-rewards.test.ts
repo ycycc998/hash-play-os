@@ -183,30 +183,43 @@ describe('V0.5 邀请激活激励（G04）', () => {
     expect(bindings).toHaveLength(6);
   });
 
-  it('每日上限 10 人：第 11 个不发奖，写 reward_denied(DAILY_LIMIT) 事件', async () => {
+  it('每日上限 10 人：今天已发满 10 份后，第 11 个不发奖，写 reward_denied(DAILY_LIMIT) 事件', async () => {
     await setFlag(true);
     const inviter = await newInviter();
-    // 让绑定时间早于窗口：直接用账本当日中午（本地 12:00）作为激励时间，1 小时窗口内没有绑定记录
-    const noonLocal = new Date(getDayStartUtc(new Date()).getTime() + 12 * 60 * 60 * 1000);
+    const now = new Date();
 
-    const inviteeIds: string[] = [];
-    for (let i = 0; i < INVITE_ACTIVATION_REWARD.dailyLimit + 1; i++) {
-      const u = await loginTelegram(ctx, newUser(), { ref: inviter.inviteCode });
-      expect(u.body.inviteBinding.status).toBe('bound');
-      inviteeIds.push(u.userId);
+    // 今天已经发满 10 份（直接落库事实，避免依赖测试运行的钟点）
+    const filler: Array<{ telegramId: number; firstName: string; inviteCode: string }> = [];
+    for (let i = 0; i < INVITE_ACTIVATION_REWARD.dailyLimit; i++) {
+      const id = nextTelegramId++;
+      filler.push({ telegramId: id, firstName: 'Filler', inviteCode: `DF${String(i).padStart(6, '0')}` });
     }
+    const insertedUsers = await ctx.bundle.db.insert(users).values(filler).returning({ id: users.id });
+    await ctx.bundle.db.insert(growthRewards).values(
+      insertedUsers.map((u) => ({
+        inviterId: inviter.userId,
+        inviteeId: u.id,
+        kind: 'invite_activation',
+        amountHp: INVITE_ACTIVATION_REWARD.hp,
+        amountXp: INVITE_ACTIVATION_REWARD.xp,
+        status: 'granted',
+        reason: null,
+        roundId: null,
+        createdAt: now,
+      })),
+    );
 
-    const outcomes: string[] = [];
-    for (const inviteeId of inviteeIds) {
-      const outcome = await ctx.bundle.db.transaction((tx) =>
-        grantInviteActivationRewardTx(tx as never, inviteeId, '00000000-0000-0000-0000-000000000000', noonLocal),
-      );
-      outcomes.push(outcome.status);
-    }
+    const invitee = await loginTelegram(ctx, newUser(), { ref: inviter.inviteCode });
+    expect(invitee.body.inviteBinding.status).toBe('bound');
+    const outcome = await ctx.bundle.db.transaction((tx) =>
+      grantInviteActivationRewardTx(tx as never, invitee.userId, '00000000-0000-0000-0000-000000000000', now),
+    );
+    expect(outcome).toEqual({ status: 'denied', reason: 'DAILY_LIMIT' });
 
-    expect(outcomes.filter((s) => s === 'granted')).toHaveLength(INVITE_ACTIVATION_REWARD.dailyLimit);
-    expect(outcomes[INVITE_ACTIVATION_REWARD.dailyLimit]).toBe('denied');
-    expect(await rewardsOf(inviter.userId)).toHaveLength(INVITE_ACTIVATION_REWARD.dailyLimit);
+    // 没有为第 11 个写新行
+    const rows = await rewardsOf(inviter.userId);
+    expect(rows).toHaveLength(INVITE_ACTIVATION_REWARD.dailyLimit);
+    expect(rows.some((r) => r.inviteeId === invitee.userId)).toBe(false);
 
     const denied = await ctx.bundle.db
       .select()
