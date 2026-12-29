@@ -275,7 +275,18 @@ export const userTaskProgress = pgTable(
   ],
 );
 
+export const featureFlags = pgTable('feature_flags', {
+  key: text('key').primaryKey(),
+  description: text('description').notNull(),
+  enabled: boolean('enabled').notNull().default(false),
+  requiresApproval: boolean('requires_approval').notNull().default(false),
+  approvedBy: text('approved_by'),
+  approvedAt: timestamp('approved_at', { withTimezone: true }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
+});
+
 export const schema = {
+  featureFlags,
   gameModules, gameRuleVersions, gameCommitments, userGameState, gameRounds,
   pointAccounts, pointLedger, taskDefinitions, userTaskProgress,
   users,

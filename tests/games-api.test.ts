@@ -23,7 +23,10 @@ describe('M2 游戏 API（真实 PGlite）', () => {
   it('三款真实模块、规则/选项/名称 key 与启用状态', async () => {
     const res = await call('GET', '/api/games', alice.token);
     expect(res.statusCode).toBe(200);
-    expect(res.json().items.map((m: { code: string }) => m.code)).toEqual(['parity', 'high-low', 'lucky-number']);
+    expect(res.json().items.slice(0, 3).map((m: { code: string }) => m.code)).toEqual(['parity', 'high-low', 'lucky-number']);
+    expect(res.json().items.slice(3).map((m: { code: string; enabled: boolean }) => ({ code: m.code, enabled: m.enabled }))).toEqual([
+      { code: 'hash-color', enabled: false }, { code: 'lucky-wheel', enabled: false }, { code: 'hash-flip', enabled: false },
+    ]);
     expect(res.json().items[0]).toMatchObject({ enabled: true, rulesVersion: 1, nameKey: 'games.parity.name', rules: ruleDefinition('parity') });
   });
   it('先取承诺；未取承诺 play 被拒；承诺重复读取不轮换且不泄露 seed', async () => {

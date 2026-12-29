@@ -4,6 +4,7 @@ import { gameCommitments, gameModules, gameRounds, gameRuleVersions, userGameSta
 import { commitment, deriveRoll, evaluate, ruleDefinition, type GameCode } from '@hash-play/game-engine';
 import type { GameModule, GameRound, PlayGameRequest } from '@hash-play/shared-types';
 import { AppError } from '../errors';
+import { assertFeatureEnabled, GAME_FEATURE_FLAGS } from './features';
 import { handleGameRoundCompletedTx } from './points';
 
 export function roundView(row: typeof gameRounds.$inferSelect): GameRound {
@@ -40,6 +41,8 @@ export async function play(db: Db, userId: string, code: GameCode, body: PlayGam
   if (!ruleDefinition(code).options.includes(body.option)) throw new AppError(400, 'VALIDATION_ERROR', 'Invalid option');
   return db.transaction(async tx => {
     await lockUser(tx, userId);
+    const flag = GAME_FEATURE_FLAGS[code];
+    if (flag) await assertFeatureEnabled(tx as unknown as Db, flag, true);
     if (body.idempotencyKey) {
       const [existing] = await tx.select().from(gameRounds).where(and(eq(gameRounds.userId, userId), eq(gameRounds.idempotencyKey, body.idempotencyKey)));
       if (existing) {

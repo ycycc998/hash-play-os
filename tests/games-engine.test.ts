@@ -29,3 +29,24 @@ describe('免费哈希引擎 v1', () => {
     expect(ruleDefinition('parity').options).toEqual(['even', 'odd']);
   });
 });
+
+describe('M4 三款免费游戏 v1', () => {
+  it.each([0, 1, 3, 4, 7, 8, 4999, 5000, 9999])('边界 roll=%i 独立映射与命中', roll => {
+    const outcomes = { 'hash-color': ['red', 'blue', 'green', 'yellow'][roll % 4], 'lucky-wheel': `s${roll % 8}`, 'hash-flip': roll < 5000 ? 'heads' : 'tails' } as const;
+    for (const code of ['hash-color', 'lucky-wheel', 'hash-flip'] as const) {
+      for (const option of ruleDefinition(code).options) expect(evaluate(code, option, roll)).toEqual({ outcome: outcomes[code], hit: option === outcomes[code] });
+    }
+  });
+  it.each(['hash-color', 'lucky-wheel', 'hash-flip'] as const)('%s 独立 Node crypto 派生与规则对象隔离', code => {
+    const seed = 'cd'.repeat(32);
+    for (let nonce = 0; nonce < 40; nonce++) {
+      const roll = parseInt(createHmac('sha256', seed).update(`m4:${nonce}`).digest('hex').substring(0, 8), 16) % 10000;
+      expect(deriveRoll(seed, 'm4', nonce)).toBe(roll);
+      const outcome = code === 'hash-color' ? ['red', 'blue', 'green', 'yellow'][roll % 4] : code === 'lucky-wheel' ? `s${roll % 8}` : roll < 5000 ? 'heads' : 'tails';
+      expect(evaluate(code, outcome, roll)).toEqual({ outcome, hit: true });
+    }
+    ruleDefinition(code).options.push('invalid');
+    expect(ruleDefinition(code).options).not.toContain('invalid');
+    for (const roll of [-1, 10000, 0.5, NaN]) expect(() => evaluate(code, ruleDefinition(code).options[0], roll)).toThrow();
+  });
+});

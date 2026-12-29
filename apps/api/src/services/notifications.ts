@@ -1,5 +1,6 @@
 import { and, count, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { notifications, type Db } from '@hash-play/database';
+import { NOTIFICATION_TYPES, type NotificationType } from '@hash-play/shared-types';
 import type {
   MarkNotificationsReadResponse,
   NotificationItem,
@@ -20,7 +21,7 @@ function toNotificationItem(row: typeof notifications.$inferSelect): Notificatio
   }
   return {
     id: row.id,
-    type: row.type === 'system' ? 'system' : 'friend_joined',
+    type: NOTIFICATION_TYPES.includes(row.type as NotificationType) ? row.type as NotificationType : 'system',
     data,
     readAt: row.readAt ? row.readAt.toISOString() : null,
     createdAt: row.createdAt.toISOString(),

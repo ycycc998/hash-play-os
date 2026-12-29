@@ -19,10 +19,14 @@ export type LanguageCode = 'zh' | 'en';
 export type UserStatus = 'active' | 'banned';
 export type AdminRole = 'super_admin' | 'operator' | 'viewer';
 export type AdminStatus = 'active' | 'disabled';
-export type NotificationType = 'friend_joined' | 'system';
+export const NOTIFICATION_TYPES = ['friend_joined', 'system', 'achievement_unlocked', 'reward_redeemed', 'campaign_notice', 'duel_invite', 'support_reply', 'risk_notice'] as const;
+export type NotificationType = typeof NOTIFICATION_TYPES[number];
 
 // ---------- 错误码 ----------
 export const ERROR_CODES = {
+  FEATURE_DISABLED: 'FEATURE_DISABLED',
+  FEATURE_APPROVAL_REQUIRED: 'FEATURE_APPROVAL_REQUIRED',
+  FEATURE_FLAG_NOT_FOUND: 'FEATURE_FLAG_NOT_FOUND',
   GAME_DISABLED: 'GAME_DISABLED',
   COMMITMENT_REQUIRED: 'COMMITMENT_REQUIRED',
   COMMITMENT_MISMATCH: 'COMMITMENT_MISMATCH',
@@ -71,6 +75,10 @@ export interface ApiErrorBody {
 
 // ---------- API 路径（唯一事实来源，写入 docs/API_SPEC.md） ----------
 export const API_PATHS = {
+  features: '/api/features',
+  adminFeatures: '/api/admin/features',
+  adminFeature: '/api/admin/features/:key',
+  adminFeatureApprove: '/api/admin/features/:key/approve',
   games: '/api/games',
   gamesCommitment: '/api/games/commitment',
   gamesPlay: '/api/games/:code/play',
@@ -398,7 +406,7 @@ export function normalizeChannel(input: unknown): InviteChannel {
 }
 
 // ---------- M2 免费娱乐挑战 ----------
-export type GameCode = 'parity' | 'high-low' | 'lucky-number';
+export type GameCode = 'parity' | 'high-low' | 'lucky-number' | 'hash-color' | 'lucky-wheel' | 'hash-flip';
 export interface GameRules { derivation: string; options: string[]; summaryKey: string }
 export interface GameModule {
   code: GameCode; name: string; nameKey: string; enabled: boolean; rulesVersion: number; sortOrder: number; rules: GameRules;
@@ -580,3 +588,14 @@ export interface UpdateAdminTaskRequest {
 export interface AdminTaskResponse {
   task: AdminTaskDefinition;
 }
+
+// M4 功能开关：用户视图不含内部定义与审批信息。
+export interface FeatureItem { key: string; enabled: boolean }
+export interface FeaturesResponse { items: FeatureItem[] }
+export interface AdminFeatureItem extends FeatureItem {
+  description: string; requiresApproval: boolean; approvedBy: string | null;
+  approvedAt: string | null; updatedAt: string;
+}
+export interface AdminFeaturesResponse { items: AdminFeatureItem[] }
+export interface UpdateFeatureRequest { enabled: boolean }
+export interface FeatureResponse { feature: AdminFeatureItem }

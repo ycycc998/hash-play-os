@@ -330,6 +330,9 @@ const en = {
     devFootNote: 'This entry is only available in local test environments and never in production.',
   },
   errors: {
+    FEATURE_DISABLED: 'This feature is currently unavailable.',
+    FEATURE_APPROVAL_REQUIRED: 'Approval is required before enabling this feature.',
+    FEATURE_FLAG_NOT_FOUND: 'Feature flag not found.',
     GAME_DISABLED: 'This game is currently unavailable.',
     COMMITMENT_REQUIRED: 'Load the hash commitment before playing.',
     COMMITMENT_MISMATCH: 'The commitment changed. Refresh and try again.',

@@ -330,6 +330,9 @@ const zh = {
     devFootNote: '此入口仅本地测试环境可见，生产环境不提供。',
   },
   errors: {
+    FEATURE_DISABLED: '该功能暂未开放',
+    FEATURE_APPROVAL_REQUIRED: '该功能需先批准才能开启',
+    FEATURE_FLAG_NOT_FOUND: '功能开关不存在',
     GAME_DISABLED: '该游戏暂未开放',
     COMMITMENT_REQUIRED: '请先获取本轮哈希承诺',
     COMMITMENT_MISMATCH: '承诺已更新，请刷新后重试',

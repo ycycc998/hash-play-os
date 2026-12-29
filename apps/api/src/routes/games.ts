@@ -7,6 +7,8 @@ import { API_PATHS } from '@hash-play/shared-types';
 import type { AppContext } from '../context';
 import { AppError, parseOrThrow } from '../errors';
 import { requireAdminRole } from '../lib/guards';
+import { makeFeatureFlagGuard } from '../lib/feature-flags';
+import { GAME_FEATURE_FLAGS } from '../services/features';
 import { writeAudit } from '../lib/audit';
 import { getAuthAdmin, getAuthUser } from '../types';
 import { adminModules, getCommitment, history, modules, play, roundView, verify } from '../services/games';
@@ -35,7 +37,13 @@ export function registerGameRoutes(app: FastifyInstance, ctx: AppContext, requir
     reply.header('cache-control', 'no-store');
     return getCommitment(db, getAuthUser(req).user.id);
   });
-  app.post(API_PATHS.gamesPlay, { preHandler: requireUser }, async req => {
+  const featureFlagGuard = makeFeatureFlagGuard(db);
+  const gameFeatureGuard: preHandlerHookHandler = async (req, reply) => {
+    const { code } = parseOrThrow(codeParams, req.params);
+    const flag = GAME_FEATURE_FLAGS[code];
+    if (flag) await featureFlagGuard(flag).call(app, req, reply, () => {});
+  };
+  app.post(API_PATHS.gamesPlay, { preHandler: [requireUser, gameFeatureGuard] }, async req => {
     const { code } = parseOrThrow(codeParams, req.params);
     return play(db, getAuthUser(req).user.id, code, parseOrThrow(playBody, req.body));
   });
