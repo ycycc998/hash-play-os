@@ -2,6 +2,14 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [0.5.0-alpha] — 2026-12-29 · V0.5 第一批后端 B08–B10（未部署）
+
+- 新增迁移 `0012_v05_crm_ops.sql`（幂等）：`user_tags`、`user_tag_links`、`user_notes`、`campaigns`、`campaign_participations`、`message_templates`、`message_dispatches`、`feedback_tickets`、`feedback_replies`、`daily_metrics_snapshots`；索引覆盖时间/用户筛选；无敏感隐私/支付列。种子 4 个默认关闭开关：`v05.crm`、`v05.analytics`、`v05.campaigns`、`v05.feedback`。
+- 新增轻量 CRM 管理 API（受 `v05.crm` 门禁）：`GET/POST /api/admin/tags`、`DELETE /api/admin/tags/:code`、`PUT /api/admin/users/:id/tags`、`GET/POST /api/admin/users/:id/notes`；`GET /api/admin/users` 支持 `?tag=&level=&minLevel=&maxLevel=&status=`，用户详情补充 `tags/notes`（兼容追加 `level/tags/notes`）；全部管理员可读，写仅 `super_admin`/`operator`，`viewer` 403 并持久审计 `admin.crm.write_denied`；标签/备注审计 `admin.tag.created/deleted`、`admin.user.tags_updated`、`admin.user.note_added`。
+- 新增渠道分析与运营统计 API（受 `v05.analytics` 门禁）：`GET /api/admin/analytics/channels`（按日系列/渠道漏斗/D1·D7 留存）与 `GET /api/admin/analytics/overview`（DAU/WAU/留存/游戏局数/任务领取/HP 通胀比）；UTC+7 口径、跨度 ≤90 天、空库 0/[]、与原始 SQL 对账误差 0。
+- 共享类型新增 API_PATHS、CRM/分析 DTO、错误码 `TAG_NOT_FOUND`/`TAG_ALREADY_EXISTS`；admin/web 中英文案与审计标签同步；CORS 允许 `PUT`。
+- 测试：新增 `tests/v05-crm.test.ts`（9 项）与 `tests/v05-analytics.test.ts`（8 项）；更新 `tests/features-api.test.ts` 迁移计数 13/flag 13 与 `tests/admin/admin-app.test.tsx` 夹具。全量 38 文件 443 passed / 0 failed / 0 skipped；`typecheck` 退出 0；4010 + `artifacts/tmp-pglite-v05b` 隔离 HTTP 冒烟通过并停止临时进程。未部署、未 push、未触碰线上 4000/`.pglite`/`.env`/`dist`/bot/隧道；M4-B11/B12 API、M4-F05/F06、M4-A03 未做。
+
 ## [0.4.0-alpha] — 2026-12-29 · V0.4 内测环境上线
 
 - 内测环境（`127.0.0.1:4000` + `.pglite` 已迁至 `0011`）重建前端并重启 API：web 新构建 `index-DKewEYMD.js` / `index-Cg5irUJv.css` / `GamesPage-DFOyRo-y.js`（含成就、装饰、兑换页面与三款新游戏），admin 新构建 `index-D2Cqdnoi.js` / `index-C7hKdlf.css`；上线前备份 `.pglite` 至 `.runtime/backups/pglite-pre-v04-1747`。

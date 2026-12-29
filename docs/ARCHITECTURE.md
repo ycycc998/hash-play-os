@@ -111,3 +111,12 @@ game-engine 的派生不变，仅扩展三种 canonical options/outcome，服务
 - `RewardsPage`：flag 开启时显示非现金声明、读取 `GET /api/rewards` 与 `GET /api/points/me`；兑换前二次确认并同步锁防双击，按权益 code 维护待重试 `idempotencyKey`（网络/5xx 失败保留复用，成功或确定性 4xx 清除），`POST /api/rewards/:code/redeem` 严格提交 `{ idempotencyKey }`；按响应 `points` 刷新顶部、`replayed` 时不重复累计次数且提示幂等确认；`GET /api/rewards/history?page&pageSize=20` 支持加载更多追加。中英 i18n `achievements` / `cosmetics` / `rewards` 命名空间对齐。
 - 管理后台路由（`apps/admin/src/App.tsx` + `AdminLayout` 导航）：新增 `/achievements`、`/cosmetics`、`/rewards`，对应 `AchievementsPage` / `CosmeticsPage` / `RewardsPage`。三页读取管理端接口不受业务 flag 门禁；写操作（启停、创建、发放）仅在 `canWrite(role)` 为 `super_admin` / `operator` 时渲染并全部经 `ConfirmDialog` 二次确认；`viewer` 只读且不发非 GET 请求。装饰创建 `assetKey` 通过白名单下拉选择并随类型联动；权益页含兑换记录 `page/pageSize/rewardCode/userId` 筛选与分页。错误码沿用 `admin/lib/errors.ts` 中文映射。
 - 本批未修改 `apps/api`、`database`、`packages/shared-types` 既有逻辑。
+
+## V0.5 第一批：轻量 CRM 与渠道/运营分析（B08–B10）
+
+- 迁移：`database/migrations/0012_v05_crm_ops.sql` 一次建齐 10 张表（标签/关联/备注、活动/参与、消息模板/派发、反馈工单/回复、日指标快照）与 4 个默认关闭 flag；Drizzle 映射追加在 `database/src/schema.ts`。
+- 路由：`routes/admin-crm.ts`（`/api/admin/tags*`、`/api/admin/users/:id/tags`、`/api/admin/users/:id/notes`）与 `routes/admin-analytics.ts`（`/api/admin/analytics/channels|overview`），在 `app.ts` 注册；`routes/admin.ts` 的 `GET /api/admin/users` 仅增量支持 `tag/level/minLevel/maxLevel`（携带新参数且 flag 关闭时 403）。
+- 门禁与 RBAC：新接口统一 `preHandler: [requireAdmin, makeFeatureFlagGuard(db)(flag), makeAdminWriteGuard(...)]`（只读不挂写守卫）。`v05.crm` / `v05.analytics` 关闭返回 `403 FEATURE_DISABLED`；写操作仅 `super_admin`/`operator`，`viewer` 先写 `admin.crm.write_denied` 审计再 403。`viewer` 可读全部 CRM 与分析接口。
+- CRM 服务（`services/crm.ts`）：标签 code 由名称派生（ASCII slug / 非 ASCII 回退 `tag_<hex>`）；`PUT` 覆盖式写 `user_tag_links` 并与 `admin.user.tags_updated` 审计同事务；备注只存 `user_notes.body` 纯文本，审计只记 `noteId/length`；`services/admin.ts` 列表/详情批量补充 `level/tags`（flag 关闭时 `tags/notes` 为空数组，既有字段与分页结构不变）。
+- 分析服务（`services/analytics.ts`）：复用 `services/growth-funnel.ts` 的 `resolveFunnelRange`（UTC+7 自然日、默认 7 天、强制 ≤90 天）；渠道分析按 `invite_bindings.channel` 粗渠道 + `unattributed` 分桶，按日填充零值；`overview` 直接 SQL 聚合 `events`/`game_rounds`/`users.last_seen_at`（DAU/WAU）、`point_ledger`/`point_accounts`（HP 通胀比）、`user_task_progress`（任务领取）；`computeRetention` 由 channels/overview 共用。全部为 Drizzle `sql` 参数化只读查询，无新表、无模拟数据。
+- CORS 方法追加 `PUT` 以支持后台标签覆盖写；共享类型新增 API_PATHS、CRM/分析响应类型与 `TAG_NOT_FOUND` / `TAG_ALREADY_EXISTS` 错误码，并同步 admin/web 中英文案与审计动作标签。

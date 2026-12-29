@@ -142,3 +142,24 @@ PostgreSQL 17 方言（兼容 PGlite），全程 `IF NOT EXISTS` / `CREATE OR RE
 种子 4 条（`ON CONFLICT DO NOTHING`）：`reward_avatar_nova`、`reward_frame_bronze`、`reward_title_veteran`、`reward_event_pass_weekly`。`title` / `event_pass` 仅在 `reward_redemptions` 记录 `grant_type + grant_ref` 凭据，不另建表；库存用单列 `stock` 条件扣减（`WHERE stock > 0`）防超卖。
 
 本地验证仅用独立 PGlite（`artifacts/tmp-pglite-v04b` 或测试内存库），未对运行中 `.pglite` 执行迁移。
+
+## M4 第三批迁移（`0012_v05_crm_ops.sql`，B08–B10，未应用到运行库）
+
+PostgreSQL 17 方言（兼容 PGlite），全程 `CREATE TABLE/INDEX IF NOT EXISTS` / `ON CONFLICT DO NOTHING`，重复执行幂等且保留既有数据。未回写 0000–0011。**无任何敏感隐私列（手机号/证件/地址/支付/钱包/卡密）与资金字段**；备注与反馈正文仅纯文本（`char_length` 1–2000 锁定）。
+
+| 表 | 主键 / 字段 | 约束与索引 |
+| --- | --- | --- |
+| `user_tags` | `code` PK；`name`、`color`、`created_at` | `code ~ '^[a-z0-9_]{1,64}$'`；`name` 1–32 唯一（`user_tags_name_uq`）；`color` 可空 1–32 |
+| `user_tag_links` | `(user_id, tag_code)` PK；`assigned_by`、`created_at` | FK `users` / `user_tags` / `admins`（`tag_code` 与 `user_id` 级联删除）；索引 `(tag_code, created_at DESC)`、`(user_id, created_at DESC)` |
+| `user_notes` | `id` uuid PK；`user_id`、`author_admin_id`、`body`、`created_at` | 只存文本列；`body` 1–2000；索引 `(user_id, created_at DESC, id DESC)`、`(author_admin_id, created_at DESC)` |
+| `campaigns` | `code` PK；`name`、`name_key`、`description_key`、`starts_at`、`ends_at`、`reward_hp`、`reward_xp`、`reward_cosmetic_code` 可空 FK `cosmetic_items(code)`、`enabled`、`created_at` | `code` 格式同标签；`ends_at > starts_at`；奖励 HP/XP ≥0（仅平台内固定奖励与内置装饰）；默认 `enabled=false`；索引 `(enabled, starts_at, ends_at)`、`created_at DESC` |
+| `campaign_participations` | `(user_id, campaign_id)` PK；`joined_at`、`claimed_at` 可空 | FK `users` / `campaigns(code)` 级联；`claimed_at IS NULL OR claimed_at >= joined_at`；索引 `(campaign_id, joined_at DESC)`、`(user_id, joined_at DESC)` |
+| `message_templates` | `code` PK；`title_key`、`body`、`audience_filter` jsonb、`created_at` | `code` 格式；`title_key` 1–128；`body` 1–2000；`audience_filter` 必须为 JSON object；索引 `created_at DESC` |
+| `message_dispatches` | `id` uuid PK；`template_code`、`admin_id`、`idempotency_key`、`total`、`enqueued_count`、`skipped_count`、`created_at` | FK `message_templates` / `admins`；`idempotency_key` 1–128 唯一（`message_dispatches_idempotency_uq`）；计数非负；索引 `(template_code, created_at DESC)`、`(admin_id, created_at DESC)` |
+| `feedback_tickets` | `id` uuid PK；`user_id`、`body`、`status`、`created_at`、`updated_at` | `body` 1–2000；`status IN ('open','replied','closed')`；索引 `(user_id, created_at DESC)`、`(status, created_at DESC)`、`created_at DESC` |
+| `feedback_replies` | `id` uuid PK；`ticket_id`、`admin_id`、`body`、`created_at` | FK `feedback_tickets`（级联）/ `admins`；`body` 1–2000；索引 `(ticket_id, created_at ASC)` |
+| `daily_metrics_snapshots` | `(date, metric_key)` PK；`value_json` jsonb、`created_at` | `metric_key` 1–64；可选只读缓存，源头始终可重算 |
+
+新增开关种子（全部默认 `enabled=false`、`requires_approval=false`）：`v05.crm`、`v05.analytics`、`v05.campaigns`、`v05.feedback`。`v05.campaigns` 若涉及商业化活动仍须另行审批（见 D-46）。
+
+本地验证仅用独立 PGlite（测试内存库与 `artifacts/tmp-pglite-v05b` 隔离目录），未对运行中 `.pglite` 执行迁移。

@@ -596,3 +596,45 @@ interface EquippedCosmetics { avatar: string | null; frame: string | null; badge
 - 成就表列名为 `metric_key / threshold / badge_key`（草案为 `metric / target / reward_badge_code`）；`puzzleSolvedCount` 指标保留但 V0.4 恒为 0。
 - `reward_items` 使用单一 `stock` 列（草案拆 `total_stock / remaining_stock`）；`title` / `event_pass` 只在 `reward_redemptions` 留凭据，无独立持有表；管理端额外提供 `GET /api/admin/rewards/redemptions`、`POST /api/admin/cosmetics` 与 `POST /api/admin/users/:id/cosmetics`。
 - 管理端列表不受业务 flag 门禁（关闭态也可配置/查看）。
+
+## V0.5 轻量 CRM（M4-B09，受 `v05.crm` 门禁）
+
+> 本批管理端 CRM 业务接口**受 `v05.crm` 门禁**：flag 关闭时新接口返回 `403 FEATURE_DISABLED`。全部管理员可读；写（POST/PUT/DELETE）仅 `super_admin`/`operator`，`viewer` 先持久化审计 `admin.crm.write_denied` 再返回 `403 ADMIN_FORBIDDEN`。未登录/用户 token → `401 UNAUTHORIZED`。审计与业务写同事务。
+
+| 接口 | 请求 / 响应 | 权限与审计 |
+| --- | --- | --- |
+| `GET /api/admin/tags` | `AdminTagsResponse = { items: AdminTagItem[] }`，按 `code` 升序；`AdminTagItem = { code, name, color, userCount, createdAt }`（`userCount` 为真实关联数） | 全部管理员 + flag |
+| `POST /api/admin/tags` | 严格 `{ name }`（trim 后 1–32 字符、禁控制字符）；`code` 由名称派生（小写 ASCII 转 `_`，非 ASCII 名称回退 `tag_<8位hex>`），冲突自动追加随机后缀；重名 `409 TAG_ALREADY_EXISTS`；`201 { tag }` | super_admin/operator；审计 `admin.tag.created` |
+| `DELETE /api/admin/tags/:code` | `:code` 须匹配 `^[a-z0-9_]{1,64}$`（否则 400）；不存在 `404 TAG_NOT_FOUND`；`200 { deleted: true, code, removedLinks }`，同时清理 `user_tag_links` | super_admin/operator；审计 `admin.tag.deleted`（含 `removedLinks`） |
+| `PUT /api/admin/users/:id/tags` | 严格 `{ tags: string[] }`（≤50，去重排序；元素须合法 code）；覆盖式设置该用户全部标签；用户不存在 `404 USER_NOT_FOUND`；含未知标签 `404 TAG_NOT_FOUND`；`200 { userId, tags }` | super_admin/operator；审计 `admin.user.tags_updated`（`before/after`） |
+| `GET /api/admin/users/:id/notes` | `{ items: AdminUserNoteItem[] }`，按 `createdAt DESC, id DESC`，最多 100 条；用户不存在 `404 USER_NOT_FOUND` | 全部管理员 + flag |
+| `POST /api/admin/users/:id/notes` | 严格 `{ body }`（纯文本，trim 后 1–2000 字符；仅允许换行/制表符，拒绝其余控制字符）；只存 `user_notes.body`，不存任何隐私列；`201 { note }` | super_admin/operator；审计 `admin.user.note_added`（仅记 `noteId/length`，不复制正文） |
+
+`AdminUserNoteItem = { id, userId, authorAdminId, authorLabel, body, createdAt }`。备注为纯文本，前端渲染必须转义，表单需提示禁填手机号/证件等敏感信息。
+
+**用户列表/详情向后兼容增强**
+
+- `GET /api/admin/users` 新增查询参数（`v05.crm` 关闭时携带任一新增参数返回 `403 FEATURE_DISABLED`；不带这些参数的既有请求行为不变）：`tag`（标签 code）、`level`（精确等级）、`minLevel`、`maxLevel`（`point_accounts.level`，无账户按 1 级）、仍可与 `status/search/page/pageSize` 组合。
+- `AdminUserListItem` 追加 `level: number`、`tags: string[]`；`AdminUserDetail` 追加 `notes: AdminUserNoteItem[]`。`v05.crm` 关闭时 `tags`/`notes` 恒为 `[]`。响应仍只含 `telegramIdMasked`，不含完整 `telegramId`。
+- 错误码新增 `TAG_NOT_FOUND`、`TAG_ALREADY_EXISTS`（前端中英文案已同步）。
+
+## V0.5 渠道分析与运营统计（M4-B10，受 `v05.analytics` 门禁）
+
+> 只读聚合，全部数字来自真实表；`viewer` 可读；flag 关闭 `403 FEATURE_DISABLED`；未登录/用户 token `401`。`from/to` 为 `YYYY-MM-DD`（`Asia/Phnom_Penh` 自然日，UTC+7，两端包含），不传默认最近 7 天；跨度强制 ≤90 天、格式非法或倒置返回 `400 VALIDATION_ERROR`。响应固定含 `timezone: "Asia/Phnom_Penh"`、`utcOffsetMinutes: 420`。空库返回 0 / 零值数组。
+
+| 接口 | 查询 | 响应与口径 |
+| --- | --- | --- |
+| `GET /api/admin/analytics/channels` | `from?`, `to?`, `granularity?`（仅 `day`，默认 `day`，其他值 400） | `AdminAnalyticsChannelsResponse`：`series[{ date, newUsers, bindings, activations, conversionRate, channels[{ channel, ... }] }]`、`funnel[{ channel, newUsers, bindings, activations, conversionRate }]`、`retention{ day1, day7 }`、`totals{ newUsers, bindings, activations, conversionRate }`。渠道维度为**粗渠道** `invite_bindings.channel`（`telegram/share_link/direct/unknown`）+ `unattributed`；`newUsers` 按注册用户的绑定渠道归类（无绑定 → `unattributed`），`bindings` 为区间内创建的绑定，`activations` 为区间内绑定且存在任意 `game_rounds` 记录的绑定数，`conversionRate = activations / bindings × 100`（两位小数，分母 0 时为 0） |
+| `GET /api/admin/analytics/overview` | `from?`, `to?` | `AdminAnalyticsOverviewResponse`：`newUsers`、`bindings`、`activeUsers`、`dauAverage`、`wau`、`dauSeries[{ date, activeUsers }]`、`retention`、`gameRounds`、`gamePlayers`、`gamesByCode[{ gameCode, rounds }]`、`hp{ grantedTotal, grantedInRange, spentInRange, netInRange, circulatingBalance, activeUsers, inflationRatio, balancePerActive }`、`taskClaimsInRange`、`generatedAt` |
+
+- **DAU**：当日 `events(user_id 非空)` ∪ `game_rounds` ∪ `users.last_seen_at` 去重用户数（按 UTC+7 自然日）；`dauAverage` 为区间内每日 DAU 的算术平均（两位小数）。
+- **WAU**：截至 `to` 日（含）最近 7 个 UTC+7 自然日的去重活跃用户数（活跃定义同上）。
+- **留存**：cohort = 区间内注册用户；活跃 = `events ∪ game_rounds`（按自然日）；D+1 / D+7 = 在 `cohort_day + 1 / + 7` 当天有活跃记录的 cohort 用户数与占比（两位小数，cohort 为 0 时 0）。`channels` 与 `overview` 共用同一实现。
+- **HP 通胀比**：`grantedTotal` 为全时段正向 HP 账本累计；`grantedInRange/spentInRange/netInRange` 为区间内正向/负向绝对值和/净额；`circulatingBalance = Σ point_accounts.hp_balance`；`inflationRatio = grantedTotal / activeUsers`（两位小数，`activeUsers=0` 时为 0）；`balancePerActive = circulatingBalance / activeUsers`。
+- 与 G06 `GET /api/admin/analytics/funnel` 的关系：`funnel` 看 `invite_bindings.share_channel` 细分渠道与事件漏斗；本批 `channels` 看 `invite_bindings.channel` 粗渠道，二者不合并。
+
+### 与 M4_SPEC / M4_TASKS 草案的差异（如实记录）
+
+- 迁移编号按实际最大号顺延为 `0012_v05_crm_ops.sql`（草案 `0005` 已被增长 G02 占用）；B08 一次建齐标签/备注/活动/消息模板/反馈表与 flag，B09/B10 只消费 CRM 与只读聚合，活动/消息/反馈 API 留给 B11/B12。
+- B09 管理端接口受 `v05.crm` 门禁（与 V0.4 管理列表「不受业务 flag 门禁」不同，按本批任务约定）；新增 `tag/level/minLevel/maxLevel` 筛选与详情 `tags/notes` 均在 flag 关闭时保持既有请求兼容。
+- B10 渠道分析使用粗渠道 `invite_bindings.channel`（非 `share_channel`）；响应 `retention` 提供 `day1`/`day7` 两项，`overview` 的 `hp` 为对象字段（非扁平）。

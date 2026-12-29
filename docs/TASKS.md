@@ -177,3 +177,13 @@
 | M4-A02 | V0.4 页面隔离独立验收（4010 + artifacts/tmp-pglite-v04b + /tmp 构建，不改线上 dist/开关） | 本轮会话（隔离验收） | PASS（隔离验收完成；Telegram 真机抽检未做） | 全量 36 文件 426 passed / 0 failed / 0 skipped，typecheck 退出 0；web/admin 临时构建成功（dist 未改）；`scripts/v04-acceptance-browser.ts` 在 4010 隔离环境执行 **78 项检查全过**（flag 关闭态隔离、成就领取刷新、装饰白名单/未拥有限制、好友脱敏、非现金声明、二次确认/取消零 POST、幂等重试、兑换记录、后台三页、viewer 只读零写、深色 390×844 无溢出）；禁词扫描 0 命中；9 张截图与日志见 [验收小节](M4_V04_ACCEPTANCE.md) / [证据](evidence/m4-a02/browser.txt)；真机抽检/线上前端重建未做 |
 
 独立验收实跑：`pnpm_config_verify_deps_before_run=false pnpm test` 36 文件 426 passed；`typecheck` 退出 0；线上 dist 时间戳保持 12:24:31 / 12:38:17，9 个线上 flag 仍全为 `false`。
+
+## Agent 01 · M4 / V0.5 第一批后端（B08–B10，未部署）
+
+| ID | 任务 | 负责 | 状态 | 备注 |
+| --- | --- | --- | --- | --- |
+| M4-B08 | 迁移 `0012_v05_crm_ops.sql`：标签/备注、活动/参与、消息模板/派发、反馈工单、日指标快照表；4 个 `v05.*` flag 默认 false | Agent 01 | PASS | 10 张新表 + 复合索引；幂等重复执行（含 features-api 重复执行校验）；无手机号/证件/地址/支付/钱包列；`v05.crm/analytics/campaigns/feedback` 默认关闭；`tests/v05-crm.test.ts` 迁移用例、`docs/evidence/m4-b08-b10/` |
+| M4-B09 | 轻量 CRM API：`GET/POST /api/admin/tags`、`DELETE /api/admin/tags/:code`、`PUT /api/admin/users/:id/tags`、`GET/POST /api/admin/users/:id/notes`、用户列表 `?tag=&level=&minLevel=&maxLevel=&status=` 与详情 `tags/notes` | Agent 01 | PASS | 受 `v05.crm` 门禁；全部管理员可读，写仅 super_admin/operator，viewer 403 并持久审计 `admin.crm.write_denied`；覆盖式标签审计 `admin.user.tags_updated`；备注纯文本 1–2000 字、审计不复制正文；列表分页/筛选准确且不含完整 `telegramId`；`tests/v05-crm.test.ts` 9 项 |
+| M4-B10 | 渠道分析与运营统计 API：`GET /api/admin/analytics/channels`、`GET /api/admin/analytics/overview`（按 `invite_bindings.channel` 统计新增/绑定/转化/7 日留存；DAU/WAU/留存/HP 通胀比） | Agent 01 | PASS | 受 `v05.analytics` 门禁；UTC+7 自然日（`Asia/Phnom_Penh`，`utcOffsetMinutes: 420`）；跨度强制 ≤90 天（超限 400）；空库 0/[]；与库内原始 SQL 对账误差 0；复用 `events`/`resolveFunnelRange`；`tests/v05-analytics.test.ts` 8 项 |
+
+验证实跑：定向 2 文件 17 passed；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 38 文件 443 passed / 0 failed / 0 skipped（基线 426 + 新 17）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；4010 + `artifacts/tmp-pglite-v05b` 隔离 HTTP 冒烟通过并已停止临时进程（证据 `docs/evidence/m4-b08-b10/`）。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot 与隧道，未开启任何线上开关，未 push。M4-B11/B12 仅建表与 flag 种子（API 未做）；M4-F05/F06 与 M4-A03 未做。

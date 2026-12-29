@@ -1,0 +1,40 @@
+# M4-B08–B10 隔离 HTTP 冒烟（4010 + artifacts/tmp-pglite-v05b）
+
+环境：`PORT=4010 HOST=127.0.0.1 PGLITE_DIR=artifacts/tmp-pglite-v05b NODE_ENV=development HASH_PLAY_DEV_AUTH=1 ADMIN_USERNAME=smoke_admin RATE_LIMIT_ENABLED=false`
+（独立进程由 `pnpm --filter @hash-play/api start` 启动，未触碰线上 4000 / .pglite / .env / dist；验证后已 kill 监听进程并确认 4010 关闭。）
+
+真实响应摘要（2026-12-29）：
+
+```json
+{
+  "adminLogin": 200,
+  "featureCount": 13,
+  "v05FlagsDefault": {
+    "v05.analytics": false,
+    "v05.campaigns": false,
+    "v05.crm": false,
+    "v05.feedback": false,
+    "v05.growth_attribution": false,
+    "v05.growth_funnel": false,
+    "v05.growth_rewards": false
+  },
+  "tagsFlagOff": [403, "FEATURE_DISABLED"],
+  "overviewFlagOff": [403, "FEATURE_DISABLED"],
+  "enableCrm": 200,
+  "enableAnalytics": 200,
+  "devLogin": 200,
+  "tagCreate": [201, "smoke_tag"],
+  "userTags": [200, ["smoke_tag"]],
+  "userNote": [201, "Smoke note plain text"],
+  "filteredUsers": [200, 1, ["smoke_tag"], false],
+  "anonTags": 401,
+  "channels": [200, "Asia/Phnom_Penh", 420, { "newUsers": 1, "bindings": 0, "activations": 0, "conversionRate": 0 }, 0],
+  "overview": [200, "Asia/Phnom_Penh", 1, 1, {
+    "grantedTotal": 0, "grantedInRange": 0, "spentInRange": 0, "netInRange": 0,
+    "circulatingBalance": 0, "activeUsers": 1, "inflationRatio": 0, "balancePerActive": 0
+  }],
+  "tooLong": [400, "VALIDATION_ERROR"]
+}
+```
+
+说明：`filteredUsers` 第 4 项 `false` 表示列表项不含 `telegramId` 字段；`channels`/`overview` 区间 `2026-12-23..2026-12-29`，冒烟时仅有 1 个新建用户，无绑定与积分流水，故绑定/激活/HP 为 0；`tooLong` 为 `2026-01-01..2026-06-01`（>90 天）返回 400。

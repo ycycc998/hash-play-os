@@ -1,0 +1,66 @@
+$ vitest run --reporter=default --reporter=json --outputFile=artifacts/vitest-results.json && node scripts/write-test-summary.mjs
+
+ RUN  v4.1.12 /Users/herry/Documents/Alma/2026-12-29/chat-my7lbv6b/hash-play-os
+
+{"level":30,"time":1798544526396,"pid":13082,"hostname":"herrydeMacBook-Air.local","reqId":"d52cecaa-11ac-4888-a8d9-c1f1ae347df0","req":{"method":"POST","url":"/api/auth/dev","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1798544526397,"pid":13082,"hostname":"herrydeMacBook-Air.local","reqId":"d52cecaa-11ac-4888-a8d9-c1f1ae347df0","res":{"statusCode":404},"responseTime":0.36837500000001455,"msg":"request completed"}
+ ✓ tests/admin-system.test.ts (26 tests) 5183ms
+     ✓ 413：请求体超过上限返回 PAYLOAD_TOO_LARGE，且不泄露堆栈  527ms
+     ✓ 默认关闭：POST /api/auth/dev 不存在（404）  497ms
+     ✓ 显式开启：HMAC 签名正确可登录，签名错误或被篡改返回 401 INVALID_DEV_AUTH  518ms
+     ✓ 生产模式（NODE_ENV=production）：即使 HASH_PLAY_DEV_AUTH=1 也不存在 dev 登录  509ms
+     ✓ 管理员封禁与邀请绑定都会写入 audit_logs 表  523ms
+ ✓ tests/v05-crm.test.ts (9 tests) 1422ms
+     ✓ 幂等重复执行；表/索引存在；新 flag 默认关闭；无敏感隐私/支付列  694ms
+ ✓ tests/migrations-limit.test.ts (2 tests) 1560ms
+     ✓ maxVersion=0008 只应用 0000–0008；之后去掉限制补齐 0009–0011 且幂等  671ms
+     ✓ 环境变量 MIGRATIONS_MAX 生效；非法值在任何写操作前失败  887ms
+ ✓ tests/features-api.test.ts (13 tests) 1431ms
+     ✓ 0003/0004 幂等，保留配置与批准、规则种子与引擎一致  498ms
+ ✓ tests/games-api.test.ts (13 tests) 1420ms
+     ✓ 超过阈值 429 + 统一错误 + Retry-After  542ms
+ ✓ tests/static-hosting.test.ts (6 tests) 1263ms
+     ✓ 404：/ 返回 JSON 404，不影响 API 与测试  518ms
+ ✓ tests/growth-rewards.test.ts (10 tests) 954ms
+ ✓ tests/rewards-api.test.ts (12 tests) 970ms
+ ✓ tests/achievements-api.test.ts (10 tests) 922ms
+ ✓ tests/cosmetics-api.test.ts (8 tests) 931ms
+ ✓ tests/points-api.test.ts (8 tests) 902ms
+ ✓ tests/growth-funnel.test.ts (8 tests) 846ms
+ ✓ tests/growth-events.test.ts (10 tests) 862ms
+ ✓ tests/auth-invite.test.ts (18 tests) 862ms
+ ✓ tests/v05-analytics.test.ts (8 tests) 837ms
+ ✓ tests/growth-attribution.test.ts (18 tests) 807ms
+ ✓ tests/telegram-auth.test.ts (11 tests) 754ms
+ ✓ tests/web/web-app.test.tsx (27 tests) 753ms
+     ✓ 静默登录邀请状态 rejected：仅 rejected 提示拒绝  332ms
+ ✓ tests/admin/admin-app.test.tsx (18 tests) 437ms
+ ✓ tests/admin/v04.test.tsx (13 tests) 382ms
+ ✓ tests/web/rewards.test.tsx (14 tests) 322ms
+ ✓ tests/admin/features.test.tsx (11 tests) 223ms
+ ✓ tests/admin/points.test.tsx (9 tests) 195ms
+ ✓ tests/web/cosmetics.test.tsx (7 tests) 172ms
+ ✓ tests/admin/growth.test.tsx (9 tests) 165ms
+ ✓ tests/web/growth.test.tsx (13 tests) 155ms
+ ✓ tests/web/games.test.tsx (10 tests) 148ms
+ ✓ tests/web/achievements.test.tsx (9 tests) 140ms
+ ✓ tests/web/games-v04.test.tsx (8 tests) 143ms
+ ✓ tests/web/points.test.tsx (11 tests) 118ms
+ ✓ tests/admin/games.test.tsx (4 tests) 107ms
+ ✓ tests/web/features.test.tsx (12 tests) 83ms
+ ✓ tests/web/unit.test.ts (20 tests) 28ms
+ ✓ tests/games-engine.test.ts (18 tests) 8ms
+ ✓ tests/bot.test.ts (6 tests) 4ms
+ ✓ tests/points-engine.test.ts (6 tests) 4ms
+ ✓ tests/achievement-engine.test.ts (12 tests) 3ms
+ ✓ tests/growth-startparam.test.ts (16 tests) 3ms
+
+ Test Files  38 passed (38)
+      Tests  443 passed (443)
+   Start at  18:42:01
+   Duration  40.25s (transform 677ms, setup 753ms, import 8.49s, tests 25.52s, environment 3.03s)
+
+JSON report written to /Users/herry/Documents/Alma/2026-12-29/chat-my7lbv6b/hash-play-os/artifacts/vitest-results.json
+
+[test-summary] PASS — 443 passed, 0 failed, 0 skipped in 38 files
+[test-summary] Wrote artifacts/test-summary.md

@@ -1,0 +1,12 @@
+
+ RUN  v4.1.12 /Users/herry/Documents/Alma/2026-12-29/chat-my7lbv6b/hash-play-os
+
+ ✓ tests/v05-crm.test.ts (9 tests) 1571ms
+     ✓ 幂等重复执行；表/索引存在；新 flag 默认关闭；无敏感隐私/支付列  776ms
+ ✓ tests/v05-analytics.test.ts (8 tests) 836ms
+
+ Test Files  2 passed (2)
+      Tests  17 passed (17)
+   Start at  18:41:09
+   Duration  3.49s (transform 167ms, setup 68ms, import 875ms, tests 2.41s, environment 0ms)
+
