@@ -221,7 +221,7 @@
   "unreadCount": 1
 }
 ```
-- `type`：`friend_joined`（新好友）或 `system`（系统消息，如 `data.event = "account_unbanned"`）。
+- `type`：兼容 `friend_joined`（新好友）和 `system`（系统消息，如 `data.event = "account_unbanned"`）；M4 新增六类见本文末尾通知枚举。
 - 文案由前端按 `type` + `data` 渲染（i18next）。
 - 错误：`400 VALIDATION_ERROR`、`401`。
 
@@ -457,3 +457,45 @@
 | `POST /api/admin/points/adjust` | `{ userId, currency, delta, reason, idempotencyKey? }` → `200 { entry, account }`；写审计 `admin.points.adjusted`；禁止把 HP 扣成负、禁止 XP 负数 | super_admin / operator（viewer 403 留审计 `admin.points.write_denied`） |
 | `GET /api/admin/tasks` | `{ items: AdminTaskDefinition[] }`（含真实 `claimCount`、`todayClaimCount`） | 全部管理员 |
 | `PATCH /api/admin/tasks/:code` | `{ enabled: boolean }` → `200 { task: AdminTaskDefinition }`；写审计 `admin.task.enabled_changed` | super_admin / operator（viewer 403 留审计） |
+
+## M4 / V0.4 第一批后端（B01–B04，未部署）
+
+本节以本次任务的确定契约替代 M4_SPEC 开关草案。用户和管理员 token 仍严格隔离；两个 GET 均 `Cache-Control: no-store`。
+
+| 方法与路径 | 请求 / 响应 | 权限 |
+| --- | --- | --- |
+| GET `/api/features` | `FeaturesResponse = { items: [{ key, enabled }] }`；仅有效启用状态，不返回内部备注/审批信息 | 已登录用户 |
+| GET `/api/admin/features` | `AdminFeaturesResponse = { items: AdminFeatureItem[] }`，按 key 排序 | 全部管理员 |
+| PATCH `/api/admin/features/:key` | 严格 `{ enabled: boolean }` → `{ feature: AdminFeatureItem }` | 仅 super_admin |
+| POST `/api/admin/features/:key/approve` | 空 body 或 `{}` → `{ feature: AdminFeatureItem }`；记录当前管理员 ID 与时间，**不自动开启** | 仅 super_admin |
+
+`AdminFeatureItem`：`key, description, enabled, requiresApproval, approvedBy, approvedAt, updatedAt`；时间为 ISO，审批字段可为 null。只有独立 approve 动作能写批准信息；PATCH 不接受审批/描述/灰度字段。批准前应由运营核验该项的上线条件，端点提供批准记录而非替代审核。
+
+| code | HTTP | 含义 |
+| --- | --- | --- |
+| FEATURE_DISABLED | 403 | 开关不存在或未启用；隐藏入口并停止该功能请求 |
+| FEATURE_APPROVAL_REQUIRED | 403 | 敏感开关缺少批准记录；不能开启或使用 |
+| FEATURE_FLAG_NOT_FOUND | 404 | 管理端写入的开关不存在 |
+| ADMIN_FORBIDDEN | 403 | operator/viewer 尝试写入或批准开关 |
+
+六个种子全部关闭：`v04.hash_color`、`v04.lucky_wheel`、`v04.hash_flip`、`v04.achievements`、`v04.cosmetics`、`v04.rewards`。仅 rewards 要求批准（启用前确认仅内部虚拟权益）。不提供旧草案别名；本批没有成就/装饰/兑换业务接口。
+
+审计复用 `audit_logs`：成功更新 `admin.feature.updated`、批准 `admin.feature.approved` 均含 before/after；角色拒绝、无批准开启记 `admin.feature.write_denied`（含角色或原因）。拒绝审计先提交再返回错误，避免随业务异常回滚。
+
+### 三款游戏扩展
+
+`GameCode` 扩为六款；`GET /api/games` 在旧三款后追加以下模块，`enabled=false`、`rulesVersion=1`。列表的 enabled 表示模块配置；前端还必须查询 features 并同时判断对应 flag。管理端模块开关仍按既有 RBAC，不能绕过仅 super_admin 可写的 feature flag。
+
+| code | flag | options（字符串） | v1 outcome |
+| --- | --- | --- | --- |
+| hash-color | v04.hash_color | red / blue / green / yellow | 按上述顺序取 `roll % 4` |
+| lucky-wheel | v04.lucky_wheel | s0 / s1 / s2 / s3 / s4 / s5 / s6 / s7 | `s${roll % 8}` |
+| hash-flip | v04.hash_flip | heads / tails | `<5000` 为 heads，否则 tails |
+
+复用 commitment/play/history/verify 接口与派生 v1，nonce 仍分游戏，承诺跨六款共享；前端先取承诺，再提交原请求体与幂等 key。新游戏 play 在鉴权之后先检查 flag，且事务内复查并锁定；关闭返回 `FEATURE_DISABLED`（优先于 `GAME_DISABLED`），模块单独关闭返回 `GAME_DISABLED`。**新游戏 flag 关闭时连已有轮次的 play 幂等重试也返回 403**；历史与验证仍可读，不影响原三款禁用后重试旧轮的既有行为。
+
+六款成功 play 统一调用原积分事件：每日跨游戏共享 5 次 `game_complete`（固定 +1 HP/+2 XP，与结果无关），超过后仍可免费挑战，不再增发；任务进度及 Asia/Phnom_Penh 日界不变。
+
+### 站内通知枚举
+
+`NotificationType` / 数据库 CHECK 同步支持 `friend_joined | system | achievement_unlocked | reward_redeemed | campaign_notice | duel_invite | support_reply | risk_notice`。列表原样透传合法 type，历史两类兼容；data 保持原结构，前端需支持未知业务类型的通用站内展示。本批无新通知自动派发器，也不发 Bot 私信。

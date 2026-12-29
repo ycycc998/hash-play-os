@@ -89,3 +89,16 @@ PostgreSQL 17 方言（兼容 PGlite），全程 `IF NOT EXISTS` / `CREATE OR RE
 | `user_task_progress` | `(user_id, task_code, period_key)` PK；`progress`、`target`、`claimed_at`、`updated_at` | FK `users` / `task_definitions`；每日任务 `period_key` 为 `Asia/Phnom_Penh` 日期 `YYYY-MM-DD`，新手/成就为 `lifetime` |
 
 事务与并发：领取任务、游戏完成发奖与管理员调整均在事务内先 `SELECT ... FROM users WHERE id = $1 FOR UPDATE` 串行化同用户写操作，再先插 `point_ledger`（依靠 `(user_id, idempotency_key)` 唯一约束防重）并同步更新 `point_accounts` 与 `user_task_progress`。迁移 `0002_points.sql` 未应用到当前运行中的 `.pglite`。
+
+## M4 第一批迁移（未应用到运行库）
+
+| 文件 | 变更 | 幂等方式 |
+| --- | --- | --- |
+| `0003_feature_flags.sql` | 新增 feature_flags；扩展 notifications_type_chk 为八种站内消息 | CREATE IF NOT EXISTS / ON CONFLICT DO NOTHING / DROP CONSTRAINT IF EXISTS 后重建 |
+| `0004_v04_games.sql` | 新三款 game_modules（默认 false、v1）与不可变规则快照 | ON CONFLICT DO NOTHING |
+
+`feature_flags`：`key text PK`、`description text NOT NULL`、`enabled boolean NOT NULL DEFAULT false`、`requires_approval boolean NOT NULL DEFAULT false`、`approved_by text NULL`、`approved_at timestamptz NULL`、`updated_at timestamptz NOT NULL DEFAULT now()`；审批人/时间必须同空或同非空。六个 `v04.*` 种子与权限详见 API_SPEC；rewards 必须批准。重复执行保留已有启用与批准状态，不强制重置。审计复用 audit_logs，批准与更新和审计同事务；拒绝审计需提交。
+
+新游戏种子：hash-color / lucky-wheel / hash-flip，sort_order 4/5/6；规则快照与引擎 canonical options 一致；原三款及账本约束不变。play 先锁用户，再共享锁 flag，再共享锁模块，管理端更新对应行时互斥。
+
+本批不包含 B05–B07 成就/装饰/兑换表，后续必须使用新的迁移序号，**不得回写已经交付的 0004**。测试使用独立内存 PGlite 与 `artifacts/tmp-pglite-v04`；未对 `.pglite` 运行迁移。

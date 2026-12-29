@@ -1,0 +1,2 @@
+{"result":"PASS","checks":11,"port":4010,"database":"artifacts/tmp-pglite-v04","flags":[{"key":"v04.achievements","enabled":false},{"key":"v04.cosmetics","enabled":false},{"key":"v04.hash_color","enabled":false},{"key":"v04.hash_flip","enabled":false},{"key":"v04.lucky_wheel","enabled":false},{"key":"v04.rewards","enabled":false}]}
+Temporary API and PGlite closed.

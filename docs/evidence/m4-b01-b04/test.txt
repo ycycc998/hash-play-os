@@ -1,0 +1,43 @@
+$ vitest run --reporter=default --reporter=json --outputFile=artifacts/vitest-results.json && node scripts/write-test-summary.mjs
+
+ RUN  v4.1.12 /Users/herry/Documents/Alma/2026-12-29/chat-my7lbv6b/hash-play-os
+
+{"level":30,"time":1798509505461,"pid":66615,"hostname":"herrydeMacBook-Air.local","reqId":"cec9d592-4850-441b-8c0d-b1aea5b28559","req":{"method":"POST","url":"/api/auth/dev","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1798509505463,"pid":66615,"hostname":"herrydeMacBook-Air.local","reqId":"cec9d592-4850-441b-8c0d-b1aea5b28559","res":{"statusCode":404},"responseTime":1.3053329999984271,"msg":"request completed"}
+ ✓ tests/admin-system.test.ts (26 tests) 10458ms
+     ✓ 413：请求体超过上限返回 PAYLOAD_TOO_LARGE，且不泄露堆栈  877ms
+     ✓ 默认关闭：POST /api/auth/dev 不存在（404）  764ms
+     ✓ 显式开启：HMAC 签名正确可登录，签名错误或被篡改返回 401 INVALID_DEV_AUTH  867ms
+     ✓ 生产模式（NODE_ENV=production）：即使 HASH_PLAY_DEV_AUTH=1 也不存在 dev 登录  1224ms
+     ✓ 管理员封禁与邀请绑定都会写入 audit_logs 表  2075ms
+ ✓ tests/games-api.test.ts (13 tests) 2581ms
+     ✓ 超过阈值 429 + 统一错误 + Retry-After  871ms
+ ✓ tests/static-hosting.test.ts (6 tests) 1828ms
+     ✓ 404：/ 返回 JSON 404，不影响 API 与测试  726ms
+ ✓ tests/features-api.test.ts (13 tests) 2289ms
+     ✓ 0003/0004 幂等，保留配置与批准、规则种子与引擎一致  730ms
+ ✓ tests/points-api.test.ts (8 tests) 1499ms
+ ✓ tests/auth-invite.test.ts (18 tests) 1566ms
+ ✓ tests/telegram-auth.test.ts (11 tests) 1241ms
+ ✓ tests/web/web-app.test.tsx (27 tests) 833ms
+     ✓ 静默登录邀请状态 rejected：仅 rejected 提示拒绝  323ms
+ ✓ tests/admin/admin-app.test.tsx (18 tests) 567ms
+ ✓ tests/admin/points.test.tsx (9 tests) 284ms
+ ✓ tests/web/games.test.tsx (10 tests) 182ms
+ ✓ tests/web/points.test.tsx (11 tests) 149ms
+ ✓ tests/admin/games.test.tsx (4 tests) 132ms
+ ✓ tests/web/unit.test.ts (20 tests) 29ms
+ ✓ tests/games-engine.test.ts (18 tests) 11ms
+ ✓ tests/bot.test.ts (6 tests) 4ms
+ ✓ tests/points-engine.test.ts (6 tests) 4ms
+ ✓ tests/achievement-engine.test.ts (12 tests) 4ms
+
+ Test Files  18 passed (18)
+      Tests  236 passed (236)
+   Start at  08:58:15
+   Duration  33.94s (transform 741ms, setup 656ms, import 6.11s, tests 23.66s, environment 1.63s)
+
+JSON report written to /Users/herry/Documents/Alma/2026-12-29/chat-my7lbv6b/hash-play-os/artifacts/vitest-results.json
+
+[test-summary] PASS — 236 passed, 0 failed, 0 skipped in 18 files
+[test-summary] Wrote artifacts/test-summary.md

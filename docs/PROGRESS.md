@@ -136,3 +136,10 @@
 - 联动挑战完成（`play` 事务内推进任务并按日限 5 次发放固定 `game_complete` +1 HP/+2 XP）、邀请绑定与昵称设置；无提现/兑换/转赠/返佣接口。
 - 验证：offline 更新 lockfile（0 下载，无新增第三方依赖）；`typecheck` 全 workspace 零错误；全量测试 179 passed / 0 failed（14 文件，既有 165 + 新增 14）；4010 + `artifacts/tmp-pglite-m3` 独立冒烟通过并清理。
 - 未触碰 4000 API、`.pglite`、`.env`、`dist`、`@hashtoy_bot`、隧道；未 push、未部署、未迁移运行库。详情见 `docs/M3_ACCEPTANCE.md`。
+
+## 2026-12-29 · Agent 01 M4 B01–B04 第一批后端
+
+- 完成六个默认关闭 flags、super_admin 审批/更新、403 持久审计与用户精简视图；通知枚举/数据库约束扩为八种。
+- 新增无依赖 achievement-engine（12 项单测）；扩展三款游戏及 0004 种子，事务内检查 flag，沿用跨六款每日五次固定积分。
+- 全量 236/236（18 文件，原 199 保留，新增 37），typecheck 通过；4010 + artifacts/tmp-pglite-v04 实际 HTTP 冒烟 11 断言通过，临时 API/库已关闭。证据见 M4_V04_ACCEPTANCE 与 evidence/m4-b01-b04。
+- 无新第三方依赖；前端仅补错误码及 GameCode 类型扩展所需名称字典，页面由 Agent 02 接手。不改 .env/.pglite/dist，不重启线上 API/Bot/隧道；未部署、未 push、未改版本号。M3 A08/A09 与 M4 后续业务/独立验收仍未完成。

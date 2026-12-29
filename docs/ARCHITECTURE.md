@@ -84,3 +84,11 @@ Fastify 5.12.10 · @fastify/helmet 13.2.1 · @fastify/cors 11.4.3 · @fastify/ra
 新增 `packages/point-engine`（`@hash-play/point-engine`）：纯 TypeScript、无 IO、无外部依赖，封装 `LEVEL_THRESHOLDS`、`POINT_SOURCES`、`applyLedgerDelta`、`computeLevel`、`validateDelta`、`getDailyPeriodKey`、`getDayStartUtc`、`getTaskPeriodKey`、`canClaimTask`。
 
 API 层：`routes/points.ts` 负责 zod 参数校验、鉴权、RBAC（含 viewer 写拒绝审计）；`services/points.ts` 处理账本只追加写入、余额/等级同步、任务进度与领取事务、挑战/邀请/昵称事件钩子以及管理端真实聚合统计。`games.ts`（`play`）、`invite.ts`（`attemptBindInvite`）、`users.ts`（`updateUserSettings`）在各自事务/更新流程内联动任务进度与固定小额 `game_complete` 奖励。无提现、兑换、钱包或返佣逻辑，未引入队列/微服务/新依赖。
+
+## M4 第一批：开关与成就纯引擎
+
+`services/features.ts` 负责开关读取、有效状态、审批/更新事务与审计；`lib/feature-flags.ts` 的 `makeFeatureFlagGuard(db)(key)` 提供路由 preHandler。新游戏 play 鉴权后先执行动态 flag guard，服务事务内再持 flag 共享锁，确保并发关闭生效。新能力无开关或未开启均拒绝；批准型开关必须同时具有批准人及时间。开关管理不受业务 flag 控制，否则默认关闭后无法管理。
+
+`packages/achievement-engine`（`@hash-play/achievement-engine`）：纯 TS，无 IO、随机数、第三方依赖。`evaluateAchievements(metrics, definitions, alreadyUnlocked?)` 支持 roundsCount / inviteCount / level / streakDays / distinctGamesPlayed / puzzleSolvedCount / hp / xp；缺失指标为 0，非法计数、目标或重复 code 拒绝。只返回新达标 code、实际 progress、target 和固定奖励计划（含 `ach:<code>` 幂等 key），不修改输入或发放。调用方须从真实表聚合指标，并持久化解锁集合；引擎的纯函数本身不提供跨请求状态与数据库幂等。成就业务接入留在 B05，由该层检查 `v04.achievements`，连续签到日界沿用 D-30。
+
+game-engine 的派生不变，仅扩展三种 canonical options/outcome，服务层复用原承诺/历史/积分事务。通知扩展只改共享枚举、库 CHECK 和合法类型透传，无 Bot 推送或新任务调度器。

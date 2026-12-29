@@ -130,3 +130,14 @@
 | A07 | PostgreSQL 独立实例验证 | Agent 02 执行 / Agent 03 复核（Agent 01 协助） | PASS | PostgreSQL 17.11 独立容器；17/17、153 次用例断言；并发、回滚、日界、约束、账本对账通过；容器/4010 已清理；待独立复核，见 A07_POSTGRES_ACCEPTANCE.md |
 | A08 | Telegram 真机端到端验收 | Agent 03 主验 / Agent 02 已做预检 | BLOCKED | 未发现可控真机通道/移动 USB 设备；无独立测试 bot 与 M3 HTTPS 配置；真机执行 0 项。已备 T01–T12 清单与记录模板，待提供设备执行方式及测试入口；见 A08_TELEGRAM_ACCEPTANCE.md |
 | A09 | 汇总 M3 验收结论与发布建议 | Agent 03 | TODO | A07/A08 全部通过或明确列出阻塞与复验项；更新 M3_ACCEPTANCE，记录实跑命令/数字/证据，重跑全量 test/typecheck；如构建须备份恢复 dist；输出发布建议，正式部署仍由主对话另行执行 |
+
+## Agent 01 · M4 / V0.4 第一批后端（未部署）
+
+| ID | 任务 | 负责 | 状态 | 备注 |
+| --- | --- | --- | --- | --- |
+| M4-B01 | 默认关闭功能开关、批准门禁、用户/后台 API 与审计 | Agent 01 | PASS | features-api 13 项含迁移/通知/游戏；[验收](M4_V04_ACCEPTANCE.md)、[测试证据](evidence/m4-b01-b04/test.txt) |
+| M4-B02 | 八种站内通知枚举、SQL CHECK 与原样透传 | Agent 01 | PASS | 八种真实读写/已读/用户隔离；无 Bot 私信 |
+| M4-B03 | achievement-engine 纯 TS 与类型 | Agent 01 | PASS | 12 项单测；全仓 typecheck 通过 |
+| M4-B04 | 三款新游戏 v1、0004 种子、双开关与跨游戏日限 | Agent 01 | PASS | 引擎新增 12 项 + API 集成；全量 236/236；4010 独立库冒烟 11 断言 |
+
+本批由创始人明确授权提前开发；M3 A08/A09 状态不因此改变。M4-B05–B07 与 Agent 02 页面、Agent 03 独立验收未在本批完成；所有新 flag/模块种子默认关闭，未部署或迁移运行库。
