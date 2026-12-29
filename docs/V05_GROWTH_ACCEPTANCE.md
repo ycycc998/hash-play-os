@@ -116,6 +116,19 @@
 4. 带 `MIGRATIONS_MAX=0008` 重启 API（确认进程环境含 `MIGRATIONS_MAX=0008`）：`/api/health` 200、`/api/status` `telegram.connected=true`/`database.healthy=true`；`/api/features` 401、`/` 200、`/admin` 200；后台 9 个开关全 `false`（`v04.rewards` 需批准）、6 款游戏（老三款启用，新三款关闭）；隧道与 bot 未重启。
 5. 证据：[live-migration-0002-0008.txt](evidence/v05-growth/live-migration-0002-0008.txt)。**后续重启 API 仍需带 `MIGRATIONS_MAX=0008`，直到决定上线 `0009`–`0011`。**
 
+## 5.4 `0009`–`0011` 副本预演（2026-12-29 16:46，未上线）
+
+只迁库不重建前端。从当前线上 `.pglite`（已应用 `0000`–`0008`）只读复制到 `artifacts/tmp-pglite-v04b`，未停/改 4000 API、真实 `.pglite` 与 dist：
+
+- 命令：`pnpm_config_verify_deps_before_run=false pnpm exec tsx scripts/rehearse-growth-migration.ts artifacts/tmp-pglite-v04b`
+- 结果（[rehearsal-0009-0011.txt](evidence/v05-growth/rehearsal-0009-0011.txt)）：
+  - 只应用 `0009`、`0010`、`0011`，`_migrations` 由 9 条变为 12 条；同库再次执行返回 `idempotentRerun: []`；
+  - 新表：`achievement_definitions`、`user_achievements`、`cosmetic_items`、`reward_items`、`reward_redemptions`（`growth_rewards` 原有）；`users` 新增 `avatar_cosmetic`/`frame_cosmetic`/`badge_cosmetic`；
+  - 种子数：`achievement_definitions` 7、`cosmetic_items` 14、`reward_items` 4；用户成就/装饰/兑换记录初始均为 0；
+  - 触发器存在：`growth_rewards_immutable`、`reward_redemptions_immutable`；
+  - 既有数据行数不变：`users` 4、`invite_bindings` 2、`game_rounds` 0、`point_ledger` 0；9 个 flag 仍全部为 `false`。
+- 尚未执行线上 `0009`–`0011` 迁移；线上 API 仍以 `MIGRATIONS_MAX=0008` 运行。
+
 ## 6. 复跑方式
 
 ```bash

@@ -15,19 +15,22 @@ const migrateOptions = maxVersion ? { maxVersion } : {};
 
 const handle = await connectDb({ pgliteDir: dir });
 const db = handle.db;
+const raw = handle.raw as { query: (q: string) => Promise<{ rows: Array<Record<string, unknown>> }> };
+
+const exists = async (table: string): Promise<boolean> => {
+  const res = await raw.query(`select to_regclass('public.${table}') is not null as ok`);
+  return Boolean(res.rows[0]?.ok);
+};
+const countOf = async (table: string): Promise<number> => {
+  if (!(await exists(table))) return 0;
+  const res = await raw.query(`select count(*)::int as n from "${table}"`);
+  return Number(res.rows[0]?.n ?? 0);
+};
+const countIfExists = async (table: string): Promise<number | null> =>
+  (await exists(table)) ? countOf(table) : null;
 
 const snapshot = async () => {
   // 线上库可能还没有后加的某些表（例如 feature_flags / point_ledger）：先用 information_schema 判存在再计数
-  const raw = handle.raw as { query: (q: string) => Promise<{ rows: Array<Record<string, unknown>> }> };
-  const exists = async (table: string): Promise<boolean> => {
-    const res = await raw.query(`select to_regclass('public.${table}') is not null as ok`);
-    return Boolean(res.rows[0]?.ok);
-  };
-  const countOf = async (table: string): Promise<number> => {
-    if (!(await exists(table))) return 0;
-    const res = await raw.query(`select count(*)::int as n from "${table}"`);
-    return Number(res.rows[0]?.n ?? 0);
-  };
   const row = {
     users: await countOf('users'),
     bindings: await countOf('invite_bindings'),
@@ -116,6 +119,21 @@ try {
     }
   }
 
+  const seedCounts = {
+    achievement_definitions: await countIfExists('achievement_definitions'),
+    cosmetic_items: await countIfExists('cosmetic_items'),
+    reward_items: await countIfExists('reward_items'),
+    user_achievements: await countIfExists('user_achievements'),
+    user_cosmetics: await countIfExists('user_cosmetics'),
+    reward_redemptions: await countIfExists('reward_redemptions'),
+  };
+  const triggers = await queryRows<{ tgname: string }>(
+    db,
+    sql`select tgname from pg_trigger
+        where tgname in ('growth_rewards_immutable','reward_redemptions_immutable')
+        order by 1`,
+  );
+
   const rerun = await migrateHandle(handle, migrateOptions);
   console.log(
     JSON.stringify(
@@ -128,6 +146,8 @@ try {
         deferredApplied: deferred.filter((file) => after.applied.includes(file)),
         deferredV04Tables: v04Tables.map((t) => t.table_name),
         deferredV04UserColumns: v04UserCols.map((c) => c.column_name),
+        seedCounts,
+        triggers: triggers.map((t) => t.tgname),
         appliedNow: migrated.applied,
         idempotentRerun: rerun.applied,
       },
