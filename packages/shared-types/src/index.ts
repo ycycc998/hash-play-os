@@ -52,6 +52,12 @@ export const ERROR_CODES = {
   REWARD_ALREADY_EXISTS: 'REWARD_ALREADY_EXISTS',
   TAG_NOT_FOUND: 'TAG_NOT_FOUND',
   TAG_ALREADY_EXISTS: 'TAG_ALREADY_EXISTS',
+  CAMPAIGN_NOT_FOUND: 'CAMPAIGN_NOT_FOUND',
+  CAMPAIGN_INACTIVE: 'CAMPAIGN_INACTIVE',
+  CAMPAIGN_ALREADY_JOINED: 'CAMPAIGN_ALREADY_JOINED',
+  TEMPLATE_NOT_FOUND: 'TEMPLATE_NOT_FOUND',
+  TEMPLATE_ALREADY_EXISTS: 'TEMPLATE_ALREADY_EXISTS',
+  FEEDBACK_NOT_FOUND: 'FEEDBACK_NOT_FOUND',
   BAD_REQUEST: 'BAD_REQUEST',
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   NOT_FOUND: 'NOT_FOUND',
@@ -151,6 +157,16 @@ export const API_PATHS = {
   adminTag: '/api/admin/tags/:code',
   adminUserTags: '/api/admin/users/:id/tags',
   adminUserNotes: '/api/admin/users/:id/notes',
+  campaigns: '/api/campaigns',
+  campaignJoin: '/api/campaigns/:code/join',
+  adminCampaigns: '/api/admin/campaigns',
+  adminCampaign: '/api/admin/campaigns/:code',
+  adminNotificationTemplates: '/api/admin/notifications/templates',
+  adminNotificationDispatch: '/api/admin/notifications/dispatch',
+  feedback: '/api/feedback',
+  feedbackMe: '/api/feedback/me',
+  adminFeedback: '/api/admin/feedback',
+  adminFeedbackTicket: '/api/admin/feedback/:id',
   adminInviteChannels: '/api/admin/invite-channels',
   adminAnalyticsFunnel: '/api/admin/analytics/funnel',
   adminAnalyticsChannels: '/api/admin/analytics/channels',
@@ -560,6 +576,157 @@ export interface AdminAnalyticsOverviewResponse {
   };
   taskClaimsInRange: number;
   generatedAt: string;
+}
+
+// ---------- V0.5 活动配置与参与（M4-B11，受 v05.campaigns 控制）----------
+export const CAMPAIGN_STATUSES = ['upcoming', 'active', 'ended'] as const;
+export type CampaignStatus = (typeof CAMPAIGN_STATUSES)[number];
+export interface CampaignItem {
+  code: string;
+  name: string;
+  nameKey: string | null;
+  descriptionKey: string | null;
+  startsAt: string;
+  endsAt: string;
+  rewardHp: number;
+  rewardXp: number;
+  rewardCosmeticCode: string | null;
+  /** 由服务端按当前时间与 starts_at/ends_at 计算，不存库 */
+  status: CampaignStatus;
+  joined: boolean;
+  joinedAt: string | null;
+  claimedAt: string | null;
+}
+export interface CampaignsResponse {
+  items: CampaignItem[];
+}
+export interface CampaignJoinResponse {
+  campaign: CampaignItem;
+  points: PointsMeResponse;
+  granted: { hp: number; xp: number; cosmeticCode: string | null };
+}
+export interface AdminCampaignItem extends CampaignItem {
+  enabled: boolean;
+  participantCount: number;
+  claimedCount: number;
+  createdAt: string;
+}
+export interface AdminCampaignsResponse {
+  items: AdminCampaignItem[];
+}
+export interface AdminCampaignResponse {
+  campaign: AdminCampaignItem;
+}
+export interface CreateCampaignRequest {
+  code: string;
+  name: string;
+  nameKey?: string | null;
+  descriptionKey?: string | null;
+  startsAt: string;
+  endsAt: string;
+  rewardHp?: number;
+  rewardXp?: number;
+  rewardCosmeticCode?: string | null;
+  enabled?: boolean;
+}
+export interface UpdateCampaignRequest {
+  name?: string;
+  nameKey?: string | null;
+  descriptionKey?: string | null;
+  startsAt?: string;
+  endsAt?: string;
+  rewardHp?: number;
+  rewardXp?: number;
+  rewardCosmeticCode?: string | null;
+  enabled?: boolean;
+}
+
+// ---------- V0.5 消息自动化（M4-B11，受 v05.campaigns 控制；仅写站内 notifications）----------
+export interface MessageAudienceFilter {
+  levelMin?: number;
+  levelMax?: number;
+}
+export interface MessageTemplateItem {
+  code: string;
+  titleKey: string;
+  body: string;
+  audienceFilter: MessageAudienceFilter;
+  createdAt: string;
+}
+export interface MessageTemplatesResponse {
+  items: MessageTemplateItem[];
+}
+export interface CreateMessageTemplateRequest {
+  code: string;
+  titleKey: string;
+  body: string;
+  audienceFilter?: MessageAudienceFilter;
+}
+export interface MessageTemplateResponse {
+  template: MessageTemplateItem;
+}
+export interface NotificationDispatchItem {
+  id: string;
+  templateCode: string;
+  adminId: string;
+  idempotencyKey: string;
+  total: number;
+  enqueuedCount: number;
+  skippedCount: number;
+  createdAt: string;
+}
+export interface DispatchNotificationRequest {
+  templateCode: string;
+  idempotencyKey: string;
+  targetFilter?: MessageAudienceFilter;
+}
+export interface DispatchNotificationResponse {
+  dispatch: NotificationDispatchItem;
+}
+
+// ---------- V0.5 用户反馈（M4-B12，受 v05.feedback 控制）----------
+export const FEEDBACK_STATUSES = ['open', 'replied', 'closed'] as const;
+export type FeedbackStatus = (typeof FEEDBACK_STATUSES)[number];
+export interface FeedbackReplyItem {
+  id: string;
+  ticketId: string;
+  adminId: string;
+  body: string;
+  createdAt: string;
+}
+export interface FeedbackTicketItem {
+  id: string;
+  body: string;
+  status: FeedbackStatus;
+  createdAt: string;
+  updatedAt: string;
+  replies: FeedbackReplyItem[];
+}
+export interface FeedbackMeResponse {
+  items: FeedbackTicketItem[];
+}
+export interface CreateFeedbackRequest {
+  body: string;
+}
+export interface CreateFeedbackResponse {
+  ticket: FeedbackTicketItem;
+}
+export interface AdminFeedbackTicketItem extends FeedbackTicketItem {
+  userId: string;
+  userDisplayName: string;
+}
+export interface AdminFeedbackResponse {
+  items: AdminFeedbackTicketItem[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+export interface UpdateAdminFeedbackRequest {
+  status?: FeedbackStatus;
+  reply?: string;
+}
+export interface AdminFeedbackTicketResponse {
+  ticket: AdminFeedbackTicketItem;
 }
 
 // ---------- V0.5 增长漏斗（M4-B10 / G06）----------

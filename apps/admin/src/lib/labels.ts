@@ -58,6 +58,12 @@ export const AUDIT_ACTIONS = [
   'admin.login',
   'admin.login_failed',
   'admin.user.status_changed',
+  'admin.campaign.created',
+  'admin.campaign.updated',
+  'admin.notification_template.created',
+  'admin.notification.dispatched',
+  'admin.feedback.replied',
+  'admin.feedback.updated',
   'invite.bound',
 ] as const;
 
@@ -74,6 +80,15 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'admin.user.tags_updated': '更新用户标签',
   'admin.user.note_added': '添加用户备注',
   'admin.crm.write_denied': 'CRM 写入被拒绝',
+  'admin.campaign.created': '创建活动',
+  'admin.campaign.updated': '更新活动',
+  'admin.campaign.write_denied': '活动写入被拒绝',
+  'admin.notification_template.created': '创建消息模板',
+  'admin.notification.dispatched': '派发站内消息',
+  'admin.notification.write_denied': '消息自动化写入被拒绝',
+  'admin.feedback.replied': '回复用户反馈',
+  'admin.feedback.updated': '更新反馈状态',
+  'admin.feedback.write_denied': '反馈写入被拒绝',
   'invite.bound': '邀请关系绑定',
 };
 
