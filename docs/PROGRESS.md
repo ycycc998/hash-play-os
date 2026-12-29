@@ -2,6 +2,16 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2026-12-29 17:52 · V0.4 内测环境上线（前端重建 + 重启 API + 开关开启）
+
+- 范围：本机内测环境 `127.0.0.1:4000` + PGlite `.pglite`（已迁移至 `0011`）；未 push，未改 `.env`，未停/未重启 bot（pid 38081）与 cloudflared（pid 2581），未删除测试。
+- 停 API（仅按端口 4000 定位 pid 50742）并确认端口释放；备份 `.pglite` 到 `.runtime/backups/pglite-pre-v04-1747`（40M）。
+- 构建：`pnpm_config_verify_deps_before_run=false pnpm build` 成功。新 dist：web `index-DKewEYMD.js`（562.0 kB，旧 `index-CnP9E1Jz.js`）、`index-Cg5irUJv.css`、`GamesPage-DFOyRo-y.js`；admin `index-D2Cqdnoi.js`（494.6 kB，旧 `index-BsouCH0r.js`）、`index-C7hKdlf.css`。新包内含成就/装饰/兑换页面与 `hash-color`/`lucky-wheel`/`hash-flip`（构建另有 >500 kB warning，非失败）。
+- 重启 API：`pnpm start:api` 新 pid 71252 监听 `127.0.0.1:4000`；启动日志无迁移执行、无报错；`/api/health` 200，`/api/status` tests 426/426、telegram connected、database healthy。
+- 静态入口：`/` 引用 `assets/index-DKewEYMD.js`、`/admin/` 引用 `assets/index-D2Cqdnoi.js`，本地全部 200。功能开关开启结果（经管理员 API，先 flag 后模块）：`v04.hash_color`+`hash-color`、`v04.lucky_wheel`+`lucky-wheel`、`v04.hash_flip`+`hash-flip`、`v04.achievements`、`v04.cosmetics` 均 `enabled=true`；`v04.rewards` 保持关闭（`requiresApproval=true`，未批准未启用，等创始人单独确认后再批）；3 个 `v05.*` 保持关闭。模块 `parity`/`high-low`/`lucky-number` 保持启用。
+- 冒烟：管理员 token 调 `/api/admin/features`、`/api/admin/games`、`/api/admin/achievements`、`/api/admin/cosmetics`、`/api/admin/rewards` 均 200；未登录 `/api/achievements`、`/api/cosmetics`、`/api/rewards` 均 401；`/api/admin/features` 9 行、`/api/admin/games` 6 行符合预期。
+- ⚠️ 隧道遗留：cloudflared pid 2581 进程仍在，但日志自 `2026-12-29T06:58:30Z` 起持续 `Unauthorized: Tunnel not found`（最后一次 Registered 为 `06:45:04Z`），经 `--resolve verbal-pollution-ripe-tri.trycloudflare.com:443:104.16.231.132` 访问 `/`、`/admin/`、`/api/status`、`/api/features` 均 530（Cloudflare "Origin DNS error"）。属上线前已存在的隧道失效（quick tunnel 过期/被回收）；因本次禁止停 cloudflared 且不动 `.env`，未重启隧道，需按 V04_ROLLOUT §8 重启隧道并同步更新 `.env`/bot 菜单按钮后复验公网入口。
+
 ## 2026-12-29 · M4-A02 V0.4 页面隔离验收（4010）
 
 - 在隔离环境（4010 + `artifacts/tmp-pglite-v04b` + `/tmp/v04-web-dist` / `/tmp/v04-admin-dist` 临时构建）完成 V0.4 页面验收，**未改线上 dist、未开启线上 flag、未触碰 4000/.pglite**。

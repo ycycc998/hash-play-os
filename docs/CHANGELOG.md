@@ -2,6 +2,12 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [0.4.0-alpha] — 2026-12-29 · V0.4 内测环境上线
+
+- 内测环境（`127.0.0.1:4000` + `.pglite` 已迁至 `0011`）重建前端并重启 API：web 新构建 `index-DKewEYMD.js` / `index-Cg5irUJv.css` / `GamesPage-DFOyRo-y.js`（含成就、装饰、兑换页面与三款新游戏），admin 新构建 `index-D2Cqdnoi.js` / `index-C7hKdlf.css`；上线前备份 `.pglite` 至 `.runtime/backups/pglite-pre-v04-1747`。
+- 开启：`v04.hash_color`+`hash-color`、`v04.lucky_wheel`+`lucky-wheel`、`v04.hash_flip`+`hash-flip`、`v04.achievements`、`v04.cosmetics`。保持关闭：`v04.rewards`（`requiresApproval=true`，未批准，待创始人单独确认）及 3 个 `v05.*`；原有 `parity`/`high-low`/`lucky-number` 保持启用。
+- 验证：`/api/health` 200，`/api/status` tests 426/426、telegram connected；本地 `/` 与 `/admin/` 引用新资产且 200；5 个管理员接口 200，未登录 `/api/achievements`、`/api/cosmetics`、`/api/rewards` 401。⚠️ cloudflared 隧道自 06:58Z 起 `Unauthorized: Tunnel not found`，经 `--resolve` 访问隧道 530（上线前已存在），本次未重启隧道，待按手册 §8 处理。未 push。
+
 ## [0.4.0-alpha] — 2026-12-29 · M4-A02 V0.4 页面隔离验收
 
 - 新增 `scripts/v04-acceptance-browser.ts`：在 4010 + 独立 PGlite + `/tmp` 临时构建上执行真实 Chrome 页面验收，78 项检查通过，9 张截图与日志归档 `docs/evidence/m4-a02/`；未触碰线上 dist/开关/服务。
