@@ -70,6 +70,29 @@
 - **未做 Bot 侧改动**：inline 卡片与 `/start <payload>` 入口仍属 M2 后续，本次未动 `apps/bot`。
 - 未 push；未改 `.env`、未重启 4000 API / Bot / 隧道。
 
+## 5.1 上线前演练（2026-12-29 15:20，对线上 `.pglite` 的副本）
+
+发现 `docs/V04_ROLLOUT.md`（由另一个窗口编写）覆盖了本次切换流程后，按其中的前置检查做了一次**只读副本演练**：把正在使用的 `.pglite` 复制到 `artifacts/tmp-rehearsal/pglite`，在副本上跑迁移并启动 API，**没有停止或修改 4000 API / 真实 `.pglite` / 隧道 / bot**。
+
+| 项 | 结果 |
+| --- | --- |
+| 副本上的已应用迁移（迁移前） | `0000_init.sql`、`0001_games.sql`、`0002_points.sql`（3 个） |
+| 迁移实际应用 | `0003`–`0011` 共 9 个：`feature_flags`、V0.4 新游戏、`0005`–`0008` 增长、`0009`–`0011` 成就/装饰/兑换 |
+| 既有数据行数 | `users` 4、`invite_bindings` 2、`game_rounds` 0、`point_ledger` 0 —— 迁移前后**完全一致** |
+| 新列与新表 | `invite_bindings.share_channel` 存在；`growth_rewards`、`user_achievements`、`cosmetic_items`、`reward_items` 已建 |
+| 开关默认值 | 9 个 flag 全为 `false`（含 `v05.growth_attribution` / `v05.growth_rewards` / `v05.growth_funnel`） |
+| 重复执行 | 再次 `migrateHandle` 返回 `[]`，幂等 |
+| 副本上启动 API（4092） | `/api/health` 200、`/api/status` 200 且 `database.healthy=true`、`/api/features` 与漏斗接口匿名 401 |
+
+证据：[rehearsal.txt](evidence/v05-growth/rehearsal.txt)，脚本 `scripts/rehearse-growth-migration.ts`。
+
+**演练同时发现两件事（属于切换决策，需创始人定）**：
+
+1. 线上重启 API 时，`database/migrations/` 里已提交的 `0009`–`0011`（V0.4 成就/装饰/兑换）会被一起迁入。这些表都在默认关闭的 `v04.*` 开关后面，对现有用户不可见，但迁移本身是不可逆的写操作（回滚只能还原备份）。
+2. 重建 `apps/web/dist` 会把别的窗口刚提交的 V0.4 前端（成就/装饰/兑换页、`F03/F04`）一起带上线，那批代码**尚未经过 Agent 03 独立验收**（`M4_V04_ACCEPTANCE.md` 只写了开发自测）。增长前端（G05/G06）和 V0.4 前端在同一个构建里，无法只发一半。
+
+因此本次**没有执行线上切换**，留给创始人决定窗口与范围（见下）。
+
 ## 6. 复跑方式
 
 ```bash
