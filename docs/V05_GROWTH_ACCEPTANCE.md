@@ -150,6 +150,38 @@
 5. 前端未重建：`apps/web/dist/index.html` 仍为 12:24:31、`apps/admin/dist/index.html` 仍为 12:38:17；V0.4 页面尚未进入运行前端。
 6. 证据：[live-migration-0009-0011.txt](evidence/v05-growth/live-migration-0009-0011.txt)。回滚基线备份为 `pglite-pre-v04b-20261229-165139.tar.gz`；若恢复该备份必须同时把代码回滚到 `0b95f62`（见 §5.5）。
 
+## 5.2 内测环境开启（2026-12-29 20:50）
+
+线上 4000 API 与 `apps/web/dist` 已由其他窗口部署到含 V0.5 增长代码的版本（匿名访问 `/api/events`、`/api/admin/analytics/funnel` 返回 401 而非 404；线上 bundle 里已有「增长漏斗」与 `inviterBanner`、`startapp=…--<渠道>` 拼接逻辑）。但三个 `v05.growth_*` 开关仍为 `false`。
+
+**为什么必须开**：线上前端已经会生成 `startapp=<邀请码>--dm` 的分享链接；`v05.growth_attribution` 关闭时，服务端把整串当邀请码校验（`normalizeInviteCode('ABCD2345--dm')` 为 null），绑定被静默忽略 —— 也就是**线上邀请绑定当时是坏的**。开启 attribution 同时修复了这个回归。
+
+操作（走管理 API，不直接写库，脚本 `scripts/v05-growth-toggle.ts`，只从 `.env` 读管理员账号、不打印凭证）：
+
+| 步骤 | 结果 |
+| --- | --- |
+| `PATCH /api/admin/features/v05.growth_attribution {enabled:true}` | 200 |
+| `PATCH /api/admin/features/v05.growth_rewards {enabled:true}` | 200 |
+| `PATCH /api/admin/features/v05.growth_funnel {enabled:true}` | 200 |
+| `GET /api/admin/features` 复核 | 三个均为 `enabled=true` |
+| `GET /api/admin/analytics/funnel`（管理员 token，默认最近 7 天） | 200，区间 2026-12-23 ~ 2026-12-29，五个窗口均为 0（开关关闭期间无埋点，是真实值） |
+
+证据：[live-enable.txt](evidence/v05-growth/live-enable.txt)。可回退：`pnpm exec tsx scripts/v05-growth-toggle.ts disable`。
+
+**当时没有做的事（都是有意为之）**：
+
+- 没重启 4000 API：工作区里有另一个窗口尚未提交的 V1.0 代码和 `0013_v10_social_factory.sql`，此刻重启会把他们半成品代码带上线，并把 `0013` 迁进线上库（不可逆）。
+- 没改 `.env`、没重启 bot。
+- 公网隧道当时是坏的，见下。
+
+### 公网隧道故障（截至 2026-12-29 21:05 未恢复）
+
+- 原域名 `harrison-perl-knowledgestorm-bracelet.trycloudflare.com` 在 Cloudflare 侧已失效：cloudflared 日志 `Unauthorized: Tunnel not found`，`dig @1.1.1.1` 返回 NXDOMAIN。
+- 按 `V04_ROLLOUT.md` §8 重启 3 次，每次都拿到新域名（`improvement-similar-neon-important` / `authorization-pearl-routers-interesting` / `fixes-essentially-erik-livestock`），cloudflared 日志均显示 `Registered tunnel connection` 且 precheck `Environment is healthy`，但新域名在 1.1.1.1 与 8.8.8.8 上**都是 NXDOMAIN**、边缘一律 `530`。
+- 期间本机网络出现过两次解析超时（`lookup region1.v2.argotunnel.com: i/o timeout`），但 `dig @1.1.1.1 example.com`、`api.cloudflare.com` 均正常。
+- 结论：quick tunnel（trycloudflare）当前在本机不可用，不是 API 或前端问题；公网入口恢复前 `.env` 的 `WEBAPP_URL` 保持旧域名未改（新域名同样不可达，改了反而让 bot 指向另一个不可达地址）。bot 的菜单按钮与 BotFather 的 Main Mini App 地址也仍指向旧域名 —— **恢复后需一并更新**。
+- 建议：换自带域名的命名隧道（`cloudflared tunnel create` + 自有域名），不再依赖随时会变的 trycloudflare；这需要 Cloudflare 账号与域名，属于创始人决策项（见 RISKS R-01 / R-03）。
+
 ## 6. 复跑方式
 
 ```bash

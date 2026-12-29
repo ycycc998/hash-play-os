@@ -2,6 +2,14 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2026-12-29 20:50 · V0.5 增长三个开关在内测环境开启
+
+- 线上 4000 API 已含 V0.5 增长代码（`POST /api/events`、`GET /api/admin/analytics/funnel` 匿名均 401 而非 404），线上 `apps/web/dist` 也已是含 G05 前端（分享带 `--dm`、邀请横幅）的构建；但三个 `v05.growth_*` 开关仍是 `false`。**在 attribution 关闭时，线上新分享链接 `startapp=<邀请码>--dm` 会被服务端判为无效邀请码并静默忽略**（绑定丢失），因此这次开启也同时修复了该回归。
+- 用新增运维脚本 `scripts/v05-growth-toggle.ts`（走线上管理 API，不直接写库）开启三个开关：`v05.growth_attribution` / `v05.growth_rewards` / `v05.growth_funnel`，三次 PATCH 均 200，`GET /api/admin/features` 复核三个均为 `enabled=true`。
+- 只读自检：管理员 token 调 `GET /api/admin/analytics/funnel` 返回 200，默认最近 7 天（2026-12-23 ~ 2026-12-29），五个窗口均为 0（此前开关关闭、无埋点，属真实值）。证据见 `docs/evidence/v05-growth/live-enable.txt`。
+- 未重启 API（现场工作区有另一窗口未提交的 V1.0 代码与 `0013` 迁移，重启会被一起迁入线上库）、未改 `.env`、未动 bot。
+- **公网隧道仍在故障**：原域名 `harrison-perl-knowledgestorm-bracelet.trycloudflare.com` 在 Cloudflare 侧已失效（日志 `Unauthorized: Tunnel not found`，1.1.1.1 查为 NXDOMAIN）。按手册重启 3 次（`improvement-similar-neon-important` / `authorization-pearl-routers-interesting` / `fixes-essentially-erik-livestock`），cloudflared 每次都显示 `Registered tunnel connection` 且 precheck healthy，但新域名在 1.1.1.1 / 8.8.8.8 上均为 NXDOMAIN、边缘返回 530。期间本机网络有两次 DNS 超时（`lookup region1.v2.argotunnel.com: i/o timeout`）。当前公网入口不可用，`.env` 的 `WEBAPP_URL` 未改（仍指旧域名）。
+
 ## 2026-12-29 · Agent 02 M4 V0.5 前端 F05–F06（未部署）
 
 - M4-F05 后台：新增「用户标签」页（`GET/POST/DELETE /api/admin/tags`，删除二次确认显示解除关联数）；用户列表在 `v05.crm` 开启时加载标签下拉并按 `tag`/`level` 筛选、展示 `level` 与 `tags` 列；用户详情新增标签分配（`PUT /api/admin/users/:id/tags` 覆盖式保存）与备注（`GET/POST /api/admin/users/:id/notes`，隐私提示「请勿填写证件号/手机号等敏感信息」、纯文本渲染）；新增「运营统计」页（`GET /api/admin/analytics/overview` + `/channels`、时间范围前端预校验 ≤90 天超限/倒置不发请求、标注 Asia/Phnom_Penh（UTC+7）、空库 0/空态、全部真实聚合数字）。

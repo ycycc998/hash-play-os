@@ -1,0 +1,30 @@
+{
+  "base": "http://127.0.0.1:4000",
+  "admin": {
+    "id": "e7615fb6-bde2-4ec7-a4ef-c5c4433f40a7",
+    "username": "admin",
+    "role": "super_admin"
+  },
+  "growthFlagsBefore": [
+    "v05.growth_attribution=true",
+    "v05.growth_funnel=true",
+    "v05.growth_rewards=true"
+  ],
+  "growthFlagsAfter": [
+    "v05.growth_attribution=true",
+    "v05.growth_funnel=true",
+    "v05.growth_rewards=true"
+  ],
+  "funnel": {
+    "status": 200,
+    "from": "2026-12-23",
+    "to": "2026-12-29",
+    "windows": [
+      "landing_view=0",
+      "auth_success=0",
+      "invite_bound=0",
+      "activation_first=0",
+      "share_click=0"
+    ]
+  }
+}
