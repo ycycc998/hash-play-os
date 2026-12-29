@@ -2,6 +2,12 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2026-12-29 18:38 · v04.rewards 经创始人确认后批准并启用
+
+- 创始人确认可启用后按 `V04_ROLLOUT.md` §6.3 两步操作：先 `POST /api/admin/features/v04.rewards/approve`（200，`approvedAt=2026-12-29T11:38:20.949Z`，批准后开关仍为关闭），再 `PATCH /api/admin/features/v04.rewards {"enabled":true}`（200，`enabled=true`）。
+- 复核：9 个 flag 中 `v04.achievements`、`v04.cosmetics`、`v04.hash_color`、`v04.lucky_wheel`、`v04.hash_flip`、`v04.rewards` 为启用；3 个 `v05.*` 保持关闭。6 个游戏模块 `parity`、`high-low`、`lucky-number`、`hash-color`、`lucky-wheel`、`hash-flip` 全部启用。
+- 冒烟：管理员 token 调 `/api/admin/features`、`/api/admin/games`、`/api/admin/achievements`、`/api/admin/cosmetics`、`/api/admin/rewards` 均 200；未登录 `/api/achievements`、`/api/cosmetics`、`/api/rewards` 均 401；本地 `127.0.0.1:4000/api/health` 200；公网 `--resolve` 至 `104.16.231.132` 的 `/` 200、`/admin/` 200、`/api/status` 200、`/api/features` 401；cloudflared pid 88081（http2）运行中。创始人手机已确认可看到并打开入口。未 push、未动 `.pglite`。
+
 ## 2026-12-29 18:16 · V0.4 内测隧道改用 HTTP/2（TCP 443）恢复公网入口
 
 - 现象：`standard-coat-happiness-patrol.trycloudflare.com`（cloudflared 77061，QUIC）自 `11:07Z` 起反复 `Failed to dial a quic connection ... timeout` / `Register tunnel error`，公网复验 530。
