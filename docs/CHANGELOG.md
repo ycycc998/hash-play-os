@@ -6,7 +6,8 @@
 
 - 内测环境（`127.0.0.1:4000` + `.pglite` 已迁至 `0011`）重建前端并重启 API：web 新构建 `index-DKewEYMD.js` / `index-Cg5irUJv.css` / `GamesPage-DFOyRo-y.js`（含成就、装饰、兑换页面与三款新游戏），admin 新构建 `index-D2Cqdnoi.js` / `index-C7hKdlf.css`；上线前备份 `.pglite` 至 `.runtime/backups/pglite-pre-v04-1747`。
 - 开启：`v04.hash_color`+`hash-color`、`v04.lucky_wheel`+`lucky-wheel`、`v04.hash_flip`+`hash-flip`、`v04.achievements`、`v04.cosmetics`。保持关闭：`v04.rewards`（`requiresApproval=true`，未批准，待创始人单独确认）及 3 个 `v05.*`；原有 `parity`/`high-low`/`lucky-number` 保持启用。
-- 验证：`/api/health` 200，`/api/status` tests 426/426、telegram connected；本地 `/` 与 `/admin/` 引用新资产且 200；5 个管理员接口 200，未登录 `/api/achievements`、`/api/cosmetics`、`/api/rewards` 401。⚠️ cloudflared 隧道自 06:58Z 起 `Unauthorized: Tunnel not found`，经 `--resolve` 访问隧道 530（上线前已存在），本次未重启隧道，待按手册 §8 处理。未 push。
+- 验证：`/api/health` 200，`/api/status` tests 426/426、telegram connected；本地 `/` 与 `/admin/` 引用新资产且 200；5 个管理员接口 200，未登录 `/api/achievements`、`/api/cosmetics`、`/api/rewards` 401。
+- 隧道恢复（创始人授权，按 V04_ROLLOUT §8）：重启 cloudflared 得到新域名 `https://standard-coat-happiness-patrol.trycloudflare.com`，同步 `.env` 的 `WEBAPP_URL`，重启 API（pid 78786）与 bot 并重设 Bot 菜单按钮；经 `--resolve` 复验公网 `/` 200、`/admin/` 200、`/api/status` 200、`/api/features` 401（`/api/achievements`、`/api/cosmetics`、`/api/rewards` 亦 401），本地 4000 健康。未 push。
 
 ## [0.4.0-alpha] — 2026-12-29 · M4-A02 V0.4 页面隔离验收
 

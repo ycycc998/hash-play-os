@@ -2,6 +2,14 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2026-12-29 18:05 · V0.4 内测隧道恢复与公网复验（创始人授权）
+
+- 按 `V04_ROLLOUT.md` §8 重启 cloudflared（旧 pid 2581 自 `06:58:30Z` 起 `Unauthorized: Tunnel not found`）：`deploy/tunnel.sh` 起新进程 pid 77061，新临时域名 `https://standard-coat-happiness-patrol.trycloudflare.com`，日志确认 `Registered tunnel connection`。
+- 同步 `.env`：仅更新 `WEBAPP_URL` 为新域名（`CORS_ORIGINS` 无 trycloudflare 域名，未改；其余 `.env` 内容未动、未打印）；按端口 4000 重启 API（旧 pid 71252 → 新 pid 78786，`/api/health` 200、启动日志 0 错误）；重启 bot（新 pid 79168 等，日志 `[bot] connected as @hashtoy_bot (Mini App: https://standard-coat-happiness-patrol.trycloudflare.com)`）。
+- Bot 菜单按钮：`setChatMenuButton` 设置 `https://standard-coat-happiness-patrol.trycloudflare.com/` 后 `getChatMenuButton` 读回一致；BotFather 里的 Main Mini App 地址仍需创始人在 Telegram 内手动同步。
+- 公网复验（`--resolve standard-coat-happiness-patrol.trycloudflare.com:443:104.16.231.132`）：`/` 200（引用 `assets/index-DKewEYMD.js`、`assets/index-Cg5irUJv.css`）、`/admin/` 200（引用 `assets/index-D2Cqdnoi.js`、`assets/index-C7hKdlf.css`）、`/api/status` 200（tests 426/426、telegram connected、database healthy）、`/api/features` 401；未登录 `/api/achievements`、`/api/cosmetics`、`/api/rewards` 均 401。本地 `127.0.0.1:4000` 健康、监听正常。
+- 开关与模块状态重启后复核不变：`v04.achievements`、`v04.cosmetics`、`v04.hash_color`、`v04.lucky_wheel`、`v04.hash_flip` 及对应 3 个新模块启用；`v04.rewards`、3 个 `v05.*` 保持关闭；未 push、未动 `.pglite`。
+
 ## 2026-12-29 17:52 · V0.4 内测环境上线（前端重建 + 重启 API + 开关开启）
 
 - 范围：本机内测环境 `127.0.0.1:4000` + PGlite `.pglite`（已迁移至 `0011`）；未 push，未改 `.env`，未停/未重启 bot（pid 38081）与 cloudflared（pid 2581），未删除测试。
