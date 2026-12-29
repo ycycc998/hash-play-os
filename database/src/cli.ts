@@ -15,11 +15,13 @@ async function main(): Promise<void> {
     pgliteDir: process.env.PGLITE_DIR ?? '.pglite',
   });
   try {
+    const maxVersion = process.env.MIGRATIONS_MAX?.trim();
     const { applied } = await migrateHandle(handle);
+    const suffix = `driver=${handle.driver}${maxVersion ? `, max=${maxVersion}` : ''}`;
     console.log(
       applied.length > 0
-        ? `[db:migrate] applied: ${applied.join(', ')} (driver=${handle.driver})`
-        : `[db:migrate] up to date (driver=${handle.driver})`,
+        ? `[db:migrate] applied: ${applied.join(', ')} (${suffix})`
+        : `[db:migrate] up to date (${suffix})`,
     );
   } finally {
     await handle.close();

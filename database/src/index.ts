@@ -74,7 +74,10 @@ export async function connectDb(opts: ConnectDbOptions = {}): Promise<DbHandle> 
 }
 
 /** 对已连接的句柄执行迁移：PostgreSQL 使用独占连接，PGlite 使用实例自身 */
-export async function migrateHandle(handle: DbHandle, options: { dir?: string } = {}): Promise<{ applied: string[] }> {
+export async function migrateHandle(
+  handle: DbHandle,
+  options: { dir?: string; maxVersion?: string } = {},
+): Promise<{ applied: string[] }> {
   if (handle.driver === 'postgres') {
     const pool = handle.raw as pg.Pool;
     const client = await pool.connect();

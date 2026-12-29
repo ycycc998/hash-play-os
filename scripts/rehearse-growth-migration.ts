@@ -1,12 +1,17 @@
 /**
- * 迁移演练：在「线上 .pglite 的副本」上跑 0002–0011，验证不破坏既有数据、不改变默认行为。
+ * 迁移演练：在「线上 .pglite 的副本」上跑迁移，验证不破坏既有数据、不改变默认行为。
  * 只读线上目录的拷贝；不连接、不停止、不写入 4000 API 与真实 .pglite。
- * 运行：pnpm exec tsx scripts/rehearse-growth-migration.ts <copyDir>
+ * 运行：pnpm exec tsx scripts/rehearse-growth-migration.ts <copyDir> [maxVersion]
+ * 也支持 MIGRATIONS_MAX 环境变量（例如 0008 只应用到 growth 范围）。
  */
-import { connectDb, migrateHandle, queryRows } from '@hash-play/database';
+import { readdirSync } from 'node:fs';
+import { connectDb, migrateHandle, MIGRATIONS_DIR, queryRows } from '@hash-play/database';
 import { sql } from 'drizzle-orm';
 
 const dir = process.argv[2] ?? 'artifacts/tmp-rehearsal/pglite';
+const rawMax = process.argv[3] ?? process.env.MIGRATIONS_MAX ?? '';
+const maxVersion = rawMax.trim() || undefined;
+const migrateOptions = maxVersion ? { maxVersion } : {};
 
 const handle = await connectDb({ pgliteDir: dir });
 const db = handle.db;
@@ -40,8 +45,9 @@ const snapshot = async () => {
 try {
   const before = await snapshot();
   console.log('BEFORE', JSON.stringify(before, null, 2));
+  console.log('MAX_VERSION', maxVersion ?? 'all');
 
-  const migrated = await migrateHandle(handle);
+  const migrated = await migrateHandle(handle, migrateOptions);
   console.log('APPLIED', JSON.stringify(migrated.applied));
 
   const after = await snapshot();
@@ -51,6 +57,17 @@ try {
   for (const key of ['users', 'bindings', 'rounds', 'ledger'] as const) {
     if (Number(before.row?.[key] ?? 0) !== Number(after.row?.[key] ?? 0)) {
       throw new Error(`existing data changed: ${key} ${before.row?.[key]} -> ${after.row?.[key]}`);
+    }
+  }
+
+  // 版本上限内不得记录更高版本的迁移
+  const deferred = readdirSync(MIGRATIONS_DIR)
+    .filter((file) => file.endsWith('.sql'))
+    .filter((file) => maxVersion && file.slice(0, 4) > maxVersion)
+    .sort();
+  for (const file of deferred) {
+    if (after.applied.includes(file)) {
+      throw new Error(`deferred migration applied under max ${maxVersion}: ${file}`);
     }
   }
 
@@ -66,17 +83,53 @@ try {
   const tables = await queryRows<{ table_name: string }>(
     db,
     sql`select table_name from information_schema.tables
-        where table_name in ('growth_rewards','achievements','user_achievements','cosmetic_items','reward_items') order by 1`,
+        where table_name in (
+          'growth_rewards','achievement_definitions','user_achievements',
+          'cosmetic_items','reward_items','reward_redemptions'
+        ) order by 1`,
+  );
+  const v04Tables = await queryRows<{ table_name: string }>(
+    db,
+    sql`select table_name from information_schema.tables
+        where table_name in (
+          'achievement_definitions','user_achievements',
+          'cosmetic_items','reward_items','reward_redemptions'
+        ) order by 1`,
+  );
+  const v04UserCols = await queryRows<{ column_name: string }>(
+    db,
+    sql`select column_name from information_schema.columns
+        where table_name = 'users'
+          and column_name in ('avatar_cosmetic','frame_cosmetic','badge_cosmetic')
+        order by 1`,
   );
 
+  const deferredV04 = deferred.some(
+    (file) => file.startsWith('0009_') || file.startsWith('0010_') || file.startsWith('0011_'),
+  );
+  if (deferredV04) {
+    if (v04Tables.length > 0) {
+      throw new Error(`deferred V0.4 tables created under max ${maxVersion}: ${v04Tables.map((t) => t.table_name).join(', ')}`);
+    }
+    if (v04UserCols.length > 0) {
+      throw new Error(`deferred V0.4 user columns created under max ${maxVersion}: ${v04UserCols.map((c) => c.column_name).join(', ')}`);
+    }
+  }
+
+  const rerun = await migrateHandle(handle, migrateOptions);
   console.log(
     JSON.stringify(
       {
+        maxVersion: maxVersion ?? 'all',
         shareChannelColumn: cols.length === 1,
         featureFlags: flags.map((f) => `${f.key}=${f.enabled}`),
         newTables: tables.map((t) => t.table_name),
+        deferredMigrations: deferred,
+        deferredApplied: deferred.filter((file) => after.applied.includes(file)),
+        deferredV04Tables: v04Tables.map((t) => t.table_name),
+        deferredV04UserColumns: v04UserCols.map((c) => c.column_name),
         appliedNow: migrated.applied,
-        idempotentRerun: (await migrateHandle(handle)).applied,
+        idempotentRerun: rerun.applied,
       },
       null,
       2,
