@@ -2,6 +2,13 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2026-12-29 18:16 · V0.4 内测隧道改用 HTTP/2（TCP 443）恢复公网入口
+
+- 现象：`standard-coat-happiness-patrol.trycloudflare.com`（cloudflared 77061，QUIC）自 `11:07Z` 起反复 `Failed to dial a quic connection ... timeout` / `Register tunnel error`，公网复验 530。判断为本机到 Cloudflare 边缘的 QUIC(UDP 443) 连接不稳定所致。
+- 处理：`deploy/tunnel.sh` 增加可选 `TUNNEL_PROTOCOL` 环境变量（传给 cloudflared `--protocol`，并将 URL 提取 grep 加 `-a` 避免二进制日志误判）；以 `TUNNEL_PROTOCOL=http2 deploy/tunnel.sh start` 重启，新进程 pid 88081，`--protocol http2`，新域名 `https://harrison-perl-knowledgestorm-bracelet.trycloudflare.com`；日志 `Registered tunnel connection ... protocol=http2`（11:11:13Z），precheck `SUGGESTED_PROTOCOL=http2`。
+- 同步：`.env` 的 `WEBAPP_URL` 更新为新域名（其余未动）；按端口 4000 重启 API（新 pid 88873，`/api/health` 200）；重启 bot（日志 `connected as @hashtoy_bot`，Mini App URL 为新域名）；`setChatMenuButton` 更新并经 `getChatMenuButton` 读回一致。
+- 公网复验（`--resolve harrison-perl-knowledgestorm-bracelet.trycloudflare.com:443:104.16.231.132`）连续 4 轮（18:14:51 / 18:15:04 / 18:15:16 / 18:15:46，跨度约 55 秒）：`/` 200、`/admin/` 200、`/api/status` 200、`/api/features` 401 全部稳定；隧道返回新资产 `index-DKewEYMD.js` / `index-D2Cqdnoi.js`；cloudflared 运行约 5 分钟日志 0 条 `ERR`。本地 `127.0.0.1:4000` 健康；`v04.rewards` 与 3 个 `v05.*` 仍关闭。
+
 ## 2026-12-29 18:05 · V0.4 内测隧道恢复与公网复验（创始人授权）
 
 - 按 `V04_ROLLOUT.md` §8 重启 cloudflared（旧 pid 2581 自 `06:58:30Z` 起 `Unauthorized: Tunnel not found`）：`deploy/tunnel.sh` 起新进程 pid 77061，新临时域名 `https://standard-coat-happiness-patrol.trycloudflare.com`，日志确认 `Registered tunnel connection`。

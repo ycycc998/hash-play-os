@@ -35,11 +35,15 @@ cmd_start() {
   fi
   mkdir -p "$RUNTIME_DIR"
   rm -f "$URL_FILE"
-  nohup "$BIN" tunnel --no-autoupdate --url "$TARGET" >"$LOG_FILE" 2>&1 &
+  protocol_args=()
+  if [ -n "${TUNNEL_PROTOCOL:-}" ]; then
+    protocol_args=(--protocol "$TUNNEL_PROTOCOL")
+  fi
+  nohup "$BIN" tunnel --no-autoupdate --url "$TARGET" "${protocol_args[@]}" >"$LOG_FILE" 2>&1 &
   echo $! >"$PID_FILE"
   for _ in $(seq 1 40); do
     if [ -f "$LOG_FILE" ]; then
-      url="$(grep -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' "$LOG_FILE" | head -1 || true)"
+      url="$(grep -aEo 'https://[a-z0-9-]+\.trycloudflare\.com' "$LOG_FILE" | head -1 || true)"
       if [ -n "$url" ]; then
         echo "$url" >"$URL_FILE"
         echo "[tunnel] running (pid $(cat "$PID_FILE")): $url"
