@@ -187,3 +187,12 @@
 | M4-B10 | 渠道分析与运营统计 API：`GET /api/admin/analytics/channels`、`GET /api/admin/analytics/overview`（按 `invite_bindings.channel` 统计新增/绑定/转化/7 日留存；DAU/WAU/留存/HP 通胀比） | Agent 01 | PASS | 受 `v05.analytics` 门禁；UTC+7 自然日（`Asia/Phnom_Penh`，`utcOffsetMinutes: 420`）；跨度强制 ≤90 天（超限 400）；空库 0/[]；与库内原始 SQL 对账误差 0；复用 `events`/`resolveFunnelRange`；`tests/v05-analytics.test.ts` 8 项 |
 
 验证实跑：定向 2 文件 17 passed；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 38 文件 443 passed / 0 failed / 0 skipped（基线 426 + 新 17）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；4010 + `artifacts/tmp-pglite-v05b` 隔离 HTTP 冒烟通过并已停止临时进程（证据 `docs/evidence/m4-b08-b10/`）。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot 与隧道，未开启任何线上开关，未 push。M4-B11/B12 仅建表与 flag 种子（API 未做）；M4-F05/F06 与 M4-A03 未做。
+
+## Agent 01 · M4 / V0.5 第二批后端（B11–B12，未部署）
+
+| ID | 任务 | 负责 | 状态 | 备注 |
+| --- | --- | --- | --- | --- |
+| M4-B11 | 活动配置 API（`/api/campaigns`、`/join`、`/api/admin/campaigns`）与消息自动化 API（模板 + 幂等批量写 `notifications`） | Agent 01 | PASS | `tests/v05-campaigns.test.ts` 7 项：受 `v05.campaigns` 门禁；活动校验（时间窗/负奖励/现金赔率多余字段/未知装饰键 400）；参与发固定 HP/XP/白名单装饰并写幂等账本 `campaign:<code>:HP|XP`，重复 409、过期/未开始/未启用 403、未知 404；模板创建/重复 409/筛选校验；派发尊重 `notify_opt_in` 与等级筛选、单批上限 5000、同 `idempotencyKey` 409 不重复写，真实计数与审计；[证据](evidence/m4-b11-b12/targeted.txt) |
+| M4-B12 | 用户反馈 API（`POST /api/feedback`、`GET /api/feedback/me`、`/api/admin/feedback` 回复触发 `support_reply` 通知） | Agent 01 | PASS | `tests/v05-feedback.test.ts` 7 项：受 `v05.feedback` 门禁；纯文本 1–2000 校验、5 条/小时限频 429、用户仅见本人且含回复；后台列表状态筛选/分页/`userDisplayName` 不含 `telegramId`；回复写 `feedback_replies`、置 `replied`、写 `support_reply` 通知，审计不复制正文；`viewer` 拒绝审计、未知 404；[证据](evidence/m4-b11-b12/targeted.txt) |
+
+验证实跑：定向 2 文件 14 passed（7+7）；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 40 文件 457 passed / 0 failed / 0 skipped（基线 443 + 新 14）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；证据 `docs/evidence/m4-b11-b12/`。未新增迁移/flag（复用 `0012` 与既有表）；未触碰线上 4000、`.env`、`.pglite`、`dist`、bot 与隧道，未开启任何线上开关，未 push。M4-F05/F06 与 M4-A03 未做。

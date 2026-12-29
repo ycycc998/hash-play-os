@@ -120,3 +120,11 @@ game-engine 的派生不变，仅扩展三种 canonical options/outcome，服务
 - CRM 服务（`services/crm.ts`）：标签 code 由名称派生（ASCII slug / 非 ASCII 回退 `tag_<hex>`）；`PUT` 覆盖式写 `user_tag_links` 并与 `admin.user.tags_updated` 审计同事务；备注只存 `user_notes.body` 纯文本，审计只记 `noteId/length`；`services/admin.ts` 列表/详情批量补充 `level/tags`（flag 关闭时 `tags/notes` 为空数组，既有字段与分页结构不变）。
 - 分析服务（`services/analytics.ts`）：复用 `services/growth-funnel.ts` 的 `resolveFunnelRange`（UTC+7 自然日、默认 7 天、强制 ≤90 天）；渠道分析按 `invite_bindings.channel` 粗渠道 + `unattributed` 分桶，按日填充零值；`overview` 直接 SQL 聚合 `events`/`game_rounds`/`users.last_seen_at`（DAU/WAU）、`point_ledger`/`point_accounts`（HP 通胀比）、`user_task_progress`（任务领取）；`computeRetention` 由 channels/overview 共用。全部为 Drizzle `sql` 参数化只读查询，无新表、无模拟数据。
 - CORS 方法追加 `PUT` 以支持后台标签覆盖写；共享类型新增 API_PATHS、CRM/分析响应类型与 `TAG_NOT_FOUND` / `TAG_ALREADY_EXISTS` 错误码，并同步 admin/web 中英文案与审计动作标签。
+
+## V0.5 第二批：活动配置、消息自动化与用户反馈（B11–B12）
+
+- 路由：`routes/campaigns.ts`（用户 `GET /api/campaigns`、`POST /api/campaigns/:code/join`；管理端 `GET/POST /api/admin/campaigns`、`PATCH /api/admin/campaigns/:code`、`GET/POST /api/admin/notifications/templates`、`POST /api/admin/notifications/dispatch`）与 `routes/feedback.ts`（用户 `POST /api/feedback`、`GET /api/feedback/me`；管理端 `GET /api/admin/feedback`、`PATCH /api/admin/feedback/:id`），在 `app.ts` 注册。
+- 门禁与 RBAC：用户接口 `[requireUser, featureFlag]`，管理端 `[requireAdmin, featureFlag, makeAdminWriteGuard]`；`v05.campaigns` 覆盖活动与消息自动化，`v05.feedback` 覆盖反馈；`viewer` 只读，写先持久化拒绝审计再 403。
+- 活动服务（`services/campaigns.ts`）：状态按 `starts_at/ends_at` 实时计算（不存状态列）；参与事务先锁 `users` 行，插入 `campaign_participations`（唯一冲突 → `CAMPAIGN_ALREADY_JOINED`），按固定 HP/XP/装饰发奖并写幂等账本 `campaign:<code>:HP|XP`，装饰写 `user_cosmetics` onConflictDoNothing；仅固定奖励，strict schema 拒绝现金/赔率等多余字段。
+- 消息自动化：复用 `notifications` 表（`campaign_notice`），不新建消息主表；模板 `audience_filter` 仅支持等级范围；派发事务先以 `message_dispatches.idempotency_key` 唯一索引占位幂等键，再按 `status='active'` + 等级筛选 + `notify_opt_in=true` 分批（每批 1000，单批上限 5000）写入 `notifications`，并记录真实 `total/enqueuedCount/skippedCount`。
+- 反馈服务（`services/feedback.ts`）：正文/回复纯文本校验；用户提交按库内 `feedback_tickets` 近 1 小时计数限频 5 条/小时；用户列表仅查本人并附带回复；后台列表 join `users` 返回 `userDisplayName`（不含 `telegramId`）且不返回完整 `telegramId`；回复写入 `feedback_replies`、更新工单状态并写 `support_reply` 通知（审计不复制正文）。

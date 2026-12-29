@@ -2,6 +2,14 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2026-12-29 · Agent 01 M4 V0.5 第二批后端 B11–B12（未部署）
+
+- M4-B11 活动：新增 `services/campaigns.ts` + `routes/campaigns.ts`。用户 `GET /api/campaigns`（仅 enabled，状态按 `starts_at/ends_at` 实时算 `upcoming|active|ended`）与 `POST /api/campaigns/:code/join`（校验活动状态与参与唯一性，事务内锁用户行、发固定 HP/XP/内置装饰并写幂等账本 `campaign:<code>:HP|XP`、装饰入 `user_cosmetics`）；管理端 `GET/POST /api/admin/campaigns`、`PATCH /api/admin/campaigns/:code`（strict 拒绝现金/赔率等字段，校验时间窗/非负奖励/存在装饰键，写 `admin.campaign.created/updated`）。
+- M4-B11 消息自动化：`GET/POST /api/admin/notifications/templates`、`POST /api/admin/notifications/dispatch`，统一受 `v05.campaigns` 门禁；模板筛选仅等级范围；派发先占位 `message_dispatches.idempotency_key` 唯一索引，仅向 `notify_opt_in=true` 且匹配等级的在册活跃用户写 `notifications.type='campaign_notice'`（每批 1000、单批上限 5000），返回真实 `total/enqueuedCount/skippedCount`，重复 key `409 IDEMPOTENCY_CONFLICT`。
+- M4-B12 反馈：新增 `services/feedback.ts` + `routes/feedback.ts`，受 `v05.feedback` 门禁；`POST /api/feedback`（纯文本 1–2000、库内近 1 小时计数限频 5 条/小时 → 429）、`GET /api/feedback/me`（仅本人含回复）、管理端 `GET /api/admin/feedback`（状态筛选/分页/`userDisplayName`，不含 `telegramId`）与 `PATCH /api/admin/feedback/:id`（回复写 `feedback_replies`、置 `replied`、写 `support_reply` 站内通知，审计不复制正文）。
+- 共享类型新增 API_PATHS、活动/消息/反馈 DTO 与 6 个错误码；admin/web 中英文案与审计动作标签同步；`app.ts` 注册新路由。`viewer` 只读，写先持久审计 `admin.campaign.write_denied` / `admin.notification.write_denied` / `admin.feedback.write_denied` 再 403。
+- 验证：新增 `tests/v05-campaigns.test.ts`（7 项）与 `tests/v05-feedback.test.ts`（7 项）定向 14 passed；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 40 文件 457 passed / 0 failed / 0 skipped；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；证据见 `docs/evidence/m4-b11-b12/`。未新增迁移/flag（复用 0012 与既有表）；未触碰线上 4000、`.env`、`.pglite`、`dist`、bot、隧道与线上开关，未 push。M4-F05/F06 与 M4-A03 未做。
+
 ## 2026-12-29 · Agent 01 M4 V0.5 第一批后端 B08–B10（未部署）
 
 - 新增幂等迁移 `database/migrations/0012_v05_crm_ops.sql`：`user_tags`、`user_tag_links`、`user_notes`、`campaigns`、`campaign_participations`、`message_templates`、`message_dispatches`、`feedback_tickets`、`feedback_replies`、`daily_metrics_snapshots`；索引覆盖时间/用户筛选；无敏感隐私/支付列；种子 `v05.crm`、`v05.analytics`、`v05.campaigns`、`v05.feedback` 全部默认关闭。未回写 0000–0011，未对 `.pglite` 执行。

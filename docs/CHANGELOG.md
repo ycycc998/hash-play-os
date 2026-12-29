@@ -2,6 +2,13 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [0.5.0-alpha] — 2026-12-29 · V0.5 第二批后端 B11–B12（未部署）
+
+- 新增活动 API（受 `v05.campaigns` 门禁）：用户 `GET /api/campaigns`、`POST /api/campaigns/:code/join`（按时间状态过滤、重复 409 `CAMPAIGN_ALREADY_JOINED`、过期/未开始/未启用 403 `CAMPAIGN_INACTIVE`、未知 404 `CAMPAIGN_NOT_FOUND`；参与事务内发固定 HP/XP/内置装饰并写幂等账本 `campaign:<code>:HP|XP`）；管理端 `GET/POST /api/admin/campaigns`、`PATCH /api/admin/campaigns/:code`（strict schema 拒绝现金/赔率等多余字段，校验时间窗/非负奖励/已知装饰键，写 `admin.campaign.created/updated` 审计，viewer 拒绝审计 `admin.campaign.write_denied`）。
+- 新增消息自动化 API：`GET/POST /api/admin/notifications/templates` 与 `POST /api/admin/notifications/dispatch`（受 `v05.campaigns`）：模板 `audience_filter` 仅允许等级范围；派发以 `message_dispatches.idempotency_key` 占位，仅向 `notify_opt_in=true` 写 `notifications.type='campaign_notice'`（每批 1000、单批上限 5000），重复 key 409 `IDEMPOTENCY_CONFLICT` 不重复发送，返回真实 `total/enqueuedCount/skippedCount`。
+- 新增用户反馈 API（受 `v05.feedback` 门禁）：`POST /api/feedback`（纯文本 1–2000、5 条/小时限频 429）、`GET /api/feedback/me`（仅本人含回复）、管理端 `GET /api/admin/feedback`（状态筛选/分页/`userDisplayName` 不含 `telegramId`）与 `PATCH /api/admin/feedback/:id`（回复写 `feedback_replies`、状态转 `replied`、写 `support_reply` 站内通知，审计不复制正文；viewer 拒绝审计 `admin.feedback.write_denied`）。
+- 共享类型/错误码与 admin/web 中英文案同步（`CAMPAIGN_NOT_FOUND`/`CAMPAIGN_INACTIVE`/`CAMPAIGN_ALREADY_JOINED`/`TEMPLATE_NOT_FOUND`/`TEMPLATE_ALREADY_EXISTS`/`FEEDBACK_NOT_FOUND`）；新增 `tests/v05-campaigns.test.ts`（7）与 `tests/v05-feedback.test.ts`（7）；全量 40 文件 457 passed / 0 failed / 0 skipped，`typecheck` 退出 0；未新增迁移/flag，未部署、未 push。
+
 ## [0.5.0-alpha] — 2026-12-29 · V0.5 第一批后端 B08–B10（未部署）
 
 - 新增迁移 `0012_v05_crm_ops.sql`（幂等）：`user_tags`、`user_tag_links`、`user_notes`、`campaigns`、`campaign_participations`、`message_templates`、`message_dispatches`、`feedback_tickets`、`feedback_replies`、`daily_metrics_snapshots`；索引覆盖时间/用户筛选；无敏感隐私/支付列。种子 4 个默认关闭开关：`v05.crm`、`v05.analytics`、`v05.campaigns`、`v05.feedback`。

@@ -638,3 +638,32 @@ interface EquippedCosmetics { avatar: string | null; frame: string | null; badge
 - 迁移编号按实际最大号顺延为 `0012_v05_crm_ops.sql`（草案 `0005` 已被增长 G02 占用）；B08 一次建齐标签/备注/活动/消息模板/反馈表与 flag，B09/B10 只消费 CRM 与只读聚合，活动/消息/反馈 API 留给 B11/B12。
 - B09 管理端接口受 `v05.crm` 门禁（与 V0.4 管理列表「不受业务 flag 门禁」不同，按本批任务约定）；新增 `tag/level/minLevel/maxLevel` 筛选与详情 `tags/notes` 均在 flag 关闭时保持既有请求兼容。
 - B10 渠道分析使用粗渠道 `invite_bindings.channel`（非 `share_channel`）；响应 `retention` 提供 `day1`/`day7` 两项，`overview` 的 `hp` 为对象字段（非扁平）。
+
+## V0.5 活动配置与消息自动化（M4-B11，受 `v05.campaigns` 门禁）
+
+> 活动与消息自动化接口统一受 `v05.campaigns` 门禁（关闭返回 `403 FEATURE_DISABLED`）；用户端需用户 token，管理端需管理员 token，未登录/跨身份 `401`。管理端全部管理员可读，写仅 `super_admin`/`operator`；`viewer` 写先持久化审计 `admin.campaign.write_denied` / `admin.notification.write_denied` 再 `403 ADMIN_FORBIDDEN`。活动奖励仅固定 HP/XP 与已存在内置装饰键；请求 schema 均为 strict，多余字段（如现金/赔率）直接 `400 VALIDATION_ERROR`。
+
+| 接口 | 请求 / 响应 | 权限与审计 |
+| --- | --- | --- |
+| `GET /api/campaigns` | 用户可见活动（仅 `enabled=true`），`{ items: CampaignItem[] }`；`CampaignItem = { code, name, nameKey, descriptionKey, startsAt, endsAt, rewardHp, rewardXp, rewardCosmeticCode, status: upcoming|active|ended, joined, joinedAt, claimedAt }`；`status` 由服务端按当前时间计算 | 用户 token + flag |
+| `POST /api/campaigns/:code/join` | 校验存在 (`404 CAMPAIGN_NOT_FOUND`)、已启用且 `starts_at <= now <= ends_at`（否则 `403 CAMPAIGN_INACTIVE`，过期自动拒领）；重复参与 `409 CAMPAIGN_ALREADY_JOINED`；事务内写参与记录（有奖励时记 `claimed_at`）与幂等账本 `campaign:<code>:HP` / `:XP`（reason `campaign_reward`）、发放内置装饰（`onConflictDoNothing`）；`200 { campaign, points, granted: { hp, xp, cosmeticCode } }` | 用户 token + flag；`users` 行锁 |
+| `GET /api/admin/campaigns` | 全部活动含 `enabled`、`participantCount`、`claimedCount`、`createdAt`（真实 count） | 全部管理员 + flag |
+| `POST /api/admin/campaigns` | 严格 `{ code, name, nameKey?, descriptionKey?, startsAt, endsAt, rewardHp?, rewardXp?, rewardCosmeticCode?, enabled? }`；`endsAt > startsAt`、奖励非负整数、装饰键须存在；重复 code `409`；默认 `enabled=false`；`201 { campaign }` | super_admin/operator；审计 `admin.campaign.created` |
+| `PATCH /api/admin/campaigns/:code` | 严格部分更新（至少一字段）；不存在 `404 CAMPAIGN_NOT_FOUND`；重校验时间窗/奖励/装饰键；`200 { campaign }` | super_admin/operator；审计 `admin.campaign.updated`（before/after） |
+| `GET /api/admin/notifications/templates` | `{ items: MessageTemplateItem[] }`；`MessageTemplateItem = { code, titleKey, body, audienceFilter: { levelMin?, levelMax? }, createdAt }` | 全部管理员 + flag |
+| `POST /api/admin/notifications/templates` | 严格 `{ code, titleKey, body, audienceFilter? }`；`body` 纯文本 1–2000；`audienceFilter` 仅允许 `levelMin/levelMax` 且 `levelMin <= levelMax`；重复 `409 TEMPLATE_ALREADY_EXISTS`；`201 { template }` | super_admin/operator；审计 `admin.notification_template.created` |
+| `POST /api/admin/notifications/dispatch` | 严格 `{ templateCode, idempotencyKey, targetFilter? }`；模板不存在 `404 TEMPLATE_NOT_FOUND`；同一 `idempotencyKey` 重复 `409 IDEMPOTENCY_CONFLICT`（唯一索引占位，不重复写通知）；有效筛选 = 模板 `audienceFilter` 与 `targetFilter` 合并（矛盾 400）；目标为 `status='active'` 且匹配等级（`coalesce(point_accounts.level,1)`）的用户，仅向 `notify_opt_in=true` 写入 `notifications`（`type='campaign_notice'`, `data={ templateCode, titleKey, body }`），单批上限 5000，`total` 为匹配活跃用户总数、`enqueuedCount` 为实际写入数、`skippedCount = total - enqueuedCount`（含未订阅与超上限）；`200 { dispatch }` | super_admin/operator；审计 `admin.notification.dispatched` |
+
+## V0.5 用户反馈（M4-B12，受 `v05.feedback` 门禁）
+
+> 用户与后台接口统一受 `v05.feedback` 门禁（关闭 `403 FEATURE_DISABLED`）；用户端需用户 token，管理端需管理员 token。反馈与回复正文仅存纯文本（trim 后 1–2000 字符，拒绝除换行/制表符外的控制字符），前端渲染必须转义防 XSS；用户仅能读取本人反馈；回复写 `support_reply` 站内通知（支持类通知可豁免营销开关）。
+
+| 接口 | 请求 / 响应 | 权限与审计 |
+| --- | --- | --- |
+| `POST /api/feedback` | 严格 `{ body }`，纯文本 1–2000；刷新窗口 1 小时内该用户已达 5 条 → `429 RATE_LIMITED`；`201 { ticket }`（`status='open'`，`replies=[]`） | 用户 token + flag |
+| `GET /api/feedback/me` | `{ items: FeedbackTicketItem[] }`，仅本人，按 `createdAt DESC, id DESC` 最多 100 条；每条含 `replies: FeedbackReplyItem[]`（按时间升序） | 用户 token + flag |
+| `GET /api/admin/feedback` | 查询 `status?`（`open|replied|closed`）、`page`、`pageSize≤100`；返回 `{ items: AdminFeedbackTicketItem[], page, pageSize, total }`；列表项追加 `userId`、`userDisplayName`，**不返回 `telegramId`** | 全部管理员 + flag |
+| `PATCH /api/admin/feedback/:id` | 严格 `{ status?, reply? }`（至少一项）；`:id` 非 uuid `400`；工单不存在 `404 FEEDBACK_NOT_FOUND`；有 `reply` 时写 `feedback_replies`、状态默认转 `replied` 并向工单所有者写 `support_reply` 通知（`data={ ticketId, replyId, status }`）；仅改状态写 `updatedAt`；`200 { ticket }` | super_admin/operator；审计 `admin.feedback.replied` / `admin.feedback.updated`（只记状态与 replyId，不复制正文）；`viewer` 写审计 `admin.feedback.write_denied` |
+
+- 新增错误码：`CAMPAIGN_NOT_FOUND`、`CAMPAIGN_INACTIVE`、`CAMPAIGN_ALREADY_JOINED`、`TEMPLATE_NOT_FOUND`、`TEMPLATE_ALREADY_EXISTS`、`FEEDBACK_NOT_FOUND`（admin/web 中英文案已同步）。
+- 与草案差异：消息自动化复用 `v05.campaigns` 开关（0012 仅种 4 个 `v05.*` flag，不新增迁移）；模板筛选按迁移实际列 `audience_filter`（仅等级范围），通知类型固定为 `campaign_notice`；反馈工单表按迁移实际列为 `body/status`（无草案 `category/reply` 列，回复存 `feedback_replies`），状态枚举 `open|replied|closed`。
