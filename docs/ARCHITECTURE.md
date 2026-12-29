@@ -102,3 +102,12 @@ game-engine 的派生不变，仅扩展三种 canonical options/outcome，服务
 - 装饰：内置白名单 `COSMETIC_ASSET_KEYS`（shared-types）；`effectiveEquipped` 统一计算有效佩戴，物品禁用/类型不符/不存在回退 `null` 且不清除 `users` 已选列；`getUserEquipped` 在 `v04.cosmetics` 关闭时返回全 `null`，供 `GET /api/me` 使用；`services/invite.ts` 的 `listInvitedFriends` 按 flag 附带好友脱敏 `cosmetics`（不含 `telegramId`）。
 - 内部权益：`redeemReward` 事务内持 flag 共享锁 → 锁 `users` 行 → 幂等预检 → 锁 `reward_items` 行 → 限购/条件扣减库存 → `recordLedgerEntryTx` 扣 HP（XP 不变、余额非负）→ 写只追加 `reward_redemptions` → 发 `cosmetic` 或记录 `title`/`event_pass` 凭据 → 写 `reward_redeemed` 通知。`reward_redemptions_immutable` 触发器错误在 `errors.ts` 的 `mapDbError` 映射为 `409 BAD_REQUEST`。
 - 红线：三组接口只涉及平台内非现金 HP/XP、内置装饰与虚拟权益记录，无提现/兑换现金/充值/下注/赔率/返佣字段或路由。
+
+## M4 前端第二批：成就 / 装饰 / 内部权益（F03–F04）
+
+- Mini App 路由（`apps/web/src/App.tsx`）：新增 `/achievements`（`AchievementsPage`）、`/rewards` 与 `/rewards/history`（`RewardsPage`，商城与记录 tab）。`AppShell` 底部导航按 `useFeatureFlags()` 动态增删「成就」（`v04.achievements`）与「权益」（`v04.rewards`）入口，flag 关闭时不渲染入口；`MePage` 的「更多功能」同样按对应 flag 显示链接。
+- `AchievementsPage`：flag 开启后并行读取 `GET /api/achievements` 与 `GET /api/points/me`，顶部复用 `PointsBalance` 展示 HP/XP；领取 `POST /api/achievements/:code/claim` 带同步锁防双击，成功后用响应 `points` 回填顶部、按 `achievement` 更新行并重新读取成就列表刷新徽章状态。新增 `lib/points.ts` 的 `POINTS_CHANGED_EVENT` 广播（领取/兑换后派发），首页/积分页 `PointsSummary` 监听后重取真实积分。
+- 装饰展示：`MePage` 在 `v04.cosmetics` 开启时挂载 `CosmeticsSection`（读取 `GET /api/cosmetics`，单槽位 `PATCH /api/me/cosmetics` 佩戴或 `null` 卸下，仅 owned 可选、请求串行防双击）；`CosmeticIcon` 仅对 `COSMETIC_ASSET_KEYS` 白名单内的键渲染内联 SVG，未知键/外部 URL 直接返回 `null`，页面不发任何图片请求。`FriendRow` 仅展示 `/api/invites` 返回的脱敏 `cosmetics` 键，不展示 `telegramId`。
+- `RewardsPage`：flag 开启时显示非现金声明、读取 `GET /api/rewards` 与 `GET /api/points/me`；兑换前二次确认并同步锁防双击，按权益 code 维护待重试 `idempotencyKey`（网络/5xx 失败保留复用，成功或确定性 4xx 清除），`POST /api/rewards/:code/redeem` 严格提交 `{ idempotencyKey }`；按响应 `points` 刷新顶部、`replayed` 时不重复累计次数且提示幂等确认；`GET /api/rewards/history?page&pageSize=20` 支持加载更多追加。中英 i18n `achievements` / `cosmetics` / `rewards` 命名空间对齐。
+- 管理后台路由（`apps/admin/src/App.tsx` + `AdminLayout` 导航）：新增 `/achievements`、`/cosmetics`、`/rewards`，对应 `AchievementsPage` / `CosmeticsPage` / `RewardsPage`。三页读取管理端接口不受业务 flag 门禁；写操作（启停、创建、发放）仅在 `canWrite(role)` 为 `super_admin` / `operator` 时渲染并全部经 `ConfirmDialog` 二次确认；`viewer` 只读且不发非 GET 请求。装饰创建 `assetKey` 通过白名单下拉选择并随类型联动；权益页含兑换记录 `page/pageSize/rewardCode/userId` 筛选与分页。错误码沿用 `admin/lib/errors.ts` 中文映射。
+- 本批未修改 `apps/api`、`database`、`packages/shared-types` 既有逻辑。

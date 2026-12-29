@@ -160,3 +160,12 @@
 | M4-F02 | 大厅接入哈希猜色（4 色）、幸运转盘（8 扇区）、哈希翻牌（正反） | Agent 02 | PASS | `tests/web/games-v04.test.tsx` 8 项：先 GET 承诺再 play、选项按 code 映射、请求体含 commitmentHash 与幂等 key、网络重试复用同一请求体、`FEATURE_DISABLED`/`GAME_DISABLED`/`FEATURE_APPROVAL_REQUIRED` 提示、中英选项对齐 |
 
 本批只做前端：flag 关不渲染入口且不发业务请求，flag 与 `/api/games` 模块 enabled 双开才可进入；未改 apps/api、database、packages 后端逻辑，未部署、未 push，未触碰线上 4000、.env 与 .pglite；新 flag 仍全部默认关闭。M4-F03/F04 与 Agent 03 独立验收未在本批范围内。
+
+## Agent 02 · M4 / V0.4 第二批前端（F03–F04，未部署）
+
+| ID | 任务 | 负责 | 状态 | 备注 |
+| --- | --- | --- | --- | --- |
+| M4-F03 | Mini App 成就页、个人中心装饰展示/佩戴与好友列表脱敏装饰展示 | Agent 02 | PASS | `tests/web/achievements.test.tsx` 9 项 + `tests/web/cosmetics.test.tsx` 7 项：成就 flag 关闭无导航入口且零业务请求、名称 `nameKey` 缺 key 回退 `name`、进度/奖励/三态、领取刷新顶部 HP/XP 与徽章并防双击、5 类错误码文案；装饰 flag 关闭零请求、仅白名单内置 SVG/不渲染外部 URL、未拥有不可佩戴/卸下 `null`、好友脱敏装饰键不含 `telegramId`；中英 key 对齐且禁词 0 命中；[验收](M4_V04_ACCEPTANCE.md)、[证据](evidence/m4-f03-f04/targeted.txt) |
+| M4-F04 | Mini App 内部权益兑换商城/记录页 + 后台成就/装饰/权益管理页 | Agent 02 | PASS | `tests/web/rewards.test.tsx` 14 项 + `tests/admin/v04.test.tsx` 13 项：非现金声明、二次确认取消零写、防双击、网络重试复用同一 `idempotencyKey` 与 `replayed` 处理、409/400 与审批/关闭错误文案、记录分页追加；后台三页列表/创建/启停/发放/兑换记录筛选分页，白名单 `assetKey`，viewer 只读零写、operator/super_admin 可写、二次确认、错误映射，管理列表不受业务 flag 门禁；[证据](evidence/m4-f03-f04/targeted.txt) |
+
+第二批前端验证实跑：定向 4 文件 43 passed；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 35 文件 421 passed / 0 failed / 0 skipped（基线 378 + 新 43）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0。未改 apps/api、database、packages/shared-types 后端逻辑，未改迁移 0000–0011；未部署、未 push；M4-A02 独立验收仍未做。

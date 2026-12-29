@@ -2,6 +2,14 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2026-12-29 · Agent 02 M4-F03/F04 前端第二批交付（未部署）
+
+- M4-F03：新增 Mini App 成就页 `/achievements`（受 `v04.achievements` 控制；flag 关无导航入口且零业务请求），名称 `nameKey` 走 i18n、缺 key 回退 `name`，展示进度/阈值、HP/XP 奖励与未解锁/可领取/已领取状态；领取 `POST /api/achievements/:code/claim` 防双击，成功用响应 `points` 刷新顶部 HP/XP、广播 points 变更并重取成就列表刷新徽章，覆盖 5 类错误码文案。个人中心新增 `CosmeticsSection`（受 `v04.cosmetics` 控制，flag 关不渲染不发请求）：展示当前佩戴并支持从已拥有内置装饰中佩戴/卸下（`PATCH /api/me/cosmetics`，`null` 卸下），未拥有不可提交，`CosmeticIcon` 仅渲染 `COSMETIC_ASSET_KEYS` 白名单内联 SVG、不请求外部 URL。好友列表展示 `/api/invites` 返回的脱敏 `cosmetics` 键，不含 `telegramId`。中英 i18n 新增 `achievements` / `cosmetics` / `rewards` 对齐。
+- M4-F04：新增 Mini App `/rewards` 与 `/rewards/history`（受 `v04.rewards` 控制；flag 关无入口零请求），显式标注「平台内非现金虚拟权益，不可交易/不可退换现金」，兑换前二次确认防双击，请求体严格 `{ idempotencyKey }`，网络重试复用同一 key 并按 `replayed` 处理，映射库存不足/限购/HP 不足/审批/关闭等错误；记录页分页加载更多。
+- 后台新增成就管理、装饰管理、权益管理三页与导航路由：列表不受业务 flag 门禁；资产键仅白名单下拉；写操作（启停/创建/发放）仅 `super_admin`/`operator` 可见并经二次确认，`viewer` 只读零写请求；权益页含兑换记录筛选与分页；错误码沿用管理端映射。
+- 真实实跑：定向 `pnpm_config_verify_deps_before_run=false pnpm vitest run tests/web/achievements.test.tsx tests/web/cosmetics.test.tsx tests/web/rewards.test.tsx tests/admin/v04.test.tsx` 4 文件 43 passed；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 35 文件 421 passed / 0 failed / 0 skipped；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；证据见 `docs/evidence/m4-f03-f04/`。
+- 未改 apps/api、database、packages/shared-types 后端逻辑与迁移 0000–0011；未装依赖/改 lockfile/.env/dist；未触碰线上 4000/bot/cloudflared/运行库；未部署、未 push。M4-A02 独立验收未做。
+
 ## 2026-12-29 · Agent 01 M4-B05/B06/B07 后端交付（未部署）
 
 - M4-B05 成就：迁移 `0009_v04_achievements.sql`（`achievement_definitions` / `user_achievements` + 7 条种子）；`GET /api/achievements` 只读聚合真实事实（挑战数、邀请数、等级、HP 累计、Asia/Phnom_Penh 连续天数、去重游戏数），`POST /api/achievements/:code/claim` 事务行锁 + 账本幂等（`ach:<code>:HP/XP`）+ 徽章发放 + `achievement_unlocked` 通知；管理端 `GET/PATCH /api/admin/achievements` 含 RBAC 拒绝审计。受 `v04.achievements` 控制。

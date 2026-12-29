@@ -79,3 +79,39 @@ pnpm 11 默认在新增 workspace 后自动尝试安装，非交互模式首次�
 - 本批无阻塞；B05–B07 开发自测通过。M4-F03/F04 前端、M4-A02 独立验收、正式部署与运行库迁移均未做。
 - 本地只使用测试内存 PGlite / 隔离目录，未触碰线上 4000 API、`.pglite`、@hashtoy_bot、cloudflared、`.env` 与 `dist`；未安装依赖、未改 lockfile、未改迁移 0000–0008；未 push。
 - 红线复核：新增代码与迁移仅含平台内非现金 HP/XP、内置白名单装饰与虚拟权益记录，无提现/兑换现金/充值/下注/赔率/返佣字段或接口；测试断言响应不含相关词与 `telegramId`。
+
+---
+
+# M4 / V0.4 第三批前端验收记录（M4-F03–F04）
+
+日期：2026-12-29（Asia/Phnom_Penh）。范围：Agent 02 的 M4-F03/F04；**开发自测通过，未部署、未 push，不代表 V0.4 全切片或 M4-A02 独立验收通过**。
+
+## 实测结果
+
+| 命令 | 真实结果 | 证据 |
+| --- | --- | --- |
+| `pnpm_config_verify_deps_before_run=false pnpm vitest run tests/web/achievements.test.tsx tests/web/cosmetics.test.tsx tests/web/rewards.test.tsx tests/admin/v04.test.tsx` | 4 文件、43 passed、0 failed（achievements 9 / cosmetics 7 / rewards 14 / admin v04 13） | [定向输出](evidence/m4-f03-f04/targeted.txt) |
+| `pnpm_config_verify_deps_before_run=false pnpm test` | 35 文件、421 passed、0 failed、0 skipped（基线 378 + 新 43） | [完整输出](evidence/m4-f03-f04/test.txt) |
+| `pnpm_config_verify_deps_before_run=false pnpm typecheck` | 全部 workspace 与根 tsc 退出 0 | [类型检查输出](evidence/m4-f03-f04/typecheck.txt) |
+| 禁词扫描 `grep -rnE "提现\|兑换现金\|充值\|下注\|赔率\|返佣" apps/web/src apps/admin/src` | 0 命中（输出 `NO BANNED WORDS`） | 见测试内断言与命令输出 |
+
+## 覆盖
+
+- `tests/web/achievements.test.tsx`（9）：flag 关闭无导航入口且仅发 `/api/features`、零业务请求；flag 开启列表、`nameKey` 缺 key 回退 `name`、描述/进度/奖励/三态、顶部 HP/XP；领取成功防双击、用响应 `points` 刷新顶部、重取列表刷新徽章；`ACHIEVEMENT_ALREADY_CLAIMED`/`ACHIEVEMENT_NOT_UNLOCKED`/`ACHIEVEMENT_NOT_FOUND`/`FEATURE_DISABLED`/`FEATURE_APPROVAL_REQUIRED` 文案；中英 key 对齐与禁词扫描。
+- `tests/web/cosmetics.test.tsx`（7）：`v04.cosmetics` 关闭不渲染装饰区且零业务请求；开启展示当前佩戴、仅渲染 `COSMETIC_ASSET_KEYS` 白名单内联 SVG、外部 URL 不渲染且无 `img`；未拥有按钮禁用不可提交；佩戴 `{ avatar }` 与卸下 `{ badge: null }` 严格字段、成功后更新展示；防双击；`COSMETIC_NOT_OWNED` 文案；好友列表展示脱敏装饰键、缺失/全空不显示且不含 `telegramId`；英文界面可用。
+- `tests/web/rewards.test.tsx`（14）：flag 关闭导航无入口、`/rewards` 与 `/rewards/history` 均零业务请求；非现金声明中英原文；二次确认取消零 POST、确认后请求体严格仅含 `idempotencyKey` 并刷新 HP/次数；防双击；网络失败重试复用同一 `idempotencyKey` 且 `replayed: true` 不重复累计；库存不足/限购/HP 不足/停用/未批准/不存在错误文案；未批准首屏提示；记录分页首屏 `page=1&pageSize=20` 与加载更多追加；切换记录 tab 与空态。
+- `tests/admin/v04.test.tsx`（13）：成就/装饰/权益三页列表均为真实管理端接口且不请求业务 flags；`viewer` 只读不渲染写控件、零写请求；`operator` 与 `super_admin` 可写；创建/启停/发放均经 `ConfirmDialog`（取消不请求）；装饰 `assetKey` 下拉仅白名单且随类型联动；权益创建严格 body 与前端预校验；兑换记录筛选与分页、非法 UUID 前端拦截；错误码 `ADMIN_FORBIDDEN`/`COSMETIC_ALREADY_EXISTS`/`REWARD_ALREADY_EXISTS` 映射并重取列表；兑换记录数据不含 `telegramId`/`telegram_id`。
+
+## 与规格 / 现有实现的差异说明
+
+- 非现金声明采用任务指定原文「平台内非现金虚拟权益，不可交易/不可退换现金」（斜杠）；API_SPEC 交接段落使用顿号版本，英文同步为 `In-platform non-cash virtual benefits; not tradable and cannot be exchanged for cash`。
+- Mini App 当前无全局顶栏积分展示：成就页/权益页顶部复用 `PointsBalance` 展示 `GET /api/points/me` 与领取/兑换响应中的 `points`；同时新增 `POINTS_CHANGED_EVENT` 广播，首页/积分页 `PointsSummary` 监听后重取，未改动 `/api/me` 或全局头部结构。
+- 兑换重试键按权益 code 缓存在前端内存：网络错误/5xx 保留复用，成功或确定性 4xx 清除；`replayed: true` 不重复累计本地 `redeemedByMe`。刷新页面后不跨会话保留。
+- 装饰展示区与账号绑定为单槽位 PATCH（每次只发 `avatar` / `frame` / `badge` 之一，`null` 卸下）；好友列表只展示 `/api/invites` 现有 `cosmetics` 字段，flag 关闭时由后端返回全 `null`，前端未额外请求装饰目录。
+- 后台三页为中文界面（与用户管理/游戏管理/积分等后台页一致），未新增后台语言切换；错误码沿用管理端既有中文 `errorText` 映射。管理端创建权益的 `grantRef` 为文本输入，由后端校验 cosmetic 引用与白名单。
+- 成就/装饰/权益路由与导航按对应 flag 显示；管理端列表按规格不受业务 flag 门禁。未修改 `apps/api`、`database`、`packages/shared-types` 既有逻辑或迁移 0000–0011。
+
+## 未完成与边界
+
+- 本批无阻塞；M4-A02 独立验收、正式发布/部署、运行库迁移、构建产物更新与真机/浏览器抽检均未做。
+- 仅运行测试与类型检查；未启动 4010/临时 API、未做 HTTP 冒烟；未触碰线上 4000 API、`.pglite`、`@hashtoy_bot`、cloudflared、`.env`、`dist`；未安装依赖、未改 lockfile；未 push。

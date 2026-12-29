@@ -2,6 +2,14 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [0.4.0-alpha] — 2026-12-29 · M4 前端第二批 F03–F04（未部署）
+
+- Mini App 新增成就页 `/achievements`（`v04.achievements` 门禁与导航入口）：名称 `nameKey` 缺 key 回退 `name`，展示描述、进度/阈值、奖励 HP/XP 与三态；领取带防双击、成功后刷新顶部 HP/XP 与徽章列表，并映射已领取/未解锁/不存在/关闭/需批准错误码；新增 `POINTS_CHANGED_EVENT` 供积分摘要重取。
+- 个人中心新增装饰展示与佩戴区（`v04.cosmetics` 门禁）：当前佩戴头像/头像框/徽章与已拥有选项，`PATCH /api/me/cosmetics` 支持佩戴与 `null` 卸下，未拥有不可提交；`CosmeticIcon` 仅渲染白名单内置 SVG，无外部 URL/图片请求；好友列表展示脱敏 `cosmetics` 键。
+- 新增内部权益商城 `/rewards` 与兑换记录 `/rewards/history`（`v04.rewards` 门禁）：显式非现金声明、二次确认与防双击、严格 `{ idempotencyKey }` 请求、网络重试复用同一 key 并处理 `replayed`、库存/限购/HP 不足/审批错误文案、记录分页追加。
+- 管理后台新增 `/achievements`、`/cosmetics`、`/rewards` 三页与导航：列表不受业务 flag 门禁，`super_admin`/`operator` 可写且写操作二次确认，`viewer` 只读零写请求；装饰资源键仅白名单下拉；权益页含创建/启停与兑换记录筛选分页。
+- 中英 i18n 新增 `achievements`/`cosmetics`/`rewards` 对齐，禁词扫描 0 命中；新增 43 项测试（web 9+7+14、admin 13），全量 35 文件 421 passed / 0 failed / 0 skipped，`typecheck` 退出 0。未改后端/共享类型逻辑与迁移，未部署、未 push。
+
 ## [0.4.0-alpha] — 2026-12-29 · M4 后端第二批 B05–B07（未部署）
 
 - 新增迁移 `0009_v04_achievements.sql`、`0010_v04_cosmetics.sql`、`0011_v04_rewards.sql` 与 Drizzle schema：成就定义/领取、装饰目录/拥有/佩戴列、内部虚拟权益与只追加兑换记录（`reward_redemptions_immutable` 触发器，`grant_type` CHECK 仅 `cosmetic/title/event_pass`）。
