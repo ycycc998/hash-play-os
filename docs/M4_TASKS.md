@@ -18,7 +18,7 @@
 | M4-B01 | `feature_flags` 迁移（`0003_feature_flags.sql`）、守卫中间件与 `/api/features` + `/api/admin/features` API（含审批门禁与 `super_admin` 审计） | Agent 01 | M3 `A07/A08/A09` 通过 | P0 | 否（审批项开关本身默认关） | 迁移幂等重复执行；`requires_approval=true` 且无审批记录时置 `enabled=true` 返回 `403`；`viewer`/`operator` 写返回 `403` 并写 `audit_logs` |
 | M4-B02 | 扩展 `NotificationType` 枚举并修复 `services/notifications.ts` 的 `toNotificationItem` 透传（复用现有 `notifications` 表） | Agent 01 | M4-B01 | P0 | 否 | 既有 `friend_joined`/`system` 兼容；新增 `achievement_unlocked`、`reward_redeemed`、`campaign_notice`、`duel_invite`、`support_reply`、`risk_notice` 正常读写且不发 Bot 私信 |
 | M4-B03 | `packages/achievement-engine` 纯 TS 无 IO 成就评估引擎 + 单元测试 | Agent 01 | M4-B01 | P0 | 否 | 零第三方依赖、纯函数评估真实指标；边界/重复触发/空输入测试全绿；`typecheck` 通过 |
-| M4-F01 | 前端 `useFeatureFlags()` 钩子与后台功能开关管理页（含「需批准」标识与 `super_admin` 写控制） | Agent 02 | M4-B01 | P0 | 否 | Flag 关闭时业务入口不渲染且不发业务请求；`viewer`/`operator` 无可点开关；启用前弹出二次确认；中英 key 对齐 |
+| M4-F01 | 前端 `useFeatureFlags()` 钩子与后台功能开关管理页（含「需批准」标识与 `super_admin` 写控制） | Agent 02 | M4-B01 | P0 | 否 | 按 [M4-F01 规格与验收清单](M4_F01_SPEC.md) 完成用户态关闭隔离、后台 RBAC/审批/确认、错误恢复、双语与移动端验收 |
 | M4-A01 | 共用基础独立测试（迁移幂等、未批准开关拦截、通知枚举兼容、成就引擎单测） | Agent 03 | M4-B01..B03, M4-F01 | P0 | 否 | PGlite + 独立 PG 双验证通过；审计日志与错误码 assertions 全绿 |
 
 ---
