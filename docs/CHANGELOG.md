@@ -2,6 +2,11 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [0.3.0-alpha] — 2026-12-29 · A07 PostgreSQL 验证
+
+- 新增 PostgreSQL 17 独立验收脚本/配置，临时容器自动清理，不回退至 PGlite。
+- PostgreSQL 17.11 验收 17/17、153 次用例断言通过；默认回归 199/199、类型通过；无后端改动或构建产物更新。详见 A07_POSTGRES_ACCEPTANCE。
+
 ## [0.3.0-alpha] — 2026-12-29 · M3 前端
 
 - 新增积分/等级/账本、任务中心/签到，首页与个人页入口、旧路由跳转、游戏结果任务引导。
