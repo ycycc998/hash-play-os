@@ -798,28 +798,24 @@ describe('占位页与未知路由（F07）', () => {
   });
 
   it.each([
-    ['/coming-soon/points', '积分', 'M3'],
-    ['/coming-soon/tasks', '任务', 'M3'],
-  ])('%s 只显示「即将开放」占位，不发业务请求也不展示假数据', async (path, title, phase) => {
+    ['/coming-soon/points', '积分中心', '/points'],
+    ['/coming-soon/tasks', '任务中心', '/tasks'],
+  ])('%s 重定向真实 M3 页面并请求真实接口', async (path, title, target) => {
     sessionStorage.setItem(USER_TOKEN_KEY, 'test-token');
     window.history.pushState({}, '', path);
     const calls = installFetch((call) => {
-      if (call.url === '/api/auth/dev') return errorResponse(404, 'NOT_FOUND');
       if (call.url === '/api/me') return jsonResponse(makeMe());
       if (call.url.startsWith('/api/notifications')) return jsonResponse(EMPTY_NOTIFICATIONS);
+      if (call.url === '/api/points/me') return jsonResponse({hp:0,xp:0,level:1,nextLevelXp:100,progressPercent:0,todayEarned:{hp:0,xp:0}});
+      if (call.url === '/api/tasks') return jsonResponse({items:[],periodKey:'2026-12-29',timezone:'Asia/Phnom_Penh'});
+      if (call.url.startsWith('/api/points/history')) return jsonResponse({items:[],total:0,page:1,pageSize:20});
       return undefined;
     });
-
     render(<App />);
-
     expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
-    expect(screen.getAllByText('即将开放').length).toBeGreaterThan(0);
-    expect(screen.getByText(`计划版本：${phase}`)).toBeInTheDocument();
-    // 除全局的 me / notifications / dev 探测外，不请求任何游戏/积分/任务接口
-    const businessUrls = calls
-      .map((c) => c.url)
-      .filter((url) => !url.startsWith('/api/me') && !url.startsWith('/api/notifications') && url !== '/api/auth/dev');
-    expect(businessUrls).toEqual([]);
+    expect(window.location.pathname).toBe(target);
+    expect(await screen.findByText('0 HP')).toBeInTheDocument();
+    expect(calls.some(c=>c.url==='/api/points/me')).toBe(true);
   });
 
   it('未知路由显示 404 页', async () => {

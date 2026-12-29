@@ -107,3 +107,16 @@
 | B33 | 后台积分总览/账本筛选/调整/任务启停 API | Agent 01 | DONE | RBAC（super_admin/operator 可写，viewer 403 留审计）；调整写 audit_logs；无提现/兑换/转赠/返佣接口 |
 | B34 | M3 单元与 PGlite 集成测试 + 4010 冒烟 | Agent 01 | PASS | 新增 14 项（engine 6 + api 8）；全量 179/179（14 文件），typecheck 通过；4010 独立库实测通过 |
 | B35 | M3 文档与 Agent 02 契约交接 | Agent 01 | DONE | API_SPEC / DATABASE / ARCHITECTURE / DECISIONS / PROGRESS / CHANGELOG / M3_ACCEPTANCE |
+
+## Agent 02 · M3 前端
+
+| ID | 任务 | 负责 | 状态 | 证据 |
+| --- | --- | --- | --- | --- |
+| F20 | 首页等级/HP/今日积分与入口，保留四导航 | Agent 02 | DONE | PointsSummary；4010 home.png；旧路由重定向测试 |
+| F21 | 积分中心、等级进度/满级、账本分页/空态 | Agent 02 | DONE | tests/web/points.test.tsx；真实签到后账本 +2 HP/+10 XP |
+| F22 | 新手/每日任务、签到、领取防重与错误刷新 | Agent 02 | DONE | 四类任务错误、成功刷新、2/3 进度、停用、英文测试 |
+| F23 | 游戏结果任务入口，不推算奖励 | Agent 02 | DONE | play 契约无奖励字段；仅显示任务引导 |
+| F24 | 后台概览、账本过滤分页、积分调整确认 | Agent 02 | DONE | tests/admin/points.test.tsx；真实调整 +3 HP 后 HP=5/XP=10 |
+| F25 | 后台任务启停确认、viewer 只读 | Agent 02 | DONE | 真实 PATCH 停用签到；沿用后端审计；viewer 无写入口 |
+| F26 | 中英、全前端禁词扫描、390×844 主题 | Agent 02 | PASS | 新 key 对齐；移动端无横向溢出；进度条主题修正 |
+| F27 | 回归、类型、构建与交付 | Agent 02 | PASS | 16 文件 199/199；typecheck/build 通过；dist 备份恢复；无后端改动 |

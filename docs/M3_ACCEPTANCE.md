@@ -46,3 +46,21 @@
 4. 领取任务后直接使用 `ClaimTaskResponse.points` 刷新顶部 HP/XP/等级，使用 `ClaimTaskResponse.task` 更新该任务状态；按钮根据 `task.claimable` 控制，禁用状态按 `task.enabled` 展示。
 5. 后台调整积分表单仅对 `super_admin` / `operator` 开放，`viewer` 只读；表单须显式提示「HP 仅限平台内非现金娱乐权益，不可扣成负；XP 只增不减」。
 6. 界面文案严禁出现提现、兑换现金、充值、钱包、投注或返佣相关入口与虚假数值。
+
+## Agent 02 前端交付 · 2026-12-29
+
+- F20–F27 完成；16 文件 199 passed / 0 failed / 0 skipped；typecheck/build 退出 0。无新依赖/后端改动。
+- 新增 tests/web/points.test.tsx 11 项、tests/admin/points.test.tsx 9 项。原 179 项保留，两个旧 M3 占位断言更新为真实路由/真实 0。
+- 4010 + artifacts/tmp-pglite-m3-front-final：浏览器签到 +2 HP/+10 XP、账本两条；后台 +3 HP 后真实 5 HP/10 XP；任务停用成功。截图 artifacts/m3-front；390×844 无横向溢出。
+- 浏览器连接宿主不可用，使用已有 Playwright + 本机独立无头 Chrome。沿用已有主题，无另造概念图；检查文案/四导航、紫色主题/进度、卡片间距、字号层级、移动端布局。原生绿色进度已修正为紫色。
+- 两端 dist 从 artifacts/tmp-dist-backup 原样恢复；自己的临时 API 已停止；未动 4000/bot/隧道/.env/线上 .pglite；未部署、未 push、未改版本号。
+
+### 给 Agent 03
+
+1. 使用独立 4010 + 独立 PGLITE_DIR；4000 仍是 M2，不能用它验收 M3；不要迁移线上库。
+2. 复核首页/我的、/points、/tasks、旧路由、四导航、真实初始 0、满级、账本正负号/分页。
+3. 签到每日一次；新手/每日分组；挑战 2/3 → 3/3；领取刷新及四类错误。play 结果仅任务引导，无推算奖励。
+4. viewer 无写表单/开关；operator 调整和任务启停必须确认；核查 HP 非负、XP 只增及后台审计。
+5. 复核中英、暗色、390×844、Telegram 真机及生产 PostgreSQL。后两项本批未做。构建保留 >500 kB 提醒，非失败；正式发布需统一构建/迁移/版本号，现有 dist 保留 M2。
+
+补充视觉证据：home/points/tasks 各以 390×844 检查浅色和深色，共 6 状态，横向溢出 0、pageerror 0。Telegram SDK 在独立浏览器默认浅色，深色截图显式切换已有 `.dark` class，仅验证样式，非 Telegram 真机主题联动验收。查看截图后确认四导航、文字层级、圆角间距、紫色进度及明暗对比延续现有主题；没有额外视觉方案或遗留布局偏差。

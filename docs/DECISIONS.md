@@ -39,3 +39,6 @@
 | D-31 | 挑战完成（`play`）采用「混合模式」：自动发放与输赢无关的固定 `game_complete`（+1 HP/+2 XP，日限 5 次，按 `roundId` 幂等）；任务奖励（`newbie_first_game`、`daily_play_3`）仅推进进度、由用户手动领取 | 兼顾即时反馈与任务页互动留存；全部在同一 `play` 事务与用户行锁内完成，幂等重试不重复计数或发奖 | 每日签到也并入任务 `daily_signin`，不另设 `/api/signin` 接口；红线内无任何投注/输赢挂钩逻辑 |
 | D-32 | 账本采用只追加触发器 + `(user_id, idempotency_key)` 唯一约束，XP 严格只增不减 | 与 `game_rounds` 防篡改做法一致；避免并发重试双发或误操作把 XP 扣负、HP 扣负 | `point_ledger` 禁止 UPDATE/DELETE；管理端 `adjust` 与任务 `claim` 必须先锁 `users` 行再写账本与账户 |
 | D-33 | 历史已满足条件的用户在读取 `/api/tasks` 或领取时对齐真实业务表事实（`users.invited_by`、`users.nickname`、`game_rounds`） | M1/M2 已产生真实用户，迁移上线后不应让其新手任务卡在 0；只读合并避免 GET 写库 | 严格源自真实表行，不伪造进度或积分 |
+
+| D-34 | M3 前端不从规则推算 play 奖励，结果页只引导任务中心 | PlayGameResponse 无奖励字段，日限/幂等由后端决定 | 领取提示仅取 granted；积分/进度/账本均取接口；满级按 nextLevelXp=null |
+| D-35 | HP 说明使用“免费、平台内部非现金娱乐、不可交易或换取真实货币” | 保留语义并满足前端禁词检查，清除历史说明中的禁词 | 无资金类入口；XP 只增；后台确认展示用户/币种/变动/原因，重试保留幂等 key |
