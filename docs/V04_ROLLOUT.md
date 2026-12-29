@@ -43,6 +43,7 @@ cd /Users/herry/Documents/Alma/2026-12-29/chat-my7lbv6b/hash-play-os
   ```
   - 期望：只有 `0000_init.sql` → `0008_v05_growth_funnel.sql` 共 9 个文件，`git status` 对它们没有输出。
   - **如果看到 `0009_v04_achievements.sql`、`0010_*`、`0011_*` 等未提交文件：先不要重启 API。** API 启动时会把 `database/migrations` 目录里**磁盘上存在的所有 `.sql`** 按文件名顺序应用（不区分是否已 `git commit`）。处理方式：等另一批收尾/提交后再部署，或与那个 chat 协调好部署窗口后再继续；**不要擅自移动或删除别人正在写的文件**。
+  - **只上 growth 范围（`0002`–`0008`）的过渡方案**：迁移器支持 `MIGRATIONS_MAX=0008`（4 位版本号上限，API 启动与 `db:migrate` 均自动读取），超过该版本的 `0009`–`0011` 不会应用也不会写入 `_migrations`，之后去掉限制再正常补齐即可。已在副本演练验证（见 `V05_GROWTH_ACCEPTANCE.md` §5.2）。**注意：限制生效期间每次启动 API 都必须带同一环境变量，否则会立即补迁 `0009`–`0011`。**
   - 如果执行当天 HEAD 已前进并包含更多已验收迁移，以现场 `git log --oneline -1` 和验收记录为准，不要照抄旧快照。
 - [ ] **② 记录当前代码版本（回滚要用）**
   ```bash

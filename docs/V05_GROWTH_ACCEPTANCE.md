@@ -93,6 +93,19 @@
 
 因此本次**没有执行线上切换**，留给创始人决定窗口与范围（见下）。
 
+## 5.2 迁移上限与 0002–0008 副本演练（2026-12-29 16:00）
+
+- 迁移器新增显式上限：`migrate()` / `migrateHandle()` 支持 `maxVersion`，并默认读取环境变量 `MIGRATIONS_MAX`（4 位版本号，如 `0008`）；未设置时保持原有行为（应用全部迁移）。非法取值在任何建表/迁移写操作前直接抛错。API 启动自动迁移与 `db:migrate` CLI 都会自动遵循该环境变量，`apps/api` 代码未改。
+- 副本演练命令：`pnpm_config_verify_deps_before_run=false pnpm exec tsx scripts/rehearse-growth-migration.ts artifacts/tmp-pglite-v04b 0008`（先从真实 `.pglite` 只读复制到 `artifacts/tmp-pglite-v04b`，未停止/修改 4000 API、真实 `.pglite`、隧道或 bot）。
+- 真实结果（[rehearsal-0002-0008.txt](evidence/v05-growth/rehearsal-0002-0008.txt)）：
+  - 副本迁移前已应用 `0000`、`0001`、`0002`（3 个）；本次只应用 `0003`–`0008` 6 个，`_migrations` 记录 9 个；
+  - `0009`–`0011` 列为 deferred 且 `deferredApplied: []`，未建 V0.4 表（`achievement_definitions` / `user_achievements` / `cosmetic_items` / `reward_items` / `reward_redemptions` 均不存在）、`users` 未新增 V0.4 佩戴列；
+  - `invite_bindings.share_channel` 存在，仅新增 `growth_rewards` 表；9 个 flag 仍全部为 `false`；
+  - 既有数据 `users 4`、`invite_bindings 2`、`game_rounds 0`、`point_ledger 0` 迁移前后一致；
+  - 同一上限重复执行返回 `idempotentRerun: []`。
+- 单测：新增 `tests/migrations-limit.test.ts` 2 项，覆盖 `maxVersion=0008` 只到 0008、之后去掉限制补齐 `0009`–`0011`、环境变量生效、非法值 fail fast；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 36 文件 426 passed / 0 failed / 0 skipped，`typecheck` 退出 0。
+- 使用提醒：限制生效期间每次启动 API/执行迁移都需带同一 `MIGRATIONS_MAX=0008`，否则会立即补迁 `0009`–`0011`；目前尚未对线上执行任何迁移。
+
 ## 6. 复跑方式
 
 ```bash

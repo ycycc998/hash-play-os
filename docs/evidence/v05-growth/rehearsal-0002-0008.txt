@@ -1,0 +1,73 @@
+BEFORE {
+  "row": {
+    "users": 4,
+    "bindings": 2,
+    "rounds": 0,
+    "ledger": 0,
+    "flags": 0,
+    "migrations": 3
+  },
+  "applied": [
+    "0000_init.sql",
+    "0001_games.sql",
+    "0002_points.sql"
+  ]
+}
+MAX_VERSION 0008
+APPLIED ["0003_feature_flags.sql","0004_v04_games.sql","0005_v05_growth.sql","0006_v05_growth_events.sql","0007_v05_growth_rewards.sql","0008_v05_growth_funnel.sql"]
+AFTER {
+  "row": {
+    "users": 4,
+    "bindings": 2,
+    "rounds": 0,
+    "ledger": 0,
+    "flags": 9,
+    "migrations": 9
+  },
+  "applied": [
+    "0000_init.sql",
+    "0001_games.sql",
+    "0002_points.sql",
+    "0003_feature_flags.sql",
+    "0004_v04_games.sql",
+    "0005_v05_growth.sql",
+    "0006_v05_growth_events.sql",
+    "0007_v05_growth_rewards.sql",
+    "0008_v05_growth_funnel.sql"
+  ]
+}
+{
+  "maxVersion": "0008",
+  "shareChannelColumn": true,
+  "featureFlags": [
+    "v04.achievements=false",
+    "v04.cosmetics=false",
+    "v04.hash_color=false",
+    "v04.hash_flip=false",
+    "v04.lucky_wheel=false",
+    "v04.rewards=false",
+    "v05.growth_attribution=false",
+    "v05.growth_funnel=false",
+    "v05.growth_rewards=false"
+  ],
+  "newTables": [
+    "growth_rewards"
+  ],
+  "deferredMigrations": [
+    "0009_v04_achievements.sql",
+    "0010_v04_cosmetics.sql",
+    "0011_v04_rewards.sql"
+  ],
+  "deferredApplied": [],
+  "deferredV04Tables": [],
+  "deferredV04UserColumns": [],
+  "appliedNow": [
+    "0003_feature_flags.sql",
+    "0004_v04_games.sql",
+    "0005_v05_growth.sql",
+    "0006_v05_growth_events.sql",
+    "0007_v05_growth_rewards.sql",
+    "0008_v05_growth_funnel.sql"
+  ],
+  "idempotentRerun": []
+}
