@@ -3,6 +3,7 @@
 > 上游：`docs/GROWTH_ACQUISITION.md`（策略与指标口径不变）；`docs/M4_SPEC.md` §2（V0.5 切片）；`docs/M4_TASKS.md` §2（M4-B08..B12 / M4-F05..F06 / M4-A03）。
 > 本文只做一件事：把增长方案对齐到 **2026-12-29 09:30 的实际代码**，给出可直接派工的增量任务（`G01..G07`）。
 > 新能力一律走 `feature_flags`（默认关），不改已验收的 V0.1–V0.3 行为；向后兼容旧链接与旧客户端。
+> **进度（2026-12-29）**：G01 已完成（`packages/shared-types/src/growth.ts` + `tests/growth-startparam.test.ts`，16 项）；G02 已完成（`0005_v05_growth.sql` 加 `invite_bindings.share_channel` + 开关 `v05.growth_attribution`，`attemptBindInvite`/`bindInviteByCode` 已接 `parseStartParam`，`tests/growth-attribution.test.ts` 12 项）。G03–G07 待做。
 
 ---
 

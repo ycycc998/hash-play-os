@@ -57,6 +57,8 @@ export const inviteBindings = pgTable(
       .references(() => users.id),
     inviteCode: text('invite_code').notNull(),
     channel: text('channel').notNull().default('telegram'),
+    /** V0.5 增长归因：startapp payload 里的细分渠道（dm/group/channel/story/qr/inl/other），老数据为 NULL */
+    shareChannel: text('share_channel'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
   },
   (t) => [

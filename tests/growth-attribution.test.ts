@@ -1,0 +1,156 @@
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { featureFlags, inviteBindings, inviteEvents } from '@hash-play/database';
+import {
+  authHeader,
+  createTestApp,
+  loginTelegram,
+  type AuthedUser,
+  type TestContext,
+} from './helpers';
+
+const FLAG = 'v05.growth_attribution';
+
+describe('V0.5 增长归因 · startapp 细分渠道（G02）', () => {
+  let ctx: TestContext;
+  let inviter: AuthedUser;
+  let nextTelegramId = 320000;
+
+  const newUser = () => {
+    const id = nextTelegramId++;
+    return { id, username: `g${id}`, first_name: 'Guest' };
+  };
+
+  async function setFlag(enabled: boolean): Promise<void> {
+    await ctx.bundle.db.update(featureFlags).set({ enabled, updatedAt: new Date() }).where(eq(featureFlags.key, FLAG));
+  }
+
+  async function bindingOf(inviteeId: string) {
+    const rows = await ctx.bundle.db.select().from(inviteBindings).where(eq(inviteBindings.inviteeId, inviteeId));
+    return rows[0];
+  }
+
+  async function eventsOf(inviteeId: string) {
+    const rows = await ctx.bundle.db.select().from(inviteEvents).where(eq(inviteEvents.userId, inviteeId));
+    return rows;
+  }
+
+  beforeAll(async () => {
+    ctx = await createTestApp();
+    inviter = await loginTelegram(ctx, { id: 310001, username: 'inviter', first_name: 'Inviter' });
+  });
+
+  afterAll(async () => {
+    await ctx.close();
+  });
+
+  it('迁移已种下开关且默认关闭', async () => {
+    const [flag] = await ctx.bundle.db.select().from(featureFlags).where(eq(featureFlags.key, FLAG));
+    expect(flag).toBeTruthy();
+    expect(flag.enabled).toBe(false);
+    expect(flag.requiresApproval).toBe(false);
+  });
+
+  it('开关关闭：带 --group 的 ref 与旧行为一致（格式不对 → 静默忽略，不绑定）', async () => {
+    await setFlag(false);
+    const u = await loginTelegram(ctx, newUser(), { ref: `${inviter.inviteCode}--group` });
+    expect(u.body.inviteBinding.status).toBe('ignored');
+    expect(await bindingOf(u.userId)).toBeUndefined();
+  });
+
+  it('开关关闭：纯邀请码照常绑定，share_channel 为 NULL', async () => {
+    await setFlag(false);
+    const u = await loginTelegram(ctx, newUser(), { ref: inviter.inviteCode });
+    expect(u.body.inviteBinding.status).toBe('bound');
+    const binding = await bindingOf(u.userId);
+    expect(binding?.channel).toBe('telegram');
+    expect(binding?.shareChannel).toBeNull();
+  });
+
+  it('开关打开：邀请码--group 绑定成功，channel 仍是粗渠道、share_channel 记 group', async () => {
+    await setFlag(true);
+    const u = await loginTelegram(ctx, newUser(), { ref: `${inviter.inviteCode}--group` });
+    expect(u.body.inviteBinding.status).toBe('bound');
+    expect(u.body.user.invitedBy).toBe(inviter.userId);
+
+    const binding = await bindingOf(u.userId);
+    expect(binding?.channel).toBe('telegram');
+    expect(binding?.shareChannel).toBe('group');
+
+    const events = await eventsOf(u.userId);
+    const bound = events.find((e) => e.type === 'invite_bound');
+    expect((bound?.meta as Record<string, unknown> | null)?.shareChannel).toBe('group');
+  });
+
+  it('开关打开：大小写归一（小写邀请码 + 大写渠道）', async () => {
+    await setFlag(true);
+    const u = await loginTelegram(ctx, newUser(), { ref: `${inviter.inviteCode.toLowerCase()}--DM` });
+    expect(u.body.inviteBinding.status).toBe('bound');
+    expect((await bindingOf(u.userId))?.shareChannel).toBe('dm');
+  });
+
+  it('开关打开：旧链接（无后缀）行为不变，share_channel 为 NULL', async () => {
+    await setFlag(true);
+    const u = await loginTelegram(ctx, newUser(), { ref: inviter.inviteCode });
+    expect(u.body.inviteBinding.status).toBe('bound');
+    expect((await bindingOf(u.userId))?.shareChannel).toBeNull();
+  });
+
+  it('开关打开：未知渠道落 other，邀请码照常绑定', async () => {
+    await setFlag(true);
+    const u = await loginTelegram(ctx, newUser(), { ref: `${inviter.inviteCode}--xx` });
+    expect(u.body.inviteBinding.status).toBe('bound');
+    expect((await bindingOf(u.userId))?.shareChannel).toBe('other');
+  });
+
+  it('开关打开：只有分隔符时视为没写渠道', async () => {
+    await setFlag(true);
+    const u = await loginTelegram(ctx, newUser(), { ref: `${inviter.inviteCode}--` });
+    expect(u.body.inviteBinding.status).toBe('bound');
+    expect((await bindingOf(u.userId))?.shareChannel).toBeNull();
+  });
+
+  it('开关打开：邀请码非法时仍静默忽略，不因渠道合法而绑定', async () => {
+    await setFlag(true);
+    const u = await loginTelegram(ctx, newUser(), { ref: 'garbage--group' });
+    expect(u.body.inviteBinding.status).toBe('ignored');
+    expect(await bindingOf(u.userId)).toBeUndefined();
+  });
+
+  it('开关打开：前端传的 channel 与 payload 渠道各自记录，互不覆盖', async () => {
+    await setFlag(true);
+    const u = await loginTelegram(ctx, newUser(), { ref: `${inviter.inviteCode}--group`, channel: 'share_link' });
+    expect(u.body.inviteBinding.status).toBe('bound');
+    const binding = await bindingOf(u.userId);
+    expect(binding?.channel).toBe('share_link');
+    expect(binding?.shareChannel).toBe('group');
+  });
+
+  it('开关打开：POST /api/invite/bind 也接受 code--dm', async () => {
+    await setFlag(true);
+    const u = await loginTelegram(ctx, newUser());
+    expect(u.body.inviteBinding.status).toBe('ignored');
+    const res = await ctx.bundle.app.inject({
+      method: 'POST',
+      url: '/api/invite/bind',
+      headers: authHeader(u.token),
+      payload: { code: `${inviter.inviteCode}--dm` },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().binding.status).toBe('bound');
+    expect((await bindingOf(u.userId))?.shareChannel).toBe('dm');
+  });
+
+  it('反作弊不受影响：自邀仍被拒，且拒绝记录照常写入 invite_events', async () => {
+    await setFlag(true);
+    const res = await ctx.bundle.app.inject({
+      method: 'POST',
+      url: '/api/invite/bind',
+      headers: authHeader(inviter.token),
+      payload: { code: `${inviter.inviteCode}--group` },
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().code).toBe('INVITE_SELF_NOT_ALLOWED');
+    expect(await bindingOf(inviter.userId)).toBeUndefined();
+  });
+});

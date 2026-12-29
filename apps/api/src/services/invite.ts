@@ -15,6 +15,7 @@ import {
   INVITE_CODE_LENGTH,
   normalizeChannel,
   normalizeInviteCode,
+  parseStartParam,
   type InviteBindingResult,
   type InviteChannel,
   type InviteFriendItem,
@@ -26,6 +27,7 @@ import { AppError, mapDbError } from '../errors';
 import { writeAudit } from '../lib/audit';
 import { displayNameForUser, toUserPublic } from '../lib/user-view';
 import { handleInviteBoundTx } from './points';
+import { isFlagOn } from './features';
 
 export interface InviteEnv {
   botUsername: string;
@@ -134,6 +136,24 @@ class AlreadyBoundSignal extends Error {
   }
 }
 
+export const GROWTH_ATTRIBUTION_FLAG = 'v05.growth_attribution';
+
+/**
+ * 解析邀请引用：开关打开时支持 `<邀请码>--<细分渠道>`（V0.5 增长归因），
+ * 关闭时与旧行为完全一致（整串必须是邀请码）。
+ * 邀请码非法时保留原串交给下游返回 INVITE_NOT_FOUND，不改变任何既有拒绝语义。
+ */
+export async function resolveInviteRef(
+  db: Db,
+  rawRef: unknown,
+): Promise<{ raw: unknown; shareChannel: string | null }> {
+  if (!rawRef || typeof rawRef !== 'string' || !(await isFlagOn(db, GROWTH_ATTRIBUTION_FLAG))) {
+    return { raw: rawRef, shareChannel: null };
+  }
+  const parsed = parseStartParam(rawRef);
+  return { raw: parsed.code ?? rawRef, shareChannel: parsed.shareChannel };
+}
+
 /**
  * 首次有效邀请绑定（服务层校验 + 数据库触发器双保险）。
  *
@@ -156,7 +176,9 @@ export async function attemptBindInvite(
     return { status: 'ignored' };
   }
 
-  const code = normalizeInviteCode(rawRef);
+  const ref = await resolveInviteRef(db, rawRef);
+  const shareChannel = ref.shareChannel;
+  const code = normalizeInviteCode(ref.raw);
   if (!code) {
     return reject(db, {
       type: 'bind_ignored',
@@ -228,6 +250,7 @@ export async function attemptBindInvite(
         inviterId: inviter.id,
         inviteCode: code,
         channel,
+        shareChannel,
         createdAt: now,
       });
 
@@ -237,7 +260,7 @@ export async function attemptBindInvite(
         userId: invitee.id,
         inviterId: inviter.id,
         channel,
-        meta: { channel },
+        meta: { channel, shareChannel },
         createdAt: now,
       });
 
@@ -248,7 +271,7 @@ export async function attemptBindInvite(
         action: 'invite.bound',
         targetType: 'user',
         targetId: invitee.id,
-        meta: { inviterId: inviter.id, channel },
+        meta: { inviterId: inviter.id, channel, shareChannel },
         ip: ip ?? null,
       });
 

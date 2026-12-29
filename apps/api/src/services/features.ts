@@ -18,6 +18,11 @@ export function isFeatureEnabled(flag: Flag): boolean {
 export async function listFeatures(db: Db) {
   return db.select().from(featureFlags).orderBy(featureFlags.key);
 }
+/** 只读判断开关是否生效（未配置视为关闭）；不抛错，供需要「关 = 旧行为」的分支使用。 */
+export async function isFlagOn(db: Db, key: string): Promise<boolean> {
+  const [flag] = await db.select().from(featureFlags).where(eq(featureFlags.key, key));
+  return !!flag && isFeatureEnabled(flag);
+}
 /** 在 play 事务内持共享锁；管理端更新提交后新场次不能穿透。 */
 export async function assertFeatureEnabled(db: Db, key: string, lock = false): Promise<void> {
   const query = db.select().from(featureFlags).where(eq(featureFlags.key, key));
