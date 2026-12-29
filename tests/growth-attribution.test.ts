@@ -5,6 +5,7 @@ import {
   authHeader,
   createTestApp,
   loginTelegram,
+  makeInitData,
   type AuthedUser,
   type TestContext,
 } from './helpers';
@@ -168,6 +169,52 @@ describe('V0.5 增长归因 · startapp 细分渠道（G02）', () => {
     // 重复登录不再带 ref：绑定结果按原逻辑为 ignored，且不重复返回邀请人预览
     expect(again.body.inviteBinding.status).toBe('ignored');
     expect(again.body.inviterPreview ?? null).toBeNull();
+  });
+
+  it('真实 Telegram 路径：已签名 initData 的 start_param 带渠道后缀，省略 ref 也能绑定并记渠道', async () => {
+    await setFlag(true);
+    const profile = newUser();
+    const initData = makeInitData(profile, { extra: { start_param: `${inviter.inviteCode}--group` } });
+    const res = await ctx.bundle.app.inject({
+      method: 'POST',
+      url: '/api/auth/telegram',
+      payload: { initData },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.inviteBinding.status).toBe('bound');
+    expect(body.inviterPreview).toEqual({ nameInitial: 'I', code: inviter.inviteCode });
+    const binding = await bindingOf(body.user.id);
+    expect(binding?.shareChannel).toBe('group');
+    expect(binding?.channel).toBe('telegram');
+  });
+
+  it('真实 Telegram 路径：start_param 为旧式纯邀请码时行为不变（share_channel 为 NULL）', async () => {
+    await setFlag(true);
+    const initData = makeInitData(newUser(), { extra: { start_param: inviter.inviteCode } });
+    const res = await ctx.bundle.app.inject({
+      method: 'POST',
+      url: '/api/auth/telegram',
+      payload: { initData },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.inviteBinding.status).toBe('bound');
+    expect((await bindingOf(body.user.id))?.shareChannel).toBeNull();
+  });
+
+  it('真实 Telegram 路径：start_param 带非法渠道时落 other，绑定仍成功', async () => {
+    await setFlag(true);
+    const initData = makeInitData(newUser(), { extra: { start_param: `${inviter.inviteCode}--wechat` } });
+    const res = await ctx.bundle.app.inject({
+      method: 'POST',
+      url: '/api/auth/telegram',
+      payload: { initData },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.inviteBinding.status).toBe('bound');
+    expect((await bindingOf(body.user.id))?.shareChannel).toBe('other');
   });
 
   it('反作弊不受影响：自邀仍被拒，且拒绝记录照常写入 invite_events', async () => {
