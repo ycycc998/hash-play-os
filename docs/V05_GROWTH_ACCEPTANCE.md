@@ -7,13 +7,13 @@
 
 | 命令 | 真实结果 | 证据 |
 | --- | --- | --- |
-| `pnpm test` | 31 文件、378 passed、0 failed、0 skipped（本次增长相关新增 81 项） | [test.txt](evidence/v05-growth/test.txt) |
+| `pnpm test` | 35 文件、424 passed、0 failed、0 skipped（本次增长相关 84 项） | [test.txt](evidence/v05-growth/test.txt) |
 | `pnpm typecheck` | 全部 workspace 与根 tsc 退出 0，0 条 `error TS` | [typecheck.txt](evidence/v05-growth/typecheck.txt) |
 | `pnpm exec tsx scripts/v05-growth-smoke.ts` | 独立端口 4090 + `artifacts/tmp-pglite-v05-growth`，真实 HTTP 走全部路由，70 项断言通过 | [smoke.txt](evidence/v05-growth/smoke.txt) |
 | `pnpm exec tsx scripts/v05-growth-browser.ts` | 独立端口 4091 + 真实 Chrome headless，14 项断言通过，3 张截图 | [browser.txt](evidence/v05-growth/browser.txt) |
 | `pnpm --filter admin exec vite build --outDir /tmp/v05-admin-dist` | 构建成功（461 kB / gzip 143 kB），输出到 /tmp，未覆盖 apps/admin/dist | 见 browser 运行记录 |
 
-增长相关测试分布（81 项）：`growth-startparam` 16、`growth-attribution` 15、`growth-events` 10、`growth-rewards` 10、`growth-funnel` 8、`web/growth` 13、`admin/growth` 9。
+增长相关测试分布（84 项）：`growth-startparam` 16、`growth-attribution` 18、`growth-events` 10、`growth-rewards` 10、`growth-funnel` 8、`web/growth` 13、`admin/growth` 9。其余 340 项属其他切片（V0.1–V0.4），本次未改动其断言语义。
 
 ## 2. 验收清单逐项核对（`GROWTH_V05_SPEC.md` §8）
 
@@ -26,7 +26,7 @@
 | 5 | 后台漏斗数字 = 原始 SQL 聚合（抽查一致） | ✅ | smoke：5 个窗口逐一与 `select name,count(*) from events group by name` 比对；渠道绑定数与 `invite_bindings` 分组比对；browser 页面显示「首次激活 2」「群聊 100%」「已发放 2」与接口一致 |
 | 6 | 未激活不发奖；激活后一条 `reward_granted` | ✅ | smoke：激活前 `growth_rewards` 0 行；首个被邀请人首局后邀请人 +5 HP/+10 XP、写 1 行；同一被邀请人第二局不再发；`reward_granted` 埋点 1 条 |
 | 7 | 1 小时内绑定 6 个 → 第 6 个 `pending_review`，好友关系仍成立 | ✅ | smoke：前 5 个 `granted`、第 6 个 `pending_review`（reason `HOURLY_BINDING_REVIEW`），`invite_bindings` 6 条，邀请人只有 25 HP/50 XP（待审那份未入账） |
-| 8 | 新增测试全绿 | ✅ | 见 §1；原 297 项零修改语义（仅 `features-api` 的开关数/迁移数硬编码同步、`web-app`/`games` 两条分享断言改为带 `--dm`） |
+| 8 | 新增测试全绿 | ✅ | 见 §1：35 文件 424 项全过；对既有测试只做了两处必要同步（`features-api` 的开关数/迁移数硬编码、`web-app`/`games` 两条分享断言改为带 `--dm`），其余断言未改 |
 
 补充核对（不在 8 条内但属规格要求）：
 
@@ -54,10 +54,16 @@
 4. **落地页横幅放在首页顶部**（登录后首屏），不是未登录的 `LoginPage`：`inviterPreview` 只在首次绑定成功的认证响应里返回，登录页阶段拿不到邀请人信息。首屏含义 = 进 App 的第一屏。
 5. **`landing_view` 仅在有邀请参数（start_param 或 `?ref=`）时上报**，普通打开不记，避免把自然流量算进裂变曝光。
 
+6. **Telegram `startapp` 载荷的文档核对（2026-12-29 查）**：
+   - [Mini Apps 文档](https://core.telegram.org/bots/webapps) 写明「非空的 `startapp` 参数会原样传给 Mini App 的 `start_param` 字段与 `tgWebAppStartParam` GET 参数」，未对取值字符集加额外约束，也没有做二次编码的说明。
+   - [Bot 功能文档](https://core.telegram.org/bots/features) 的深链一节写明参数可用字符为 `A-Z a-z 0-9 _ -`、最长 64 个字符（并建议二进制内容用 base64url）——`--` 在允许字符集内，我们生成的 `K7M2QX9A--group` 共 16 字符，未超限；`packages/shared-types/src/growth.ts` 的 `START_PARAM_MAX_LENGTH = 64` 与文档一致。
+   - 结论：文档层面没有发现会截断或改写 `--` 的规则；但这只是文档证据，不是真机证据（见 §5）。
+7. **后端签名 `start_param` 链路已补测试**：新增 3 项走 `POST /api/auth/telegram` 的用例，`initData` 由测试密钥签名并携带 `start_param`、**不传 `ref` 字段** —— 这正是 Telegram 客户端的真实路径（`auth.ts` 里 `ref ?? validated.startParam`）。覆盖 `--group` 绑定并记渠道、纯邀请码旧式 `start_param` 行为不变、未知渠道落 `other`。此前 `loginTelegram` 测试辅助函数走的是显式 `ref`，这条链路没被测到。
+
 ## 5. 未完成与边界（须如实交接）
 
 - **未做独立 PostgreSQL 17 验证**：本次只有 PGlite（内存/独立目录）。迁移 0005–0008 的幂等已在 `features-api` 的重复执行用例里覆盖，但并发锁行为（`growth_rewards` 唯一索引下的并发激活、`pending_review` 判定）只在 PGlite 下验证过。
-- **未做 Telegram 真机验收**：startapp payload 的 `--渠道` 真实下发（Telegram 是否原样保留 `--` 到 `start_param`）只在 `parseStartParam` 单测与 HTTP 注入中验证，需真机再看一次。**这是本次最大未验证假设**。
+- **未做 Telegram 真机验收**：`startapp` 是否把 `--渠道` 原样送到 `start_param` 没有真机实测。已按官方文档核对并补齐后端签名链路测试（见 §4.6）：文档层面没有发现会破坏 `--` 的限制，但仍需真机点一次才算闭环——**这仍是本切片唯一没在真实客户端上验证过的假设**。
 - **迁移未应用到线上**：0005–0008 尚未在运行中的 4000 API / `.pglite` 上执行；下次 API 启动会自动迁移，三个开关默认关闭。
 - **线上前端未更新**：`apps/web/dist` 与 `apps/admin/dist` 验收后已还原为构建前的产物，G05/G06 的前端改动尚未进入运行中的站点。
 - **G05 只覆盖 `--dm`**：分享入口目前统一打 `dm`；群聊 / 频道 / Story / Inline 卡片的真实来源要等 Telegram 侧入口（`switchInlineQuery`、Story 分享）实现后才能拿到。
