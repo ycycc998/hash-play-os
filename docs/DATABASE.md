@@ -104,19 +104,7 @@ PostgreSQL 17 方言（兼容 PGlite），全程 `IF NOT EXISTS` / `CREATE OR RE
 
 本批不包含 B05–B07 成就/装饰/兑换表，后续必须使用新的迁移序号，**不得回写已经交付的 0004**。测试使用独立内存 PGlite 与 `artifacts/tmp-pglite-v04`；未对 `.pglite` 运行迁移。
 
-## M4 第二批迁移（`0009`–`0011`，未应用到运行库）
-
-全部兼容 PostgreSQL 17 与 PGlite，`IF NOT EXISTS` / `ON CONFLICT (code) DO NOTHING` / `CREATE OR REPLACE FUNCTION`，可重复执行且不覆盖已有配置、库存与兑换记录；未修改 0000–0008。
-
-| 文件 | 新增对象 | 要点 |
-| --- | --- | --- |
-| `0009_v04_achievements.sql` | `achievement_definitions`、`user_achievements` | 定义表 `code` PK，`metric_key` CHECK 限八种指标，`threshold > 0`，奖励仅非负 HP/XP 与 `badge_key`；进度表 `(user_id, achievement_code)` PK，`period_key` 恒为 `lifetime`，`claimed_at` 非空必须有 `unlocked_at`；种子 7 条 |
-| `0010_v04_cosmetics.sql` | `cosmetic_items`、`user_cosmetics`；`users` 新增 `avatar_cosmetic / frame_cosmetic / badge_cosmetic` | `type IN ('avatar','frame','badge')`，`code/asset_key` 仅 `[a-z0-9_]`（禁止外部 URL）；`users` 三列可空并 `REFERENCES cosmetic_items(code)`；用户拥有表 `(user_id, cosmetic_code)` PK；种子 14 条内置装饰，与 `COSMETIC_ASSET_KEYS` 一一对应 |
-| `0011_v04_rewards.sql` | `reward_items`、`reward_redemptions`、触发器 `reward_redemptions_immutable` | `cost_hp > 0`，`grant_type IN ('cosmetic','title','event_pass')`，`stock`/`per_user_limit` 可空表示不限；兑换记录 `id uuid` PK，`(user_id, idempotency_key)` 唯一索引，`status` 仅 `completed`；BEFORE UPDATE OR DELETE 触发器抛 `reward_redemptions_immutable`（`errors.ts` 映射为 409 `BAD_REQUEST`）；种子 4 条内部虚拟权益 |
-
-无现金、钱包、充值、提现、卡密或可交易字段；`title` / `event_pass` 不另建权益表，凭据即只追加的 `reward_redemptions` 行（`grant_type + grant_ref`）。兑换事务持 flag 共享锁、锁 `users` 行与 `reward_items` 行后条件扣减库存并写负向 HP 账本。测试用内存 PGlite；未对 `.pglite` 运行迁移。
-
-## M4 第二批迁移（B05–B07，未应用到运行库）
+## M4 第二批迁移（`0009`–`0011`，B05–B07，未应用到运行库）
 
 三个文件均为 PostgreSQL 17 方言（兼容 PGlite），全程 `CREATE TABLE/INDEX IF NOT EXISTS`、`ALTER TABLE ... ADD COLUMN IF NOT EXISTS`、`CREATE OR REPLACE FUNCTION`、`DROP TRIGGER IF EXISTS`、`ON CONFLICT DO NOTHING`，重复执行幂等且保留已有配置、库存与兑换记录。未回写 0000–0008。
 

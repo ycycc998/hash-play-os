@@ -93,14 +93,6 @@ API 层：`routes/points.ts` 负责 zod 参数校验、鉴权、RBAC（含 viewe
 
 game-engine 的派生不变，仅扩展三种 canonical options/outcome，服务层复用原承诺/历史/积分事务。通知扩展只改共享枚举、库 CHECK 和合法类型透传，无 Bot 推送或新任务调度器。
 
-## M4 第二批：成就、装饰与内部权益（B05–B07）
-
-`services/achievements.ts`：只读聚合真实事实（`game_rounds`、`users.invited_by`、`point_accounts`、正向 HP 账本、按 `Asia/Phnom_Penh` 计算的连续挑战天数、去重游戏数）计算进度，不写库、不伪造；`claimAchievement` 在事务内锁用户行、校验已解锁未领取，复用 `points.recordLedgerEntryTx`（本批由非导出改为导出）写正向账本并同步等级，徽章写 `user_cosmetics`，按通知偏好写 `achievement_unlocked`。
-
-`services/cosmetics.ts`：目录/拥有/佩戴分离；`effectiveEquipped` 只返回启用且类型与槽位匹配的装饰，否则回退 `null` 而不改用户已选键；`/api/me` 与 `services/invite.ts` 的好友列表在 `v04.cosmetics` 开启时才返回装饰键，关闭时一律全 `null`。`lib/admin-write.ts` 的 `makeAdminWriteGuard` 为三类后台写接口统一做角色校验，viewer 写入先落拒绝审计再返回 403。
-
-`services/rewards.ts`：`redeemReward` 单事务内持 flag 共享锁（未批准/关闭即刻拒绝）→ 锁用户行 → 按 `(user_id, idempotency_key)` 幂等预检 → 锁权益行 → 限购与条件扣减库存 → 负向 HP 账本（余额不为负、XP 不变）→ 插入只追加兑换记录 → 发放 cosmetic 或记录 title/event_pass → 按偏好写 `reward_redeemed`。同 key 重试返回原记录并标记 `replayed: true`。无提现、兑换现金、转赠或返佣路径，未引入新依赖或队列。
-
 ## M4 第二批：成就 / 装饰 / 内部权益（B05–B07）
 
 - `routes/achievements.ts`、`routes/cosmetics.ts`、`routes/rewards.ts` 只做 zod 严格参数解析、鉴权 preHandler 与响应拼装；业务在 `services/achievements.ts`、`services/cosmetics.ts`、`services/rewards.ts`。`app.ts` 注册三组路由。

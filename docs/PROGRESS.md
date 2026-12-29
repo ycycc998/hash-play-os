@@ -8,7 +8,7 @@
 - M4-B06 装饰：迁移 `0010_v04_cosmetics.sql`（`cosmetic_items` / `user_cosmetics` + `users` 三个可空佩戴列 + 14 条内置白名单种子）；`GET /api/cosmetics`（别名 `/api/profile/cosmetics`）、`PATCH /api/me/cosmetics`（兼容 `avatar/frame/badge` 与旧 `avatarCode/frameCode/badgeCode`，拒绝外部 URL/未拥有）、管理端创建/启停/发放与审计；`/api/me` 与 `/api/invites` 返回脱敏佩戴键（flag 关全 null，不含 telegramId）。受 `v04.cosmetics` 控制。
 - M4-B07 内部权益：迁移 `0011_v04_rewards.sql`（`reward_items` / 只追加 `reward_redemptions` + 4 条种子，DB CHECK 锁定 `cosmetic/title/event_pass`）；`GET /api/rewards`、`POST /api/rewards/:code/redeem`（幂等/限购/库存条件扣减/扣 HP 不动 XP/`reward_redeemed` 通知）、`GET /api/rewards/history`、管理端 CRUD 与兑换记录分页；`title/event_pass` 仅在兑换记录留凭据。受 `v04.rewards` 控制且必须批准。
 - 真实实跑：定向 `pnpm_config_verify_deps_before_run=false pnpm vitest run tests/achievements-api.test.ts tests/cosmetics-api.test.ts tests/rewards-api.test.ts` 3 文件 30 passed（10+8+12）；全量 31 文件 378 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0；证据见 `docs/evidence/m4-b05-b07/`。
-- 新增 shared-types DTO/错误码/路径、web 与 admin 错误码字典、`lib/admin-write.ts` 管理写守卫与 `reward_redemptions_immutable` 错误映射；`tests/features-api.test.ts` 迁移数更新为 12 并重复执行 0009–0011。
+- 新增 shared-types DTO/错误码/16 条路径、web 与 admin 错误码字典、`lib/admin-write.ts` 管理写守卫与 `reward_redemptions_immutable` 错误映射；`tests/features-api.test.ts` 迁移数更新为 12 并重复执行 0009–0011。
 - 未改 0000–0008、未装依赖/改 lockfile/.env/dist、未触碰 4000/bot/cloudflared/运行库；未部署、未 push。前端 M4-F03/F04 与独立验收未做。
 
 ## 2026-12-29 · Agent 02 M4-F01/F02 前端交付（未部署）
@@ -161,13 +161,3 @@
 - 新增无依赖 achievement-engine（12 项单测）；扩展三款游戏及 0004 种子，事务内检查 flag，沿用跨六款每日五次固定积分。
 - 全量 236/236（18 文件，原 199 保留，新增 37），typecheck 通过；4010 + artifacts/tmp-pglite-v04 实际 HTTP 冒烟 11 断言通过，临时 API/库已关闭。证据见 M4_V04_ACCEPTANCE 与 evidence/m4-b01-b04。
 - 无新第三方依赖；前端仅补错误码及 GameCode 类型扩展所需名称字典，页面由 Agent 02 接手。不改 .env/.pglite/dist，不重启线上 API/Bot/隧道；未部署、未 push、未改版本号。M3 A08/A09 与 M4 后续业务/独立验收仍未完成。
-
-## 2026-12-29 · M4 B05–B07 第二批后端（成就 / 装饰 / 内部权益兑换）
-
-- 新增迁移 `0009_v04_achievements.sql`、`0010_v04_cosmetics.sql`、`0011_v04_rewards.sql`（成就 7 条种子、内置装饰 14 条、内部虚拟权益 4 条），并更新 `database/src/schema.ts`；未修改 0000–0008。
-- 新增 `services/{achievements,cosmetics,rewards}.ts`、`routes/{achievements,cosmetics,rewards}.ts`、`lib/admin-write.ts`；`app.ts` 注册三组路由；`/api/me` 与 `/api/invites` 增脱敏装饰键；`shared-types` 增 11 个错误码、16 条路径与 DTO/白名单；web 中英与管理端错误码字典补齐。
-- 成就：列表只读聚合真实进度，领取事务写正向账本 + 徽章 + `achievement_unlocked` 通知，并发重复领取仅一次成功；管理端真实 `claimCount`/`unlockedCount`，viewer 写 403 + 审计。
-- 装饰：白名单目录/拥有/佩戴，未拥有 403 `COSMETIC_NOT_OWNED`、外部 URL/未知字段/空 body 400；后台创建/启停/发放均写审计；物品禁用或 flag 关闭时展示回退 `null`。
-- 权益兑换：HP 不足 400、并发限量不超卖、同 key 幂等不重复扣、限购拦截、`reward_redemptions` UPDATE/DELETE 触发器抛错、`grant_type` 仅 `cosmetic/title/event_pass`；`v04.rewards` 未批准返回 `FEATURE_APPROVAL_REQUIRED`。
-- 验证：`pnpm typecheck` 全 workspace 通过；全量 `pnpm test` 378 passed / 0 failed（31 文件，本批新增 30 项：成就 10、装饰 8、权益 12）。证据见 `docs/evidence/m4-b05-b07/`。
-- 未部署、未 push、未迁移运行库；未触碰线上 4000 API、`.pglite`、`.env`、dist。前端成就页/兑换商城页与 Agent 03 独立验收仍未做。
