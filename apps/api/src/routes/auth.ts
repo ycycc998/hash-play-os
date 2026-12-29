@@ -8,6 +8,7 @@ import { toUserPublic } from '../lib/user-view';
 import { devAuthSchema, telegramAuthSchema } from '../schemas';
 import { loginWithTelegram } from '../services/users';
 import { trackEvent } from '../services/events';
+import { buildInviterPreview } from '../services/invite';
 import { requestMeta } from '../types';
 
 export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext, requireUser: preHandlerHookHandler): void {
@@ -49,6 +50,10 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext, requir
     });
     const session = await issueSession(result.user.id, meta);
     await trackEvent(db, 'auth_success', result.user.id, { isNew: result.isNewUser });
+    const inviterPreview =
+      result.inviteBinding.status === 'bound' && result.inviteBinding.inviterUserId
+        ? await buildInviterPreview(db, result.inviteBinding.inviterUserId)
+        : null;
 
     const response: AuthTelegramResponse = {
       token: session.token,
@@ -56,6 +61,7 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext, requir
       isNewUser: result.isNewUser,
       user: toUserPublic(result.user),
       inviteBinding: result.inviteBinding,
+      inviterPreview,
     };
     return response;
   });
@@ -87,6 +93,10 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext, requir
       );
       const session = await issueSession(result.user.id, meta);
       await trackEvent(db, 'auth_success', result.user.id, { isNew: result.isNewUser });
+      const inviterPreview =
+        result.inviteBinding.status === 'bound' && result.inviteBinding.inviterUserId
+          ? await buildInviterPreview(db, result.inviteBinding.inviterUserId)
+          : null;
 
       const response: AuthTelegramResponse = {
         token: session.token,
@@ -94,6 +104,7 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext, requir
         isNewUser: result.isNewUser,
         user: toUserPublic(result.user),
         inviteBinding: result.inviteBinding,
+        inviterPreview,
       };
       return response;
     });

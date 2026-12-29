@@ -178,6 +178,13 @@ const en = {
     copyLink: 'Copy share link',
     qrTitle: 'My invite QR code',
     qrHint: 'Friends can scan the code or open the link in Telegram',
+    inviterBanner: {
+      title: '{{initial}} invited you to HASH PLAY',
+      desc: 'Finish your first free challenge, and the friend who invited you earns a small in-app reward too.',
+      cta: 'Play your first round',
+      dismiss: 'Dismiss invite banner',
+      codeLabel: 'Invite code {{code}}',
+    },
     shareButton: 'Share with friends',
     statsTitle: 'Invite stats',
     statsSubtitle: 'Numbers come from your real invite records',

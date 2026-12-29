@@ -5,6 +5,7 @@ import {
   API_PATHS,
   type AuthTelegramResponse,
   type InviteOverview,
+  type InviterPreview,
   type MeResponse,
   type UserPublic,
 } from '@hash-play/shared-types';
@@ -12,9 +13,10 @@ import { useToast } from '@web/components/ui/toast';
 import { applyLanguage } from '@web/i18n';
 import { apiRequest, ApiError, isApiError, type RequestOptions } from '@web/lib/api';
 import { probeDevAuth, submitDevLogin, type DevLoginInput } from '@web/lib/devAuth';
+import { shareChannelFromStartParam, trackClientEvent } from '@web/lib/growth';
 import { captureRefFromSearch, clearPendingRef, getPendingRef } from '@web/lib/ref';
 import { clearStoredToken, getStoredToken, setStoredToken } from '@web/lib/storage';
-import { applyTheme, getInitData, initTelegram } from '@web/lib/telegram';
+import { applyTheme, getInitData, getStartParam, initTelegram } from '@web/lib/telegram';
 
 export type AuthStatus =
   | 'loading'
@@ -34,6 +36,8 @@ interface AuthContextValue {
   devEnabled: boolean;
   devChecked: boolean;
   pendingRef: string | null;
+  /** 首次绑定成功后的邀请人预览（首屏邀请横幅用）；没有绑定或已消费为 null */
+  inviterPreview: InviterPreview | null;
   /** 每次新会话建立/重新登录递增，供依赖会话的上下文（如 feature flags）清理并重取 */
   sessionVersion: number;
   request: <T>(path: string, options?: Omit<RequestOptions, 'token'>) => Promise<T>;
@@ -62,6 +66,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [devEnabled, setDevEnabled] = React.useState(false);
   const [devChecked, setDevChecked] = React.useState(false);
   const [pendingRef, setPendingRefState] = React.useState<string | null>(null);
+  const [inviterPreview, setInviterPreview] = React.useState<InviterPreview | null>(null);
   const [sessionVersion, setSessionVersion] = React.useState(0);
 
   const tokenRef = React.useRef<string | null>(null);
@@ -108,6 +113,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const establishSession = React.useCallback(async (resp: AuthTelegramResponse): Promise<void> => {
     tokenRef.current = resp.token;
     setStoredToken(resp.token);
+    setInviterPreview(resp.inviterPreview ?? null);
     try {
       const me = await apiRequest<MeResponse>(API_PATHS.me, { token: resp.token });
       setUser(me.user);
@@ -261,6 +267,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     clearStoredToken();
     setUser(null);
     setInvite(null);
+    setInviterPreview(null);
     setErrorCode(null);
     setStatus('loggedOut');
     setSessionVersion((n) => n + 1);
@@ -344,6 +351,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => cleanupTheme?.();
   }, [handleFatalAuthError]);
 
+  // V0.5 增长：落地页曝光（一次会话只报一次）。带邀请进来才报，渠道取自 Telegram start_param。
+  const landingTrackedRef = React.useRef(false);
+  React.useEffect(() => {
+    if (status !== 'authenticated' || landingTrackedRef.current) return;
+    const startParam = getStartParam();
+    const type = startParam || getPendingRef();
+    if (!type) return;
+    landingTrackedRef.current = true;
+    const channel = startParam ? shareChannelFromStartParam(startParam) : null;
+    trackClientEvent(request, 'landing_view', {
+      hasRef: true,
+      ...(channel ? { channel } : {}),
+    });
+  }, [status, request]);
+
   const value = React.useMemo<AuthContextValue>(
     () => ({
       status,
@@ -353,6 +375,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       devEnabled,
       devChecked,
       pendingRef,
+      inviterPreview,
       sessionVersion,
       request,
       refreshMe,
@@ -373,6 +396,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       devEnabled,
       devChecked,
       pendingRef,
+      inviterPreview,
       sessionVersion,
       request,
       refreshMe,

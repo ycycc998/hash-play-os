@@ -10,6 +10,7 @@ import { CopyButton } from '@web/components/CopyButton';
 import { isApiError } from '@web/lib/api';
 import { errorMessageKey } from '@web/lib/errors';
 import { isGameFlagOn, isGamePlayable } from '@web/lib/features';
+import { buildChannelInviteLink, trackClientEvent } from '@web/lib/growth';
 import { buildTelegramShareUrl } from '@web/lib/share';
 import { openTelegramShare } from '@web/lib/telegram';
 const options: Record<string, string[]> = { parity: ['even', 'odd'], 'high-low': ['low', 'high'], 'lucky-number': Array.from({ length: 10 }, (_, n) => String(n)), 'hash-color': ['red', 'blue', 'green', 'yellow'], 'lucky-wheel': Array.from({ length: 8 }, (_, n) => `s${n}`), 'hash-flip': ['heads', 'tails'] };
@@ -72,8 +73,13 @@ export function RoundCard({ round }: {
   round: GameRound;
 }) {
   const { t } = useTranslation();
-  const { invite } = useAuth();
-  const share = () => openTelegramShare(buildTelegramShareUrl(invite?.link ?? 'https://t.me/hashtoy_bot', t('games.shareText', { game: t(`games.${round.gameCode}.name`), roll: round.roll, result: t(round.hit ? 'games.hit' : 'games.miss'), version: round.rulesVersion })));
+  const { invite, request } = useAuth();
+  const share = () => {
+    // 成绩卡带渠道后缀：分享链接 = 邀请码--dm（无邀请码数据时退回通用链接）
+    const link = invite ? buildChannelInviteLink(invite, 'dm') : 'https://t.me/hashtoy_bot';
+    trackClientEvent(request, 'share_click', { shareType: 'result', channel: 'dm', gameId: round.gameCode });
+    openTelegramShare(buildTelegramShareUrl(link, t('games.shareText', { game: t(`games.${round.gameCode}.name`), roll: round.roll, result: t(round.hit ? 'games.hit' : 'games.miss'), version: round.rulesVersion })));
+  };
   return <article className={panel}>
     <h2 className="font-bold">
       <Link to={`/games/rounds/${round.id}`}>{t(`games.${round.gameCode}.name`)} · {t(round.hit ? 'games.hit' : 'games.miss')}

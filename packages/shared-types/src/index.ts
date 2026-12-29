@@ -168,12 +168,20 @@ export interface AuthDevRequest {
   signature: string;
 }
 
+/** 被邀请人首次绑定成功后的首屏预览：只给邀请人昵称首字 + 邀请码，不返回 telegram_id */
+export interface InviterPreview {
+  nameInitial: string;
+  code: string;
+}
+
 export interface AuthTelegramResponse {
   token: string;
   expiresAt: string;
   isNewUser: boolean;
   user: UserPublic;
   inviteBinding: InviteBindingResult;
+  /** 仅当本次登录首次绑定成功时返回；其余情况为 null 或缺省 */
+  inviterPreview?: InviterPreview | null;
 }
 
 // ---------- 邀请 / 好友 ----------

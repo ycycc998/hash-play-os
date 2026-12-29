@@ -178,6 +178,13 @@ const zh = {
     copyLink: '复制分享链接',
     qrTitle: '我的邀请二维码',
     qrHint: '好友扫码或在 Telegram 内打开链接',
+    inviterBanner: {
+      title: '{{initial}} 邀请你一起玩 HASH PLAY',
+      desc: '完成第一局免费挑战，邀请你的好友也会获得一份娱乐激励。',
+      cta: '开始第一局',
+      dismiss: '关闭邀请提示',
+      codeLabel: '邀请码 {{code}}',
+    },
     shareButton: '分享给好友',
     statsTitle: '邀请统计',
     statsSubtitle: '以下数字来自你的真实邀请记录',

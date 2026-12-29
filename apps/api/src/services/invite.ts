@@ -165,6 +165,24 @@ export async function resolveInviteRef(
  * - 成功：事务内更新 users.invited_by + 写入 invite_bindings / invite_events / audit_logs，
  *   并在邀请人开启 notify_opt_in 时写入站内通知（绝不发外部私信）。
  */
+/**
+ * 首屏邀请人预览（G05）：只取昵称首字 + 邀请码，不返回 telegram_id / username。
+ * 找不到邀请人时返回 null（前端整块不显示）。
+ */
+export async function buildInviterPreview(
+  db: Db,
+  inviterUserId: string,
+): Promise<{ nameInitial: string; code: string } | null> {
+  const [row] = await db
+    .select({ firstName: users.firstName, nickname: users.nickname, username: users.username, inviteCode: users.inviteCode })
+    .from(users)
+    .where(eq(users.id, inviterUserId))
+    .limit(1);
+  if (!row) return null;
+  const name = (row.nickname ?? row.firstName ?? row.username ?? '').trim();
+  return { nameInitial: name.slice(0, 1), code: row.inviteCode };
+}
+
 export async function attemptBindInvite(
   db: Db,
   invitee: UserRow,

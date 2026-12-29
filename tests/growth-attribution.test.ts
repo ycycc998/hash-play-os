@@ -141,6 +141,35 @@ describe('V0.5 增长归因 · startapp 细分渠道（G02）', () => {
     expect((await bindingOf(u.userId))?.shareChannel).toBe('dm');
   });
 
+  it('首次绑定成功返回 inviterPreview（昵称首字 + 邀请码），不含 telegram_id', async () => {
+    await setFlag(true);
+    const u = await loginTelegram(ctx, newUser(), { ref: `${inviter.inviteCode}--group` });
+    expect(u.body.inviteBinding.status).toBe('bound');
+    expect(u.body.inviterPreview).toEqual({ nameInitial: 'I', code: inviter.inviteCode });
+    expect(JSON.stringify(u.body.inviterPreview)).not.toContain(String(inviter.userId));
+    expect(JSON.stringify(u.body.inviterPreview)).not.toContain('inviter');
+  });
+
+  it('未绑定成功（无 ref / 非法 ref）时不返回 inviterPreview', async () => {
+    await setFlag(true);
+    const plain = await loginTelegram(ctx, newUser());
+    expect(plain.body.inviteBinding.status).toBe('ignored');
+    expect(plain.body.inviterPreview ?? null).toBeNull();
+    const bad = await loginTelegram(ctx, newUser(), { ref: 'garbage--group' });
+    expect(bad.body.inviterPreview ?? null).toBeNull();
+  });
+
+  it('老用户重复登录（已绑定）不返回 inviterPreview', async () => {
+    await setFlag(true);
+    const profile = newUser();
+    const first = await loginTelegram(ctx, profile, { ref: inviter.inviteCode });
+    expect(first.body.inviterPreview).toEqual({ nameInitial: 'I', code: inviter.inviteCode });
+    const again = await loginTelegram(ctx, profile);
+    // 重复登录不再带 ref：绑定结果按原逻辑为 ignored，且不重复返回邀请人预览
+    expect(again.body.inviteBinding.status).toBe('ignored');
+    expect(again.body.inviterPreview ?? null).toBeNull();
+  });
+
   it('反作弊不受影响：自邀仍被拒，且拒绝记录照常写入 invite_events', async () => {
     await setFlag(true);
     const res = await ctx.bundle.app.inject({

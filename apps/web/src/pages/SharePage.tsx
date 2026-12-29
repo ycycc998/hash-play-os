@@ -1,3 +1,4 @@
+import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Info, Send } from 'lucide-react';
 import { CopyButton } from '@web/components/CopyButton';
@@ -6,18 +7,29 @@ import { QrImage } from '@web/components/QrImage';
 import { Button } from '@web/components/ui/button';
 import { Card, CardContent } from '@web/components/ui/card';
 import { useAuth } from '@web/contexts/AuthContext';
+import { buildChannelInviteLink, trackClientEvent } from '@web/lib/growth';
 import { buildTelegramShareUrl } from '@web/lib/share';
 import { openTelegramShare } from '@web/lib/telegram';
 import { botUsernameFromLink } from '@web/lib/utils';
 
 export function SharePage() {
   const { t } = useTranslation();
-  const { invite } = useAuth();
+  const { invite, request } = useAuth();
+  const code = invite?.code ?? null;
+
+  // 分享面板曝光（渠道归属由 startapp 的 --<渠道> 决定；这里只记分享类型）
+  React.useEffect(() => {
+    if (!code) return;
+    trackClientEvent(request, 'share_open', { shareType: 'invite' });
+  }, [code, request]);
 
   if (!invite) return null;
 
   const handleShare = () => {
-    const url = buildTelegramShareUrl(invite.link, t('share.shareText', { code: invite.code }));
+    // 分享动作才带渠道后缀：邀请码--dm（Telegram 分享面板）
+    const link = buildChannelInviteLink(invite, 'dm');
+    const url = buildTelegramShareUrl(link, t('share.shareText', { code: invite.code }));
+    trackClientEvent(request, 'share_click', { shareType: 'invite', channel: 'dm' });
     openTelegramShare(url);
   };
 

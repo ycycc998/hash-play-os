@@ -76,6 +76,7 @@ export interface AuthedUser {
     isNewUser: boolean;
     user: { id: string; inviteCode: string; displayName: string; invitedBy: string | null };
     inviteBinding: { status: string; reason?: string; inviterUserId?: string };
+    inviterPreview?: { nameInitial: string; code: string } | null;
   };
 }
 

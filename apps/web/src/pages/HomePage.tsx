@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { ChevronRight, Copy, Gamepad2, Send } from 'lucide-react';
 import { Avatar } from '@web/components/Avatar';
 import { CopyButton } from '@web/components/CopyButton';
+import { InviterBanner } from '@web/components/InviterBanner';
 import { InviteStatsCards } from '@web/components/InviteStatsCards';
 import { QrImage } from '@web/components/QrImage';
 import { Badge } from '@web/components/ui/badge';
@@ -13,12 +14,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@web/components/ui/car
 import { Skeleton } from '@web/components/ui/skeleton';
 import { useToast } from '@web/components/ui/toast';
 import { useAuth } from '@web/contexts/AuthContext';
+import { buildChannelInviteLink, trackClientEvent } from '@web/lib/growth';
 import { buildTelegramShareUrl, copyToClipboard } from '@web/lib/share';
 import { getTelegramUser, hapticSuccess, openTelegramShare } from '@web/lib/telegram';
 
 export function HomePage() {
   const { t } = useTranslation();
-  const { user, invite, refreshMe } = useAuth();
+  const { user, invite, refreshMe, request } = useAuth();
   const { toast } = useToast();
 
   React.useEffect(() => {
@@ -43,8 +45,9 @@ export function HomePage() {
   const photoUrl = getTelegramUser()?.photo_url ?? null;
 
   const handleShare = () => {
-    const url = buildTelegramShareUrl(invite.link, t('share.shareText', { code: invite.code }));
-    openTelegramShare(url);
+    const link = buildChannelInviteLink(invite, 'dm');
+    trackClientEvent(request, 'share_click', { shareType: 'invite', channel: 'dm' });
+    openTelegramShare(buildTelegramShareUrl(link, t('share.shareText', { code: invite.code })));
   };
 
   const handleCopyUserId = async () => {
@@ -60,6 +63,9 @@ export function HomePage() {
   return (
     <div className="animate-fade-in">
       <PointsSummary />
+      <div className="mt-4">
+        <InviterBanner />
+      </div>
       <section className="brand-gradient relative overflow-hidden rounded-3xl p-5 text-white shadow-lg shadow-primary/25">
         <div className="pointer-events-none absolute -top-16 -right-12 size-48 rounded-full bg-white/12 blur-2xl" />
         <div className="pointer-events-none absolute -bottom-20 -left-10 size-44 rounded-full bg-black/15 blur-2xl" />

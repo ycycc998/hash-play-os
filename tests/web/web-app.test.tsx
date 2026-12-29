@@ -408,7 +408,8 @@ describe('首页（F03）', () => {
     expect(openSpy).toHaveBeenCalledTimes(1);
     const shareUrl = new URL(String(openSpy.mock.calls[0]?.[0]));
     expect(shareUrl.origin + shareUrl.pathname).toBe('https://t.me/share/url');
-    expect(shareUrl.searchParams.get('url')).toBe(INVITE_LINK);
+    // V0.5 增长：分享链接带细分渠道后缀（--dm），邀请码前缀不变
+    expect(shareUrl.searchParams.get('url')).toBe(`${INVITE_LINK}--dm`);
     expect(shareUrl.searchParams.get('text')).toContain(INVITE_CODE);
   });
 
