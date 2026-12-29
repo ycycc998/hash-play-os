@@ -69,6 +69,11 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'admin.feature.updated': '修改功能开关',
   'admin.feature.approved': '记录功能开关批准',
   'admin.feature.write_denied': '功能开关写入被拒绝',
+  'admin.tag.created': '创建用户标签',
+  'admin.tag.deleted': '删除用户标签',
+  'admin.user.tags_updated': '更新用户标签',
+  'admin.user.note_added': '添加用户备注',
+  'admin.crm.write_denied': 'CRM 写入被拒绝',
   'invite.bound': '邀请关系绑定',
 };
 

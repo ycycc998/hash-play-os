@@ -530,6 +530,8 @@ const zh = {
     REWARD_OUT_OF_STOCK: '该内部权益已领完',
     REWARD_LIMIT_REACHED: '已达到该内部权益的个人上限',
     REWARD_ALREADY_EXISTS: '该内部权益已存在',
+    TAG_NOT_FOUND: '未找到该用户标签',
+    TAG_ALREADY_EXISTS: '该标签名称已存在',
     BAD_REQUEST: '请求有误，请检查后重试',
     VALIDATION_ERROR: '提交的内容不符合要求，请检查后重试',
     NOT_FOUND: '内容不存在或已被移除',

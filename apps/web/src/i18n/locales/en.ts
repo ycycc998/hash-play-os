@@ -530,6 +530,8 @@ const en = {
     REWARD_OUT_OF_STOCK: 'This reward is out of stock.',
     REWARD_LIMIT_REACHED: 'Personal limit reached for this reward.',
     REWARD_ALREADY_EXISTS: 'Reward already exists.',
+    TAG_NOT_FOUND: 'Tag not found.',
+    TAG_ALREADY_EXISTS: 'A tag with this name already exists.',
     BAD_REQUEST: 'Bad request. Please check and try again.',
     VALIDATION_ERROR: 'Some fields are invalid. Please check and try again.',
     NOT_FOUND: 'The requested item does not exist or was removed.',

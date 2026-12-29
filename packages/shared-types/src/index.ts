@@ -50,6 +50,8 @@ export const ERROR_CODES = {
   REWARD_OUT_OF_STOCK: 'REWARD_OUT_OF_STOCK',
   REWARD_LIMIT_REACHED: 'REWARD_LIMIT_REACHED',
   REWARD_ALREADY_EXISTS: 'REWARD_ALREADY_EXISTS',
+  TAG_NOT_FOUND: 'TAG_NOT_FOUND',
+  TAG_ALREADY_EXISTS: 'TAG_ALREADY_EXISTS',
   BAD_REQUEST: 'BAD_REQUEST',
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   NOT_FOUND: 'NOT_FOUND',
@@ -145,8 +147,14 @@ export const API_PATHS = {
   adminUsers: '/api/admin/users',
   adminUser: '/api/admin/users/:id',
   adminUserStatus: '/api/admin/users/:id/status',
+  adminTags: '/api/admin/tags',
+  adminTag: '/api/admin/tags/:code',
+  adminUserTags: '/api/admin/users/:id/tags',
+  adminUserNotes: '/api/admin/users/:id/notes',
   adminInviteChannels: '/api/admin/invite-channels',
   adminAnalyticsFunnel: '/api/admin/analytics/funnel',
+  adminAnalyticsChannels: '/api/admin/analytics/channels',
+  adminAnalyticsOverview: '/api/admin/analytics/overview',
   adminAuditLogs: '/api/admin/audit-logs',
 } as const;
 
@@ -377,6 +385,10 @@ export interface AdminUserListItem {
   invitedCount: number;
   createdAt: string;
   lastSeenAt: string;
+  /** 当前等级（来自 point_accounts，无账户时为 1） */
+  level: number;
+  /** 用户标签 code 列表（v05.crm 关闭时恒为空数组；按 code 升序） */
+  tags: string[];
 }
 
 export interface AdminUserDetail extends AdminUserListItem {
@@ -386,6 +398,8 @@ export interface AdminUserDetail extends AdminUserListItem {
   inviteBoundAt: string | null;
   invitedByDisplayName: string | null;
   channel: InviteChannel | null;
+  /** 最近备注（按时间倒序，最多 50 条；v05.crm 关闭时为空数组） */
+  notes: AdminUserNoteItem[];
 }
 
 export interface UpdateUserStatusRequest {
@@ -412,6 +426,140 @@ export interface AdminInviteChannelItem {
 export interface AdminInviteChannelsResponse {
   items: AdminInviteChannelItem[];
   total: number;
+}
+
+// ---------- V0.5 轻量 CRM（M4-B09，受 v05.crm 控制）----------
+export interface AdminTagItem {
+  code: string;
+  name: string;
+  color: string | null;
+  /** 关联用户数（真实 count） */
+  userCount: number;
+  createdAt: string;
+}
+export interface AdminTagsResponse {
+  items: AdminTagItem[];
+}
+export interface CreateAdminTagRequest {
+  name: string;
+}
+export interface AdminTagResponse {
+  tag: AdminTagItem;
+}
+export interface DeleteAdminTagResponse {
+  deleted: true;
+  code: string;
+  removedLinks: number;
+}
+export interface SetUserTagsRequest {
+  /** 覆盖式设置该用户的全部标签 code */
+  tags: string[];
+}
+export interface AdminUserTagsResponse {
+  userId: string;
+  tags: string[];
+}
+export interface AdminUserNoteItem {
+  id: string;
+  userId: string;
+  authorAdminId: string;
+  authorLabel: string | null;
+  body: string;
+  createdAt: string;
+}
+export interface AdminUserNotesResponse {
+  items: AdminUserNoteItem[];
+}
+export interface CreateAdminUserNoteRequest {
+  body: string;
+}
+export interface AdminUserNoteResponse {
+  note: AdminUserNoteItem;
+}
+
+// ---------- V0.5 渠道分析与运营统计（M4-B10，受 v05.analytics 控制）----------
+export type AnalyticsGranularity = 'day';
+export interface AnalyticsRetentionMetric {
+  cohortUsers: number;
+  retainedUsers: number;
+  /** retainedUsers / cohortUsers 百分比，两位小数；cohort 为 0 时为 0 */
+  rate: number;
+}
+export interface AnalyticsRetention {
+  day1: AnalyticsRetentionMetric;
+  day7: AnalyticsRetentionMetric;
+}
+export interface ChannelSeriesPoint {
+  date: string;
+  newUsers: number;
+  bindings: number;
+  activations: number;
+  conversionRate: number;
+}
+export interface ChannelSeriesDay extends ChannelSeriesPoint {
+  channels: Array<ChannelSeriesPoint & { channel: string }>;
+}
+export interface ChannelFunnelRow {
+  channel: string;
+  newUsers: number;
+  bindings: number;
+  activations: number;
+  conversionRate: number;
+}
+export interface AdminAnalyticsChannelsResponse {
+  from: string;
+  to: string;
+  days: number;
+  granularity: AnalyticsGranularity;
+  timezone: 'Asia/Phnom_Penh';
+  utcOffsetMinutes: 420;
+  series: ChannelSeriesDay[];
+  funnel: ChannelFunnelRow[];
+  retention: AnalyticsRetention;
+  totals: { newUsers: number; bindings: number; activations: number; conversionRate: number };
+  generatedAt: string;
+}
+export interface OverviewDauPoint {
+  date: string;
+  activeUsers: number;
+}
+export interface OverviewGamesByCode {
+  gameCode: string;
+  rounds: number;
+}
+export interface AdminAnalyticsOverviewResponse {
+  from: string;
+  to: string;
+  days: number;
+  timezone: 'Asia/Phnom_Penh';
+  utcOffsetMinutes: 420;
+  newUsers: number;
+  bindings: number;
+  activeUsers: number;
+  /** 区间内每日活跃用户数的平均值（两位小数）；无数据为 0 */
+  dauAverage: number;
+  /** 截至 to 日（含）的最近 7 个 Asia/Phnom_Penh 自然日内去重活跃用户数 */
+  wau: number;
+  dauSeries: OverviewDauPoint[];
+  retention: AnalyticsRetention;
+  gameRounds: number;
+  gamePlayers: number;
+  gamesByCode: OverviewGamesByCode[];
+  hp: {
+    /** 全时段正向 HP 账本累计 */
+    grantedTotal: number;
+    grantedInRange: number;
+    spentInRange: number;
+    netInRange: number;
+    circulatingBalance: number;
+    activeUsers: number;
+    /** grantedTotal / activeUsers，两位小数；activeUsers 为 0 时为 0 */
+    inflationRatio: number;
+    /** circulatingBalance / activeUsers，两位小数；activeUsers 为 0 时为 0 */
+    balancePerActive: number;
+  };
+  taskClaimsInRange: number;
+  generatedAt: string;
 }
 
 // ---------- V0.5 增长漏斗（M4-B10 / G06）----------
