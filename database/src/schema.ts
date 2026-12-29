@@ -205,8 +205,79 @@ export const gameRounds = pgTable('game_rounds', {
   uniqueIndex('game_rounds_idempotency_uq').on(t.userId, t.idempotencyKey),
   uniqueIndex('game_rounds_nonce_uq').on(t.userId, t.gameCode, t.nonce), index('game_rounds_history_idx').on(t.userId, t.createdAt)]);
 
+/** M3 娱乐积分（HP）、成长经验（XP）、统一账本与任务系统 */
+export const pointAccounts = pgTable('point_accounts', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id),
+  hpBalance: integer('hp_balance').notNull().default(0),
+  xp: integer('xp').notNull().default(0),
+  level: integer('level').notNull().default(1),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
+});
+
+export const pointLedger = pgTable(
+  'point_ledger',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    currency: text('currency').notNull(),
+    delta: integer('delta').notNull(),
+    reason: text('reason').notNull(),
+    refType: text('ref_type'),
+    refId: text('ref_id'),
+    idempotencyKey: text('idempotency_key').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [
+    uniqueIndex('point_ledger_user_idempotency_uq').on(t.userId, t.idempotencyKey),
+    index('point_ledger_user_created_idx').on(t.userId, t.createdAt),
+    index('point_ledger_created_idx').on(t.createdAt),
+  ],
+);
+
+export const taskDefinitions = pgTable('task_definitions', {
+  code: text('code').primaryKey(),
+  name: text('name').notNull(),
+  nameKey: text('name_key').notNull(),
+  descriptionKey: text('description_key').notNull(),
+  kind: text('kind').notNull(),
+  target: integer('target').notNull().default(1),
+  rewardHp: integer('reward_hp').notNull().default(0),
+  rewardXp: integer('reward_xp').notNull().default(0),
+  dailyLimit: integer('daily_limit'),
+  enabled: boolean('enabled').notNull().default(true),
+  sortOrder: integer('sort_order').notNull().default(0),
+  version: integer('version').notNull().default(1),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
+});
+
+export const userTaskProgress = pgTable(
+  'user_task_progress',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    taskCode: text('task_code')
+      .notNull()
+      .references(() => taskDefinitions.code),
+    periodKey: text('period_key').notNull(),
+    progress: integer('progress').notNull().default(0),
+    target: integer('target').notNull().default(1),
+    claimedAt: timestamp('claimed_at', { withTimezone: true }),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.taskCode, t.periodKey] }),
+    index('user_task_progress_user_idx').on(t.userId, t.periodKey),
+  ],
+);
+
 export const schema = {
   gameModules, gameRuleVersions, gameCommitments, userGameState, gameRounds,
+  pointAccounts, pointLedger, taskDefinitions, userTaskProgress,
   users,
   inviteBindings,
   inviteEvents,
@@ -225,4 +296,8 @@ export type SessionRow = typeof sessions.$inferSelect;
 export type AdminRow = typeof admins.$inferSelect;
 export type AuditLogRow = typeof auditLogs.$inferSelect;
 export type NotificationRow = typeof notifications.$inferSelect;
+export type PointAccountRow = typeof pointAccounts.$inferSelect;
+export type PointLedgerRow = typeof pointLedger.$inferSelect;
+export type TaskDefinitionRow = typeof taskDefinitions.$inferSelect;
+export type UserTaskProgressRow = typeof userTaskProgress.$inferSelect;
 export type AdminRole = 'super_admin' | 'operator' | 'viewer';

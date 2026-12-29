@@ -15,7 +15,8 @@
     "isolatedModules": true,
     "forceConsistentCasingInFileNames": true,
     "paths": {
-      "@hash-play/game-engine": ["./packages/game-engine/src/index.ts"]
+      "@hash-play/game-engine": ["./packages/game-engine/src/index.ts"],
+      "@hash-play/point-engine": ["./packages/point-engine/src/index.ts"]
     }
   }
 }

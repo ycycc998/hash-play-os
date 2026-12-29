@@ -129,6 +129,9 @@ importers:
       '@hash-play/game-engine':
         specifier: workspace:*
         version: link:../../packages/game-engine
+      '@hash-play/point-engine':
+        specifier: workspace:*
+        version: link:../../packages/point-engine
       '@hash-play/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
@@ -236,6 +239,8 @@ importers:
         version: 8.23.1
 
   packages/game-engine: {}
+
+  packages/point-engine: {}
 
   packages/shared-types: {}
 

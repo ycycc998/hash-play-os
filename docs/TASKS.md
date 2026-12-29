@@ -23,7 +23,7 @@
 | B13 | dev 登录（仅 HASH_PLAY_DEV_AUTH=1 且非生产） | Agent 01 | DONE | 生产模式 404 已测 |
 | B14 | GET /api/status + /api/health（DSH 只读接入） | Agent 01 | DONE | 解析 TASKS.md 与测试摘要 |
 | B15 | grammY 机器人 @hashtoy_bot（/start 带 ref、无 token 优雅退出） | Agent 01 | PASS | typecheck 通过；TELEGRAM_LIVE=0 时打印提示退出 |
-| B16 | 自动化测试（vitest + PGlite） | Agent 01 | PASS | `pnpm test`：129 passed / 0 failed（8 文件） |
+| B16 | 自动化测试（vitest + PGlite） | Agent 01 | PASS | `pnpm test`：165 passed / 0 failed（12 文件） |
 | B17 | 同源静态托管（/ → Mini App，/admin → 后台，/api/* → API） | Agent 01 | PASS | tests/static-hosting.test.ts |
 | B18 | 部署文件（compose、Caddyfile、.env.example、tunnel/backup/rollback） | Agent 01 | DONE | deploy/ |
 | B19 | 文档 15 份 + 根 README | Agent 01 | DONE | docs/、README.md |
@@ -95,3 +95,15 @@
 | --- | --- | --- | --- | --- |
 | A05 | F11–F18 独立验收 | Agent 03 | PASS | 165/165，12 文件；typecheck/build 通过；有条件通过，缺口见 M2_ACCEPTANCE.md |
 | A06 | viewer 拒绝审计与过期承诺回归 | Agent 03 | DONE | 最小修复 audit + PGlite 断言；新增前端过期重新确认测试 |
+
+## Agent 01 · M3 第一批后端（HP/XP 积分、账本、任务与等级）
+
+| ID | 任务 | 负责 | 状态 | 备注 |
+| --- | --- | --- | --- | --- |
+| B29 | packages/point-engine 纯 TS 积分与等级引擎 | Agent 01 | DONE | 无 IO/无依赖；LEVEL_THRESHOLDS 与 shared-types 对齐；余额非负/XP 只增/周期键（Asia/Phnom_Penh） |
+| B30 | M3 积分/账本/任务表与幂等迁移 0002_points.sql | Agent 01 | DONE | 4 表 + 5 任务种子；point_ledger 触发器禁止 UPDATE/DELETE；未迁移运行中 .pglite |
+| B31 | 用户积分/历史/任务列表/领取 API | Agent 01 | DONE | /api/points/me、/api/points/history、/api/tasks、/api/tasks/:code/claim；事务幂等防重领 |
+| B32 | 挑战/邀请/昵称事件自动联动 | Agent 01 | DONE | play 同事务推进 newbie_first_game、daily_play_3 并发放固定 game_complete（+1 HP/+2 XP，日限 5 次）；绑定邀请/设昵称推进新手任务 |
+| B33 | 后台积分总览/账本筛选/调整/任务启停 API | Agent 01 | DONE | RBAC（super_admin/operator 可写，viewer 403 留审计）；调整写 audit_logs；无提现/兑换/转赠/返佣接口 |
+| B34 | M3 单元与 PGlite 集成测试 + 4010 冒烟 | Agent 01 | PASS | 新增 14 项（engine 6 + api 8）；全量 179/179（14 文件），typecheck 通过；4010 独立库实测通过 |
+| B35 | M3 文档与 Agent 02 契约交接 | Agent 01 | DONE | API_SPEC / DATABASE / ARCHITECTURE / DECISIONS / PROGRESS / CHANGELOG / M3_ACCEPTANCE |

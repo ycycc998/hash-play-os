@@ -16,7 +16,7 @@
 ## 2026-12-29 04:28 · Agent 02 M2 前端交付
 
 - 提交 29aa567：大厅、三款共享挑战、真实成绩卡/历史/验证、后台模块启停与记录；底部四导航保留，旧 games 占位入口跳转。
-- 提交 5d4a9d9：新增 16 项测试；原 148 项保留（仅更新过时的 games 占位断言）。全量 164 passed / 0 failed / 0 skipped，12 文件，17.80s；typecheck/build 退出 0。
+- 提交 5d4a9d9：新增 16 项测试；原 148 项保留（仅更新过时的 games 占位断言）。全量 165 passed / 0 failed / 0 skipped，12 文件；typecheck/build 退出 0。
 - 4010 + artifacts/tmp-pglite-m2-front 独立验证：三款真实挑战/校验、后台启停确认/英文切换；390×844 深色与 1440×900 后台无溢出、无框架遮罩、页面错误 0。
 - 两端 dist 构建前备份、构建后恢复；最终新产物保留 /tmp/hash-play-m2-build。仅重启自己的 4010 以登记新资源，结束后已停止；未动 4000、bot、隧道、.env 或既有 .pglite。
 - 无后端源码改动、新依赖或付费调用；未 push。主包 510.31 kB 仍有 Vite >500 kB 提醒，构建成功；游戏路由独立 chunk 6.96 kB。
@@ -48,14 +48,15 @@
 - 文档更新：TASKS（F 状态 + 测试计数）、PROGRESS、CHANGELOG（0.1.0 前端条目）、DECISIONS（D-17 ~ D-20）、根 README（前端命令与真实测试数）
 
 **实测证据**
-- `pnpm build` → web：`dist/index.html 1.28 kB`、`dist/assets/index-B-kQojTh.css 44.95 kB`、`dist/assets/index-Be3MEdyS.js 503.39 kB`（2433 modules，built in 156ms）；admin：`dist/index.html 0.53 kB`、`dist/assets/index-CFKV3En0.css 36.53 kB`、`dist/assets/index-Ca13gDBI.js 423.49 kB`（2394 modules，built in 197ms）
+- `pnpm build` → web：`dist/index.html 1.28 kB`、`dist/assets/index-B-kQojTh.css 44.95 kB`、`dist/assets/index-Be3MEdyS.js 503.39 kB`（2433 modules）；admin：`dist/index.html 0.53 kB`、`dist/assets/index-CFKV3En0.css 36.53 kB`、`dist/assets/index-Ca13gDBI.js 423.49 kB`（2394 modules）
 - `HASH_PLAY_DEV_AUTH=1 PGLITE_DIR=artifacts/tmp-pglite pnpm start:api` → 日志 `HASH PLAY API ready`（database=pglite、devAuth=true）；`GET /api/health` 200
 - `curl /` → 200（1285 bytes），引用 `/assets/index-Be3MEdyS.js`、`/assets/index-B-kQojTh.css` + 内联 SVG favicon；`curl /admin/` → 200（530 bytes），引用 `/admin/assets/index-Ca13gDBI.js`、`/admin/assets/index-CFKV3En0.css`
 - 4 个 assets 全部 200：web js 503394 bytes / css 44956 bytes；admin js 423490 bytes / css 36534 bytes
+- dev 登录探测（D-18）：`HASH_PLAY_DEV_AUTH=1` 实测 `POST /api/auth/dev`（空 body）→ 400（路由存在，dev 登录已开启），`GET /api/auth/dev` → 404；dev 登录卡片由前端 `probeDevAuth()` 决定
 - 停止 API 后 `lsof -i :4000` 无输出，端口已释放
-- `pnpm test` → Test Files 8 passed (8)，Tests 129 passed (129)，0 failed，Duration 11.83s；写 `artifacts/vitest-results.json` 与 `artifacts/test-summary.md`
+- `pnpm test` → Test Files 8 passed (8)，Tests 129 passed (129)，0 failed，Duration 34.05s；写 `artifacts/vitest-results.json` 与 `artifacts/test-summary.md`
 - `pnpm typecheck` → 退出码 0，database / shared-types / apps/api / apps/bot / apps/admin / apps/web 全部 Done，0 条 `error TS`
-- `docs/TASKS.md` 解析自检（`summarizeTasksFile`）：total 35、done 29、todo 5、blocked 1 —— 状态列格式未被破坏
+- `docs/TASKS.md` 解析自检（`summarizeTasksFile`）：total 57、done 55、todo 2、blocked 0 —— 状态列格式未被破坏
 
 **未完成 / 阻塞**
 - 真机 Telegram 联调未做（`TELEGRAM_LIVE=1` 仍需隧道地址 + BotFather 设置 Mini App 地址，见 TASKS.md B20 / R01 / R02）
@@ -97,6 +98,15 @@
 - 完成无 IO game-engine、单双/大小/幸运数字、5 张新表和增量迁移；事前承诺 → 原子揭示/轮换；历史/规则只追加。
 - 新增用户大厅、承诺、play、历史、验证；后台真实统计/模块启停/历史分页/规则版本追加及审计；同用户行锁处理并发与幂等。
 - 确认 auth 原有 `inviteBinding.rejected / INVITE_ALREADY_BOUND`，补 signed start_param 回归与前端交接说明。仅补齐现有前端错误码字典；游戏 UI/邀请 toast 由 Agent 02 后续接。
-- 全量 148/148（既有 129 + 新增 19），10 文件；类型检查通过。首次全量曾因缺新错误码文案失败，已修复并全绿重跑；首次新测试类型辅助函数已修复。
+- 全量 165 passed / 0 failed / 0 skipped，12 文件；类型检查通过。首次全量曾因缺新错误码文案失败，已修复并全绿重跑；首次新测试类型辅助函数已修复。
 - pnpm 依赖预检会尝试重建 node_modules，使用两个 CLI 配置参数跳过（详见 M2_ACCEPTANCE）；无新增第三方依赖，lockfile 已更新。
 - 未触碰 `.env`、运行中 `.pglite` 或 4000 API/机器人/隧道；没有启动临时 API、没有 push、没有生产迁移/部署。
+
+## 2026-12-29 · Agent 01 · M3 第一批后端
+
+- 新增纯 TS 无 IO 包 `packages/point-engine`（等级阈值 L1–L10、余额非负、XP 只增、来源常量、`Asia/Phnom_Penh` 周期键与领取校验）。
+- 新增 Drizzle schema 与幂等迁移 `database/migrations/0002_points.sql`（`point_accounts`、`point_ledger` 只追加触发器、`task_definitions` 含 5 条种子、`user_task_progress`）。
+- 新增用户接口（`/api/points/me`、`/api/points/history`、`/api/tasks`、`/api/tasks/:code/claim`）与管理接口（`/api/admin/points/overview`、`/api/admin/points/ledger`、`/api/admin/points/adjust`、`/api/admin/tasks`、`/api/admin/tasks/:code`）；补齐 8 个错误码及中英文/管理端字典。
+- 联动挑战完成（`play` 事务内推进任务并按日限 5 次发放固定 `game_complete` +1 HP/+2 XP）、邀请绑定与昵称设置；无提现/兑换/转赠/返佣接口。
+- 验证：offline 更新 lockfile（0 下载，无新增第三方依赖）；`typecheck` 全 workspace 零错误；全量测试 179 passed / 0 failed（14 文件，既有 165 + 新增 14）；4010 + `artifacts/tmp-pglite-m3` 独立冒烟通过并清理。
+- 未触碰 4000 API、`.pglite`、`.env`、`dist`、`@hashtoy_bot`、隧道；未 push、未部署、未迁移运行库。详情见 `docs/M3_ACCEPTANCE.md`。

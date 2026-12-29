@@ -17,6 +17,7 @@
     "paths": {
       "@hash-play/shared-types": ["packages/shared-types/src/index.ts"],
       "@hash-play/game-engine": ["packages/game-engine/src/index.ts"],
+      "@hash-play/point-engine": ["packages/point-engine/src/index.ts"],
       "@hash-play/database": ["database/src/index.ts"],
       "@web/*": ["apps/web/src/*"],
       "@admin/*": ["apps/admin/src/*"],
@@ -29,6 +30,7 @@
     "database/src/**/*.ts",
     "packages/shared-types/src/**/*.ts",
     "packages/game-engine/src/**/*.ts",
+    "packages/point-engine/src/**/*.ts",
     "tests/**/*.ts",
     "tests/**/*.tsx",
     "apps/web/src/env.d.ts",

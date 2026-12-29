@@ -2,6 +2,16 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [0.3.0-alpha] — 2026-12-29 · M3 第一批后端（未部署）
+
+- 新增 `@hash-play/point-engine` 纯 TS 包：等级阈值表（L1–L10）、账本 delta 校验（HP 非负、XP 只增）、固定非现金积分来源、`Asia/Phnom_Penh` 周期键。
+- 新增 `shared-types` 积分/任务 DTO、`LEVEL_THRESHOLDS`、`API_PATHS` 与 8 个错误码；同步补齐 web/admin 错误码字典。
+- 新增 `database/migrations/0002_points.sql` 与 Drizzle schema：`point_accounts`、`point_ledger`（只追加触发器）、`task_definitions`（5 条种子）、`user_task_progress`；迁移幂等可重跑。
+- 新增用户 API：`/api/points/me`、`/api/points/history`、`/api/tasks`、`/api/tasks/:code/claim`（事务防重领）。
+- 挑战完成同事务推进 `newbie_first_game`、`daily_play_3` 并自动发放固定 `game_complete`（+1 HP/+2 XP，日限 5 次，幂等）；绑定邀请与设置昵称推进新手任务。
+- 新增管理后台 API：`/api/admin/points/overview`、`/api/admin/points/ledger`（分页+过滤）、`/api/admin/points/adjust`（audit + RBAC）、`/api/admin/tasks`、`PATCH /api/admin/tasks/:code`（audit + RBAC）。
+- 测试：新增 14 项（engine 6 + api 8），全量 179/179（14 文件），`typecheck` 通过；4010 独立 PGlite 冒烟通过。未部署、未迁移运行库。
+
 ## [0.2.0] — 2026-12-29 · M2 正式上线（v0.2.0）
 
 - 版本号 0.1.0 → 0.2.0（根与 apps/*、database、packages/shared-types 的 package.json），`APP_VERSION='0.2.0'`、`CURRENT_STAGE='M2 / V0.2'`。
@@ -61,7 +71,7 @@
 - 好友列表展示好友当前 Telegram 资料（改名后同步）
 
 ### Not yet
-- 真实 Telegram 联调（`TELEGRAM_LIVE=1`）、正式域名与生产 PostgreSQL
+- 正式域名与生产 PostgreSQL
 
 ## 2026-12-29 · M2 后端第一批（未部署）
 

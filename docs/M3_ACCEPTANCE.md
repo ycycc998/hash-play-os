@@ -1,0 +1,48 @@
+# M3 第一批后端验收 · 2026-12-29
+
+## 硬性红线与环境提醒（务必最先遵守）
+
+- HP 仅用于平台内部非现金娱乐权益；无提现、交易、兑换现金、充值、钱包、支付、转赠、投注筹码或返佣接口/字段；管理端调整表单须提示「HP 不可扣成负，XP 只增不减」。
+- 积分来源全部为固定、与游戏输赢/命中率无关的小额激励（`game_complete` 仅 +1 HP / +2 XP，日限 5 次）。
+- 所有统计/进度/余额均来自真实数据库查询，无虚假数据。
+- 不要动运行中的 4000 API / `.pglite` / `.env` / 既有 `dist` / `@hashtoy_bot` / `cloudflared`（`0002_points.sql` 尚未应用到运行中的 `.pglite`）；自测请用 4010 端口 + 独立 `PGLITE_DIR`，完事停掉临时进程。
+- 不引入新依赖，无微服务/K8s/队列/AI；pnpm 如遇依赖预检阻断，加 `--config.manage-package-manager-versions=false --config.verify-deps-before-run=false`。
+- 不要回退仓库里原有的未提交改动：`README.md`、`docs/PRODUCT_PRD.md`、`docs/PROJECT_MASTER.md`。
+
+交付范围：Agent 01（HP 娱乐积分、XP 成长经验、统一账本、成长等级、新手任务、每日益智任务、管理后台接口、测试与文档）。前端（Agent 02）尚未接入；运行中的 v0.2.0（4000 端口、`.pglite`、`@hashtoy_bot`、`cloudflared`）未触碰。
+
+## 实际验证命令与数字
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --config.manage-package-manager-versions=false install --lockfile-only --offline --ignore-scripts` | 退出 0；`resolved 398, downloaded 0`，仅登记 workspace 包 `@hash-play/point-engine` |
+| `pnpm --config.manage-package-manager-versions=false --config.verify-deps-before-run=false typecheck` | 退出 0；8 个 workspace 项目 + 根 `tsconfig.json` 全通过 |
+| `pnpm --config.manage-package-manager-versions=false --config.verify-deps-before-run=false test` | 退出 0；**14 文件，179 passed / 0 failed / 0 skipped**（16.43s；既有 165 + 新增 14） |
+| 独立进程 `127.0.0.1:4010` + `PGLITE_DIR=artifacts/tmp-pglite-m3` 冒烟 | `/api/health` 200；`/api/points/me` 初始 0；`/api/tasks` 5 项（`Asia/Phnom_Penh`）；签到领取 200（+2 HP/+10 XP）；重复领取 409 `TASK_ALREADY_CLAIMED`；账本 2 条；后台 overview 与 5 条任务正常；结束后进程已退出并删除临时目录 |
+
+## 新增测试覆盖
+
+- `tests/points-engine.test.ts`（6 项）：`LEVEL_THRESHOLDS` 与 shared-types 对齐、来源表非负与输赢无关、等级边界与进度百分比、HP 非负 / XP 只增 / delta 非零整数校验、`Asia/Phnom_Penh` 日界周期键、`canClaimTask` 判断。
+- `tests/points-api.test.ts`（8 项）：`0002_points.sql` 重复执行幂等、401/token 隔离/跨用户隔离/红线 404 检查、初始 0 与任务列表进度、未达标 400 / 未知 404 / 签到领取 / 重复领取 409、邀请与昵称任务联动、挑战完成进度推进 + `game_complete` 日限 5 次 + 幂等重试防重发、账本分页与只追加触发器（直写 UPDATE/DELETE 抛错）、后台 overview/ledger 过滤/adjust 校验与审计/viewer 403 留审计/task 启停审计。
+
+## 关键设计与边界
+
+- 周期时区固定 `Asia/Phnom_Penh`（UTC+7），每日任务 `period_key = YYYY-MM-DD`，新手/成就为 `lifetime`。
+- 每日签到并入任务 `daily_signin`，不单设 `/api/signin`。
+- `play` 成功同事务推进 `newbie_first_game` / `daily_play_3`（手动领取）并自动发放固定 `game_complete`（+1 HP/+2 XP，日限 5 次，按 `roundId` 幂等）。
+- 已有 M1/M2 真实用户数据（`invited_by`、`nickname`、`game_rounds`）在查看/领取任务时自动对齐真实事实进度，无 GET 写库。
+- `0002_points.sql` 仅在测试内存库与 4010 临时库执行，**尚未应用到运行中的 `.pglite`**；正式切换前需按发布流程备份并重启 API 触发自动迁移。
+
+## 未完成 / 后续事项
+
+- 前端 Agent 02：接入积分/等级卡片、账本分页、任务中心（替换 `/points`、`/tasks` 占位页）、后台积分总览/账本筛选/调整弹窗/任务开关。
+- 未执行生产 PostgreSQL 独立实例验证、未执行部署/迁移运行库、未 bump 版本号至 0.3.0（待前端并入与创始人批准发布时统一发版）、未 push。
+
+## 给 Agent 02 前端的交接要点
+
+1. 从 `@hash-play/shared-types` 导入 `LEVEL_THRESHOLDS`、`API_PATHS`、`ERROR_CODES`、`PointsMeResponse`、`PointLedgerItem`、`TasksResponse`、`ClaimTaskResponse`、`AdminPointsOverviewResponse`、`AdminPointLedgerItem`、`AdminAdjustPointsRequest`、`AdminTaskDefinition` 等。
+2. 新错误码 `INSUFFICIENT_POINTS`、`INVALID_POINT_DELTA`、`XP_DECREASE_NOT_ALLOWED`、`TASK_NOT_FOUND`、`TASK_DISABLED`、`TASK_NOT_COMPLETED`、`TASK_ALREADY_CLAIMED`、`TASK_DAILY_LIMIT_REACHED` 已补齐 `apps/web` 中英文与 `apps/admin` 中文映射。
+3. 任务文案请按 `task.nameKey` / `task.descriptionKey` 在 i18next 中补齐 5 条任务（`newbie_bind_invite`、`newbie_first_game`、`newbie_set_nickname`、`daily_signin`、`daily_play_3`）的 zh/en 文案。
+4. 领取任务后直接使用 `ClaimTaskResponse.points` 刷新顶部 HP/XP/等级，使用 `ClaimTaskResponse.task` 更新该任务状态；按钮根据 `task.claimable` 控制，禁用状态按 `task.enabled` 展示。
+5. 后台调整积分表单仅对 `super_admin` / `operator` 开放，`viewer` 只读；表单须显式提示「HP 仅限平台内非现金娱乐权益，不可扣成负；XP 只增不减」。
+6. 界面文案严禁出现提现、兑换现金、充值、钱包、投注或返佣相关入口与虚假数值。

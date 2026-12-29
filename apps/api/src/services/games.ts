@@ -4,6 +4,7 @@ import { gameCommitments, gameModules, gameRounds, gameRuleVersions, userGameSta
 import { commitment, deriveRoll, evaluate, ruleDefinition, type GameCode } from '@hash-play/game-engine';
 import type { GameModule, GameRound, PlayGameRequest } from '@hash-play/shared-types';
 import { AppError } from '../errors';
+import { handleGameRoundCompletedTx } from './points';
 
 export function roundView(row: typeof gameRounds.$inferSelect): GameRound {
   return { id: row.id, gameCode: row.gameCode as GameCode, rulesVersion: row.rulesVersion, option: row.option,
@@ -65,6 +66,7 @@ export async function play(db: Db, userId: string, code: GameCode, body: PlayGam
       idempotencyKey: body.idempotencyKey ?? null }).returning();
     await tx.update(userGameState).set({ nonce: state.nonce + 1, clientSeed }).where(and(eq(userGameState.userId, userId), eq(userGameState.gameCode, code)));
     const [next] = await tx.update(gameCommitments).set(freshSeed()).where(eq(gameCommitments.userId, userId)).returning();
+    await handleGameRoundCompletedTx(tx as unknown as Db, userId, round.id);
     return { round: roundView(round), nextCommitment: commitmentView(next) };
   });
 }

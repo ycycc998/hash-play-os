@@ -20,7 +20,8 @@
     "fastify": "^5.12.10",
     "qrcode": "^1.5.4",
     "zod": "^4.6.7",
-    "@hash-play/game-engine": "workspace:*"
+    "@hash-play/game-engine": "workspace:*",
+    "@hash-play/point-engine": "workspace:*"
   },
   "devDependencies": {
     "@types/qrcode": "^1.5.6"

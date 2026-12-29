@@ -76,3 +76,16 @@
 承诺单独存储，不创建空结果的 committed round；play 在同一事务完成揭示轮次写入、nonce+1、承诺轮换。用户行 `FOR UPDATE` 保证同用户并发不重复消费；模块 `FOR SHARE` 与后台启停更新互斥。数据库事务/行锁同时兼容 PostgreSQL 与 PGlite。访问记录时服务层固定加 user_id 条件；数据库本身不启用 RLS。
 
 seed 存储为明文 hex，待用 seed 不写日志/不经后台返回。采用此方案避免新增密钥配置；部署应使用受控数据库权限和磁盘/备份加密。拥有数据库读取权限的人可看到待用 seed，此方案不防御数据库泄露。新表迁移未应用到当前运行中的 `.pglite`；下次经批准部署启动时由现有迁移机制应用，不能在服务运行期间对其手工执行迁移。
+
+## M3 积分与任务表（迁移 `0002_points.sql`）
+
+PostgreSQL 17 方言（兼容 PGlite），全程 `IF NOT EXISTS` / `CREATE OR REPLACE FUNCTION` / `DROP TRIGGER IF EXISTS` / `ON CONFLICT DO NOTHING`，可重复幂等执行。
+
+| 表 | 主键 / 重要字段 | 约束与用途 |
+| --- | --- | --- |
+| `point_accounts` | `user_id` PK/FK `users`；`hp_balance`、`xp`、`level`、`updated_at` | `hp_balance >= 0`、`xp >= 0`、`level >= 1`；无现金/钱包/充值字段 |
+| `point_ledger` | `id` UUID PK；`user_id` FK；`currency`、`delta`、`reason`、`ref_type`、`ref_id`、`idempotency_key`、`created_at` | `currency IN ('HP','XP')`、`delta <> 0`、`currency <> 'XP' OR delta > 0`；唯一索引 `(user_id, idempotency_key)`；索引 `(user_id, created_at DESC, id DESC)`；触发器 `point_ledger_immutable` 禁止 UPDATE/DELETE（只追加） |
+| `task_definitions` | `code` PK；`name`、`name_key`、`description_key`、`kind`、`target`、`reward_hp`、`reward_xp`、`daily_limit`、`enabled`、`sort_order`、`version`、`updated_at` | `kind IN ('newbie','daily','achievement')`；初始种子 5 条任务（`ON CONFLICT DO NOTHING`） |
+| `user_task_progress` | `(user_id, task_code, period_key)` PK；`progress`、`target`、`claimed_at`、`updated_at` | FK `users` / `task_definitions`；每日任务 `period_key` 为 `Asia/Phnom_Penh` 日期 `YYYY-MM-DD`，新手/成就为 `lifetime` |
+
+事务与并发：领取任务、游戏完成发奖与管理员调整均在事务内先 `SELECT ... FROM users WHERE id = $1 FOR UPDATE` 串行化同用户写操作，再先插 `point_ledger`（依靠 `(user_id, idempotency_key)` 唯一约束防重）并同步更新 `point_accounts` 与 `user_task_progress`。迁移 `0002_points.sql` 未应用到当前运行中的 `.pglite`。

@@ -10,6 +10,7 @@ import {
 import { AppError } from '../errors';
 import { normalizeLanguageCode } from '../lib/user-view';
 import { attemptBindInvite, generateUniqueInviteCode, resolveChannel } from './invite';
+import { handleNicknameSetTx } from './points';
 
 export interface TelegramProfileInput {
   id: number;
@@ -170,5 +171,8 @@ export async function updateUserSettings(
   }
   const [updated] = await db.update(users).set(patch).where(eq(users.id, userId)).returning();
   if (!updated) throw new AppError(404, ERROR_CODES.USER_NOT_FOUND, 'User not found');
+  if (typeof patch.nickname === 'string' && patch.nickname.length > 0) {
+    await handleNicknameSetTx(db, userId);
+  }
   return updated;
 }

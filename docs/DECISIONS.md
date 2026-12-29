@@ -20,7 +20,7 @@
 | D-14 | 静态托管目录不存在时自动跳过 | 前端尚未构建时 API 与测试仍可独立运行 | 未构建时 `/` 返回 JSON 404 |
 | D-15 | dev 登录仅 `HASH_PLAY_DEV_AUTH=1` 且非 production 才注册路由 | 测试/演示需要；生产绝不能存在后门 | 关闭时 `/api/auth/dev` 直接 404（路由不存在） |
 | D-16 | 早期计划里的 Caddy 保留给「正式域名」阶段，内测不用 | 隧道已提供 HTTPS；少一个组件 | `deploy/Caddyfile` 仅作为正式域名时 `reverse_proxy api:4000` 配置 |
-| D-17 | 前端测试不做独立测试工程：在仓库根 `vitest.config.ts` 里配 `@web` / `@admin` 别名，需要 DOM 的用例（`tests/web/web-app.test.tsx`、`tests/admin/admin-app.test.tsx`）用文件级 `// @vitest-environment jsdom`，全局环境仍是 `node`，依赖 jsdom + `@testing-library/react` + `@testing-library/jest-dom/vitest`（`tests/setup.ts`） | 一套 `pnpm test` 跑完后端与前端，避免前端各自再装一套 vitest、避免 jsdom 拖慢后端集成测试；`pool: 'forks'` + 串行文件保证 PGlite 用例互不干扰 | 新增前端用例只需放 `tests/web` 或 `tests/admin` 并显式声明 jsdom；`pnpm test` 输出 129 项 / 8 文件 |
+| D-17 | 前端测试不做独立测试工程：在仓库根 `vitest.config.ts` 里配 `@web` / `@admin` 别名，需要 DOM 的用例（`tests/web/web-app.test.tsx`、`tests/admin/admin-app.test.tsx`）用文件级 `// @vitest-environment jsdom`，全局环境仍是 `node`，依赖 jsdom + `@testing-library/react` + `@testing-library/jest-dom/vitest`（`tests/setup.ts`） | 一套 `pnpm test` 跑完后端与前端，避免前端各自再装一套 vitest、避免 jsdom 拖慢后端集成测试；`pool: 'forks'` + 串行文件保证 PGlite 用例互不干扰 | 新增前端用例只需放 `tests/web` 或 `tests/admin` 并显式声明 jsdom；`pnpm test` 输出 165 项 / 12 文件 |
 | D-18 | 登录页是否显示「开发登录」卡片，靠前端探测 `POST /api/auth/dev`（空 body 返回 400 视为已开启，404 视为未开启） | 不想新增一个「dev 登录是否开启」的公开接口，也不想把 dev 开关暴露给用户；空 body 触发 zod 校验错误码正好可区分「路由存在」与「路由不存在」 | `apps/web/src/lib/devAuth.ts` 的 `probeDevAuth()` 只返回布尔值；生产环境该路由 404，卡片永不出现；签名由 Vite dev 插件 `/__dev/sign` 代签，构建产物中不存在 |
 | D-19 | 好友用户名与通知里的好友用户名在前端做掩码（如 `alice` → `a***e`），后端仍返回原值 | 好友列表是展示场景，没必要让用户名完整暴露在界面上（截图、录屏、投屏都可能外泄）；后端保留原值以便搜索与对账 | `apps/web/src/lib/utils.ts` 的 `maskUsername()` 统一处理；`tests/web/web-app.test.tsx` 断言页面不出现完整用户名 |
 | D-20 | 管理后台 `viewer` 角色只读：详情页禁用封禁/解封按钮并显示只读提示，前端不做任何写请求 | 后端已按 RBAC 拒绝写操作，但让只读角色看到可点的按钮会误导运营；前端显式只读可避免无意义的 403 往返 | `apps/admin/src/lib/utils.ts` 的 `canWrite(role)` 只放行 `super_admin` / `operator`；`tests/admin/admin-app.test.tsx` 断言 viewer 不弹确认框、不发 `PATCH` |
@@ -35,3 +35,7 @@
 | D-28 | 新构建只在 4010 隔离实例验收，结束恢复两端既有 dist | 旧 4000 尚无 M2 接口，且静态资源在 API 启动时登记，直接覆盖新文件会不匹配 | 发布时需成套构建/迁移并重启目标 API；本批不执行部署，临时实例结束即停 |
 
 | D-29 | v0.2.0（M2）发版：版本号 0.1.0 → 0.2.0，`APP_VERSION='0.2.0'`、`CURRENT_STAGE='M2 / V0.2'` | M2 为新增功能的次版本升级；版本/阶段由 shared-types 单一常量提供，/api/status 与 Me 页共用，避免前后端漂移 | 仅改 7 个 package.json、shared-types 常量与引用它们的测试断言；无新增依赖或接口变更 |
+| D-30 | M3 周期键与「今日」统计统一采用 `Asia/Phnom_Penh`（UTC+7，无夏令时）；新手/成就任务使用 `lifetime` | 与仓库进度/变更日志时区一致，避免用户跨日体验与后台口径不一致 | `point-engine` 纯函数计算 `YYYY-MM-DD` 与当日 UTC 起点；`GET /api/tasks` 返回 `periodKey` 与 `timezone` |
+| D-31 | 挑战完成（`play`）采用「混合模式」：自动发放与输赢无关的固定 `game_complete`（+1 HP/+2 XP，日限 5 次，按 `roundId` 幂等）；任务奖励（`newbie_first_game`、`daily_play_3`）仅推进进度、由用户手动领取 | 兼顾即时反馈与任务页互动留存；全部在同一 `play` 事务与用户行锁内完成，幂等重试不重复计数或发奖 | 每日签到也并入任务 `daily_signin`，不另设 `/api/signin` 接口；红线内无任何投注/输赢挂钩逻辑 |
+| D-32 | 账本采用只追加触发器 + `(user_id, idempotency_key)` 唯一约束，XP 严格只增不减 | 与 `game_rounds` 防篡改做法一致；避免并发重试双发或误操作把 XP 扣负、HP 扣负 | `point_ledger` 禁止 UPDATE/DELETE；管理端 `adjust` 与任务 `claim` 必须先锁 `users` 行再写账本与账户 |
+| D-33 | 历史已满足条件的用户在读取 `/api/tasks` 或领取时对齐真实业务表事实（`users.invited_by`、`users.nickname`、`game_rounds`） | M1/M2 已产生真实用户，迁移上线后不应让其新手任务卡在 0；只读合并避免 GET 写库 | 严格源自真实表行，不伪造进度或积分 |

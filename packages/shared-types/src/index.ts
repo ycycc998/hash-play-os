@@ -27,6 +27,14 @@ export const ERROR_CODES = {
   COMMITMENT_REQUIRED: 'COMMITMENT_REQUIRED',
   COMMITMENT_MISMATCH: 'COMMITMENT_MISMATCH',
   IDEMPOTENCY_CONFLICT: 'IDEMPOTENCY_CONFLICT',
+  INSUFFICIENT_POINTS: 'INSUFFICIENT_POINTS',
+  INVALID_POINT_DELTA: 'INVALID_POINT_DELTA',
+  XP_DECREASE_NOT_ALLOWED: 'XP_DECREASE_NOT_ALLOWED',
+  TASK_NOT_FOUND: 'TASK_NOT_FOUND',
+  TASK_DISABLED: 'TASK_DISABLED',
+  TASK_NOT_COMPLETED: 'TASK_NOT_COMPLETED',
+  TASK_ALREADY_CLAIMED: 'TASK_ALREADY_CLAIMED',
+  TASK_DAILY_LIMIT_REACHED: 'TASK_DAILY_LIMIT_REACHED',
   BAD_REQUEST: 'BAD_REQUEST',
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   NOT_FOUND: 'NOT_FOUND',
@@ -72,6 +80,15 @@ export const API_PATHS = {
   adminGame: '/api/admin/games/:code',
   adminGameRounds: '/api/admin/games/rounds',
   adminGameRuleVersion: '/api/admin/games/:code/rule-version',
+  pointsMe: '/api/points/me',
+  pointsHistory: '/api/points/history',
+  tasks: '/api/tasks',
+  taskClaim: '/api/tasks/:code/claim',
+  adminPointsOverview: '/api/admin/points/overview',
+  adminPointsLedger: '/api/admin/points/ledger',
+  adminPointsAdjust: '/api/admin/points/adjust',
+  adminTasks: '/api/admin/tasks',
+  adminTask: '/api/admin/tasks/:code',
   health: '/api/health',
   status: '/api/status',
   authTelegram: '/api/auth/telegram',
@@ -410,3 +427,156 @@ export interface UpdateGameModuleRequest { enabled: boolean }
 export interface CreateGameRuleVersionRequest { version: number; rules: GameRules }
 export interface GameRuleVersionResponse { gameCode: GameCode; version: number; rules: GameRules; active: false }
 export interface AdminGameRound extends GameRound { userId: string }
+
+// ---------- M3 娱乐积分（HP）/ 成长经验（XP）/ 任务 ----------
+export const POINT_CURRENCIES = ['HP', 'XP'] as const;
+export type PointCurrency = (typeof POINT_CURRENCIES)[number];
+
+export const TASK_KINDS = ['newbie', 'daily', 'achievement'] as const;
+export type TaskKind = (typeof TASK_KINDS)[number];
+
+export const POINT_PERIOD_TIMEZONE = 'Asia/Phnom_Penh' as const;
+
+export interface LevelThreshold {
+  level: number;
+  minXp: number;
+  /** 本级最高 XP；最高等级为 null */
+  maxXp: number | null;
+}
+
+/** 成长等级阈值表（前后端唯一事实来源） */
+export const LEVEL_THRESHOLDS: readonly LevelThreshold[] = [
+  { level: 1, minXp: 0, maxXp: 99 },
+  { level: 2, minXp: 100, maxXp: 299 },
+  { level: 3, minXp: 300, maxXp: 599 },
+  { level: 4, minXp: 600, maxXp: 999 },
+  { level: 5, minXp: 1000, maxXp: 1499 },
+  { level: 6, minXp: 1500, maxXp: 2199 },
+  { level: 7, minXp: 2200, maxXp: 2999 },
+  { level: 8, minXp: 3000, maxXp: 3999 },
+  { level: 9, minXp: 4000, maxXp: 5499 },
+  { level: 10, minXp: 5500, maxXp: null },
+] as const;
+
+export interface PointsTodayEarned {
+  hp: number;
+  xp: number;
+}
+
+export interface PointsMeResponse {
+  hp: number;
+  xp: number;
+  level: number;
+  /** 升到下一级所需的累计 XP；满级为 null */
+  nextLevelXp: number | null;
+  /** 当前等级进度百分比（0–100；满级为 100） */
+  progressPercent: number;
+  todayEarned: PointsTodayEarned;
+}
+
+export interface PointLedgerItem {
+  id: string;
+  currency: PointCurrency;
+  delta: number;
+  reason: string;
+  refType: string | null;
+  refId: string | null;
+  idempotencyKey: string;
+  createdAt: string;
+}
+
+export interface AdminPointLedgerItem extends PointLedgerItem {
+  userId: string;
+}
+
+export interface TaskItem {
+  code: string;
+  name: string;
+  nameKey: string;
+  descriptionKey: string;
+  kind: TaskKind;
+  rewardHp: number;
+  rewardXp: number;
+  dailyLimit: number | null;
+  enabled: boolean;
+  sortOrder: number;
+  version: number;
+  periodKey: string;
+  progress: number;
+  target: number;
+  claimable: boolean;
+  claimed: boolean;
+  claimedAt: string | null;
+  claimedCountToday: number;
+}
+
+export interface TasksResponse {
+  items: TaskItem[];
+  periodKey: string;
+  timezone: typeof POINT_PERIOD_TIMEZONE;
+}
+
+export interface ClaimTaskResponse {
+  task: TaskItem;
+  points: PointsMeResponse;
+  granted: PointsTodayEarned;
+}
+
+export interface AdminPointsOverviewResponse {
+  accountCount: number;
+  totalHpGranted: number;
+  totalXpGranted: number;
+  totalHpBalance: number;
+  totalXp: number;
+  todayHpGranted: number;
+  todayXpGranted: number;
+  generatedAt: string;
+}
+
+export interface AdminAdjustPointsRequest {
+  userId: string;
+  currency: PointCurrency;
+  delta: number;
+  reason: string;
+  idempotencyKey?: string;
+}
+
+export interface AdminAdjustPointsResponse {
+  entry: AdminPointLedgerItem;
+  account: {
+    userId: string;
+    hp: number;
+    xp: number;
+    level: number;
+  };
+}
+
+export interface AdminTaskDefinition {
+  code: string;
+  name: string;
+  nameKey: string;
+  descriptionKey: string;
+  kind: TaskKind;
+  target: number;
+  rewardHp: number;
+  rewardXp: number;
+  dailyLimit: number | null;
+  enabled: boolean;
+  sortOrder: number;
+  version: number;
+  claimCount: number;
+  todayClaimCount: number;
+  updatedAt: string;
+}
+
+export interface AdminTasksResponse {
+  items: AdminTaskDefinition[];
+}
+
+export interface UpdateAdminTaskRequest {
+  enabled: boolean;
+}
+
+export interface AdminTaskResponse {
+  task: AdminTaskDefinition;
+}

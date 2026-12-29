@@ -25,6 +25,7 @@ import {
 import { AppError, mapDbError } from '../errors';
 import { writeAudit } from '../lib/audit';
 import { displayNameForUser, toUserPublic } from '../lib/user-view';
+import { handleInviteBoundTx } from './points';
 
 export interface InviteEnv {
   botUsername: string;
@@ -264,6 +265,8 @@ export async function attemptBindInvite(
           createdAt: now,
         });
       }
+
+      await handleInviteBoundTx(txDb, invitee.id, now);
     });
   } catch (error) {
     if (error instanceof AlreadyBoundSignal) {

@@ -78,3 +78,9 @@ Fastify 5.12.10 · @fastify/helmet 13.2.1 · @fastify/cors 11.4.3 · @fastify/ra
 新增 `packages/game-engine`（`@hash-play/game-engine`）：无 IO、无状态的 TypeScript 函数 `commitment / deriveRoll / evaluate / ruleDefinition`，仅依赖 `node:crypto`。三款免费挑战共用派生 v1，不含资金或奖励模型。API 的 `routes/games.ts` 做 zod/鉴权/RBAC，`services/games.ts` 处理事务、承诺轮换、幂等、历史/验证、真实统计。迁移见 DATABASE.md，前端契约见 API_SPEC.md。
 
 随机 seed 由服务层生成，引擎只复算传入值；先 GET 公开承诺，再 POST 揭示并返回下一承诺。DB 行锁保证跨游戏承诺只消费一次，幂等重试可恢复同一结果。规则与历史只追加，无任意规则执行或单次结果管理入口。模块启停与规则版本追加写入既有 audit_logs。
+
+## M3 积分与任务后端
+
+新增 `packages/point-engine`（`@hash-play/point-engine`）：纯 TypeScript、无 IO、无外部依赖，封装 `LEVEL_THRESHOLDS`、`POINT_SOURCES`、`applyLedgerDelta`、`computeLevel`、`validateDelta`、`getDailyPeriodKey`、`getDayStartUtc`、`getTaskPeriodKey`、`canClaimTask`。
+
+API 层：`routes/points.ts` 负责 zod 参数校验、鉴权、RBAC（含 viewer 写拒绝审计）；`services/points.ts` 处理账本只追加写入、余额/等级同步、任务进度与领取事务、挑战/邀请/昵称事件钩子以及管理端真实聚合统计。`games.ts`（`play`）、`invite.ts`（`attemptBindInvite`）、`users.ts`（`updateUserSettings`）在各自事务/更新流程内联动任务进度与固定小额 `game_complete` 奖励。无提现、兑换、钱包或返佣逻辑，未引入队列/微服务/新依赖。

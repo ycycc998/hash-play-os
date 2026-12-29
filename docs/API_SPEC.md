@@ -397,3 +397,63 @@
 ### 老用户邀请链接提示（本批确认）
 
 `POST /api/auth/telegram` **已有** `inviteBinding` 字段，不叫 inviteResult。已绑定老用户从别人的 `?startapp=CODE` 进入，签名 initData 的 `start_param` 会被读取；响应仍为 200，`inviteBinding = { status: "rejected", reason: "INVITE_ALREADY_BOUND" }`。Agent 02 应在登录成功后显示 toast/说明「你已绑定邀请关系，不能更换邀请人」，不能仅判断 HTTP 200 后静默跳页。`ignored` / `bound` / 其他 rejected reason 也按现有字段处理。本批增加真实 start_param 回归测试，无响应结构变更。
+
+---
+
+## M3 / V0.3 娱乐积分（HP）、成长经验（XP）与任务系统（Agent 02 交接）
+
+> **红线说明**：HP 仅为平台内部非现金娱乐权益积分，不可提现、交易、兑换真实货币或作为投注筹码。系统不存在任何充值、钱包、支付、提现、转赠或返佣接口。XP 只增不减，用于计算成长等级。
+
+### 新增错误码（已加入 `ERROR_CODES` 与中英文/管理端字典）
+
+| code | 典型 HTTP | 含义 / 前端处理 |
+| --- | --- | --- |
+| INSUFFICIENT_POINTS | 400 | HP 余额不足（扣减后将为负） |
+| INVALID_POINT_DELTA | 400 | 积分变动数值非法（非整数或为 0） |
+| XP_DECREASE_NOT_ALLOWED | 400 | XP 只增不减，禁止负数调整 |
+| TASK_NOT_FOUND | 404 | 任务不存在 |
+| TASK_DISABLED | 403 | 任务已下线 / 暂未开放 |
+| TASK_NOT_COMPLETED | 400 | 尚未达到任务领取条件 |
+| TASK_ALREADY_CLAIMED | 409 | 本周期已领取过该任务奖励（幂等） |
+| TASK_DAILY_LIMIT_REACHED | 409 | 已达到今日领取上限 |
+
+### 等级阈值表（`LEVEL_THRESHOLDS`）
+
+从 `@hash-play/shared-types` 导入 `LEVEL_THRESHOLDS`（前后端唯一事实来源）：
+`L1: 0–99` · `L2: 100–299` · `L3: 300–599` · `L4: 600–999` · `L5: 1000–1499` · `L6: 1500–2199` · `L7: 2200–2999` · `L8: 3000–3999` · `L9: 4000–5499` · `L10: 5500+`（满级 `nextLevelXp = null, progressPercent = 100`）。
+
+### 周期口径与任务联动规则
+
+- 时区固定 **`Asia/Phnom_Penh`（UTC+7）**：每日任务 `periodKey` 为 `YYYY-MM-DD`，新手/成就任务为 `lifetime`。
+- `todayEarned` 与后台今日发放按 `Asia/Phnom_Penh` 当日 `00:00:00+07:00` 起统计。
+- **每日签到**：并入任务列表 `daily_signin`，无需单独接口；每日直接 `POST /api/tasks/daily_signin/claim` 即可领取（`+2 HP, +10 XP`）。
+- **挑战完成事件（`POST /api/games/:code/play` 成功）**：同一数据库事务内自动：
+  1. 推进 `newbie_first_game`（达标 1）与 `daily_play_3`（+1，封顶 3）进度，由用户到任务页手动领取；
+  2. 自动发放固定、与输赢/命中率无关的 `game_complete` 奖励（`+1 HP, +2 XP`），每人每日最多 5 次，按 `roundId` 幂等，重试不重复发放。
+- **绑定邀请 / 设置昵称**：自动推进 `newbie_bind_invite` / `newbie_set_nickname` 进度；老用户已有真实记录在查看/领取时也会自动对齐，不伪造数据。
+
+### 用户端接口（需要用户 token）
+
+| 方法与路径 | 说明 / 响应类型 |
+| --- | --- |
+| `GET /api/points/me` | `PointsMeResponse = { hp, xp, level, nextLevelXp, progressPercent, todayEarned: { hp, xp } }` |
+| `GET /api/points/history?page=1&pageSize=20` | `Paginated<PointLedgerItem>`（`id, currency, delta, reason, refType, refId, idempotencyKey, createdAt`）；strict query，传 `userId` 等未知字段 400；pageSize 1–100 |
+| `GET /api/tasks` | `TasksResponse = { items: TaskItem[], periodKey, timezone }`；含 `progress, target, claimable, claimed, claimedAt, claimedCountToday, nameKey, descriptionKey` |
+| `POST /api/tasks/:code/claim` | 事务内写账本 + 更新账户/等级 + 标记已领 → `200 ClaimTaskResponse = { task, points, granted: { hp, xp } }`；重复领 409 `TASK_ALREADY_CLAIMED`，未达标 400 `TASK_NOT_COMPLETED`，禁用 403 `TASK_DISABLED`，不存在 404 `TASK_NOT_FOUND` |
+
+种子任务列表：
+- `newbie_bind_invite`（新手 · 绑定邀请人）：`+10 HP, +20 XP`
+- `newbie_first_game`（新手 · 完成首次挑战）：`+5 HP, +15 XP`
+- `newbie_set_nickname`（新手 · 设置昵称）：`+3 HP, +10 XP`
+- `daily_signin`（每日 · 每日签到）：`+2 HP, +10 XP`（日限 1）
+- `daily_play_3`（每日 · 完成 3 次免费挑战）：`+3 HP, +15 XP`（日限 1）
+
+### 管理端接口（需要独立管理员 token）
+
+| 方法与路径 | 请求 / 响应 | 权限 |
+| --- | --- | --- |
+| `GET /api/admin/points/overview` | `AdminPointsOverviewResponse = { accountCount, totalHpGranted, totalXpGranted, totalHpBalance, totalXp, todayHpGranted, todayXpGranted, generatedAt }` | 全部管理员 |
+| `GET /api/admin/points/ledger?page&pageSize&userId&currency` | `Paginated<AdminPointLedgerItem>`（含 `userId`）；`currency` 为 `HP \| XP` | 全部管理员 |
+| `POST /api/admin/points/adjust` | `{ userId, currency, delta, reason, idempotencyKey? }` → `200 { entry, account }`；写审计 `admin.points.adjusted`；禁止把 HP 扣成负、禁止 XP 负数 | super_admin / operator（viewer 403 留审计 `admin.points.write_denied`） |
+| `GET /api/admin/tasks` | `{ items: AdminTaskDefinition[] }`（含真实 `claimCount`、`todayClaimCount`） | 全部管理员 |
+| `PATCH /api/admin/tasks/:code` | `{ enabled: boolean }` → `200 { task: AdminTaskDefinition }`；写审计 `admin.task.enabled_changed` | super_admin / operator（viewer 403 留审计） |

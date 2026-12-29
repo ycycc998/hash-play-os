@@ -61,5 +61,17 @@ export function mapDbError(error: unknown): AppError | null {
   if (message.includes('users_no_self_invite_chk')) {
     return new AppError(409, ERROR_CODES.INVITE_SELF_NOT_ALLOWED, 'You cannot invite yourself');
   }
+  if (message.includes('point_ledger_immutable')) {
+    return new AppError(409, ERROR_CODES.BAD_REQUEST, 'Point ledger is append-only');
+  }
+  if (message.includes('point_ledger_user_idempotency_uq')) {
+    return new AppError(409, ERROR_CODES.IDEMPOTENCY_CONFLICT, 'Duplicate ledger idempotency key');
+  }
+  if (message.includes('point_accounts_hp_non_neg_chk')) {
+    return new AppError(400, ERROR_CODES.INSUFFICIENT_POINTS, 'HP balance cannot be negative');
+  }
+  if (message.includes('point_ledger_xp_positive_chk')) {
+    return new AppError(400, ERROR_CODES.XP_DECREASE_NOT_ALLOWED, 'XP can only increase');
+  }
   return null;
 }
