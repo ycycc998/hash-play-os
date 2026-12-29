@@ -1,0 +1,77 @@
+# V0.5 增长 · G07 独立验收记录
+
+日期：2026-12-29（Asia/Phnom_Penh）。范围：`docs/GROWTH_V05_SPEC.md` 的 G01–G06 全部交付物（迁移 0005–0008、后端归因/埋点/激励/漏斗、Web 端分享与落地横幅、后台增长漏斗页）。
+**本文档是开发自测验收，不是 Agent 03 独立复核，也不代表已部署。** 所有执行均使用独立 PGlite 目录与独立端口（4090 / 4091），未触碰线上 4000 API、`.pglite`、`.env`、Bot、隧道。
+
+## 1. 实测结果
+
+| 命令 | 真实结果 | 证据 |
+| --- | --- | --- |
+| `pnpm test` | 31 文件、378 passed、0 failed、0 skipped（本次增长相关新增 81 项） | [test.txt](evidence/v05-growth/test.txt) |
+| `pnpm typecheck` | 全部 workspace 与根 tsc 退出 0，0 条 `error TS` | [typecheck.txt](evidence/v05-growth/typecheck.txt) |
+| `pnpm exec tsx scripts/v05-growth-smoke.ts` | 独立端口 4090 + `artifacts/tmp-pglite-v05-growth`，真实 HTTP 走全部路由，70 项断言通过 | [smoke.txt](evidence/v05-growth/smoke.txt) |
+| `pnpm exec tsx scripts/v05-growth-browser.ts` | 独立端口 4091 + 真实 Chrome headless，14 项断言通过，3 张截图 | [browser.txt](evidence/v05-growth/browser.txt) |
+| `pnpm --filter admin exec vite build --outDir /tmp/v05-admin-dist` | 构建成功（461 kB / gzip 143 kB），输出到 /tmp，未覆盖 apps/admin/dist | 见 browser 运行记录 |
+
+增长相关测试分布（81 项）：`growth-startparam` 16、`growth-attribution` 15、`growth-events` 10、`growth-rewards` 10、`growth-funnel` 8、`web/growth` 13、`admin/growth` 9。
+
+## 2. 验收清单逐项核对（`GROWTH_V05_SPEC.md` §8）
+
+| # | 验收项 | 结论 | 证据 |
+| --- | --- | --- | --- |
+| 1 | `startapp=<邀请码>--group` 打开 → 绑定成功 | ✅ | smoke：`--group` 绑定成功；`invite_bindings.share_channel='group'`，粗渠道 `channel` 仍为 `telegram`（**与清单原文的 `channel='group'` 不同，见 §4 说明**） |
+| 2 | 非法渠道码 `--xx` → 落 `other`，绑定照常成功 | ✅ | smoke：`--wechat` 绑定成功，`share_channel='other'`；单测 `parseStartParam('garbage--xx')` → `other` |
+| 3 | 无 `--` 的旧链接行为与 V0.1 一致 | ✅ | smoke：旧链接绑定成功且 `share_channel` 为 `NULL`；开关关闭时带 `--group` 的 ref 仍按旧逻辑静默忽略（`ignored`） |
+| 4 | 分享入口上报 `share_open` / `share_click`，链接带渠道 | ✅ | smoke：`share_open` / `share_click` 各 202 落库，`share_click` 带 `channel='dm'`、`shareType=result`、`gameId=parity`；`web/growth` 单测覆盖链接拼装与上报 |
+| 5 | 后台漏斗数字 = 原始 SQL 聚合（抽查一致） | ✅ | smoke：5 个窗口逐一与 `select name,count(*) from events group by name` 比对；渠道绑定数与 `invite_bindings` 分组比对；browser 页面显示「首次激活 2」「群聊 100%」「已发放 2」与接口一致 |
+| 6 | 未激活不发奖；激活后一条 `reward_granted` | ✅ | smoke：激活前 `growth_rewards` 0 行；首个被邀请人首局后邀请人 +5 HP/+10 XP、写 1 行；同一被邀请人第二局不再发；`reward_granted` 埋点 1 条 |
+| 7 | 1 小时内绑定 6 个 → 第 6 个 `pending_review`，好友关系仍成立 | ✅ | smoke：前 5 个 `granted`、第 6 个 `pending_review`（reason `HOURLY_BINDING_REVIEW`），`invite_bindings` 6 条，邀请人只有 25 HP/50 XP（待审那份未入账） |
+| 8 | 新增测试全绿 | ✅ | 见 §1；原 297 项零修改语义（仅 `features-api` 的开关数/迁移数硬编码同步、`web-app`/`games` 两条分享断言改为带 `--dm`） |
+
+补充核对（不在 8 条内但属规格要求）：
+
+- 开关关闭态隔离：三个 `v05.growth_*` 默认 `false`；关闭时绑定按旧逻辑、`/api/events` 与 `/api/admin/analytics/funnel` 均 403 `FEATURE_DISABLED`、首局不发奖（smoke 第 1 段）。
+- 封禁冲正：封禁被邀请人后邀请人 HP 扣回该份激励（5 HP），XP 不变，账本写负数流水，且重复封禁不会二次冲正（smoke + `growth-rewards` 单测）。
+- 只追加：直接 `UPDATE`/`DELETE growth_rewards` 被触发器拒绝（`growth-rewards` 单测，错误文本含 `immutable`）。
+- 落地页横幅：有 `inviterPreview` 才渲染；只含昵称首字 + 邀请码，不含 `telegram_id` / 内部 user id（smoke + `web/growth` 单测）。
+- 后台只读：`/api/admin/analytics/funnel` 对 viewer 可读、无写方法；页面上只有查询/重置/刷新（`admin/growth` 单测）。
+- 无伪造数据：空库全 0；开关关闭时页面显示「增长漏斗未开启」而非 0 值卡片（browser 截图 `growth-page-disabled.png`）。
+- 移动端：390×844 无横向溢出（browser 断言 + `growth-page-390.png`）。
+
+## 3. 截图证据
+
+- `evidence/v05-growth/growth-page-enabled.png`（1440×900）：开关开启，真实数据——窗口 1/4/3/2/1，群聊 100%、私聊 100%，激励已发放 2。
+- `evidence/v05-growth/growth-page-disabled.png`：`v05.growth_funnel` 关闭后的 403 态（只显示未开启说明）。
+- `evidence/v05-growth/growth-page-390.png`（390×844）：窄屏，卡片单列/两列自适应，表格横向滚动不撑破页面。
+
+浏览器控制台：仅两类噪声，均已单独断言并记录——后台 `index.html` 未内联 favicon 产生的 `/favicon.ico` 404（V0.4 前端遗留，与本次无关），以及关闭态故意触发的 403。
+
+## 4. 与规格的差异与口径说明
+
+1. **清单第 1 条的 `channel='group'` 未按字面执行**：为不破坏已验收的 V0.1 统计与后台「邀请渠道」页，粗渠道 `invite_bindings.channel` 保持枚举 `telegram|share_link|direct|unknown`，细分渠道写入新增列 `invite_bindings.share_channel`。本文件 §2 第 1 条按实际实现记录，规格 §1 已预先声明该列。
+2. **`pending_review` 的阈值口径**：按「同一邀请人 1 小时内**绑定**数 ≥ 6」判定（规格 §5 写的「绑定 ≥ 6 个新号」），因此同一邀请人在该小时内第 6 个及之后的激活都进待审，而不是只判第 6 个。
+3. **冲正只扣 HP、不扣 XP**：XP 只增不减是红线；冲正金额取「原奖励 HP」与「邀请人当前 HP 余额」的较小值，不会把余额扣成负数。
+4. **落地页横幅放在首页顶部**（登录后首屏），不是未登录的 `LoginPage`：`inviterPreview` 只在首次绑定成功的认证响应里返回，登录页阶段拿不到邀请人信息。首屏含义 = 进 App 的第一屏。
+5. **`landing_view` 仅在有邀请参数（start_param 或 `?ref=`）时上报**，普通打开不记，避免把自然流量算进裂变曝光。
+
+## 5. 未完成与边界（须如实交接）
+
+- **未做独立 PostgreSQL 17 验证**：本次只有 PGlite（内存/独立目录）。迁移 0005–0008 的幂等已在 `features-api` 的重复执行用例里覆盖，但并发锁行为（`growth_rewards` 唯一索引下的并发激活、`pending_review` 判定）只在 PGlite 下验证过。
+- **未做 Telegram 真机验收**：startapp payload 的 `--渠道` 真实下发（Telegram 是否原样保留 `--` 到 `start_param`）只在 `parseStartParam` 单测与 HTTP 注入中验证，需真机再看一次。**这是本次最大未验证假设**。
+- **迁移未应用到线上**：0005–0008 尚未在运行中的 4000 API / `.pglite` 上执行；下次 API 启动会自动迁移，三个开关默认关闭。
+- **线上前端未更新**：`apps/web/dist` 与 `apps/admin/dist` 验收后已还原为构建前的产物，G05/G06 的前端改动尚未进入运行中的站点。
+- **G05 只覆盖 `--dm`**：分享入口目前统一打 `dm`；群聊 / 频道 / Story / Inline 卡片的真实来源要等 Telegram 侧入口（`switchInlineQuery`、Story 分享）实现后才能拿到。
+- **未做 Bot 侧改动**：inline 卡片与 `/start <payload>` 入口仍属 M2 后续，本次未动 `apps/bot`。
+- 未 push；未改 `.env`、未重启 4000 API / Bot / 隧道。
+
+## 6. 复跑方式
+
+```bash
+pnpm test
+pnpm typecheck
+pnpm exec tsx scripts/v05-growth-smoke.ts      # 4090 端口，需先确认空闲
+pnpm --filter admin exec vite build --outDir /tmp/v05-admin-dist --emptyOutDir
+pnpm exec tsx scripts/v05-growth-browser.ts    # 4091 端口，需要本机 Chrome
+```
+
+两个脚本都会自行清理临时库目录与进程；`scripts/v05-growth-browser.ts` 的截图输出到 `docs/evidence/v05-growth/`。

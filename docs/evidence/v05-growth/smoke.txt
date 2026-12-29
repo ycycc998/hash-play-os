@@ -1,0 +1,39 @@
+{
+  "result": "PASS",
+  "checks": 70,
+  "port": 4090,
+  "database": "artifacts/tmp-pglite-v05-growth",
+  "funnel": {
+    "from": "2026-12-29",
+    "to": "2026-12-29",
+    "windows": [
+      {
+        "name": "landing_view",
+        "count": 1
+      },
+      {
+        "name": "auth_success",
+        "count": 4
+      },
+      {
+        "name": "invite_bound",
+        "count": 3
+      },
+      {
+        "name": "activation_first",
+        "count": 1
+      },
+      {
+        "name": "share_click",
+        "count": 1
+      }
+    ],
+    "rewards": {
+      "granted": 1,
+      "pendingReview": 0,
+      "reversed": 0,
+      "denied": 0
+    }
+  }
+}
+Temporary API and PGlite closed.

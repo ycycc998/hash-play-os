@@ -1,0 +1,12 @@
+failed responses: 403 /api/admin/analytics/funnel
+{
+  "result": "PASS",
+  "checks": 14,
+  "port": 4091,
+  "screenshots": [
+    "growth-page-enabled.png",
+    "growth-page-disabled.png",
+    "growth-page-390.png"
+  ]
+}
+Temporary browser, API and PGlite closed.
