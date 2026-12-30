@@ -300,3 +300,11 @@
 - 新增无依赖 achievement-engine（12 项单测）；扩展三款游戏及 0004 种子，事务内检查 flag，沿用跨六款每日五次固定积分。
 - 全量 236/236（18 文件，原 199 保留，新增 37），typecheck 通过；4010 + artifacts/tmp-pglite-v04 实际 HTTP 冒烟 11 断言通过，临时 API/库已关闭。证据见 M4_V04_ACCEPTANCE 与 evidence/m4-b01-b04。
 - 无新第三方依赖；前端仅补错误码及 GameCode 类型扩展所需名称字典，页面由 Agent 02 接手。不改 .env/.pglite/dist，不重启线上 API/Bot/隧道；未部署、未 push、未改版本号。M3 A08/A09 与 M4 后续业务/独立验收仍未完成。
+
+## 2026-12-30 · Agent 01 · M4-B15 团队挑战 / 哈希闯关 / 探索宝箱后端（未部署）
+
+- 迁移 `0015_v10_team_stages_chest.sql`（幂等）：团队/成员/挑战定义/进度/领取表、关卡定义/进度/只追加挑战记录表、宝箱池/承诺/只追加抽取记录表；`team_members_user_uq` 单人单队唯一索引、`user_stage_plays_immutable` / `user_chest_openings_immutable` 只追加触发器、`chest_pools_loot_guard` 概率表严格 100% 校验触发器；种子 2 项团队挑战、5 关闯关、2 个宝箱池、3 个默认关闭 flag（`v10.team_challenge` / `v10.hash_stages` / `v10.explore_chest`）。
+- API：用户端 `POST/GET /api/teams*`（建队/加入/离开/我的团队队视角/挑战领取）、`GET /api/stages` + `POST /api/stages/:no/play|claim` + `GET /api/stages/plays/:id/verify`、`GET /api/chests` + `GET /api/chests/commitment` + `POST /api/chests/:code/open`；管理端 `GET/PATCH /api/admin/team-challenges*`、`/api/admin/stages*`、`/api/admin/chests*`（写审计，viewer 403 审计）。全部接口受对应 flag 门禁，默认关闭 403。
+- 奖励仅固定平台内 HP/XP（团队/闯关/宝箱 HP·XP 幂等账本）与内置装饰（宝箱 cosmetic → `user_cosmetics`）；无付费开箱入口/字段、无投注/赔率/奖池/充值/提现/可交易字段；后台不能指定单次结果。
+- 新增 11 个错误码（TEAM_*、STAGE_*、CHEST_*）并同步 web zh/en 与 admin 字典、admin 开关页 3 个名称；既有契约测试计数同步（flags 19、迁移 16）。
+- 验证：定向 3 文件 21 passed；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 55 文件 582 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0；4010 + `artifacts/tmp-pglite-v10b15` 独立 HTTP 冒烟 23/23 通过并已停止临时进程。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot 与隧道，未开启线上开关，未 push。

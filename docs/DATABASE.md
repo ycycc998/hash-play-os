@@ -189,3 +189,43 @@ PostgreSQL 17 方言（兼容 PGlite），`CREATE TABLE/INDEX IF NOT EXISTS` / `
 新增开关种子：`v10.games.duel`（`requires_approval=false`，默认 `enabled=false`）。
 
 本地验证仅用测试内存 PGlite 与 `artifacts/tmp-pglite-v10b14` 隔离目录（4010 临时实例），未对运行中 `.pglite` 执行迁移。
+
+## M4 第六批迁移（`0015_v10_team_stages_chest.sql`，M4-B15，未应用到运行库）
+
+PostgreSQL 17 方言（兼容 PGlite），全程 `CREATE TABLE/INDEX IF NOT EXISTS` / `CREATE OR REPLACE FUNCTION` / `DROP TRIGGER IF EXISTS` / `ON CONFLICT DO NOTHING` 幂等；不改写 0000–0014。无投注/赔率/奖池/充值/提现/可交易奖励字段；奖励仅固定平台内 HP/XP 与内置装饰键；无付费开箱字段。
+
+### 团队挑战表
+
+| 表 | 主键 / 字段 | 约束与索引 |
+| --- | --- | --- |
+| `teams` | `id` uuid PK；`code` 8 位 `[A-Z0-9]`；`name`、`owner_id` FK `users`、`max_members`（默认 5）、`status`、`created_at` | `code ~ '^[A-Z0-9]{8}$'` 唯一（`teams_code_uq`）；`name` 长度 1–32；`max_members BETWEEN 2 AND 10`；`status IN (active, disbanded)`；索引 `(owner_id)`、`(status, created_at DESC)` |
+| `team_members` | `(team_id, user_id)` PK；`role`、`joined_at` | FK `teams`（级联）/ `users`；`role IN (owner, member)`；**唯一索引 `team_members_user_uq (user_id)` 强制单人仅属于 1 支队伍**；索引 `(team_id, joined_at, user_id)` |
+| `team_challenge_definitions` | `code` PK；`name_key`、`description_key`、`metric`（固定 `game_rounds`）、`target > 0`、`reward_hp/xp >= 0`、`enabled`、`sort_order`、`created_at` | `code ~ '^[a-z0-9_]{1,64}$'`；种子 `team_rounds_10`（10 次，+5 HP/+10 XP）、`team_rounds_30`（30 次，+10 HP/+20 XP） |
+| `team_challenge_progress` | `(team_id, challenge_code, period_key)` PK；`progress >= 0`、`target > 0`、`completed_at`、`updated_at` | FK `teams`（级联）/ `team_challenge_definitions`；领取时记录达成快照与 `completed_at`；实际进度始终按真实 `game_rounds` 聚合 |
+| `team_challenge_claims` | `(team_id, challenge_code, period_key, user_id)` PK；`claimed_at`、`granted_hp/xp >= 0` | FK `teams` / `team_challenge_definitions` / `users`；主键保证每成员每挑战仅领取一次；索引 `(user_id, claimed_at DESC)` |
+
+团队进度口径：当前队员各自 `team_members.joined_at` 之后完成的 `game_rounds` 计数（不含入队前历史轮次）；周期键固定 `lifetime`。财务/套利：`team_members_user_uq` + 事务内队伍/用户行锁防并发入第二队；奖励账本幂等键 `team:<teamId>:<code>:<userId>:HP|XP`（reason `team_challenge_reward`）。队长离开时转让给最早加入成员，无成员则 `status=disbanded`。
+
+### 哈希闯关表
+
+| 表 | 主键 / 字段 | 约束与索引 |
+| --- | --- | --- |
+| `stage_definitions` | `stage_no` int PK；`code` 唯一、`name_key`、`description_key`、`rule_json` jsonb、`rules_version > 0`、`reward_hp/xp >= 0`、`enabled`、`created_at` | `stage_no > 0`；`code ~ '^[a-z0-9_]{1,64}$'`；`rule_json` 为 object；5 条种子（`stage_01_parity_even` … `stage_05_flip_heads`，奖励 2/5、3/6、4/8、5/10、6/12，`dailyPlayLimit=3`） |
+| `user_stage_progress` | `(user_id, stage_no)` PK；`best_roll`（0–9999 或 NULL）、`cleared_at`、`claimed_at`、`updated_at` | FK `users` 级联 / `stage_definitions`；`claimed_at IS NULL OR cleared_at IS NOT NULL` |
+| `user_stage_plays` | `id` uuid PK；`user_id`、`stage_no`、`rules_version`、`evaluation`、`target`、`client_seed`（1–128）、`server_seed`/`server_seed_hash`（64 位小写 hex）、`nonce >= 0`、`roll` 0–9999、`outcome`、`hit`、`idempotency_key` 可空、`created_at` | FK `users` / `stage_definitions`；唯一索引 `(user_id, idempotency_key) WHERE idempotency_key IS NOT NULL`（`user_stage_plays_idempotency_uq`）、`(user_id, stage_no, nonce)`（`user_stage_plays_nonce_uq`）；索引 `(user_id, stage_no, created_at DESC)`；**触发器 `user_stage_plays_immutable` 禁止 UPDATE/DELETE（只追加）**，异常文本 `user_stage_plays_immutable` 由 `mapDbError` 映射 409 `BAD_REQUEST` |
+
+闯关复算与 M2 一致：`commitment(serverSeed)=sha256`、`roll=HMAC_SHA256(serverSeed, clientSeed:nonce) 前 8 hex % 10000`；`nonce` 为该用户该关累计挑战数；`outcome` 由 `evaluate(rule.evaluation, target, roll)` 计算。顺序解锁基于启用关卡升序；每关每日（Asia/Phnom_Penh）挑战上限取 `rule_json.dailyPlayLimit`。领取写幂等账本 `stage:<stageNo>:<userId>:HP|XP`（reason `stage_reward`，refType `stage`）。
+
+### 探索宝箱表
+
+| 表 | 主键 / 字段 | 约束与索引 |
+| --- | --- | --- |
+| `chest_pools` | `code` PK；`name_key`、`description_key`、`loot_table_json` jsonb、`cooldown_seconds >= 0`、`daily_limit >= 1`、`enabled`（默认 false）、`sort_order`、`updated_at` | `code ~ '^[a-z0-9_]{1,64}$'`；`loot_table_json` 为 JSON array；**触发器 `chest_pools_loot_guard` + 函数 `chest_loot_table_valid` 校验每档 `probability` 为 1–100 整数且合计严格等于 100、`kind IN (hp,xp,cosmetic)`、hp/xp 需正整数 `amount`、cosmetic 需合法 `cosmeticCode`，违者抛 `chest_loot_table_invalid`**；种子 `explore_basic`（3600s / 日限 3；hp 2 55% + xp 5 30% + badge_first_challenge 10% + frame_bronze 5%）、`explore_frame`（86400s / 日限 1；hp 3 50% + xp 8 30% + frame_silver 20%），均 `enabled=false` |
+| `chest_commitments` | `user_id` PK FK `users` 级联；`server_seed`、`server_seed_hash`（64 位小写 hex）、`created_at` | 用户级待用承诺（pending seed 仅服务端保存，不返回 API）；成功开箱后消耗并轮换 |
+| `user_chest_openings` | `id` uuid PK；`user_id`、`pool_code` FK `chest_pools`、`server_seed`/`server_seed_hash`、`client_seed`（1–128）、`nonce`（固定 0）、`roll` 0–9999、`loot_code`、`reward_json`（object）、`idempotency_key`（1–128）、`created_at` | FK `users` / `chest_pools`；唯一索引 `(user_id, idempotency_key)`（`user_chest_openings_idempotency_uq`）；索引 `(user_id, pool_code, created_at DESC)`、`(user_id, created_at DESC)`；**触发器 `user_chest_openings_immutable` 禁止 UPDATE/DELETE（只追加）**，异常文本 `user_chest_openings_immutable` → 409 `BAD_REQUEST` |
+
+宝箱事务在用户行 `FOR UPDATE` 内依次校验幂等、冷却（同用户同宝箱最近开箱 + `cooldown_seconds`）、日限（Asia/Phnom_Penh 当日）与承诺；抽中 `roll = deriveRoll(serverSeed, clientSeed, 0)`，按概率表顺序累计 `probability*100` 命中档位；hp/xp 写幂等账本 `chest:<openingId>:HP|XP`（reason `chest_open`，refType `chest_opening`），cosmetic 幂等写 `user_cosmetics`。无任何付费/价格/钥匙字段。
+
+新增开关种子（`ON CONFLICT DO NOTHING`，均 `requires_approval=false`、默认 `enabled=false`）：`v10.team_challenge`、`v10.hash_stages`、`v10.explore_chest`。本批未新增 `game_modules` / `game_rule_versions` 种子。
+
+本地验证仅用测试内存 PGlite 与 `artifacts/tmp-pglite-v10b15` 隔离目录（4010 临时实例），未对运行中 `.pglite` 执行迁移。

@@ -3,6 +3,19 @@
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
 
+## [Unreleased] — 2026-12-30 · V1.0 M4-B15 团队挑战 / 哈希闯关 / 探索宝箱后端（未部署）
+
+### Added
+- 迁移 `0015_v10_team_stages_chest.sql`（幂等）：`teams` / `team_members`（`team_members_user_uq` 单人单队）/ `team_challenge_definitions|progress|claims`、`stage_definitions` / `user_stage_progress` / `user_stage_plays`（只追加触发器）、`chest_pools` / `chest_commitments` / `user_chest_openings`（只追加触发器）；`chest_pools_loot_guard` 校验概率严格合计 100%；种子 2 项团队挑战、5 关闯关、2 个宝箱池与 3 个默认关闭 flag；无付费开箱/投注/赔率/提现等字段。
+- 团队挑战 API（`v10.team_challenge`，默认关闭）：`POST /api/teams`、`GET /api/teams/me`、`POST /api/teams/:code/join`、`POST /api/teams/:id/leave`、`POST /api/teams/:id/challenges/:code/claim`；单人限 1 队（第二队 409 `TEAM_ALREADY_IN_TEAM`）、并发入队仅 1 人成功、进度按真实 `game_rounds`（入队后）聚合、每成员每挑战一次固定 HP/XP 幂等账本、队长离开转让/散队；管理端 `GET /api/admin/team-challenges`、`PATCH /api/admin/team-challenges/:code`。
+- 哈希闯关 API（`v10.hash_stages`，默认关闭）：`GET /api/stages`、`POST /api/stages/:no/play`、`POST /api/stages/:no/claim`、`GET /api/stages/plays/:id/verify`；5 关顺序解锁（未通关前关 403 `STAGE_LOCKED`）、承诺-揭示派生 roll 可独立复算、每关每日 3 次限次、幂等重试、通关一次性固定 HP/XP；管理端 `GET /api/admin/stages`、`PATCH /api/admin/stages/:no`。
+- 探索宝箱 API（`v10.explore_chest`，默认关闭）：`GET /api/chests`（公开概率表与状态）、`GET /api/chests/commitment`、`POST /api/chests/:code/open`；承诺-揭示轮换、冷却与日限用户行锁强校验（并发仅成功 1 次）、概率表合计严格 100%（服务层 400 + DB 触发器兜底）、抽中写只追加记录并发放固定 HP/XP 或内置装饰；管理端 `GET /api/admin/chests`、`PATCH /api/admin/chests/:code`（写审计，viewer 403 审计）。
+- 引擎：`packages/game-engine` 新增 `deriveChestRoll` / `pickChestLoot` 纯函数；共享类型新增 `API_PATHS`、11 个错误码（`TEAM_*` / `STAGE_*` / `CHEST_*`）与三组 DTO，同步 web zh/en 与 admin 字典及 admin 开关页名称。
+- 测试：`tests/v10-team.test.ts`（6）、`tests/v10-stages.test.ts`（7）、`tests/v10-chest.test.ts`（10）。
+
+### Verification
+- 定向 3 文件 21 passed；全量 `pnpm test` 55 文件 582 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0；4010 + `artifacts/tmp-pglite-v10b15` 独立 HTTP 冒烟 23/23 通过并已停止临时进程；证据 `docs/evidence/m4-b15/`。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot 与隧道，未开启线上开关，未 push。
+
 ## [Unreleased] — 2026-12-30 · V1.0 M4-F12 前端性能优化（未部署）
 
 ### Changed
