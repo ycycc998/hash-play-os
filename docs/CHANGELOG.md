@@ -5,7 +5,7 @@
 ## [0.4.0-alpha] — 2026-12-30 · M4-F01/F02 复核证据补充
 
 - 无业务代码改动；补 `docs/evidence/m4-f01-f02/`（定向 31 passed、相关回归 90 passed、禁词 0 命中、`/tmp` 构建成功且线上 dist 未变）与 `TASKS.md`/`PROGRESS.md` 复核记录。
-- 全量 509 项 504 passed / 5 failed 与 admin `GamesPage.tsx` 4 条类型错误均为同工作区另一 chat 未提交的 V1.0 改动引起，未触碰。
+- 随后同步 V1.0 未提交改动引出的前端文案与测试断言（web/admin 补 `PUZZLE_*` 错误码文案、admin 补 `hash-racing` 游戏名、`features-api`/`games-api` 计数与模块列表对齐），全量 509/509 通过、`typecheck` 退出 0。
 
 ## [0.5.0-alpha] — 2026-12-29 · V0.5 前端内测站部署（4000，本地）
 

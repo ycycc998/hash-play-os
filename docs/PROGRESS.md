@@ -6,7 +6,7 @@
 
 - 确认 M4-F01/F02 已在 `10d850a`（web `FeatureFlagsProvider`/`useFeatureFlags` + 三款新游戏双开关门禁）、`d946f98`（admin 功能开关页）、`5f4c418`（文档）交付，本次未重复实现、未改业务代码。
 - 复核实跑：定向 `tests/web/features.test.tsx` + `tests/web/games-v04.test.tsx` + `tests/admin/features.test.tsx` 3 文件 31 passed；相关前后端 7 文件 90 passed；禁词扫描 0 命中；web/admin 构建到 `/tmp` 成功，线上 `dist` 时间戳未变（2026-12-29 22:20）。
-- 全量 `pnpm_config_verify_deps_before_run=false pnpm test` 47 文件 509 项 504 passed / 5 failed，`typecheck` 仅剩 `apps/admin/src/pages/GamesPage.tsx` 4 条错误；全部来自同工作区另一 chat 未提交的 V1.0 改动（新 flag/迁移计数、`hash-racing`、`PUZZLE_*` 文案未同步），本次按要求未触碰。证据见 `docs/evidence/m4-f01-f02/`。
+- 随后按用户指令修复该 V1.0 未提交改动引出的前端/测试同步问题（未改其后端实现）：web/admin 补 `PUZZLE_NOT_FOUND`/`PUZZLE_ALREADY_SOLVED` 文案，admin `game-i18n` 补 `hash-racing` 名称（修复 `GamesPage.tsx` 4 条类型错误），`tests/features-api.test.ts` 同步 flags 13→15、迁移 13→14、规则种子 6→7，`tests/games-api.test.ts` 补 `hash-racing` 禁用模块。复跑全量 `pnpm test` 47 文件 509 passed / 0 failed / 0 skipped，`pnpm typecheck` 退出 0。证据见 `docs/evidence/m4-f01-f02/`。
 
 ## 2026-12-29 22:22 · Agent 02 部署 V0.5 前端到内测站（4000 + 独立 PGlite 独库 `.pglite`）（4000 + 独立 PGlite 独库 `.pglite`）
 

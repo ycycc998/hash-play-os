@@ -580,6 +580,8 @@ const en = {
     TEMPLATE_NOT_FOUND: 'Message template not found.',
     TEMPLATE_ALREADY_EXISTS: 'A template with this code already exists.',
     FEEDBACK_NOT_FOUND: 'Feedback ticket not found.',
+    PUZZLE_NOT_FOUND: 'Puzzle not found.',
+    PUZZLE_ALREADY_SOLVED: 'This puzzle has already been solved today.',
     BAD_REQUEST: 'Bad request. Please check and try again.',
     VALIDATION_ERROR: 'Some fields are invalid. Please check and try again.',
     NOT_FOUND: 'The requested item does not exist or was removed.',

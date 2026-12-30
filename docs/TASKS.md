@@ -161,7 +161,7 @@
 
 本批只做前端：flag 关不渲染入口且不发业务请求，flag 与 `/api/games` 模块 enabled 双开才可进入；未改 apps/api、database、packages 后端逻辑，未部署、未 push，未触碰线上 4000、.env 与 .pglite；新 flag 仍全部默认关闭。M4-F03/F04 与 Agent 03 独立验收未在本批范围内。
 
-2026-12-30 复核：定向 3 文件 31 passed（12+8+11）；相关前后端 7 文件 90 passed；禁词扫描 0 命中；web/admin 构建到 `/tmp` 成功且线上 dist 未变。全量 47 文件 509 项 504 passed / 5 failed、typecheck 仅 `apps/admin/src/pages/GamesPage.tsx` 4 条错误，失败均来自同工作区另一 chat 未提交的 V1.0 改动（新 flag/迁移计数、`hash-racing`、`PUZZLE_*` 文案），本次未触碰；详见 [verification](evidence/m4-f01-f02/verification.md)。
+2026-12-30 复核：定向 3 文件 31 passed（12+8+11）；相关前后端 7 文件 90 passed；禁词扫描 0 命中；web/admin 构建到 `/tmp` 成功且线上 dist 未变。同工作区另一 chat 未提交 V1.0 改动引出的 5 项测试失败与 admin `GamesPage.tsx` 4 条类型错误已同步修复（未改其后端实现），复跑全量 47 文件 509 passed / 0 failed / 0 skipped、`pnpm typecheck` 退出 0；详见 [verification](evidence/m4-f01-f02/verification.md)。
 
 ## Agent 02 · M4 / V0.4 第二批前端（F03–F04，未部署）
 

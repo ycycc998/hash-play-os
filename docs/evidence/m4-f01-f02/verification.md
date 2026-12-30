@@ -14,15 +14,19 @@
 | `grep -rnE "提现\|兑换现金\|充值\|下注\|投注\|赔率\|奖金\|返佣" apps/web/src apps/admin/src` | 0 命中 | [banned-scan.txt](banned-scan.txt) |
 | `pnpm_config_verify_deps_before_run=false pnpm --filter web typecheck` | 退出 0 | 见下方说明 |
 
-## 全量测试与类型检查（如实记录）
+## 全量测试与类型检查（2026-12-30 修复后）
 
-当前工作区存在另一 chat 未提交的 V1.0 改动（`apps/api/src/routes/games.ts`、`apps/api/src/schemas.ts`、`apps/api/src/services/features.ts`、`apps/api/src/services/games.ts`、`database/src/schema.ts`、`packages/game-engine/src/index.ts`、`packages/shared-types/src/index.ts`、未跟踪 `database/migrations/0013_v10_social_factory.sql`），本次未触碰、未提交。
+工作区存在另一 chat 未提交的 V1.0（M4-B13）改动（哈希赛车 + 每日解谜纯函数/迁移 0013），本次未改其后端实现，仅同步前端文案、管理端游戏字典与既有测试断言：
 
-- `pnpm_config_verify_deps_before_run=false pnpm test`：47 文件 / 509 项，**504 passed / 5 failed**。
-  - 2 项 `tests/features-api.test.ts`：新增 V1.0 flag 种子（15≠13）与迁移 `0013`（14≠13）超出既有断言。
-  - 1 项 `tests/games-api.test.ts`：新增 `hash-racing` 模块使列表多 1 项。
-  - 2 项 `tests/web/unit.test.ts`：新增错误码 `PUZZLE_NOT_FOUND` / `PUZZLE_ALREADY_SOLVED` 尚未同步 web zh/en 与 admin 中文文案。
-- `pnpm_config_verify_deps_before_run=false pnpm typecheck`：除 `apps/admin/src/pages/GamesPage.tsx` 4 条因 `GameCode` 新增 `hash-racing` 但管理端游戏名称字典未同步的错误外全部通过；上述失败均属另一 chat 的 V1.0（M4-B13）改动，与 M4-F01/F02 三文件 31 项测试无关（详见 `docs/evidence/m4-f05-f06/verification.md` §3 同样归因）。
+- `tests/features-api.test.ts`：flag 列表与数量 13→15（新增 `v10.games.puzzle` / `v10.games.racing`）、迁移数 13→14（幂等复跑加入 `0013_v10_social_factory.sql`）、规则种子数 6→7。
+- `tests/games-api.test.ts`：游戏模块列表补 `{ code: 'hash-racing', enabled: false }`。
+- `apps/web/src/i18n/locales/{zh,en}.ts` 与 `apps/admin/src/lib/errors.ts`：补 `PUZZLE_NOT_FOUND` / `PUZZLE_ALREADY_SOLVED` 文案。
+- `apps/admin/src/lib/game-i18n.ts`：补 `hash-racing` 中英名称键（修复 admin `GamesPage.tsx` 4 条类型错误）。
+
+复跑结果：
+
+- `pnpm_config_verify_deps_before_run=false pnpm test`：**47 文件 / 509 项，509 passed / 0 failed / 0 skipped**。
+- `pnpm_config_verify_deps_before_run=false pnpm typecheck`：全部 workspace 与根 tsc 退出 0。
 
 ## 覆盖摘要
 
