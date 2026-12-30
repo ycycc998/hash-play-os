@@ -2,6 +2,29 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+
+## [Unreleased] — 2026-12-30 · V1.0 M4-F07 哈希赛车与每日哈希解谜前端（未部署）
+
+### Added
+- Mini App 哈希赛车：`hash-racing` 5 条赛道选项与 `v10.games.racing` + 模块双开关门禁；结果后展示 `GET /api/games/racing/rounds/:id/trace` 确定性轨迹进度条（冠军/排名/最终分数与服务端一致），低端设备/减少动态效果降级为静态 CSS 进度条；提供复算/验证链接；验证页同步展示轨迹。
+- Mini App 每日哈希解谜 `/puzzles`（`v10.games.puzzle` 门禁）：展示题面、公开参数、固定 3 HP/8 XP 与剩余次数（不展示答案）；严格 `{ answer }` 提交、错答/已解开/次数用尽/限流/不存在错误提示、成功刷新积分并防双击；「我的」入口按开关显示。
+- i18n zh/en 新增 `games.racing.*` 与 `puzzles.*` 全套键并保持对齐；新增 `tests/web/v10-racing.test.tsx`（6）与 `tests/web/v10-puzzle.test.tsx`（9）。
+
+### Verification
+- 定向 2 文件 15 passed；全量 `pnpm test` 52 文件 551 passed / 0 failed（含同工作区另一 chat 未提交的 M4-B14 对战改动）；`pnpm typecheck` 退出 0；禁词扫描 0 命中；web 构建到 `/tmp` 成功且线上 `dist` 未变；证据 `docs/evidence/m4-f07/`。未改后端逻辑/迁移，未部署、未触碰线上服务与 `.pglite`；好友对战页待 M4-B14。
+
+## [Unreleased] — 2026-12-30 · V1.0 M4-B14 好友对战 duel（未部署）
+
+### Added
+- 迁移 `0014_v10_duel.sql`（幂等）：`duel_matches` 表、种子/结果/终态不可变触发器、flag `v10.games.duel`（默认关闭）。
+- 引擎：`deriveDuelRolls` 纯函数（双 seed 组合 HMAC，高分胜/平分 draw，可独立复算）。
+- API：`POST /api/duels`、`GET /api/duels/me`、`GET /api/duels/:id`、`POST /api/duels/:code/join`、`POST /api/duels/:code/reveal`、`POST /api/duels/:code/cancel`；禁自战、并发加入仅 1 成功、揭示前不泄 seed、超时自动失效、取消仅创建者、同对手每日 3 局上限。
+- 奖励：双方固定参与 +1 HP / +2 XP（幂等账本 `duel:<id>:<uid>:HP|XP`，与输赢无关，无 HP 扣除或输赢转移）；`duel_invite` 通知尊重 `notify_opt_in`。
+- 错误码 `DUEL_NOT_FOUND`/`DUEL_FULL`/`DUEL_INVALID_STATE`/`DUEL_SELF_NOT_ALLOWED`（同步 web/admin 中英文案与 admin 开关名称）；测试 `tests/v10-duel.test.ts`（9 项）。
+
+### Verification
+- 定向 2 文件 22 passed；全量 `pnpm test` 见 `docs/evidence/m4-b14/`（本批新增 9 项）；`pnpm typecheck` 退出 0；4010 + `artifacts/tmp-pglite-v10b14` 独立 HTTP 冒烟 22 项通过并已停临时进程；未触碰线上 4000、`.env`、`.pglite`、`dist`、bot 与隧道，未开任何线上开关，未 push。
+
 ## [Unreleased] — 2026-12-30 · V1.0 M4-B13 哈希赛车与每日哈希解谜（未部署）
 
 ### Added

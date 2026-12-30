@@ -130,6 +130,14 @@ const en = {
     "rules": "Pick a virtual track. The result is the winning track mapped from roll; ranking and frame-by-frame traces can be recomputed offline from the public seeds.",
     "tag": "V1.0 · Five-track race"
   },
+  "racing": {
+    "traceTitle": "Hash racing trace recomputation",
+    "loading": "Loading trace…",
+    "winner": "Winning track",
+    "rank": "Rank {{rank}}",
+    "reducedHint": "Lightweight progress bars enabled (low-end device / reduced motion). Final results match the server.",
+    "recompute": "View recomputation details"
+  },
   "options": {
     "even": "Even",
     "odd": "Odd",
@@ -157,9 +165,45 @@ const en = {
   }
 },
   puzzles: {
+    title: 'Daily hash puzzle',
+    subtitle: 'One puzzle a day · free puzzle challenge with fixed in-platform HP/XP rewards',
+    unavailable: 'This feature is currently unavailable',
+    loading: 'Loading today’s puzzle…',
+    promptFallback: 'Use the public parameters to find the answer that matches the hash prefix condition.',
     "hash_prefix": {
       "prompt": "Find the smallest integer n in 0–9999 such that the hex digest of SHA-256(\"date:n\") starts with the prefix shown."
-    }
+    },
+    difficulty: {
+      label: 'Difficulty',
+      easy: 'Easy',
+      normal: 'Normal',
+      hard: 'Hard',
+    },
+    periodKey: 'Puzzle date',
+    algorithm: 'Algorithm',
+    salt: 'Salt (date)',
+    prefix: 'Hash prefix',
+    range: 'Range',
+    rangeValue: '{{min}}–{{max}}',
+    targetHint: 'Goal: the hex digest of SHA-256("{{salt}}:n") starts with "{{prefix}}"; find the smallest n.',
+    reward: 'Reward: +{{hp}} HP · +{{xp}} XP',
+    attemptsRemaining: 'Attempts remaining: {{remaining}} / {{max}}',
+    statusSolved: 'Solved',
+    statusExhausted: 'No attempts left',
+    answerLabel: 'Submit your answer',
+    answerPlaceholder: 'Enter an integer from 0 to 9999',
+    answerHint: 'You have up to {{max}} attempts; results appear right after you submit.',
+    submit: 'Submit answer',
+    submitting: 'Submitting…',
+    invalidAnswer: 'Enter an integer from 0 to 9999',
+    wrongFeedback: 'Not quite — {{remaining}} attempts left.',
+    correctFeedback: 'Correct! You earned +{{hp}} HP · +{{xp}} XP.',
+    successToast: 'Puzzle solved: +{{hp}} HP · +{{xp}} XP',
+    solvedTitle: 'Today’s puzzle is solved',
+    solvedAt: 'Solved at {{time}}',
+    solvedHint: 'Come back tomorrow for a new puzzle.',
+    exhaustedTitle: 'No attempts remaining today',
+    exhaustedHint: 'Come back tomorrow for the next daily puzzle.',
   },
   common: {
     appName: 'HASH PLAY',

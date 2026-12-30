@@ -215,3 +215,19 @@ V0.5 前端验证实跑：定向新增 7 文件 52 passed；既有前端回归 9
 | M4-B13 | 迁移 `0013_v10_social_factory.sql` + 哈希赛车（`hash-racing` + `/trace`）与哈希解谜（`hash-puzzle`）API | Agent 01 | PASS（开发自测完成；Agent 03 独立验收未做） | `tests/v10-racing.test.ts` 10 项 + `tests/v10-puzzle.test.ts` 8 项：新 flag `v10.games.racing` / `v10.games.puzzle` 与 `hash-racing` 模块默认 false，flag 关 403 `FEATURE_DISABLED`、flag 开+模块关 403 `GAME_DISABLED`；赛车复用承诺-揭示与跨游戏 5 次/日 `game_complete`，轨迹与 `verify` 由 `deriveRacingTrace` 复算并与独立 Node crypto 逐帧一致，篡改轮次 `valid=false`，幂等重试返回原轮，无投注/赔率/奖池字段；解谜 `GET /api/puzzles/today` 响应无 `answer/answerHash`，库内仅存 `sha256(period:n)` 答案哈希，错误计次 5 次/人/题，用尽 409 `PUZZLE_ATTEMPTS_EXHAUSTED`、已解出 409 `PUZZLE_ALREADY_SOLVED`，固定 3 HP/8 XP 幂等账本（`puzzle:<id>:HP|XP`），并发正确仅 1 次发奖，同用户 60 秒 20 次跨题提交 429 `RATE_LIMITED`；管理端 `GET/POST /api/admin/puzzles`、`PATCH /api/admin/puzzles/:id` 写审计、viewer 403 并审计；证据见 `docs/evidence/m4-b13/` |
 
 验证实跑：定向 2 文件 18 passed；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 49 文件 527 passed / 0 failed / 0 skipped（基线 509 + 新 18）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；4010 + `artifacts/tmp-pglite-v10b13` 独立 HTTP 冒烟 25 项通过并已停止临时进程。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot 与隧道，未开启任何线上开关，未 push。M4-F07/F08 前端、M4-B14..B18、M4-A04 未做。
+
+## Agent 02 · M4 / V1.0 第一批前端（M4-F07 部分：哈希赛车 + 每日哈希解谜，未部署）
+
+| ID | 任务 | 负责 | 状态 | 备注 |
+| --- | --- | --- | --- | --- |
+| M4-F07 | Mini App 哈希赛车（含低端降级进度条）、哈希解谜、好友对战页 | Agent 02 | RUNNING | 哈希赛车与每日解谜前端完成；好友对战页待 M4-B14 后端。`tests/web/v10-racing.test.tsx` 6 项 + `tests/web/v10-puzzle.test.tsx` 9 项：双开关大厅门禁、5 赛道选项、承诺→play→轨迹复算进度条（低端/reduced-motion 静态降级）、验证链接、解谜公开参数/提交/积分刷新/防双击/尝试次数与 404·409·429 错误、入口按 flag 显隐、中英 key 对齐与禁词扫描；[证据](evidence/m4-f07/verification.md) |
+
+M4-F07 验证实跑：定向 2 文件 15 passed；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 52 文件 551 passed / 0 failed / 0 skipped（含同工作区另一 chat 未提交的 M4-B14 对战后端/测试）；`pnpm typecheck` 退出 0；禁词扫描 0 命中；web 构建到 `/tmp` 成功且线上 `dist` 未变。未改后端逻辑与迁移；未部署、未 push；好友对战页未做。
+
+## Agent 01 · M4 / V1.0 第二批后端（M4-B14，未部署）
+
+| ID | 任务 | 负责 | 状态 | 备注 |
+| --- | --- | --- | --- | --- |
+| M4-B14 | 好友对战（`duel`）API：建房、双 seed 揭示、取消、超时过期与同对手日限 | Agent 01 | PASS（开发自测完成；Agent 03 独立验收未做） | 迁移 `0014_v10_duel.sql` + flag `v10.games.duel` 默认 false；`tests/v10-duel.test.ts` 9 项：`deriveDuelRolls` 与独立 Node crypto 复算一致（平分 draw）；禁自战 400 `DUEL_SELF_NOT_ALLOWED`；并发加入仅 1 人成功、其余 409 `DUEL_FULL`（`FOR UPDATE`）；揭示前不泄露 `serverSeed`/双方 seed，揭示后返回 `serverSeed/creatorSeed/opponentSeed/rolls/winnerId` 与 `verification.valid`；仅固定参与奖励 1 HP / 2 XP（双方相同、与输赢无关、幂等账本 `duel:<id>:<uid>:HP|XP`，无任何 HP 扣除或输赢转移）；取消仅创建者且限 waiting/ready（他人 403 `FORBIDDEN`）；waiting/ready 超时自动 `expired` 且不可加入/揭示/取消、不发奖；同对手每日有效战绩上限 3 局（第 4 局加入 409 `DUEL_INVALID_STATE`，换对手不受影响）；加入/揭示写 `duel_invite` 通知（尊重 `notify_opt_in`）；DB 触发器固化种子/结果/终态；证据见 `docs/evidence/m4-b14/` |
+
+验证实跑：定向 2 文件 22 passed（duel 9 + features 13）；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 见 `docs/evidence/m4-b14/`（本批新增 9 项）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；4010 + `artifacts/tmp-pglite-v10b14` 独立 HTTP 冒烟 22 项通过并已停止临时进程。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot 与隧道，未开启任何线上开关，未 push。M4-F08 前端（另一 chat 并行进行中）与 M4-B15..B20、M4-A04 未做。

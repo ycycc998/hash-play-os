@@ -2,6 +2,20 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+
+## 2026-12-30 · Agent 02 M4 V1.0 第一批前端（M4-F07 部分：哈希赛车 + 每日哈希解谜，未部署）
+
+- 哈希赛车：web `FEATURE_KEYS` 增加 `v10.games.racing`/`v10.games.puzzle`，`hash-racing` 映射 `v10.games.racing`（大厅与游戏页 flag+模块双开关）；游戏页新增 5 条赛道选项，结果后请求 `GET /api/games/racing/rounds/:id/trace` 渲染逐帧轨迹进度条与冠军/排名/最终分数，低端设备（`hardwareConcurrency<=2`）或 `prefers-reduced-motion` 自动降级为静态 CSS 进度条；提供复算/验证链接，验证页同步展示轨迹。
+- 每日哈希解谜：新增 `/puzzles` 页面（受 `v10.games.puzzle` 门禁，flag 关零业务请求），展示 `GET /api/puzzles/today` 的题面、公开参数、奖励与剩余次数（不展示答案/哈希），严格 `{ answer }` 提交 `POST /api/puzzles/:id/submit` 并刷新积分、防双击、处理错答/用尽/已解出/限流/不存在错误；「我的」入口按 flag 显隐。
+- 中英 zh/en 新增 `games.racing.*` 与 `puzzles.*` 全部键并保持对齐，禁词扫描 0 命中。
+- 验证：新增 `tests/web/v10-racing.test.tsx`（6 项）与 `tests/web/v10-puzzle.test.tsx`（9 项），定向 15 passed；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 52 文件 551 passed / 0 failed / 0 skipped（含同工作区另一 chat 未提交的 M4-B14 对战改动）；`pnpm typecheck` 退出 0；web 构建到 `/tmp` 成功且线上 `dist` 未变。证据见 `docs/evidence/m4-f07/verification.md`。未改后端逻辑/迁移；未触碰线上 4000、`.env`、`.pglite`、`dist`、bot、隧道与线上开关；未 push；好友对战页待 M4-B14 后端。
+
+## 2026-12-30 · Agent 01 M4 V1.0 第二批后端（M4-B14 好友对战，未部署）
+
+- 迁移 `0014_v10_duel.sql`：新建 `duel_matches`（waiting/ready/revealed/expired/cancelled，24h TTL）、种子/结果/终态固化触发器，种子 flag `v10.games.duel` 默认 false；未对 `.pglite` 执行。
+- 引擎/接口：`deriveDuelRolls` 纯函数（`creatorSeed:opponentSeed:0` / 反向，高分胜、平分 draw）；`POST /api/duels`、`GET /api/duels/me`、`GET /api/duels/:id`、`POST /api/duels/:code/join`、`POST /api/duels/:code/reveal`、`POST /api/duels/:code/cancel`（统一 `requireUser` + `v10.games.duel` 门禁）。禁自战 400 `DUEL_SELF_NOT_ALLOWED`；并发加入仅 1 人成功（`FOR UPDATE`），其余 409 `DUEL_FULL`；揭示前不泄 `serverSeed`/seed，揭示后返回可独立复算字段与 `verification`；固定参与奖励双方各 +1 HP / +2 XP（幂等账本，无 HP 扣除或输赢转移）；同对手每日上限 3 局；取消仅创建者（waiting/ready）；超时自动 `expired` 且不发奖；`duel_invite` 通知尊重 `notify_opt_in`。
+- 验证：新增 `tests/v10-duel.test.ts` 9 项，定向 2 文件 22 passed（duel 9 + features 13）；全量测试与 typecheck 结果见 `docs/evidence/m4-b14/`（本批新增 9 项）；4010 + `artifacts/tmp-pglite-v10b14` 独立 HTTP 冒烟 22 项通过并已停临时进程。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot、隧道与线上开关，未 push。M4-F08 前端由另一 chat 并行进行中；M4-B15..B20、M4-A04 未做。
+
 ## 2026-12-30 · Agent 01 M4 V1.0 第一批后端（M4-B13，未部署）
 
 - 接手同一工作区上一 agent 未提交的 V1.0 草稿（未回退）：补齐 `hash-racing` 校验/轨迹复算、实现每日哈希解谜完整 API 与管理端出题/启停，同步错误码与中英文案，修正 0013 尝试记录约束以只存答案哈希。

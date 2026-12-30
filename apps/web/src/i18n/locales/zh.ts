@@ -130,6 +130,14 @@ const zh = {
     "rules": "选择一条虚拟赛道，结果为 roll 对应的冠军赛道；排名与逐帧轨迹可用公开种子离线复算。",
     "tag": "V1.0 · 五赛道竞速"
   },
+  "racing": {
+    "traceTitle": "哈希赛车轨迹复算",
+    "loading": "正在读取轨迹…",
+    "winner": "冠军赛道",
+    "rank": "第 {{rank}} 名",
+    "reducedHint": "已切换为轻量进度条（低端设备/减少动态效果），最终结果与服务端一致。",
+    "recompute": "查看复算详情"
+  },
   "options": {
     "even": "偶",
     "odd": "单",
@@ -157,9 +165,45 @@ const zh = {
   }
 },
   puzzles: {
+    title: '每日哈希解谜',
+    subtitle: '每日一题 · 免费益智挑战，固定平台内 HP/XP 奖励',
+    unavailable: '该功能暂未开放',
+    loading: '正在读取今日题目…',
+    promptFallback: '根据公开参数推理出满足哈希前缀条件的答案。',
     "hash_prefix": {
       "prompt": "在 0–9999 中找出最小的整数 n，使 SHA-256(「日期:n」) 的十六进制以题面前缀开头。"
-    }
+    },
+    difficulty: {
+      label: '难度',
+      easy: '简单',
+      normal: '普通',
+      hard: '困难',
+    },
+    periodKey: '题目日期',
+    algorithm: '算法',
+    salt: '盐值（日期）',
+    prefix: '哈希前缀',
+    range: '取值范围',
+    rangeValue: '{{min}}–{{max}}',
+    targetHint: '目标：SHA-256("{{salt}}:n") 的十六进制结果以 "{{prefix}}" 开头，取最小 n。',
+    reward: '奖励：+{{hp}} HP · +{{xp}} XP',
+    attemptsRemaining: '剩余尝试次数：{{remaining}} / {{max}}',
+    statusSolved: '已解开',
+    statusExhausted: '次数已用尽',
+    answerLabel: '提交你的答案',
+    answerPlaceholder: '输入 0–9999 的整数',
+    answerHint: '最多可尝试 {{max}} 次，提交后立即给出结果。',
+    submit: '提交答案',
+    submitting: '提交中…',
+    invalidAnswer: '请输入 0–9999 之间的整数答案',
+    wrongFeedback: '答案不正确，还剩 {{remaining}} 次机会。',
+    correctFeedback: '回答正确！获得 +{{hp}} HP · +{{xp}} XP。',
+    successToast: '解谜成功：+{{hp}} HP · +{{xp}} XP',
+    solvedTitle: '今日谜题已解开',
+    solvedAt: '解开时间：{{time}}',
+    solvedHint: '明天再来挑战新的题目。',
+    exhaustedTitle: '今日尝试次数已用尽',
+    exhaustedHint: '请明天再挑战新的每日谜题。',
   },
   common: {
     appName: 'HASH PLAY',

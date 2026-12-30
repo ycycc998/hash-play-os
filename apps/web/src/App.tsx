@@ -18,6 +18,7 @@ import { LoginPage } from '@web/pages/LoginPage';
 import { MePage } from '@web/pages/MePage';
 import { NotFoundPage } from '@web/pages/NotFoundPage';
 import { NotificationsPage } from '@web/pages/NotificationsPage';
+import { PuzzlesPage } from '@web/pages/PuzzlesPage';
 import { RewardsPage } from '@web/pages/RewardsPage';
 import { SharePage } from '@web/pages/SharePage';
 
@@ -73,6 +74,7 @@ export default function App() {
               <Route path="achievements" element={<AchievementsPage />} />
               <Route path="campaigns" element={<CampaignsPage />} />
               <Route path="feedback" element={<FeedbackPage />} />
+              <Route path="puzzles" element={<PuzzlesPage />} />
               <Route path="rewards" element={<RewardsPage />} />
               <Route path="rewards/history" element={<RewardsPage />} />
               <Route path="me" element={<MePage />} />

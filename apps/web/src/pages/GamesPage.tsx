@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { API_PATHS, type GamesResponse, type GameRound, type GameCommitmentResponse, type PlayGameRequest, type PlayGameResponse, type GameVerificationResponse, type Paginated } from '@hash-play/shared-types';
+import { API_PATHS, type GamesResponse, type GameRound, type GameCommitmentResponse, type PlayGameRequest, type PlayGameResponse, type GameVerificationResponse, type RacingTraceResponse, type Paginated } from '@hash-play/shared-types';
 import { NotFoundPage } from '@web/pages/NotFoundPage';
 import { useAuth } from '@web/contexts/AuthContext';
 import { useFeatureFlags } from '@web/contexts/FeatureFlagsContext';
@@ -13,7 +13,7 @@ import { isGameFlagOn, isGamePlayable } from '@web/lib/features';
 import { buildChannelInviteLink, trackClientEvent } from '@web/lib/growth';
 import { buildTelegramShareUrl } from '@web/lib/share';
 import { openTelegramShare } from '@web/lib/telegram';
-const options: Record<string, string[]> = { parity: ['even', 'odd'], 'high-low': ['low', 'high'], 'lucky-number': Array.from({ length: 10 }, (_, n) => String(n)), 'hash-color': ['red', 'blue', 'green', 'yellow'], 'lucky-wheel': Array.from({ length: 8 }, (_, n) => `s${n}`), 'hash-flip': ['heads', 'tails'] };
+const options: Record<string, string[]> = { parity: ['even', 'odd'], 'high-low': ['low', 'high'], 'lucky-number': Array.from({ length: 10 }, (_, n) => String(n)), 'hash-color': ['red', 'blue', 'green', 'yellow'], 'lucky-wheel': Array.from({ length: 8 }, (_, n) => `s${n}`), 'hash-flip': ['heads', 'tails'], 'hash-racing': ['track_1', 'track_2', 'track_3', 'track_4', 'track_5'] };
 const panel = 'rounded-2xl border border-border bg-card p-4 space-y-3';
 export function GameFrame({ children }: {
   children: React.ReactNode;
@@ -107,6 +107,97 @@ export function RoundCard({ round }: {
     </div>
   </article>;
 }
+/** 低端设备 / 减少动态效果：降级为静态 CSS 进度条，不做逐帧动画。 */
+function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined')
+    return true;
+  try {
+    if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      return true;
+  }
+  catch {
+    /* matchMedia 不可用时按普通模式处理 */
+  }
+  const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency : undefined;
+  return typeof cores === 'number' && cores > 0 && cores <= 2;
+}
+/** 哈希赛车轨迹：从服务端获取确定性逐帧轨迹，动画结束值与服务端排名/分数一致。 */
+export function RacingTracePanel({ round }: {
+  round: GameRound;
+}) {
+  const { request } = useAuth();
+  const { t } = useTranslation();
+  const [trace, setTrace] = React.useState<RacingTraceResponse['trace']>();
+  const [error, setError] = React.useState<unknown>();
+  const [reduced, setReduced] = React.useState(false);
+  const [frame, setFrame] = React.useState(0);
+  const load = React.useCallback(() => {
+    setError(undefined);
+    setTrace(undefined);
+    void request<RacingTraceResponse>(API_PATHS.gamesRacingTrace.replace(':id', encodeURIComponent(round.id)))
+      .then((res) => {
+        setReduced(prefersReducedMotion());
+        setTrace(res.trace);
+      })
+      .catch(setError);
+  }, [request, round.id]);
+  React.useEffect(load, [load]);
+  const steps = trace?.steps ?? 0;
+  React.useEffect(() => {
+    if (!trace)
+      return;
+    if (reduced) {
+      setFrame(Math.max(0, steps - 1));
+      return;
+    }
+    setFrame(0);
+    if (steps <= 1)
+      return;
+    const timer = window.setInterval(() => {
+      setFrame((prev) => {
+        if (prev >= steps - 1) {
+          window.clearInterval(timer);
+          return prev;
+        }
+        return prev + 1;
+      });
+    }, 60);
+    return () => window.clearInterval(timer);
+  }, [trace, reduced, steps]);
+  const maxScore = trace ? Math.max(...trace.tracks.map((entry) => entry.frames[entry.frames.length - 1] ?? entry.score), 1) : 1;
+  return <section className={panel} data-testid="racing-trace" data-reduced-motion={reduced ? 'true' : 'false'}>
+    <h3 className="font-bold">{t('games.racing.traceTitle')}
+    </h3>{error ? <>
+      <p role="alert">{t(errorMessageKey(error))}
+      </p>
+      <Button variant="outline" size="sm" onClick={load}>{t('common.retry')}
+      </Button>
+    </> : !trace ? <p>{t('games.racing.loading')}
+    </p> : <>
+      <p className="text-sm">{t('games.racing.winner')}：{t(`games.options.${trace.winner}`)}
+      </p>{reduced ? <p className="text-xs text-muted-foreground">{t('games.racing.reducedHint')}
+      </p> : null}<ol className="space-y-2">{trace.tracks.map((track) => {
+        const current = track.frames[Math.min(frame, track.frames.length - 1)] ?? track.score;
+        const pct = Math.max(2, Math.min(100, Math.round((current / maxScore) * 100)));
+        const label = t(`games.options.${track.track}`);
+        return <li key={track.track} data-testid={`racing-track-${track.track}`}>
+          <div className="flex justify-between text-sm">
+            <span>{label} · {t('games.racing.rank', { rank: track.rank })}
+            </span>
+            <span className="tabular-nums">{current}
+            </span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-secondary">
+            <div className={reduced ? 'h-full bg-primary' : 'h-full bg-primary transition-[width] duration-75'} style={{ width: `${pct}%` }} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={maxScore} aria-valuenow={current} />
+          </div>
+        </li>;
+      })}
+      </ol>
+      <Link className="text-sm text-primary" to={`/games/rounds/${round.id}`}>{t('games.racing.recompute')}
+      </Link>
+    </>}
+  </section>;
+}
 export function GamePage() {
   const { code = '' } = useParams();
   return Object.hasOwn(options, code) ? <GameSession key={code} code={code} /> : <NotFoundPage />;
@@ -181,8 +272,7 @@ function GameSession({ code }: {
     <h2 className="text-lg font-bold">{t(`games.${code}.name`)}
     </h2>{error ? <p role="alert">{t(errorMessageKey(error))}
     </p> : null}{round ? <>
-      <RoundCard round={round} />
-      <Link className="block text-primary" to="/tasks">{t('points.go')}</Link>
+      <RoundCard round={round} />{round.gameCode === 'hash-racing' ? <RacingTracePanel round={round} /> : null}<Link className="block text-primary" to="/tasks">{t('points.go')}</Link>
       <Button onClick={() => { setRound(undefined); setOption(''); void load(); }}>{t('games.again')}
       </Button>
     </> : <>
@@ -210,6 +300,7 @@ export function GameVerifyPage() {
   const { id = '' } = useParams();
   const { request } = useAuth();
   const { t } = useTranslation();
+  const flags = useFeatureFlags();
   const [data, setData] = React.useState<GameVerificationResponse>();
   const [error, setError] = React.useState<unknown>();
   const load = React.useCallback(() => { setError(undefined); setData(undefined); void request<GameVerificationResponse>(API_PATHS.gamesVerify.replace(':id', encodeURIComponent(id))).then(setData).catch(setError); }, [id, request]);
@@ -226,7 +317,7 @@ export function GameVerifyPage() {
       </h2>{(['hashMatches', 'rollMatches', 'resultMatches'] as const).map((key, i) => <p key={key}>{t(`games.${['hashCheck', 'rollCheck', 'resultCheck'][i]}`)} {data[key] ? '✓' : '✗'}
       </p>)}
     </section>
-    <RoundCard round={data.round} />
+    <RoundCard round={data.round} />{data.round.gameCode === 'hash-racing' && flags.enabled('v10.games.racing') ? <RacingTracePanel round={data.round} /> : null}
   </>}
   </GameFrame>;
 }

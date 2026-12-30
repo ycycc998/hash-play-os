@@ -19,6 +19,9 @@ export const FEATURE_KEYS = [
   'v05.analytics',
   'v05.campaigns',
   'v05.feedback',
+  // V1.0 用户态入口：哈希赛车与每日哈希解谜
+  'v10.games.racing',
+  'v10.games.puzzle',
 ] as const;
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
@@ -30,6 +33,7 @@ export const GAME_FEATURE_FLAGS: Readonly<Partial<Record<GameCode, FeatureKey>>>
   'hash-color': 'v04.hash_color',
   'lucky-wheel': 'v04.lucky_wheel',
   'hash-flip': 'v04.hash_flip',
+  'hash-racing': 'v10.games.racing',
 };
 
 export function allFlagsOff(): FeatureFlagMap {
