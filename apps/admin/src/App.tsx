@@ -26,6 +26,8 @@ const CampaignsPage = React.lazy(() => import('@admin/pages/CampaignsPage').then
 const MessagesPage = React.lazy(() => import('@admin/pages/MessagesPage').then(m => ({ default: m.MessagesPage })));
 const FeedbackPage = React.lazy(() => import('@admin/pages/FeedbackPage').then(m => ({ default: m.FeedbackPage })));
 const AuditLogsPage = React.lazy(() => import('@admin/pages/AuditLogsPage').then(m => ({ default: m.AuditLogsPage })));
+const SupportPage = React.lazy(() => import('@admin/pages/SupportPage').then(m => ({ default: m.SupportPage })));
+const RiskPage = React.lazy(() => import('@admin/pages/RiskPage').then(m => ({ default: m.RiskPage })));
 
 /** 未登录访问管理页面 → 跳转登录页，并记住原始地址（含查询参数） */
 function RequireAdmin() {
@@ -70,6 +72,8 @@ export default function App() {
                 <Route path="messages" element={<MessagesPage />} />
                 <Route path="feedback" element={<FeedbackPage />} />
                 <Route path="audit-logs" element={<AuditLogsPage />} />
+                <Route path="support" element={<SupportPage />} />
+                <Route path="risk" element={<RiskPage />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
             </Route>

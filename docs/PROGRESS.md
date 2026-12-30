@@ -2,6 +2,28 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2026-12-31 · Agent 01 M4 V1.0 第六批后端（M4-B19 DSH 只读监控，未部署）
+
+- 迁移 `0018_v10_dsh_status.sql`：仅幂等种子开关 `v10.dsh_status`（默认 false、`requires_approval=false`），无新表；`config.ts` 增加 `DSH_READONLY_TOKEN`（`.env.example` 补充，留空则全部 401）。
+- 接口 `GET /api/dsh/status`：独立只读 Bearer token（SHA-256 + `timingSafeEqual` 恒定时间比较；用户/管理员会话 token 不可用）→ flag 门禁（`401 DSH_UNAUTHORIZED` / `403 DSH_DISABLED`）；豁免全局 300/min 限流并自带 60 次/分钟专属限流（超限 429 `RATE_LIMITED`）；`Cache-Control: no-store`；返回版本/阶段/`schemaVersion`（`_migrations` 最新）/数据库健康与连接池（PostgreSQL 真实 pg.Pool 计数、PGlite null）/300s 进程内滑窗 `p95LatencyMs` 与 `error5xxCount`/flag 总数·有效启用·待批准数/24h 活跃·新增·游戏局数·未决风控告警/telegram 模式；DB 异常返回 `503 {status:'degraded',database:'error',generatedAt}`；零 PII/密钥/pending seed，只读不写库。
+- `/api/status` 兼容追加 `schemaVersion` 与 `featureFlagsEnabled`（采用 6.13 命名）；新增 `apps/api/src/lib/metrics.ts`、`lib/dsh.ts`、`routes/dsh.ts`；错误码 `DSH_UNAUTHORIZED`/`DSH_DISABLED` 同步 shared-types、web zh/en、admin 字典与 `v10.dsh_status` 开关名称；`features-api` 同步迁移 19 / flag 22，`v10-duel` flag 列表 22。
+- 测试与验证：新增 `tests/v10-dsh.test.ts` 5 项（鉴权/开关、真实聚合与零敏感字段扫描、`/api/status` 兼容、只读行数不变、60 次专属限流）；全量 `pnpm_config_verify_deps_before_run=false pnpm test` **66 文件 672 passed / 0 failed / 0 skipped**（基线 632 + B17 7 + B18 5 + F10 23 + B19 5）；`pnpm typecheck` 退出 0。证据 `docs/evidence/m4-b19/verification.md`。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot、隧道与线上开关；未部署、未 push。M4-B16、M4-B20–B22、M4-F09/F11、M4-A04 未做。
+
+## 2026-12-31 · Agent 02 M4 V1.0 前端（M4-F10 客服中心 + 风控告警处置，未部署）
+
+- Mini App `/support`（`SupportPage.tsx`，受 `v10.support` 门禁；`FEATURE_KEYS` 增加 `v10.support`；MePage「我的」入口按 flag 显隐）：FAQ（API `support.faq.*` 文案）、我的工单列表/空态 0、提交新工单（分类 + 纯文本 1–1000 字校验）、多轮消息、1–5 满意度评价、关闭工单禁追加提示、全部纯文本防 XSS；错误码 `RATE_LIMITED` / `TICKET_CLOSED`（并重取工单）/ `FEATURE_DISABLED` 等映射；zh/en `support.*` 约 45 个新 key 全量对齐。
+- 后台 `/support`（admin `SupportPage.tsx`，`v10.support` 门禁）：状态/优先级/分类筛选 + 分页、纯文本消息记录、回复（POST reply 触发 `support_reply` 通知）、状态/优先级/分类保存（关闭工单二次确认）、分配给我、错误码提示；viewer 只读零写。
+- 后台 `/risk`（admin `RiskPage.tsx`，`v10.risk` 门禁）：规则列表与 super_admin 二次确认启停、告警状态/严重级筛选 + 分页、证据纯文本展示、显式扫描（`POST /api/admin/risk/scan`）、告警确认/误报弹窗 + 可选原因 ≤200 写审计；viewer 只读零写。
+- 后台导航 `AdminLayout` 新增按 flag 显隐的「客服中心」「风控审计」，路由 `/support`、`/risk` 懒加载；admin `lib/v10.ts` 标签与路径辅助。
+- 测试：新增 `tests/web/v10-support.test.tsx`(9)、`tests/admin/v10-support.test.tsx`(5)、`tests/admin/v10-risk.test.tsx`(5)、`tests/admin/v10-nav.test.tsx`(4)，共 23 项；全量 `pnpm_config_verify_deps_before_run=false pnpm test` **65 文件 667 passed / 0 failed / 0 skipped**（基线 632 + B17 7 + B18 5 + F10 23）；`pnpm typecheck` 退出 0；禁词扫描通过；web/admin `vite build` 输出 `/tmp`（后删除）成功且线上 `dist` 未变。证据 `docs/evidence/m4-f10/verification.md`。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot、隧道与线上开关；未部署、未 push。M4-B16、M4-B19–B22、M4-F09/F11、M4-A04 未做。
+
+## 2026-12-31 · Agent 01 M4 V1.0 第五批后端（M4-B18 风控审计，未部署）
+
+- 迁移 `0017_v10_risk_audit.sql`：`risk_rules`（种子 4 条规则均 `alert_only`：`high_frequency_invite` / `invite_rejected_burst` / `puzzle_abuse` / `admin_write_denied_burst`）、`risk_alerts`（`open/confirmed/dismissed` + 处理人 CHECK 约束与索引）；种子 `v10.risk` 默认 false（`requires_approval=false`）。
+- API：`GET /api/admin/risk/rules`、`PATCH /api/admin/risk/rules/:code`（仅 super_admin，只接受 `{enabled}`，审计 `admin.risk.rule_updated`，非超管拒绝审计 `admin.risk.write_denied`）、`GET /api/admin/risk/alerts`（status/severity 筛选 + 分页，读取前惰性扫描，按规则+对象时间窗去重）、`PATCH /api/admin/risk/alerts/:id`（confirmed/dismissed + 可选 note≤200，写 `handledBy/handledAt` 与 `admin.risk.alert_updated`，未知 404 `RISK_ALERT_NOT_FOUND`）、`POST /api/admin/risk/scan`（显式扫描，审计 `admin.risk.scanned`）；全部管理员可读，告警处置/扫描仅 super_admin/operator，viewer 拒绝并审计。
+- 检测：只读真实事实表生成告警（`invite_events` `invite_bound` 按邀请人 / `bind_rejected` 按用户；`user_puzzle_attempts` 失败按用户；`audit_logs` admin `%write_denied` 按管理员且 `user_id=null`），默认仅告警不修改用户状态，evidence 不存完整 IP；错误码 `RISK_RULE_NOT_FOUND`/`RISK_ALERT_NOT_FOUND` 同步 web zh/en 与 admin 字典/开关名称，`features-api` 同步迁移 18 / flag 21，`v10-duel` flag 列表 21。
+- 测试与验证：新增 `tests/v10-risk.test.ts` 5 项；全量 `pnpm_config_verify_deps_before_run=false pnpm test` **61 文件 644 passed / 0 failed / 0 skipped**（基线 632 + B17 7 + B18 5）；`pnpm typecheck` 退出 0。证据 `docs/evidence/m4-b18/verification.md`。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot、隧道与线上开关；未部署、未 push。M4-F10 前端、M4-B19–B22、M4-A04 未做。
+
 ## 2026-12-31 · Agent 01 M4 V1.0 第四批后端（M4-B17 客服中心多轮工单，未部署）
 
 - 迁移 `0016_v10_support_tickets.sql`：`feedback_tickets` 追加 `assigned_admin_id`/`priority`/`category`/`rating`（CHECK 约束 + 索引），新增 `ticket_messages`（`sender_type ∈ user/admin/system`，纯文本 1–1000 字），历史反馈与回复 `NOT EXISTS` 幂等回填；种子 `v10.support` 默认 false（`requires_approval=false`）。

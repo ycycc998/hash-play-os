@@ -30,6 +30,9 @@ import { registerAdminCrmRoutes } from './routes/admin-crm';
 import { registerCampaignRoutes } from './routes/campaigns';
 import { registerFeedbackRoutes } from './routes/feedback';
 import { registerSupportRoutes } from './routes/support';
+import { registerRiskRoutes } from './routes/risk';
+import { registerDshRoutes } from './routes/dsh';
+import { RequestMetrics } from './lib/metrics';
 import { registerPuzzleRoutes } from './routes/puzzles';
 import { registerDuelRoutes } from './routes/duels';
 import { registerTeamChallengeRoutes } from './routes/team-challenges';
@@ -139,7 +142,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<AppBund
       timeWindow: config.rateLimitWindowMs,
       allowList: (request) => {
         const path = request.url.split('?')[0];
-        return path === API_PATHS.status || path === API_PATHS.health;
+        return path === API_PATHS.status || path === API_PATHS.health || path === API_PATHS.dshStatus;
       },
       errorResponseBuilder: () => new AppError(429, ERROR_CODES.RATE_LIMITED, 'Too many requests'),
     });
@@ -244,12 +247,31 @@ export async function createApp(options: CreateAppOptions = {}): Promise<AppBund
     });
   });
 
+  const metrics = new RequestMetrics();
+  app.addHook('onResponse', async (_request, reply) => {
+    metrics.record(reply.statusCode, reply.elapsedTime);
+  });
+  const poolInfo =
+    handle && driver === 'postgres'
+      ? () => {
+          const pool = (handle as unknown as { raw: { totalCount?: number; idleCount?: number; waitingCount?: number } })
+            .raw;
+          return {
+            totalCount: Number(pool.totalCount ?? 0),
+            idleCount: Number(pool.idleCount ?? 0),
+            waitingCount: Number(pool.waitingCount ?? 0),
+          };
+        }
+      : null;
+
   const ctx: AppContext = {
     config,
     db,
     driver,
     startedAt,
     inviteEnv: { botUsername: config.botUsername, webappUrl: config.webappUrl },
+    metrics,
+    poolInfo,
   };
 
   const requireUser = makeRequireUser(db);
@@ -262,6 +284,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<AppBund
   registerGameRoutes(app, ctx, requireUser, requireAdmin);
   registerPointRoutes(app, ctx, requireUser, requireAdmin);
   registerStatusRoutes(app, ctx);
+  registerDshRoutes(app, ctx);
   registerAuthRoutes(app, ctx, requireUser);
   registerMeRoutes(app, ctx, requireUser);
   registerInviteRoutes(app, ctx, requireUser);
@@ -273,6 +296,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<AppBund
   registerCampaignRoutes(app, ctx, requireUser, requireAdmin);
   registerFeedbackRoutes(app, ctx, requireUser, requireAdmin);
   registerSupportRoutes(app, ctx, requireUser, requireAdmin);
+  registerRiskRoutes(app, ctx, requireAdmin);
   registerPuzzleRoutes(app, ctx, requireUser, requireAdmin);
   registerDuelRoutes(app, ctx, requireUser);
   registerTeamChallengeRoutes(app, ctx, requireUser, requireAdmin);

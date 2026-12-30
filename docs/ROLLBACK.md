@@ -68,3 +68,15 @@ API 仍在 `127.0.0.1:4000` 运行，只是外网不可达。
 - 因此若恢复到 `0009` 之前的数据库备份，**必须同时把代码切回 `0b95f62`**（V0.4 B05–B07 之前，迁移仅到 `0008`）；只还原数据库、保留 main 代码会让已登录用户请求报缺列 500。
 - 若只回滚代码而保留已迁移数据库：`0009`–`0011` 为纯增量，`0b95f62` 代码可正常运行，无需还原数据库、不丢数据。
 - 已在副本完成备份 → 迁移 → 还原演练，见 `V05_GROWTH_ACCEPTANCE.md` §5.5；切勿直接使用 `deploy/rollback.sh`（会停隧道、误杀 bot、不带 `MIGRATIONS_MAX` 重跑迁移）。
+
+### M4 V1.0 `0016` / `0017` 回滚注意（2026-12-31）
+
+> 迁移器只正向执行 `database/migrations/*.sql`，没有按编号自动 down 的机制；`database/rollbacks/` 仅存放**人工执行**的回滚脚本。执行任何 down/删表前必须先停 API/写入并按 `deploy/backup.sh` 备份，且确认可以丢弃对应业务数据；不要用 `deploy/rollback.sh` 做局部迁移回滚（它会停隧道/杀进程/整库恢复）。
+
+- **`0016_v10_support_tickets.sql`（M4-B17 客服中心）为纯增量**：`feedback_tickets` 追加可空/带默认值的 `assigned_admin_id / priority / category / rating`，新增 `ticket_messages`，种子 `v10.support` 默认关闭，并幂等回填历史反馈/回复为初始消息。
+  - 只回滚代码、保留已迁移库：旧代码不会查询新增列/表（`feedback_tickets` 新列均有默认值或可空），可正常运行、不丢数据；保持 `v10.support=false`。
+  - 如需真正移除 schema（会丢失工单多轮消息与评分/分类/优先级/分派信息），使用人工脚本 [`database/rollbacks/0016_down.sql`](../database/rollbacks/0016_down.sql)（不会自动执行；按 `BEGIN/COMMIT` 删除 `v10.support`、`DROP ticket_messages`、移除 `feedback_tickets` 的 `rating/category/priority/assigned_admin_id` 列并删除 `_migrations` 中 `0016` 记录；原 `feedback_tickets`/`feedback_replies` 数据不受回填清理影响）。若 0017 也已应用，建议先执行 `0017_down.sql` 再执行 `0016_down.sql`。
+- **`0017_v10_risk_audit.sql`（M4-B18 风控审计）为纯增量**：新建 `risk_alerts`（FK→`risk_rules`）与 `risk_rules`，种子 4 条规则与 `v10.risk` 默认关闭；旧代码不查询这两张表。
+  - 只回滚代码：保持 `v10.risk=false` 即可，无需还原数据库、不丢数据。
+  - 需要移除 schema：使用人工脚本 [`database/rollbacks/0017_down.sql`](../database/rollbacks/0017_down.sql)（不会自动执行；按 `BEGIN/COMMIT` 删除 `v10.risk`、`DROP risk_alerts`、`DROP risk_rules` 并删除 `_migrations` 中 `0017` 记录）。**会丢弃全部风控告警与处置记录**。
+- 当前内测站 `.pglite` 仍为 `0015`，`0016` / `0017` 仅用于本地测试内存 PGlite（`0017` 下滚脚本若需验证请只在独立临时库执行）。

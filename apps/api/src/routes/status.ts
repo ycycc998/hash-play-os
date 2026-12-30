@@ -8,6 +8,7 @@ import {
 } from '@hash-play/shared-types';
 import type { FastifyInstance } from 'fastify';
 import type { AppContext } from '../context';
+import { getFeatureFlagStats, getSchemaVersion } from '../lib/dsh';
 import { readTestsSummary, summarizeTasksFile } from '../lib/status';
 
 export function registerStatusRoutes(app: FastifyInstance, ctx: AppContext): void {
@@ -30,6 +31,14 @@ export function registerStatusRoutes(app: FastifyInstance, ctx: AppContext): voi
     const connected = configured && config.telegramLive;
     const mode = config.telegramLive ? (configured ? 'live' : 'missing-token') : configured ? 'standby' : 'disabled';
 
+    const schemaVersion = await getSchemaVersion(ctx.db);
+    let featureFlagsEnabled = 0;
+    try {
+      featureFlagsEnabled = (await getFeatureFlagStats(ctx.db)).enabled;
+    } catch {
+      featureFlagsEnabled = 0;
+    }
+
     const body: StatusResponse = {
       version: APP_VERSION,
       stage: CURRENT_STAGE,
@@ -49,6 +58,8 @@ export function registerStatusRoutes(app: FastifyInstance, ctx: AppContext): voi
         tag: config.releaseTag,
         publishedAt: config.releasePublishedAt,
       },
+      schemaVersion,
+      featureFlagsEnabled,
       generatedAt: new Date().toISOString(),
     };
     return body;

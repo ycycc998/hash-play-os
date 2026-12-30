@@ -4,7 +4,7 @@
 > 最近同步：2026-12-30（Asia/Phnom_Penh）。
 
 ## 当前快照（2026-12-30）
-- **代码**：`main` @ `bf8a466`（PR #3 合并，含 M4-B13–B15 与 M4-F07/F08/F12）+ 开发分支 M4-B17 客服中心（未合并/未部署）；全量测试 **60 文件 639 passed / 0 failed / 0 skipped**；`pnpm typecheck` 退出 0；迁移至 `0016_v10_support_tickets.sql`；20 个 flag（`v10.support` 默认关闭）。
+- **代码**：`main` @ `2ad9c04`（PR #4 合并，含 M4-B13–B17 与 M4-F07/F08/F12）+ 开发分支 M4-B18 风控审计 + M4-F10 前端 + M4-B19 DSH（未合并/未部署）；全量测试 **66 文件 672 passed / 0 failed / 0 skipped**；`pnpm typecheck` 退出 0；迁移至 `0018_v10_dsh_status.sql`；22 个 flag（`v10.risk` / `v10.dsh_status` 默认关闭）。
 - **内测站**：`127.0.0.1:4000` / `https://www.hashtoy.shop` 运行 **M4-B15 构建**（2026-12-30 20:42，19 个 flag 已开启；种子宝箱池 `explore_basic` / `explore_frame` 仍 `enabled=false` 待按需启用）。
 - **待部署**：M4-F08（团队/闯关/宝箱页）与好友对战页已合入 `main`，尚未重新构建部署到内测站。
 - **详细任务与验收**：已完成证据见 `docs/TASKS.md`、`docs/PROGRESS.md`、`docs/evidence/`；剩余任务见 `docs/M4_TASKS.md` 与 `docs/TASKS.md` 文末「M4 / V1.0 剩余任务」。
@@ -49,11 +49,14 @@
 - **M4-F07**：哈希赛车（低端降级进度条）+ 每日解谜 + 好友对战页 `/duel`；已部署赛车/解谜，对战页已合入待部署
 - **M4-F08**：团队挑战 `/team`、哈希闯关 `/stages`、探索宝箱 `/chest`、游戏大厅入口；已合入 `main`（`bf8a466`），**未部署内测**
 - **M4-F12**：路由级懒加载与首屏体积优化（43 项 Chrome 检查）；已随 V1.0 部署
-- **M4-B17**：客服中心多轮工单 API（`v10.support`、迁移 `0016`、`tests/v10-support.test.ts` 7 项）；开发完成，未部署/未合并
-- 证据：`docs/evidence/m4-b13/`、`m4-b14/`、`m4-b15/`、`m4-b17/`、`m4-f07/`、`m4-f08/`、`m4-f12/`
+- **M4-B17**：客服中心多轮工单 API（`v10.support`、迁移 `0016`、`tests/v10-support.test.ts` 7 项）；已合入 main（未部署）
+- **M4-B18**：风控审计 API（`v10.risk`、迁移 `0017`、`tests/v10-risk.test.ts` 5 项）；开发完成，未部署/未合并
+- **M4-F10**：Mini App 客服中心 `/support` + 后台客服工作台 `/support` + 风控告警处置页 `/risk`（`tests/web/v10-support.test.tsx` 9、`tests/admin/v10-support.test.tsx` 5、`tests/admin/v10-risk.test.tsx` 5、`tests/admin/v10-nav.test.tsx` 4）；开发完成，未部署/未合并
+- **M4-B19**：DSH 只读监控 `GET /api/dsh/status`（`v10.dsh_status`、`DSH_READONLY_TOKEN`、迁移 `0018`、`tests/v10-dsh.test.ts` 5 项）；开发完成，未部署/未合并
+- 证据：`docs/evidence/m4-b13/`、`m4-b14/`、`m4-b15/`、`m4-b17/`、`m4-b18/`、`m4-b19/`、`m4-f07/`、`m4-f10/`、`m4-f08/`、`m4-f12/`
 
 ### 下一步待做（按优先级，详见 `docs/M4_TASKS.md` 与 `docs/TASKS.md` 文末）
-- **P0 治理/安全**：`M4-B18` 风控审计 + `M4-F10` 客服/风控前后台页面（依赖 M4-B17 已完成）；`M4-B19` DSH 只读监控 `GET /api/dsh/status`；`M4-B22` 安全与性能专项
+- **P0 治理/安全**：`M4-B22` 安全与性能专项（M4-B17/B18/F10/B19 已完成）
 - **P0 验收/发布门禁**：`M4-A04` V1.0 扩展玩法/客服/风控独立验收；`M4-A05` 商业化默认关闭审查；`M4-A06` DSH/压测/PostgreSQL 恢复演练；`M4-A07` V1.0 完整交付验收（含 Telegram 真机，缺设备标 `BLOCKED`）
 - **P2 扩展**：`M4-B16` 游戏工厂 + `M4-F09` 后台 UI
 - **P2 商业化预留（需创始人批准 + 法务/平台政策审核，默认关闭）**：`M4-B20` 会员/订阅/广告框架 + `M4-B21` 第三方接入骨架 + `M4-F11` 后台占位与受控开关

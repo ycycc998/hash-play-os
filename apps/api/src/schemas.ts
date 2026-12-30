@@ -399,6 +399,30 @@ export const updateAdminSupportTicketSchema = z
   .strict()
   .refine((v) => Object.keys(v).length > 0, 'At least one field is required');
 
+// ---------- V1.0 风控审计（M4-B18，受 v10.risk 门禁） ----------
+export const riskRuleCodeParamsSchema = z.object({ code: z.string().regex(/^[a-z0-9_]{1,64}$/) });
+
+export const updateAdminRiskRuleSchema = z.object({ enabled: z.boolean() }).strict();
+
+export const riskAlertsQuerySchema = z.object({
+  status: z.enum(['open', 'confirmed', 'dismissed']).optional(),
+  severity: z.enum(['low', 'medium', 'high']).optional(),
+  page: z.coerce.number().int().min(1).max(1000000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export const updateAdminRiskAlertSchema = z
+  .object({
+    status: z.enum(['confirmed', 'dismissed']),
+    note: z
+      .string()
+      .trim()
+      .max(200)
+      .refine((v) => !/[\u0000-\u001f\u007f]/.test(v), 'Note contains control characters')
+      .optional(),
+  })
+  .strict();
+
 export const updateUserStatusSchema = z
   .object({
     status: z.enum(['active', 'banned']),
