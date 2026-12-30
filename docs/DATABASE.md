@@ -163,3 +163,17 @@ PostgreSQL 17 方言（兼容 PGlite），全程 `CREATE TABLE/INDEX IF NOT EXIS
 新增开关种子（全部默认 `enabled=false`、`requires_approval=false`）：`v05.crm`、`v05.analytics`、`v05.campaigns`、`v05.feedback`。`v05.campaigns` 若涉及商业化活动仍须另行审批（见 D-46）。
 
 本地验证仅用独立 PGlite（测试内存库与 `artifacts/tmp-pglite-v05b` 隔离目录），未对运行中 `.pglite` 执行迁移。
+
+## M4 第四批迁移（`0013_v10_social_factory.sql`，M4-B13，未应用到运行库）
+
+PostgreSQL 17 方言（兼容 PGlite），全程 `IF NOT EXISTS` / `ON CONFLICT DO NOTHING` 幂等；不改写 0000–0012。无投注/赔率/奖池/充值/提现/可交易奖励字段；`puzzle_definitions` 不存答案明文，`user_puzzle_attempts.submitted_answer` 仅存归一化答案的 `sha256(period_key + ':' + answer)` 64 位小写 hex。
+
+| 对象 | 主键 / 字段 | 约束与用途 |
+| --- | --- | --- |
+| `game_modules` 种子 | `hash-racing`（`sort_order=7`，默认 `enabled=false`） | 仅 flag `v10.games.racing` 开启后才可游玩；`game_rule_versions` 追加 `('hash-racing', 1)` 规则快照（`options: track_1..track_5`） |
+| `puzzle_definitions` | `id` uuid PK；`period_key`、`difficulty`、`prompt_key`、`params_json` jsonb、`answer_hash`、`reward_hp`、`reward_xp`、`enabled`、`created_at` | `period_key` 格式 `YYYY-MM-DD` 唯一（`puzzle_definitions_period_key_uq`）；`difficulty IN (easy,normal,hard)`；`prompt_key` 1–128；`answer_hash` 64 位小写 hex；奖励非负整数；`params_json` 必须为 JSON object；索引 `(enabled, period_key DESC)` |
+| `user_puzzle_attempts` | `id` uuid PK；`user_id` FK `users`、`puzzle_id` FK `puzzle_definitions`、`submitted_answer`、`solved`、`attempt_no`、`created_at` | `attempt_no > 0`；`submitted_answer` 1–64（实际为 64 位答案哈希）；唯一索引 `(user_id, puzzle_id, attempt_no)`、每人每题仅 1 条 `solved=true` 的部分唯一索引 `user_puzzle_attempts_solved_uq`；索引 `(user_id, created_at DESC)`、`(puzzle_id, created_at DESC)` |
+
+新增开关种子（`ON CONFLICT DO NOTHING`，均 `requires_approval=false`、默认 `enabled=false`）：`v10.games.racing`、`v10.games.puzzle`。
+
+本地验证仅用测试内存 PGlite 与 `artifacts/tmp-pglite-v10b13` 隔离目录（4010 临时实例），未对运行中 `.pglite` 执行迁移。

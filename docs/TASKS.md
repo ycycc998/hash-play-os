@@ -208,3 +208,10 @@
 
 V0.5 前端验证实跑：定向新增 7 文件 52 passed；既有前端回归 9 文件 117 passed；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 47 文件 509 项中 **504 passed / 5 failed**（457 基线 + 本次 52 项全部通过；5 项失败均来自同一工作区另一 chat 未提交的 V1.0 改动：`0013_v10_social_factory.sql`/新增 flag 与 `GameCode`/新错误码未同步文案，详见 [verification](evidence/m4-f05-f06/verification.md) §3）；`pnpm_config_verify_deps_before_run=false pnpm --filter web typecheck` 退出 0，admin/根 tsc 仅剩另一 chat `GamesPage.tsx` 因 `hash-racing` 的 4 条错误；4010 + `artifacts/tmp-pglite-v05-front` 独立 HTTP 冒烟 57 项通过、真实 Chrome 冒烟 29 项通过（390×844 无横向溢出）；web/admin 构建到 `/tmp` 成功且线上 `dist` 未变。未改 apps/api、database、packages 后端逻辑（仅 admin API 客户端 `HttpMethod` 增加 `PUT` 以调用既有 `PUT /api/admin/users/:id/tags`）。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot、隧道与线上开关，未 push。M4-A03 独立验收未做。
 
+## Agent 01 · M4 / V1.0 第一批后端（M4-B13，未部署）
+
+| ID | 任务 | 负责 | 状态 | 备注 |
+| --- | --- | --- | --- | --- |
+| M4-B13 | 迁移 `0013_v10_social_factory.sql` + 哈希赛车（`hash-racing` + `/trace`）与哈希解谜（`hash-puzzle`）API | Agent 01 | PASS（开发自测完成；Agent 03 独立验收未做） | `tests/v10-racing.test.ts` 10 项 + `tests/v10-puzzle.test.ts` 8 项：新 flag `v10.games.racing` / `v10.games.puzzle` 与 `hash-racing` 模块默认 false，flag 关 403 `FEATURE_DISABLED`、flag 开+模块关 403 `GAME_DISABLED`；赛车复用承诺-揭示与跨游戏 5 次/日 `game_complete`，轨迹与 `verify` 由 `deriveRacingTrace` 复算并与独立 Node crypto 逐帧一致，篡改轮次 `valid=false`，幂等重试返回原轮，无投注/赔率/奖池字段；解谜 `GET /api/puzzles/today` 响应无 `answer/answerHash`，库内仅存 `sha256(period:n)` 答案哈希，错误计次 5 次/人/题，用尽 409 `PUZZLE_ATTEMPTS_EXHAUSTED`、已解出 409 `PUZZLE_ALREADY_SOLVED`，固定 3 HP/8 XP 幂等账本（`puzzle:<id>:HP|XP`），并发正确仅 1 次发奖，同用户 60 秒 20 次跨题提交 429 `RATE_LIMITED`；管理端 `GET/POST /api/admin/puzzles`、`PATCH /api/admin/puzzles/:id` 写审计、viewer 403 并审计；证据见 `docs/evidence/m4-b13/` |
+
+验证实跑：定向 2 文件 18 passed；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 49 文件 527 passed / 0 failed / 0 skipped（基线 509 + 新 18）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；4010 + `artifacts/tmp-pglite-v10b13` 独立 HTTP 冒烟 25 项通过并已停止临时进程。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot 与隧道，未开启任何线上开关，未 push。M4-F07/F08 前端、M4-B14..B18、M4-A04 未做。

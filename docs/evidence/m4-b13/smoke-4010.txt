@@ -1,0 +1,26 @@
+PASS /api/status 200 version=0.2.0
+PASS admin login 200
+PASS 15 feature flags incl. v10
+PASS v10 flags default false
+PASS admin puzzles flag off 403 FEATURE_DISABLED
+PASS dev login 200
+PASS puzzles today flag off 403 FEATURE_DISABLED
+PASS racing play flag off 403 FEATURE_DISABLED
+PASS enable v10.games.racing (isolated temp DB)
+PASS enable v10.games.puzzle (isolated temp DB)
+PASS flag on + module off 403 GAME_DISABLED
+PASS enable hash-racing module
+PASS racing play 200
+PASS independent roll/outcome match
+PASS trace valid + winner matches
+PASS verify valid true
+PASS racing idempotent retry returns same round
+PASS puzzle today 200
+PASS puzzle today has no answer field
+PASS puzzle answer solvable from prefix, not leaked in response
+PASS puzzle wrong answer counts attempt
+PASS puzzle correct grants fixed 3 HP / 8 XP
+PASS puzzle repeat submit 409 PUZZLE_ALREADY_SOLVED
+PASS admin create puzzle 201 no answerHash in response
+PASS admin list puzzles 2 items
+SMOKE PASS 25

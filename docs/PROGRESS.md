@@ -2,6 +2,13 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2026-12-30 · Agent 01 M4 V1.0 第一批后端（M4-B13，未部署）
+
+- 接手同一工作区上一 agent 未提交的 V1.0 草稿（未回退）：补齐 `hash-racing` 校验/轨迹复算、实现每日哈希解谜完整 API 与管理端出题/启停，同步错误码与中英文案，修正 0013 尝试记录约束以只存答案哈希。
+- 迁移 `database/migrations/0013_v10_social_factory.sql`：追加 `hash-racing` 模块（默认 `enabled=false`）与规则快照 v1，新建 `puzzle_definitions` / `user_puzzle_attempts`（答案只存哈希；每人每题唯一 attempt_no 与仅 1 条 solved 索引），种子 `v10.games.racing` / `v10.games.puzzle` 默认关闭。未对 `.pglite` 执行，未碰线上 4000。
+- 接口：`GET /api/games/racing/rounds/:id/trace`（flag 门禁）；`GET /api/puzzles/today`、`POST /api/puzzles/:id/submit`、`GET/POST /api/admin/puzzles`、`PATCH /api/admin/puzzles/:id`（`v10.games.puzzle` 门禁、viewer 写先审计再 403）。解谜固定 3 HP/8 XP、幂等账本 `puzzle:<id>:HP|XP`；用尽 `PUZZLE_ATTEMPTS_EXHAUSTED`(409)、已解出 `PUZZLE_ALREADY_SOLVED`(409)。
+- 验证：新增 `tests/v10-racing.test.ts`（10 项）与 `tests/v10-puzzle.test.ts`（8 项），定向 2 文件 18 passed；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 49 文件 527 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0；4010 + `artifacts/tmp-pglite-v10b13` 独立 HTTP 冒烟 25 项通过并已停止临时进程。证据见 `docs/evidence/m4-b13/`。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot、隧道与线上开关，未 push。M4-F07/F08、M4-B14..B18、M4-A04 未做。
+
 ## 2026-12-30 · 复核 M4-F01/F02 前端交付并补证据
 
 - 确认 M4-F01/F02 已在 `10d850a`（web `FeatureFlagsProvider`/`useFeatureFlags` + 三款新游戏双开关门禁）、`d946f98`（admin 功能开关页）、`5f4c418`（文档）交付，本次未重复实现、未改业务代码。

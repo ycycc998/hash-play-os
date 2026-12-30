@@ -2,6 +2,18 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [Unreleased] — 2026-12-30 · V1.0 M4-B13 哈希赛车与每日哈希解谜（未部署）
+
+### Added
+- 迁移 `0013_v10_social_factory.sql`（幂等）：`hash-racing` 模块/规则快照、`puzzle_definitions`、`user_puzzle_attempts`、flag 种子 `v10.games.racing` / `v10.games.puzzle`（全部默认关闭）。
+- 哈希赛车：`deriveRacingTrace` 纯函数（5 赛道 × 12 步、冠军末帧 +1000、稳定排名）、`GET /api/games/racing/rounds/:id/trace` 返回 `RacingTraceResponse`、`verify` 复算赛车结果；复用承诺-揭示/幂等/跨游戏每日 5 次 `game_complete`。
+- 每日哈希解谜：`GET /api/puzzles/today`（响应不含答案/answerHash）、`POST /api/puzzles/:id/submit`（5 次/人/题、60 秒 20 次跨题限流、固定 3 HP/8 XP 幂等账本、并发仅 1 次发奖）、管理端 `GET/POST /api/admin/puzzles` 与 `PATCH /api/admin/puzzles/:id`（审计、viewer 403 并审计）。
+- 错误码 `PUZZLE_ATTEMPTS_EXHAUSTED`（与既有 `PUZZLE_NOT_FOUND`/`PUZZLE_ALREADY_SOLVED` 同步 web/admin 中英文案）；admin 功能开关名称补 `v10.games.racing`/`v10.games.puzzle`；web 字典补 `games.hash-racing`、赛道选项与 `puzzles.hash_prefix.prompt`。
+- 测试：`tests/v10-racing.test.ts`（10 项）与 `tests/v10-puzzle.test.ts`（8 项）。
+
+### Verification
+- 定向 2 文件 18 passed；全量 `pnpm test` 49 文件 527 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0；4010 + `artifacts/tmp-pglite-v10b13` 独立 HTTP 冒烟 25 项通过并已停临时进程；证据 `docs/evidence/m4-b13/`。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot 与隧道，未开任何线上开关，未 push。
+
 ## [0.4.0-alpha] — 2026-12-30 · M4-F01/F02 复核证据补充
 
 - 无业务代码改动；补 `docs/evidence/m4-f01-f02/`（定向 31 passed、相关回归 90 passed、禁词 0 命中、`/tmp` 构建成功且线上 dist 未变）与 `TASKS.md`/`PROGRESS.md` 复核记录。

@@ -667,3 +667,34 @@ interface EquippedCosmetics { avatar: string | null; frame: string | null; badge
 
 - 新增错误码：`CAMPAIGN_NOT_FOUND`、`CAMPAIGN_INACTIVE`、`CAMPAIGN_ALREADY_JOINED`、`TEMPLATE_NOT_FOUND`、`TEMPLATE_ALREADY_EXISTS`、`FEEDBACK_NOT_FOUND`（admin/web 中英文案已同步）。
 - 与草案差异：消息自动化复用 `v05.campaigns` 开关（0012 仅种 4 个 `v05.*` flag，不新增迁移）；模板筛选按迁移实际列 `audience_filter`（仅等级范围），通知类型固定为 `campaign_notice`；反馈工单表按迁移实际列为 `body/status`（无草案 `category/reply` 列，回复存 `feedback_replies`），状态枚举 `open|replied|closed`。
+
+## V1.0 第一批后端（M4-B13，哈希赛车与每日哈希解谜，未部署）
+
+> 全部默认关闭：`0013_v10_social_factory.sql` 种子 `v10.games.racing`、`v10.games.puzzle` 均 `enabled=false` 且 `requires_approval=false`；`hash-racing` 模块默认 `enabled=false`。新能力一律受「flag + 模块（赛车）」双层门禁；用户接口需用户 token，管理端需独立管理员 token，未登录/跨身份 `401`。仅免费娱乐：无投注/赔率/奖池/充值/提现/可交易奖励字段；赛车仅沿用固定 `game_complete` HP/XP（每日跨游戏 5 次），解谜仅固定 HP/XP 每日一次。
+
+### 哈希赛车（`hash-racing`，受 `v10.games.racing` 门禁）
+
+- 复用既有流程：`GET /api/games/commitment` → `POST /api/games/:code/play`（`code=hash-racing`，`option ∈ track_1..track_5`，支持 `clientSeed? / idempotencyKey? / commitmentHash?`），响应结构与现有 3+3 款一致为 `PlayGameResponse = { round, nextCommitment }`。`outcome = RACING_TRACKS[roll % 5]`，`hit = option === outcome`；`verify` 与 `history` 兼容，`verify` 对赛车额外复算轨迹冠军与 `outcome/hit` 一致。
+- **公开复算算法（纯函数 `deriveRacingTrace(serverSeed, clientSeed, nonce)`，`packages/game-engine`）**：
+  1. `roll = parseInt(HMAC_SHA256(key=serverSeed, msg=clientSeed + ":" + nonce) 前 8 位 hex, 16) % 10000`（同既有 `hmac-sha256-first8-mod10000-v1`）。
+  2. 冠军赛道下标 `roll % 5`，即 `track_{roll%5+1}`。
+  3. 5 条赛道 `trackIndex=0..4`、每赛道 12 步（`RACING_STEPS=12`）：第 `step=0..11` 步增益 = `HMAC_SHA256(key=serverSeed, msg=clientSeed + ":" + nonce + ":racing:" + step + ":" + trackIndex)` 首字节 % 10，每步累计写入 `frames[step]`。
+  4. 冠军赛道在末帧额外 `+1000`（`RACING_WINNER_BONUS`），保证冠军分数严格第一（其余赛道最高 `12×9=108`）。
+  5. 名次按 `score` 降序、同分按 `trackIndex` 升序稳定排序；`tracks[].score = 末帧分数`，`rank` 从 1 开始。
+- `GET /api/games/racing/rounds/:id/trace`：需用户 token + `v10.games.racing`；仅本人 `hash-racing` 轮次（他人/非赛车/不存在 `404 NOT_FOUND`，非法 UUID `400`）。响应 `RacingTraceResponse = { round: GameRound, trace: { trackCount: 5, steps: 12, winner, ranking[5], tracks[{ track, rank, score, frames[12] }] }, valid }`；`valid = hashMatches && rollMatches && outcomeMatches`，篡改轮次返回 `false`。`/play` 在 flag 关 `403 FEATURE_DISABLED`、flag 开+模块关 `403 GAME_DISABLED`；历史与轨迹在模块关闭后仍可读。
+
+### 每日哈希解谜（`hash-puzzle`，受 `v10.games.puzzle` 门禁）
+
+- 每日一题：`periodKey = Asia/Phnom_Penh`（UTC+7 固定偏移）自然日 `YYYY-MM-DD`。当天无定义时由 `buildDailyPuzzle(periodKey)` 确定性生成并入库（最小 `n∈[0,9999]` 使 `sha256(periodKey + ":" + n)` 以 `params.prefix` 开头；初始前缀取 `sha256("hash-puzzle:" + periodKey)` 前 3 位 hex，无解则前缀 +1 取模重试）。入库仅存 `params_json` 与 `answer_hash = sha256(periodKey + ":" + answer)`，**不存答案明文**；答案尝试记录 `user_puzzle_attempts.submitted_answer` 也仅存该 SHA-256 哈希（1–64 hex）。
+- 尝试上限：`PUZZLE_MAX_ATTEMPTS = 5` 次/人/题（题即日）；另同一用户 60 秒内跨题最多 20 次提交（`429 RATE_LIMITED`）。用户行锁串行化提交，DB 唯一索引兜底 `(user_id, puzzle_id, attempt_no)` 与每人每题仅 1 条 `solved=true`。
+
+| 接口 | 请求 / 响应 | 权限与审计 |
+| --- | --- | --- |
+| `GET /api/puzzles/today` | `200 PuzzleTodayResponse = { puzzle: PuzzleItem, timezone: "Asia/Phnom_Penh" }`；`PuzzleItem = { id, periodKey, difficulty, promptKey, params{algorithm:"sha256-prefix-v1", salt, prefix, rangeMin, rangeMax}, rewardHp, rewardXp, solved, solvedAt, attemptsUsed, attemptsRemaining, attemptsExhausted, timezone }`；**绝不返回答案明文或 `answer_hash`/`answerHash`**；响应 `Cache-Control: no-store`；今日题目不存在/被禁用 `404 PUZZLE_NOT_FOUND` | 用户 token + flag |
+| `POST /api/puzzles/:id/submit` | 严格 `{ answer: string }`（trim 后 1–32，归一为 0–9999 整数，非法 `400 VALIDATION_ERROR`，不计次）；题目不存在/禁用 `404 PUZZLE_NOT_FOUND`；已解出 `409 PUZZLE_ALREADY_SOLVED`；已用尽 `409 PUZZLE_ATTEMPTS_EXHAUSTED`；否则记录 1 次尝试并 `200 SubmitPuzzleResponse = { correct, solved, attemptsUsed, attemptsRemaining, puzzle, points, granted? }`（错误答：`correct=false`，剩余为 0 时 `attemptsExhausted=true` 但仍 200；正确答：`correct=solved=true`、`granted={ hp, xp }` 固定 3 HP / 8 XP，写幂等账本 `puzzle:<puzzleId>:HP` / `:XP`（reason `puzzle_solve`, refType `puzzle`）并返回最新 `points`）；响应不含答案/哈希 | 用户 token + flag；`users` 行锁；`RATE_LIMITED` 429 |
+| `GET /api/admin/puzzles` | `{ items: AdminPuzzleItem[] }`，含 `id, periodKey, difficulty, promptKey, params, rewardHp, rewardXp, enabled, createdAt, attemptCount, solvedCount`；不返回 `answer`/`answerHash` | 全部管理员 + flag |
+| `POST /api/admin/puzzles` | 严格 `{ periodKey(YYYY-MM-DD), difficulty?(easy|normal|hard), promptKey(1–128), params?(algorithm 固定 sha256-prefix-v1、salt=periodKey、prefix 3 位 hex、rangeMin≤rangeMax≤999999), answer(1–32), rewardHp?(0–100), rewardXp?(0–100), enabled? }`；服务端归一答案并只存 `answer_hash`，缺省 `params` 按答案哈希前 3 位派生前缀，缺省奖励 3 HP / 8 XP、`enabled=true`；重复 `periodKey` `409`；`201 { puzzle }` | super_admin/operator；审计 `admin.puzzle.created`（不记答案） |
+| `PATCH /api/admin/puzzles/:id` | 严格 `{ enabled: boolean }`；未知 `404 PUZZLE_NOT_FOUND`；`200 { puzzle }` | super_admin/operator；审计 `admin.puzzle.enabled_changed`（before/after）；`viewer` 拒绝并写 `admin.puzzle.write_denied` |
+
+- 新增错误码：`PUZZLE_NOT_FOUND`、`PUZZLE_ALREADY_SOLVED`、`PUZZLE_ATTEMPTS_EXHAUSTED`（已同步 `ERROR_CODES` 与 web/admin 中英文案；admin 功能开关页补充 `v10.games.racing` / `v10.games.puzzle` 名称）。
+- 与草案差异：解谜独立表按 0013 实现；`PUZZLE_MAX_ATTEMPTS=5`（草案示例为 3）；`PUZZLE_ALREADY_SOLVED` HTTP 409，次数用尽为新增 `PUZZLE_ATTEMPTS_EXHAUSTED`(409)；答案尝试记录存 64 位答案哈希而非明文。
