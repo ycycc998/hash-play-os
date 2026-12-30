@@ -2,6 +2,13 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2026-12-30 12:50 · G08 · `chat_type` 归因（并复核线上增长页）
+
+- 问题：G05 所有分享按钮把渠道写死 `--dm`，消息被转发到群再点开时 `byChannel` 仍记私聊，group/channel 行永远是 0。
+- 改动：`validateInitData` 返回 `chatType`（Telegram 直链打开时下发的 `sender|private|group|supergroup|channel`）→ `routes/auth.ts` → `loginWithTelegram` → `attemptBindInvite` → `resolveInviteRef` 优先用 `shareChannelFromChatType`，取不到再退回 `start_param` 的 `--渠道` 后缀；开关关闭时整段不生效。不改表结构。
+- 验证：`tests/growth-attribution.test.ts` 15 → 28 项（五类 chat_type 映射、无后缀旧链接可归因、未知 chat_type 退回后缀、无 chat_type 行为不变、开关关闭不生效）；全量 `pnpm test` **52 文件 561 passed / 0 failed / 0 skipped**；`pnpm typecheck` 退出 0。未部署（线上 API 跑的是 `.runtime/deploy-v05-3df3768` 快照），未改线上数据。
+- 线上复核（隧道已恢复，pid 70862，`gardening-nail-fighters-specification.trycloudflare.com`）：`deploy/check-live.mjs` 全过；真实 Chrome 打开公网 `/admin/growth` 正常渲染（区间 2026-12-24~2026-12-30，窗口全 0 —— 线上 4 个用户末次登录在开关开启之前，属真实值），无页面错误；截图 `docs/evidence/v05-growth/live-admin-growth.png`。线上库已到 `0014_v10_duel.sql`，16 个开关全开。
+
 
 ## 2026-12-30 · Agent 02 M4 V1.0 前端性能优化（M4-F12，未部署）
 

@@ -63,7 +63,7 @@ export async function getUserByTelegramId(db: Db, telegramId: number): Promise<U
 export async function loginWithTelegram(
   db: Db,
   profile: TelegramProfileInput,
-  opts: { ref?: string | null; channel?: InviteChannel | string | null; ip?: string | null } = {},
+  opts: { ref?: string | null; channel?: InviteChannel | string | null; ip?: string | null; chatType?: string | null } = {},
 ): Promise<LoginResult> {
   const telegramId = Number(profile.id);
   if (!Number.isSafeInteger(telegramId) || telegramId <= 0) {
@@ -99,6 +99,7 @@ export async function loginWithTelegram(
         opts.ref,
         resolveChannel(opts.channel, 'telegram'),
         opts.ip,
+        opts.chatType ?? null,
       );
       if (inviteBinding.status === 'bound') {
         user = (await getUserById(db, user.id)) ?? user;
@@ -144,6 +145,7 @@ export async function loginWithTelegram(
       opts.ref,
       resolveChannel(opts.channel, 'telegram'),
       opts.ip,
+      opts.chatType ?? null,
     );
     if (inviteBinding.status === 'bound') {
       user = (await getUserById(db, user.id)) ?? user;

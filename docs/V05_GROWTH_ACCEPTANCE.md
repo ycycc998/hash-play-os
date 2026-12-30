@@ -182,6 +182,23 @@
 - 结论：quick tunnel（trycloudflare）当前在本机不可用，不是 API 或前端问题；公网入口恢复前 `.env` 的 `WEBAPP_URL` 保持旧域名未改（新域名同样不可达，改了反而让 bot 指向另一个不可达地址）。bot 的菜单按钮与 BotFather 的 Main Mini App 地址也仍指向旧域名 —— **恢复后需一并更新**。
 - 建议：换自带域名的命名隧道（`cloudflared tunnel create` + 自有域名），不再依赖随时会变的 trycloudflare；这需要 Cloudflare 账号与域名，属于创始人决策项（见 RISKS R-01 / R-03）。
 
+### 5.3 G08 · `chat_type` 归因（2026-12-30）
+
+线上首次部署后确认了一个真实缺口：G05 的所有分享按钮都把渠道写死成 `--dm`，用户把消息转发到群里被点开时，`byChannel` 仍记成私聊，group / channel 行永远是 0。
+
+已改为优先使用 Telegram 直链打开时下发的 `chat_type`（文档：`sender`/`private`/`group`/`supergroup`/`channel`，仅直链返回）判定渠道，取不到时才退回链接后缀。改动：`telegram-auth.ts` 返回 `chatType`；`routes/auth.ts` 传入；`users.ts` 透传；`invite.ts` 新增 `shareChannelFromChatType` 并在 `resolveInviteRef` 里优先使用。
+
+测试：`tests/growth-attribution.test.ts` 15 → 28 项（含五类 `chat_type` 映射、旧链接无后缀也能归因、未知 chat_type 退回后缀、无 chat_type 行为不变、开关关闭不生效）。全量 `pnpm test` 52 文件 561 passed，`pnpm typecheck` 退出 0。
+
+**未部署**：线上 API 目前跑的是 `.runtime/deploy-v05-3df3768` 快照，G08 只提交在 main，要等下一次部署窗口才会生效。
+
+### 5.4 公网隧道已恢复（2026-12-30 12:45 复核）
+
+- 隧道 pid 70862，域名 `gardening-nail-fighters-specification.trycloudflare.com`（`.env` 的 `WEBAPP_URL` 与 bot 启动日志一致）。
+- `dig @1.1.1.1` 返回 104.16.231.132 / 104.16.230.132；`--resolve` 与直连 `/api/health` 均 200；`deploy/check-live.mjs` 全部检查通过。
+- 用管理员会话在真实 Chrome 里打开公网 `/admin/growth`：页面正常渲染，统计区间 2026-12-24 ~ 2026-12-30，五个窗口均为 0（线上 4 个用户最后一次登录在 12-29 19:03 UTC+7，早于 20:50 开开关，故 0 是真实值），无页面错误。截图 `evidence/v05-growth/live-admin-growth.png`。
+- 线上库已应用到 `0014_v10_duel.sql`，16 个开关全部 `enabled=true`（含 3 个 `v05.growth_*`）。
+
 ## 6. 复跑方式
 
 ```bash

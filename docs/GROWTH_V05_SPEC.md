@@ -151,8 +151,20 @@ UNIQUE (inviter_id, invitee_id, kind)
 | G05 | 前端：`buildInviteLink` 带渠道、`SharePage`/`GamesPage` 渠道参数、`share_open`/`share_click` 上报、落地页首屏、i18n 中英同步 | Agent 02 | G02, G03 | 390×844 无横向溢出；无 `startapp` 时首页不变；`zh`/`en` key 对齐测试通过；禁词扫描 0 |
 | G06 | 后台 `GrowthPage` + `/api/admin/analytics/funnel`（`viewer` 可读，≤90 天） | Agent 01 + 02 | G03, G04 | 空库 `0`/`[]`；数字与 SQL 对账一致；`viewer` 无写入口 |
 | G07 | 独立验收：`pnpm test` / `typecheck` / `build`、PGlite + 独立 PG 双跑、范围仅限新增用例 | Agent 03 | G01–G06 | 旧 199 项零改动通过；新增用例 ≥ 20；`v05.growth_*` 全关时与验收版行为一致 |
+| G08 | **`chat_type` 归因**：用 Telegram 直链打开时随 initData 下发的 `chat_type`（sender/private/group/supergroup/channel）判定真实会话渠道，优先于链接里的 `--渠道` 后缀 | Agent 01 | G02 | `chat_type=group/supergroup → group`、`channel → channel`、`private/sender → dm`；无 `chat_type` 时退回后缀、行为不变；无后缀的旧链接也能归因；开关关闭时不生效 |
 
 ---
+
+## 8.1 G08 设计说明（2026-12-30 补）
+
+**问题**：G05 里所有分享按钮都把渠道写死成 `--dm`。用户把消息转发到群里、群里的人点开时，链接后缀仍是 `dm` —— 群聊裂变会被记成私聊，`byChannel` 里的 group / channel 永远是 0。
+
+**解法**：Telegram 对「直链打开 Mini App」会在 initData 里下发 `chat_type`（官方文档：`sender` / `private` / `group` / `supergroup` / `channel`，仅直链返回）—— 它描述的是**链接被点开时所在的会话**，比后缀更接近真实获客场景。
+
+- 优先级：`chat_type` 能映射出渠道 → 用它；否则退回 `start_param` 的 `--渠道` 后缀；都没有 → `NULL`。
+- 链路：`validateInitData` 返回 `chatType` → `routes/auth.ts` 传给 `loginWithTelegram` → `attemptBindInvite(..., chatType)` → `resolveInviteRef` 调 `shareChannelFromChatType`。
+- 不改数据库、不加字段：仍然写 `invite_bindings.share_channel`。
+- 开关关闭时整段逻辑不生效（与 G02 共用 `v05.growth_attribution`）。
 
 ## 9. 明确不做（本子切片）
 
