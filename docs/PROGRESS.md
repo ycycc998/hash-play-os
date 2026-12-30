@@ -2,7 +2,13 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
-## 2026-12-29 22:22 · Agent 02 部署 V0.5 前端到内测站（4000 + 独立 PGlite 独库 `.pglite`）
+## 2026-12-30 · 复核 M4-F01/F02 前端交付并补证据
+
+- 确认 M4-F01/F02 已在 `10d850a`（web `FeatureFlagsProvider`/`useFeatureFlags` + 三款新游戏双开关门禁）、`d946f98`（admin 功能开关页）、`5f4c418`（文档）交付，本次未重复实现、未改业务代码。
+- 复核实跑：定向 `tests/web/features.test.tsx` + `tests/web/games-v04.test.tsx` + `tests/admin/features.test.tsx` 3 文件 31 passed；相关前后端 7 文件 90 passed；禁词扫描 0 命中；web/admin 构建到 `/tmp` 成功，线上 `dist` 时间戳未变（2026-12-29 22:20）。
+- 全量 `pnpm_config_verify_deps_before_run=false pnpm test` 47 文件 509 项 504 passed / 5 failed，`typecheck` 仅剩 `apps/admin/src/pages/GamesPage.tsx` 4 条错误；全部来自同工作区另一 chat 未提交的 V1.0 改动（新 flag/迁移计数、`hash-racing`、`PUZZLE_*` 文案未同步），本次按要求未触碰。证据见 `docs/evidence/m4-f01-f02/`。
+
+## 2026-12-29 22:22 · Agent 02 部署 V0.5 前端到内测站（4000 + 独立 PGlite 独库 `.pglite`）（4000 + 独立 PGlite 独库 `.pglite`）
 
 - 用户确认“网站自己搞定 / 部署内测站（4000）”。为避免把同一工作区另一 chat 未提交的 V1.0（M4-B13）文件带进线上，使用 `git archive 3df3768` 生成干净快照 `.runtime/deploy-v05-3df3768`（仅含已提交 main；快照内 `node_modules` 链接主仓 store、各 workspace 包指向快照自身已提交源码；`.env` 仅符号链接主仓 `.env` 未改），在快照内构建 web/admin 并由快照目录启动 API。另一 chat 的 8 个未提交文件保持原样未动。
 - 备份：停 4000 API（原 listener pid 88873）→ `.runtime/backups/pglite-pre-v05-front-20261229-222047.tar.gz`（5.0M，tar 校验可读）与 `.runtime/backups/dist-pre-v05-front-20261229-222047.tar.gz`（334K，含旧 web/admin dist）。

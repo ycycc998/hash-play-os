@@ -1,0 +1,10 @@
+$ pnpm_config_verify_deps_before_run=false pnpm vitest run tests/web/features.test.tsx tests/web/games-v04.test.tsx tests/admin/features.test.tsx
+
+ RUN  v4.1.12 /Users/herry/Documents/Alma/2026-12-29/chat-my7lbv6b/hash-play-os
+
+
+ Test Files  3 passed (3)
+      Tests  31 passed (31)
+   Start at  09:56:23
+   Duration  2.03s (transform 127ms, setup 71ms, import 652ms, tests 483ms, environment 621ms)
+

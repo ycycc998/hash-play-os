@@ -156,10 +156,12 @@
 
 | ID | 任务 | 负责 | 状态 | 备注 |
 | --- | --- | --- | --- | --- |
-| M4-F01 | `useFeatureFlags()` 钩子与后台「功能开关」管理页 | Agent 02 | PASS | `tests/web/features.test.tsx` 12 项 + `tests/admin/features.test.tsx` 11 项：六个 key 默认关闭、失败/缺失/未知 key 一律关闭、登出与换用户清空重取；大厅关闭态零业务请求；仅 super_admin 有写控件、启用二次确认（取消不请求）、需批准项先批准后开启（批准不自动启用）、operator/viewer 只读零写请求、错误码 `FEATURE_APPROVAL_REQUIRED`/`FEATURE_FLAG_NOT_FOUND`/`ADMIN_FORBIDDEN` 映射与失败重取 |
-| M4-F02 | 大厅接入哈希猜色（4 色）、幸运转盘（8 扇区）、哈希翻牌（正反） | Agent 02 | PASS | `tests/web/games-v04.test.tsx` 8 项：先 GET 承诺再 play、选项按 code 映射、请求体含 commitmentHash 与幂等 key、网络重试复用同一请求体、`FEATURE_DISABLED`/`GAME_DISABLED`/`FEATURE_APPROVAL_REQUIRED` 提示、中英选项对齐 |
+| M4-F01 | `useFeatureFlags()` 钩子与后台「功能开关」管理页 | Agent 02 | PASS | 提交 `10d850a` / `d946f98`；`tests/web/features.test.tsx` 12 项 + `tests/admin/features.test.tsx` 11 项：六个 key 默认关闭、失败/缺失/未知 key 一律关闭、登出与换用户清空重取；大厅关闭态零业务请求；仅 super_admin 有写控件、启用二次确认（取消不请求）、需批准项先批准后开启（批准不自动启用）、operator/viewer 只读零写请求、错误码 `FEATURE_APPROVAL_REQUIRED`/`FEATURE_FLAG_NOT_FOUND`/`ADMIN_FORBIDDEN` 映射与失败重取；[复核证据](evidence/m4-f01-f02/verification.md) |
+| M4-F02 | 大厅接入哈希猜色（4 色）、幸运转盘（8 扇区）、哈希翻牌（正反） | Agent 02 | PASS | 提交 `10d850a`；`tests/web/games-v04.test.tsx` 8 项：先 GET 承诺再 play、选项按 code 映射、请求体含 commitmentHash 与幂等 key、网络重试复用同一请求体、`FEATURE_DISABLED`/`GAME_DISABLED`/`FEATURE_APPROVAL_REQUIRED` 提示、中英选项对齐；[复核证据](evidence/m4-f01-f02/verification.md) |
 
 本批只做前端：flag 关不渲染入口且不发业务请求，flag 与 `/api/games` 模块 enabled 双开才可进入；未改 apps/api、database、packages 后端逻辑，未部署、未 push，未触碰线上 4000、.env 与 .pglite；新 flag 仍全部默认关闭。M4-F03/F04 与 Agent 03 独立验收未在本批范围内。
+
+2026-12-30 复核：定向 3 文件 31 passed（12+8+11）；相关前后端 7 文件 90 passed；禁词扫描 0 命中；web/admin 构建到 `/tmp` 成功且线上 dist 未变。全量 47 文件 509 项 504 passed / 5 failed、typecheck 仅 `apps/admin/src/pages/GamesPage.tsx` 4 条错误，失败均来自同工作区另一 chat 未提交的 V1.0 改动（新 flag/迁移计数、`hash-racing`、`PUZZLE_*` 文案），本次未触碰；详见 [verification](evidence/m4-f01-f02/verification.md)。
 
 ## Agent 02 · M4 / V0.4 第二批前端（F03–F04，未部署）
 
