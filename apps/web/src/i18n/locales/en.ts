@@ -506,6 +506,26 @@ const en = {
       "cancelledHint": "This room was cancelled. Create a new one or join another room.",
       "waitingHint": "Share the room code or link with a friend. Once they join you can reveal the result."
     },
+  "support": {
+    "faq": {
+      "account_login": {
+        "question": "Can't sign in or seeing an expired-login error?",
+        "answer": "Close the Mini App and reopen it from @hashtoy_bot in Telegram. If it still fails, submit a ticket here with the time it happened."
+      },
+      "invite_binding": {
+        "question": "Can I change my inviter?",
+        "answer": "Each user can bind only one inviter, and the binding cannot be changed. If you already have an inviter, new invite codes will not apply."
+      },
+      "points_tasks": {
+        "question": "Can HP / XP be traded or cashed out?",
+        "answer": "HP and XP are in-platform non-cash entertainment points. They cannot be traded, transferred, or exchanged for real money; free challenges and tasks grant fixed amounts."
+      },
+      "games_stages": {
+        "question": "How do I verify game results?",
+        "answer": "Every result is derived from public serverSeed and clientSeed values and revealed for recomputation on the record or verify page. Chest probability tables are public."
+      }
+    }
+  },
   common: {
     appName: 'HASH PLAY',
     loading: 'Loading…',
@@ -959,6 +979,8 @@ const en = {
     CHEST_DISABLED: 'This chest is currently unavailable.',
     CHEST_COOLDOWN: 'This chest is cooling down. Please come back later.',
     CHEST_DAILY_LIMIT_REACHED: 'Daily chest limit reached.',
+    TICKET_NOT_FOUND: 'Support ticket not found.',
+    TICKET_CLOSED: 'This ticket is closed and cannot accept new messages.',
     BAD_REQUEST: 'Bad request. Please check and try again.',
     VALIDATION_ERROR: 'Some fields are invalid. Please check and try again.',
     NOT_FOUND: 'The requested item does not exist or was removed.',

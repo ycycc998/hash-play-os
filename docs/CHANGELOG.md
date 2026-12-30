@@ -2,6 +2,17 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [Unreleased] — 2026-12-31 · V1.0 M4-B17 客服中心多轮工单后端（未部署）
+
+### Added
+- 迁移 `0016_v10_support_tickets.sql`：`feedback_tickets` 追加 `assigned_admin_id/priority/category/rating`，新增 `ticket_messages` 多轮消息表（1–1000 字纯文本），历史反馈/回复幂等回填；种子 `v10.support` 默认关闭、无需批准。
+- 用户接口（`v10.support` 门禁）：`GET /api/support/faq`、`GET/POST /api/support/tickets`、`GET /api/support/tickets/:id`、`POST .../messages`、`POST .../rate`（1–5）；跨用户 404 `TICKET_NOT_FOUND`，关闭工单 409 `TICKET_CLOSED`，创建限频 5 条/小时。
+- 管理端接口：`GET /api/admin/support/tickets`（筛选/分页，无 telegramId）、`POST .../reply`（写 `support_reply` 通知与审计，不复制正文）、`PATCH ...`（状态/优先级/分类/分派）；viewer 只读并拒绝审计。
+- shared-types 新增 `TICKET_NOT_FOUND`/`TICKET_CLOSED`、support 路径与 DTO；web zh/en 与 admin 文案/开关名称同步（含 `support.faq.*` 字典）。
+
+### Verification
+- 新增 `tests/v10-support.test.ts` 7 项；相关回归 5 文件 60 passed；全量 `pnpm test` 60 文件 639 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0；证据 `docs/evidence/m4-b17/verification.md`。未改运行库/线上服务/dist，未部署、未 push。
+
 ## [1.0.0-alpha] — 2026-12-30 · V1.0 内测站部署与 v10 / v05 运营开关开启
 
 ### Deployment

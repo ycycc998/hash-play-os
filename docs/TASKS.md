@@ -2,7 +2,14 @@
 
 > 状态取值：`TODO` / `RUNNING` / `TESTING` / `PASS` / `FAIL` / `BLOCKED` / `DONE`。
 > `GET /api/status` 会解析本文件的「状态」列做计数：`DONE`/`PASS` 计入完成，`RUNNING`/`TESTING` 计入进行中。
-> 最近更新：2026-12-29（Asia/Phnom_Penh）
+> 最近更新：2026-12-30（Asia/Phnom_Penh）
+>
+> **当前状态快照（2026-12-30）**：
+> - 代码：`main` @ `bf8a466`（PR #3 已合并，含 M4-B13–B15 与 M4-F07/F08/F12）+ 本分支 M4-B17（客服中心，未合并/未部署）；全量测试 **60 文件 639 passed / 0 failed / 0 skipped**；`pnpm typecheck` 退出 0；迁移至 `0016_v10_support_tickets.sql`；flag 20 个（`v10.support` 默认关闭）。
+> - 内测站：`127.0.0.1:4000` / `https://www.hashtoy.shop` 运行 **M4-B15 构建**（2026-12-30 20:42，19 个 flag 已开启；种子宝箱池仍 `enabled=false` 待按需启用）。**M4-F08 团队/闯关/宝箱页与好友对战前端已合入 main，但尚未重新构建部署到内测站**。
+> - 已完成：V0.4（M4-A02 隔离验收 PASS）、V0.5 开发并上线（M4-A03 独立验收未做）、V1.0 的 M4-B13/B14/B15、M4-B17（本分支，未部署）与 M4-F07/F08/F12。
+> - 未完成：M4-B16、M4-B18–B22、M4-F09–F11、M4-A04–A07（见文末「M4 / V1.0 剩余任务」）；M3 遗留 A08 真机 BLOCKED / A09 汇总 TODO；R03 正式域名 / R04 生产 PostgreSQL TODO。
+> - 说明：下文历史批次标题中的「未部署」是该批次交付当时状态；内测站已部署至 M4-B15 构建（20:42），V1.0 之前部署记录见 `docs/PROGRESS.md`。
 
 ## Agent 01 · 后端 / 数据库 / 机器人 / 文档
 
@@ -208,7 +215,7 @@
 
 V0.5 前端验证实跑：定向新增 7 文件 52 passed；既有前端回归 9 文件 117 passed；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 47 文件 509 项中 **504 passed / 5 failed**（457 基线 + 本次 52 项全部通过；5 项失败均来自同一工作区另一 chat 未提交的 V1.0 改动：`0013_v10_social_factory.sql`/新增 flag 与 `GameCode`/新错误码未同步文案，详见 [verification](evidence/m4-f05-f06/verification.md) §3）；`pnpm_config_verify_deps_before_run=false pnpm --filter web typecheck` 退出 0，admin/根 tsc 仅剩另一 chat `GamesPage.tsx` 因 `hash-racing` 的 4 条错误；4010 + `artifacts/tmp-pglite-v05-front` 独立 HTTP 冒烟 57 项通过、真实 Chrome 冒烟 29 项通过（390×844 无横向溢出）；web/admin 构建到 `/tmp` 成功且线上 `dist` 未变。未改 apps/api、database、packages 后端逻辑（仅 admin API 客户端 `HttpMethod` 增加 `PUT` 以调用既有 `PUT /api/admin/users/:id/tags`）。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot、隧道与线上开关，未 push。M4-A03 独立验收未做。
 
-## Agent 01 · M4 / V1.0 第一批后端（M4-B13，未部署）
+## Agent 01 · M4 / V1.0 第一批后端（M4-B13，已部署内测站 2026-12-30 11:30）
 
 | ID | 任务 | 负责 | 状态 | 备注 |
 | --- | --- | --- | --- | --- |
@@ -216,7 +223,7 @@ V0.5 前端验证实跑：定向新增 7 文件 52 passed；既有前端回归 9
 
 验证实跑：定向 2 文件 18 passed；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 49 文件 527 passed / 0 failed / 0 skipped（基线 509 + 新 18）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；4010 + `artifacts/tmp-pglite-v10b13` 独立 HTTP 冒烟 25 项通过并已停止临时进程。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot 与隧道，未开启任何线上开关，未 push。M4-F07/F08 前端、M4-B14..B18、M4-A04 未做。
 
-## Agent 02 · M4 / V1.0 第一批前端（M4-F07 部分：哈希赛车 + 每日哈希解谜，未部署）
+## Agent 02 · M4 / V1.0 第一批前端（M4-F07：哈希赛车 + 每日哈希解谜 + 好友对战页，已随 V1.0 部署赛车/解谜；对战页已合入 main）
 
 | ID | 任务 | 负责 | 状态 | 备注 |
 | --- | --- | --- | --- | --- |
@@ -224,7 +231,7 @@ V0.5 前端验证实跑：定向新增 7 文件 52 passed；既有前端回归 9
 
 M4-F07 验证实跑（收口）：好友对战页已按 M4-B14 契约补齐（见 M4-F08 行，`tests/web/v10-duel.test.tsx` 12 项）；定向 3 文件 27 passed（racing 6 + puzzle 9 + duel 12）；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 59 文件 632 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0；禁词扫描 0 命中；web 构建到 `/tmp` 成功且线上 `dist` 未变。未改后端逻辑与迁移；未部署、未 push。
 
-## Agent 01 · M4 / V1.0 第二批后端（M4-B14，未部署）
+## Agent 01 · M4 / V1.0 第二批后端（M4-B14，后端已部署内测站；好友对战前端已合入 main 未部署）
 
 | ID | 任务 | 负责 | 状态 | 备注 |
 | --- | --- | --- | --- | --- |
@@ -232,7 +239,7 @@ M4-F07 验证实跑（收口）：好友对战页已按 M4-B14 契约补齐（�
 
 验证实跑：定向 2 文件 22 passed（duel 9 + features 13）；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 见 `docs/evidence/m4-b14/`（本批新增 9 项）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；4010 + `artifacts/tmp-pglite-v10b14` 独立 HTTP 冒烟 22 项通过并已停止临时进程。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot 与隧道，未开启任何线上开关，未 push。M4-F08 前端（另一 chat 并行进行中）与 M4-B15..B20、M4-A04 未做。
 
-## Agent 02 · M4 / V1.0 前端性能优化（M4-F12，未部署）
+## Agent 02 · M4 / V1.0 前端性能优化（M4-F12，已随 V1.0 部署上线）
 
 | ID | 任务 | 负责 | 状态 | 备注 |
 | --- | --- | --- | --- | --- |
@@ -240,7 +247,7 @@ M4-F07 验证实跑（收口）：好友对战页已按 M4-B14 契约补齐（�
 
 M4-F12 验证实跑：`pnpm_config_verify_deps_before_run=false pnpm test` 52 文件 551 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0；web/admin 临时构建（`/tmp`，随后删除）均通过且线上 `dist` 未变；禁词扫描 0 命中。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot、隧道与线上开关，未 push。
 
-## Agent 01 · M4 / V1.0 第三批后端（M4-B15，未部署）
+## Agent 01 · M4 / V1.0 第三批后端（M4-B15，已部署内测站 2026-12-30 20:42）
 
 | ID | 任务 | 负责 | 状态 | 备注 |
 | --- | --- | --- | --- | --- |
@@ -248,10 +255,39 @@ M4-F12 验证实跑：`pnpm_config_verify_deps_before_run=false pnpm test` 52 �
 
 验证实跑：定向 3 文件 21 passed（team 6 + stages 7 + chest 10）；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 55 文件 582 passed / 0 failed / 0 skipped（基线 561 + 新 21）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；4010 + `artifacts/tmp-pglite-v10b15` 独立 HTTP 冒烟 23/23 通过并已停止临时进程。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot 与隧道，未开启任何线上开关，未 push。M4-F08 前端（另一 chat 进行中）与 M4-B16..B20、M4-A04 未做。
 
-## Agent 02 · M4 / V1.0 第二/三批前端（M4-F08，未部署）
+## Agent 02 · M4 / V1.0 第二/三批前端（M4-F08，已合入 main bf8a466；未部署到内测站）
 
 | ID | 任务 | 负责 | 状态 | 备注 |
 | --- | --- | --- | --- | --- |
 | M4-F08 | Mini App 团队挑战 `/team`、哈希闯关 `/stages`、探索宝箱 `/chest` 页 + 游戏大厅入口 + 好友对战页 `/duel`（收口 M4-F07） | Agent 02 | PASS（开发自测完成；Agent 03 独立验收未做） | `apps/web/src/lib/features.ts` 增加 `v10.team_challenge` / `v10.hash_stages` / `v10.explore_chest` / `v10.games.duel`；新增 `TeamPage.tsx`（未入队创建/按码加入、已入队成员/进度/领取/离队均二次确认、入第二队 `TEAM_ALREADY_IN_TEAM` 文案并回读、请求锁防并发）、`StagesPage.tsx`（顺序解锁锁定态、每日限次、挑战页规则版本/选项来自 API、play 幂等重试、`/verify` 复算、分享、通关领取固定 HP/XP、`STAGE_LOCKED`/`STAGE_DAILY_LIMIT_REACHED`）、`ChestPage.tsx`（免费开箱无付费入口声明、公开概率表来自接口且合计 100%、冷却倒计时每秒刷新、二次确认、结果展示、`nextCommitment` 更新、`CHEST_COOLDOWN`/`CHEST_DAILY_LIMIT_REACHED`/`COMMITMENT_MISMATCH` 与幂等重试）、`DuelPage.tsx`（建房/按码或链接加入/等待/揭示双 seed 与复算链接/取消/过期/我的对战）；`GamesPage` 4 入口按 flag 显隐；`App.tsx` 全部路由 `React.lazy` 懒加载；i18n zh/en 新增 `team.*`/`teamChallenges.*`/`stages.*`/`chests.*`/`duel.*` 全 key 对齐；新增 `tests/web/v10-team.test.tsx`(13)、`v10-stages.test.tsx`(13)、`v10-chest.test.tsx`(12)、`v10-duel.test.tsx`(12)；证据见 `docs/evidence/m4-f08/verification.md` |
 
 M4-F08 验证实跑：定向 4 文件 50 passed（team 13 / stages 13 / chest 12 / duel 12）；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 59 文件 632 passed / 0 failed / 0 skipped（基线 582 + 新 50）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；禁词扫描 0 命中；web `vite build` 输出 `/tmp`（后删除）成功、新增 4 个懒加载 chunk、主入口 476.68 kB、线上 `dist` mtime 未变（2026-12-30 20:41:33）；未改 `apps/api`/`database`/`packages` 后端逻辑；未部署、未 push。M4-B16..B20、M4-A04 未做。
+
+## Agent 01 · M4 / V1.0 第四批后端（M4-B17 客服中心，未部署）
+
+| ID | 任务 | 负责 | 状态 | 备注 |
+| --- | --- | --- | --- | --- |
+| M4-B17 | 迁移 `0016_v10_support_tickets.sql` + 客服中心多轮工单 API（演进自 V0.5 反馈表） | Agent 01 | PASS（开发自测完成；Agent 03 独立验收未做） | 迁移扩展 `feedback_tickets`（`assigned_admin_id/priority/category/rating`）并新增 `ticket_messages`（1–1000 字纯文本、`sender_type ∈ user/admin/system`），历史反馈/回复幂等回填；seed `v10.support` 默认 false（`requires_approval=false`）；`GET /api/support/faq`、`GET/POST /api/support/tickets`、`GET /api/support/tickets/:id`、`POST .../messages`、`POST .../rate`、`GET /api/admin/support/tickets`（筛选/分页/无 telegramId）、`POST .../reply`、`PATCH ...`；跨用户 404 `TICKET_NOT_FOUND`、关闭工单用户/客服追加 409 `TICKET_CLOSED`、创建 5 条/小时 429、用户追问重开 `open`、评价 1–5；客服回复写 `support_reply` 通知（豁免 `notify_opt_in`）与审计 `admin.support.replied`（不含正文），更新写 `admin.support.updated`，viewer 拒绝审计 `admin.support.write_denied`；`tests/v10-support.test.ts` 7 项；证据 `docs/evidence/m4-b17/verification.md` |
+
+M4-B17 验证实跑：定向 `tests/v10-support.test.ts` 7 passed；相关回归 `features-api` + `v10-duel` + `v05-feedback` + `web/unit` + `admin/features` 5 文件 60 passed；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 60 文件 639 passed / 0 failed / 0 skipped（基线 632 + 新 7）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；未改线上 4000/`.env`/`.pglite`/`dist`/bot/隧道与线上开关；未部署、未 push。M4-F10 前端、M4-B18 风控、M4-B19–B22、M4-A04 未做。
+
+## M4 / V1.0 剩余任务（未开始，迁自 docs/M4_TASKS.md）
+
+> 规格见 `docs/M4_SPEC.md` 第 6 节；任务拆分与依赖见 `docs/M4_TASKS.md`。商业化/第三方/正式发布项需创始人书面批准 + 法务/平台政策审核，默认关闭。
+
+| ID | 任务 | 负责 | 状态 | 备注 |
+| --- | --- | --- | --- | --- |
+| M4-B16 | 游戏工厂配置器（`game-factory`）草稿/模板校验/发布 API（仅白名单模板，禁任意脚本执行） | Agent 01 | TODO | P2；前置 M4-B13；非法脚本/原型污染/非等分参数 400；发布限 super_admin，生成不可变规则版本；见 M4_SPEC 6.7 |
+| M4-B18 | 风控审计 API（`risk_rules` / `risk_alerts` 自动识别高频邀请/冲突/异常尝试，默认仅告警不自动封禁） | Agent 01 | TODO | P0；前置 M4-B17；合成异常触发真实告警、处置写审计、无多余隐私指纹、viewer 只读；见 M4_SPEC 6.12 |
+| M4-B19 | DSH 只读监控接口 `GET /api/dsh/status`（`DSH_READONLY_TOKEN` + 进程内滑窗延迟/5xx + 迁移动态）+ `/api/status` 兼容字段 | Agent 01 | TODO | P0；前置 M4-B01/B18；无/错 token 401、响应零密钥/PII/serverSeed、DB 异常 503；见 M4_SPEC 6.13 |
+| M4-B20 | 会员权益（`membership`）、合规订阅（`subscription`）、广告管理（`ads`）框架与默认关门禁 API | Agent 01 | TODO | P2；**需创始人批准 + 法务/平台政策审核，默认关闭**；未批准/flag 关全部 403，不接真实支付 SDK；见 M4_SPEC 6.8–6.10 |
+| M4-B21 | 第三方游戏接入规范骨架（`third_party_apps` / 一次性票据 / HMAC 回调限额，严禁资金/扣分） | Agent 01 | TODO | P2；**需创始人批准 + 供应商安全/合规审核，默认关闭**；非白名单 origin 拒绝、错签/过期票据 401、单应用日发 HP 封顶；见 M4_SPEC 6.14 |
+| M4-B22 | 安全与性能后端专项：查询索引优化、游标分页可选方案、过期 `sessions` 清理、路由分级限流、CSP 收口、补齐 M2 `verify` 篡改 false 分支测试 | Agent 01 | TODO | P0；前置 M4-B18/B19；100 并发错误率 <0.5% / P95 <200ms、`pnpm audit --prod` 高危 0；见 M4_SPEC 6.15 |
+| M4-F09 | 后台游戏工厂配置器 UI（模板表单、校验预览、仅 super_admin 可发布） | Agent 02 | TODO | P2；依赖 M4-B16；无脚本输入框、发布前二次确认、operator/viewer 不可发布 |
+| M4-F10 | Mini App 客服多轮工单 + FAQ 页；后台客服工作台与风控告警处置页 | Agent 02 | TODO | P0；依赖 M4-B17/B18；纯文本防 XSS、告警处置留原因、viewer 只读、中英 key 对齐 |
+| M4-F11 | 后台会员/订阅/广告/第三方接入占位与受控开关页（未批准仅展示「需审批，默认关闭」，不加载外部 SDK） | Agent 02 | TODO | P2；依赖 M4-B20/B21；**需批准 + 法务审核，默认关闭** |
+| M4-A04 | V1.0 扩展玩法、客服与风控独立验收（并发/复算/越权/XSS/禁词扫描） | Agent 03 | TODO | P0；依赖 M4-B13–B18、M4-F07–F10；全量测试与隔离浏览器验收通过 |
+| M4-A05 | 商业化默认关闭与第三方安全红线审查（未获批时入口/SDK/API 必须关闭与 403） | Agent 03 | TODO | P0；依赖 M4-B20/B21/F11；**审查结论呈创始人** |
+| M4-A06 | DSH 接口安全核验、性能压测与独立 PostgreSQL 17 备份恢复演练 | Agent 03 | TODO | P0；依赖 M4-B19/B22/F12；错 token 401、压测达标、`pg_dump`/`psql` 恢复后 `/api/health` 200 |
+| M4-A07 | V1.0 完整交付验收（Telegram iOS/Android 真机端到端 + 全仓回归 + 红线复核 + 上线申请书） | Agent 03 | TODO | P0；依赖 M4-A04/A05/A06；**正式发布与切域名/生产库需创始人批准**；缺设备标 `BLOCKED` |
+| OPS-F08 | 用最新 `main` 重新构建并部署内测站（含 M4-F08 团队/闯关/宝箱页与 `/duel` 好友对战页）、按需启用宝箱池、补 390×844 真实浏览器验收 | ALMA | TODO | 需批准部署动作；当前 4000 仍为 M4-B15 构建（20:42），线上 `dist` 未含本次前端；`.pglite` 已到 0015，无新迁移 |

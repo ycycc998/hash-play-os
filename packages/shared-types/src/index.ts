@@ -76,6 +76,8 @@ export const ERROR_CODES = {
   CHEST_DISABLED: 'CHEST_DISABLED',
   CHEST_COOLDOWN: 'CHEST_COOLDOWN',
   CHEST_DAILY_LIMIT_REACHED: 'CHEST_DAILY_LIMIT_REACHED',
+  TICKET_NOT_FOUND: 'TICKET_NOT_FOUND',
+  TICKET_CLOSED: 'TICKET_CLOSED',
   BAD_REQUEST: 'BAD_REQUEST',
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   NOT_FOUND: 'NOT_FOUND',
@@ -214,6 +216,14 @@ export const API_PATHS = {
   feedbackMe: '/api/feedback/me',
   adminFeedback: '/api/admin/feedback',
   adminFeedbackTicket: '/api/admin/feedback/:id',
+  supportFaq: '/api/support/faq',
+  supportTickets: '/api/support/tickets',
+  supportTicket: '/api/support/tickets/:id',
+  supportTicketMessages: '/api/support/tickets/:id/messages',
+  supportTicketRate: '/api/support/tickets/:id/rate',
+  adminSupportTickets: '/api/admin/support/tickets',
+  adminSupportTicket: '/api/admin/support/tickets/:id',
+  adminSupportTicketReply: '/api/admin/support/tickets/:id/reply',
   adminInviteChannels: '/api/admin/invite-channels',
   adminAnalyticsFunnel: '/api/admin/analytics/funnel',
   adminAnalyticsChannels: '/api/admin/analytics/channels',
@@ -1590,6 +1600,88 @@ export interface UpdateAdminChestPoolRequest {
   cooldownSeconds?: number;
   dailyLimit?: number;
   lootTable?: ChestLootEntryInput[];
+}
+
+// ---------- V1.0 客服中心（support，M4-B17，受 v10.support 控制）----------
+export const SUPPORT_TICKET_PRIORITIES = ['low', 'normal', 'high'] as const;
+export type SupportTicketPriority = (typeof SUPPORT_TICKET_PRIORITIES)[number];
+export const SUPPORT_TICKET_CATEGORIES = ['general', 'account', 'invite', 'points', 'game', 'other'] as const;
+export type SupportTicketCategory = (typeof SUPPORT_TICKET_CATEGORIES)[number];
+export const SUPPORT_MESSAGE_MAX_LENGTH = 1000;
+export const SUPPORT_TICKET_HOURLY_LIMIT = 5;
+export const SUPPORT_TICKET_RATING_MIN = 1;
+export const SUPPORT_TICKET_RATING_MAX = 5;
+export const SUPPORT_MESSAGE_SENDERS = ['user', 'admin', 'system'] as const;
+export type SupportMessageSender = (typeof SUPPORT_MESSAGE_SENDERS)[number];
+export interface SupportFaqItem {
+  code: string;
+  questionKey: string;
+  answerKey: string;
+}
+export interface SupportFaqResponse {
+  items: SupportFaqItem[];
+}
+export interface SupportTicketMessageItem {
+  id: string;
+  ticketId: string;
+  senderType: SupportMessageSender;
+  senderId: string;
+  body: string;
+  createdAt: string;
+}
+export interface SupportTicketItem {
+  id: string;
+  body: string;
+  status: FeedbackStatus;
+  category: SupportTicketCategory;
+  priority: SupportTicketPriority;
+  assignedAdminId: string | null;
+  rating: number | null;
+  createdAt: string;
+  updatedAt: string;
+  messages: SupportTicketMessageItem[];
+}
+export interface SupportTicketsResponse {
+  items: SupportTicketItem[];
+}
+export interface CreateSupportTicketRequest {
+  body: string;
+  category?: SupportTicketCategory;
+}
+export interface SupportTicketResponse {
+  ticket: SupportTicketItem;
+}
+export interface SupportTicketMessageRequest {
+  body: string;
+}
+export interface SupportTicketMessageResponse {
+  ticket: SupportTicketItem;
+  message: SupportTicketMessageItem;
+}
+export interface SupportTicketRateRequest {
+  rating: number;
+}
+export interface AdminSupportTicketItem extends SupportTicketItem {
+  userId: string;
+  userDisplayName: string;
+}
+export interface AdminSupportTicketsResponse {
+  items: AdminSupportTicketItem[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+export interface AdminSupportReplyRequest {
+  body: string;
+}
+export interface UpdateAdminSupportTicketRequest {
+  status?: FeedbackStatus;
+  priority?: SupportTicketPriority;
+  category?: SupportTicketCategory;
+  assignedAdminId?: string | null;
+}
+export interface AdminSupportTicketResponse {
+  ticket: AdminSupportTicketItem;
 }
 
 // 增长归因：startapp payload 解析（`<邀请码>` / `<邀请码>--<渠道>`），见 docs/GROWTH_V05_SPEC.md G01。

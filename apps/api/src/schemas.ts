@@ -3,6 +3,11 @@ import {
   INVITE_CHANNELS,
   PUZZLE_ANSWER_MAX_LENGTH,
   SHARE_CHANNELS,
+  SUPPORT_MESSAGE_MAX_LENGTH,
+  SUPPORT_TICKET_CATEGORIES,
+  SUPPORT_TICKET_PRIORITIES,
+  SUPPORT_TICKET_RATING_MAX,
+  SUPPORT_TICKET_RATING_MIN,
   TEAM_MAX_MEMBERS_MAX,
   TEAM_MAX_MEMBERS_MIN,
 } from '@hash-play/shared-types';
@@ -352,6 +357,47 @@ export const updateAdminFeedbackSchema = z
   })
   .strict()
   .refine((v) => v.status !== undefined || v.reply !== undefined, 'At least one field is required');
+
+// ---------- V1.0 客服中心（M4-B17，受 v10.support 门禁） ----------
+const supportCategorySchema = z.enum(SUPPORT_TICKET_CATEGORIES);
+const supportPrioritySchema = z.enum(SUPPORT_TICKET_PRIORITIES);
+const supportMessageBody = plainText(1, SUPPORT_MESSAGE_MAX_LENGTH);
+
+export const createSupportTicketSchema = z
+  .object({
+    body: supportMessageBody,
+    category: supportCategorySchema.optional(),
+  })
+  .strict();
+
+export const createSupportMessageSchema = z.object({ body: supportMessageBody }).strict();
+
+export const rateSupportTicketSchema = z
+  .object({
+    rating: z.number().int().min(SUPPORT_TICKET_RATING_MIN).max(SUPPORT_TICKET_RATING_MAX),
+  })
+  .strict();
+
+export const supportTicketQuerySchema = z.object({
+  status: z.enum(['open', 'replied', 'closed']).optional(),
+  priority: supportPrioritySchema.optional(),
+  category: supportCategorySchema.optional(),
+  assignedAdminId: z.string().uuid().optional(),
+  page: z.coerce.number().int().min(1).max(1000000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export const adminSupportReplySchema = z.object({ body: supportMessageBody }).strict();
+
+export const updateAdminSupportTicketSchema = z
+  .object({
+    status: z.enum(['open', 'replied', 'closed']).optional(),
+    priority: supportPrioritySchema.optional(),
+    category: supportCategorySchema.optional(),
+    assignedAdminId: z.string().uuid().nullable().optional(),
+  })
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, 'At least one field is required');
 
 export const updateUserStatusSchema = z
   .object({

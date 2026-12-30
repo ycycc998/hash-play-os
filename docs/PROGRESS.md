@@ -2,6 +2,14 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2026-12-31 · Agent 01 M4 V1.0 第四批后端（M4-B17 客服中心多轮工单，未部署）
+
+- 迁移 `0016_v10_support_tickets.sql`：`feedback_tickets` 追加 `assigned_admin_id`/`priority`/`category`/`rating`（CHECK 约束 + 索引），新增 `ticket_messages`（`sender_type ∈ user/admin/system`，纯文本 1–1000 字），历史反馈与回复 `NOT EXISTS` 幂等回填；种子 `v10.support` 默认 false（`requires_approval=false`）。
+- API：`GET /api/support/faq`（4 条静态 FAQ）、`GET/POST /api/support/tickets`、`GET /api/support/tickets/:id`、`POST /api/support/tickets/:id/messages`、`POST /api/support/tickets/:id/rate`（1–5）；管理端 `GET /api/admin/support/tickets`（status/priority/category/assignedAdminId 筛选 + 分页，含 userDisplayName 不含 telegramId）、`POST /api/admin/support/tickets/:id/reply`、`PATCH /api/admin/support/tickets/:id`（状态/优先级/分类/分派）；全部受 `v10.support` 门禁与双向鉴权隔离。
+- 行为：跨用户访问/追加/评价返回 404 `TICKET_NOT_FOUND`；关闭工单用户与客服追加消息均 409 `TICKET_CLOSED`；用户追问将 `replied` 重开为 `open`；创建 5 条/小时 429 `RATE_LIMITED`；纯文本原样保存（不解析 HTML）；客服回复写 `support_reply` 通知（豁免 `notify_opt_in`）与审计 `admin.support.replied`（不含正文）；更新写 `admin.support.updated`（before/after）；viewer 写先审计 `admin.support.write_denied` 再 403 `ADMIN_FORBIDDEN`。
+- 契约/文案：shared-types 新增错误码 `TICKET_NOT_FOUND`/`TICKET_CLOSED`、support 路径与 DTO；web zh/en 错误码文案与 `support.faq.*` 字典补齐（禁词扫描 0 命中）；admin 错误字典与 `v10.support` 功能开关名称补齐；`tests/features-api.test.ts` 同步迁移 17 / flag 20，`tests/v10-duel.test.ts` flag 列表 20。
+- 测试与验证：新增 `tests/v10-support.test.ts` 7 项，相关回归 5 文件 60 passed；全量 `pnpm_config_verify_deps_before_run=false pnpm test` **60 文件 639 passed / 0 failed / 0 skipped**（基线 632 + 新 7）；`pnpm typecheck` 退出 0。证据 `docs/evidence/m4-b17/verification.md`。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot、隧道与线上开关；未部署、未 push。M4-F10 前端、M4-B18 风控、M4-B19–B22、M4-A04 未做。
+
 ## 2026-12-30 21:35 · Agent 02 M4 V1.0 前端（M4-F08 团队挑战 / 哈希闯关 / 探索宝箱 + 好友对战页收口 M4-F07，未部署）
 
 - 开关与入口：web `FEATURE_KEYS` 增加 `v10.team_challenge` / `v10.hash_stages` / `v10.explore_chest` / `v10.games.duel`；游戏大厅新增 4 个入口（各自 flag 开才渲染）；`App.tsx` 新增 `/team`、`/stages`、`/stages/:no`、`/chest`、`/duel` 全部 `React.lazy` 懒加载。
