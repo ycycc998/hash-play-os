@@ -1,0 +1,32 @@
+{
+  "result": "PASS",
+  "checks": 135,
+  "port": 4010,
+  "dbDir": "artifacts/tmp-pglite-f01-f02",
+  "webDist": "/tmp/hash-f01-f02-web-dist",
+  "adminDist": "/tmp/hash-f01-f02-admin-dist",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "bannedWordExemptionsFromBackendSeed": [
+    "feature-row-v10.games.racing"
+  ],
+  "screenshots": [
+    "web-hash-color-flag-off-390-light.png",
+    "web-games-lobby-390-light.png",
+    "web-hash-color-390-light.png",
+    "web-lucky-wheel-390-light.png",
+    "web-hash-flip-390-light.png",
+    "web-games-lobby-390-dark.png",
+    "web-hash-color-390-dark.png",
+    "web-lucky-wheel-390-dark.png",
+    "web-hash-flip-390-dark.png",
+    "admin-features-super-390-light.png",
+    "admin-features-approve-dialog-390-light.png",
+    "admin-features-super-390-dark.png",
+    "admin-features-viewer-390-light.png",
+    "admin-features-viewer-390-dark.png"
+  ]
+}
+Temporary browser, API and isolated PGlite closed.
