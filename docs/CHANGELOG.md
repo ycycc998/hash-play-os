@@ -3,6 +3,18 @@
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
 
+## [Unreleased] — 2026-12-30 · V1.0 M4-F08 团队挑战 / 哈希闯关 / 探索宝箱前端 + 好友对战页收口（未部署）
+
+### Added
+- Mini App 团队挑战 `/team`（`v10.team_challenge`）：未入队创建/按码加入、已入队成员/进度/固定 HP·XP 领取/离队，创建·加入·领取·离队二次确认，入第二队 `TEAM_ALREADY_IN_TEAM` 提示并回读，错误码映射与请求锁。
+- Mini App 哈希闯关 `/stages`、`/stages/:no`（`v10.hash_stages`）：顺序解锁锁定态与 `STAGE_LOCKED`、每日限次、规则版本/选项来自 API、play 幂等重试、`/verify` 复算、分享、通关领取固定 HP/XP。
+- Mini App 探索宝箱 `/chest`（`v10.explore_chest`）：公开概率表来自接口（各档合计 100%）、冷却倒计时每秒刷新、今日剩余次数、免费开启二次确认、结果展示与 `nextCommitment` 更新、冷却/日限/承诺错误码与幂等重试；明确「免费开箱，无付费入口」，无任何购买/付费入口。
+- Mini App 好友对战 `/duel`（`v10.games.duel`，收口 M4-F07）：建房/按邀请码或链接加入/等待/揭示（双方 Roll、验证、双 seed 与复算链接）/取消（仅创建者）/过期/我的对战；固定参与奖励双方相同。
+- 游戏大厅 4 个入口按 flag 显隐；路由全部 `React.lazy` 懒加载；web zh/en 新增 `team.*` / `teamChallenges.*` / `stages.*` / `chests.*` / `duel.*` / `games.moreTitle`。
+
+### Verification
+- 新增 `tests/web/v10-team.test.tsx`(13) / `v10-stages.test.tsx`(13) / `v10-chest.test.tsx`(12) / `v10-duel.test.tsx`(12)，定向 50 passed；全量 `pnpm test` 59 文件 632 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0；禁词扫描 0 命中；web 构建到 `/tmp` 成功且线上 `dist` 未变；证据 `docs/evidence/m4-f08/verification.md`。未改后端逻辑，未部署、未 push。
+
 ## [Unreleased] — 2026-12-30 · V1.0 M4-B15 部署到内测站（www.hashtoy.shop，4000）
 
 ### Changed

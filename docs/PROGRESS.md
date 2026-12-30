@@ -2,6 +2,16 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2026-12-30 21:35 · Agent 02 M4 V1.0 前端（M4-F08 团队挑战 / 哈希闯关 / 探索宝箱 + 好友对战页收口 M4-F07，未部署）
+
+- 开关与入口：web `FEATURE_KEYS` 增加 `v10.team_challenge` / `v10.hash_stages` / `v10.explore_chest` / `v10.games.duel`；游戏大厅新增 4 个入口（各自 flag 开才渲染）；`App.tsx` 新增 `/team`、`/stages`、`/stages/:no`、`/chest`、`/duel` 全部 `React.lazy` 懒加载。
+- 团队挑战 `/team`：未入队创建（名称 1–32、人数 2–10 校验）/ 按 8 位码加入；已入队成员列表（不含 telegramId）、挑战进度条与固定 HP/XP 奖励领取、离队；创建/加入/领取/离队均二次确认；入第二队 `TEAM_ALREADY_IN_TEAM` 文案并回读真实状态；请求锁防双击。
+- 哈希闯关 `/stages` + `/stages/:no`：顺序解锁（锁定态 + `STAGE_LOCKED` 提示）、每日限次、空态 0；挑战页读取 API 规则版本/选项/目标 → `POST /api/stages/:no/play`（幂等 key，网络/5xx 原样重试）→ 结果 → `GET /api/stages/plays/:id/verify` 复算 → 分享 → 通关领取固定 HP/XP。
+- 探索宝箱 `/chest`：顶部「免费开箱，无付费入口」声明；完整展示接口公开概率表（各档概率合计 100%）、今日剩余次数、每秒刷新冷却倒计时；「免费开启」→ 二次确认 → `POST /api/chests/:code/open`（`idempotencyKey`+`commitmentHash`）→ 结果展示并用 `nextCommitment` 更新；`CHEST_COOLDOWN` / `CHEST_DAILY_LIMIT_REACHED` / `COMMITMENT_MISMATCH` 映射与幂等重试；无购买/付费按钮或字段。
+- 好友对战 `/duel`（收口 M4-F07）：建房（可选 seed）、按房间码或链接加入（`?code=` 预填）、等待/刷新、`reveal` 揭示双方 Roll/胜负/验证/双 seed 与 `/duel?id=` 复算链接与分享、仅创建者可取消（二次确认）、过期/已取消、我的对战列表；固定参与奖励 +1 HP / +2 XP（双方相同，与输赢无关）；`DUEL_SELF_NOT_ALLOWED` / `DUEL_FULL` / `DUEL_NOT_FOUND` / `DUEL_INVALID_STATE` / `FEATURE_DISABLED` 映射。
+- i18n：zh/en 新增 `team.*`、`teamChallenges.*`、`stages.*`、`chests.*`、`duel.*`、`games.moreTitle` 并保持 key/占位符对齐；禁词扫描 0 命中。
+- 测试与验证：新增 `tests/web/v10-team.test.tsx`(13)、`v10-stages.test.tsx`(13)、`v10-chest.test.tsx`(12)、`v10-duel.test.tsx`(12)，定向 50 passed；全量 `pnpm_config_verify_deps_before_run=false pnpm test` **59 文件 632 passed / 0 failed / 0 skipped**（基线 582 + 新 50）；`pnpm typecheck` 退出 0；web `vite build` 输出 `/tmp`（后删除）成功且线上 `dist` 未变（mtime 2026-12-30 20:41:33）。证据 `docs/evidence/m4-f08/verification.md`。未改后端逻辑/迁移，未触碰线上 4000、`.env`、`.pglite`、`dist`、bot、隧道与线上开关；未部署、未 push。
+
 ## 2026-12-30 20:42 · M4-B15（团队挑战 / 哈希闯关 / 探索宝箱后端）部署到内测站（4000）
 
 - 仓库干净（`wip/v10-duel` @ `389b624`）。停掉监听 127.0.0.1:4000 的旧 API（listener pid 98245 / wrapper 98224，cwd 为 `.runtime/deploy-g08-70e9376/apps/api`），确认端口释放；bot（pid 33881 等）与 cloudflared（pid 63838/63841）未动。
