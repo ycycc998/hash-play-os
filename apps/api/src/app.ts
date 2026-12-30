@@ -31,6 +31,9 @@ import { registerCampaignRoutes } from './routes/campaigns';
 import { registerFeedbackRoutes } from './routes/feedback';
 import { registerPuzzleRoutes } from './routes/puzzles';
 import { registerDuelRoutes } from './routes/duels';
+import { registerTeamChallengeRoutes } from './routes/team-challenges';
+import { registerStageRoutes } from './routes/stages';
+import { registerChestRoutes } from './routes/chests';
 import { registerAuthRoutes } from './routes/auth';
 import { registerInviteRoutes } from './routes/invite';
 import { registerEventRoutes } from './routes/events';
@@ -270,6 +273,9 @@ export async function createApp(options: CreateAppOptions = {}): Promise<AppBund
   registerFeedbackRoutes(app, ctx, requireUser, requireAdmin);
   registerPuzzleRoutes(app, ctx, requireUser, requireAdmin);
   registerDuelRoutes(app, ctx, requireUser);
+  registerTeamChallengeRoutes(app, ctx, requireUser, requireAdmin);
+  registerStageRoutes(app, ctx, requireUser, requireAdmin);
+  registerChestRoutes(app, ctx, requireUser, requireAdmin);
 
   app.addHook('onClose', async () => {
     if (handle) await handle.close();
