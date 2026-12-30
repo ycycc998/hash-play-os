@@ -25,7 +25,7 @@ describe('M2 游戏 API（真实 PGlite）', () => {
     expect(res.statusCode).toBe(200);
     expect(res.json().items.slice(0, 3).map((m: { code: string }) => m.code)).toEqual(['parity', 'high-low', 'lucky-number']);
     expect(res.json().items.slice(3).map((m: { code: string; enabled: boolean }) => ({ code: m.code, enabled: m.enabled }))).toEqual([
-      { code: 'hash-color', enabled: false }, { code: 'lucky-wheel', enabled: false }, { code: 'hash-flip', enabled: false },
+      { code: 'hash-color', enabled: false }, { code: 'lucky-wheel', enabled: false }, { code: 'hash-flip', enabled: false }, { code: 'hash-racing', enabled: false },
     ]);
     expect(res.json().items[0]).toMatchObject({ enabled: true, rulesVersion: 1, nameKey: 'games.parity.name', rules: ruleDefinition('parity') });
   });

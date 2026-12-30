@@ -2,6 +2,19 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [0.4.0-alpha] — 2026-12-30 · M4-F01/F02 复核证据补充
+
+- 无业务代码改动；补 `docs/evidence/m4-f01-f02/`（定向 31 passed、相关回归 90 passed、禁词 0 命中、`/tmp` 构建成功且线上 dist 未变）与 `TASKS.md`/`PROGRESS.md` 复核记录。
+- 随后同步 V1.0 未提交改动引出的前端文案与测试断言（web/admin 补 `PUZZLE_*` 错误码文案、admin 补 `hash-racing` 游戏名、`features-api`/`games-api` 计数与模块列表对齐），全量 509/509 通过、`typecheck` 退出 0。
+
+## [0.5.0-alpha] — 2026-12-29 · V0.5 前端内测站部署（4000，本地）
+
+### Deployment
+- 用已提交 main `3df3768` 的干净快照构建并上线 web/admin 新产物：web `index-Bwv4voo_.js` / `index-DTTJTIb-.css` / `GamesPage-MfWWI7Sg.js`，admin `index-srBAVjH_.js` / `index-DZpJEvP4.css`；未带入另一 chat 未提交的 V1.0 文件。
+- `.pglite` 从 `0011` 迁到 `0012_v05_crm_ops.sql`（幂等复跑 up to date；未迁 0013）；备份 `.runtime/backups/pglite-pre-v05-front-20261229-222047.tar.gz` 与 `dist-pre-v05-front-20261229-222047.tar.gz`。
+- 4000 API 从快照重启（listener pid 91347）：`/api/health` 200、`/api/status` DB healthy + Telegram connected、`/` 与 `/admin/` 200 引用新资产、匿名 `/api/features` 401；管理员登录正常，用户/绑定数据与部署前一致（4/4/0/2）；13 个 flag 中既有 9 个开启保持不变，新增 `v05.crm`/`v05.analytics`/`v05.campaigns`/`v05.feedback` 默认关闭；4 个新管理接口均 403 `FEATURE_DISABLED`。
+- 公网 quick tunnel 仍不可用（另一 chat 已记录的 Cloudflare quick tunnel 故障，`.env` 的 `WEBAPP_URL` 与 bot 未改）；本地 `http://127.0.0.1:4000` 正常。
+
 ## [0.5.0-alpha] — 2026-12-29 · V0.5 前端 F05–F06（未部署）
 
 ### Added

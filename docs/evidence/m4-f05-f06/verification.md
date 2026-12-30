@@ -65,3 +65,15 @@
 - 后台：仪表盘导航按开启的 `v05.*` 显示 5 个 V0.5 入口；运营统计 UTC+7 标注；标签表；活动状态；模板表无伪造派发结果；
   反馈表 `userDisplayName`；用户详情隐私提示；上述 5 个新页面在 390 宽度下无横向溢出；控制台无页面错误。
 - 结果：`{ "result": "PASS", "checks": 29 }`；临时 API 已关闭，临时 PGlite 目录保存在 ignored `artifacts/`。
+
+## 6. 内测站部署记录（2026-12-29 22:22，用户授权）
+
+- 授权范围：用户选择「部署内测站（4000）」；v05 开关默认保持关闭，未开任何线上新开关。
+- 部署源：`git archive 3df3768` → `.runtime/deploy-v05-3df3768`（干净已提交 main，隔离另一 chat 未提交的 V1.0 文件；快照依赖链接主仓 `.pnpm` store，但 workspace 包解析到快照自身已提交源码）。
+- 备份：`.runtime/backups/pglite-pre-v05-front-20261229-222047.tar.gz`（5.0M）、`.runtime/backups/dist-pre-v05-front-20261229-222047.tar.gz`（334K）。
+- 迁移：`[db:migrate] applied: 0012_v05_crm_ops.sql (driver=pglite)`；二次执行 `up to date`；未应用 0013（快照无 0013）。
+- 新产物：web `index-Bwv4voo_.js` / `index-DTTJTIb-.css` / `GamesPage-MfWWI7Sg.js`；admin `index-srBAVjH_.js` / `index-DZpJEvP4.css`；已同步到主仓 `apps/web/dist`、`apps/admin/dist`。
+- 运行：API 从快照 `apps/api` 启动（listener pid 91347，wrapper pid 91340，`.runtime/api.pid`=91340）；`/api/health` 200、`/api/status` healthy + telegram connected、`/` 200、`/admin/` 200、匿名 `/api/features` 401；部署前后 dashboard 一致（totalUsers 4 / activeUsers 4 / banned 0 / boundInvites 2）；flags 13 个，既有 9 个开启不变，`v05.crm`/`v05.analytics`/`v05.campaigns`/`v05.feedback` 均 false；4 个新管理接口返回 403 `FEATURE_DISABLED`。
+- 公网入口：cloudflared 未动；quick tunnel 域名不可达（另一 chat 已记录的 Cloudflare quick tunnel 故障），`.env` 的 `WEBAPP_URL` 与 bot 未改；本地 `http://127.0.0.1:4000` 可用。
+- 回滚：停 API → 还原 dist tar → 还原 .pglite tar（可选）→ 待主仓未提交文件处理后再用主仓代码重启；勿删除快照目录（当前 API cwd）。
+

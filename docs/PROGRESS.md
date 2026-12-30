@@ -2,6 +2,22 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2026-12-30 · 复核 M4-F01/F02 前端交付并补证据
+
+- 确认 M4-F01/F02 已在 `10d850a`（web `FeatureFlagsProvider`/`useFeatureFlags` + 三款新游戏双开关门禁）、`d946f98`（admin 功能开关页）、`5f4c418`（文档）交付，本次未重复实现、未改业务代码。
+- 复核实跑：定向 `tests/web/features.test.tsx` + `tests/web/games-v04.test.tsx` + `tests/admin/features.test.tsx` 3 文件 31 passed；相关前后端 7 文件 90 passed；禁词扫描 0 命中；web/admin 构建到 `/tmp` 成功，线上 `dist` 时间戳未变（2026-12-29 22:20）。
+- 随后按用户指令修复该 V1.0 未提交改动引出的前端/测试同步问题（未改其后端实现）：web/admin 补 `PUZZLE_NOT_FOUND`/`PUZZLE_ALREADY_SOLVED` 文案，admin `game-i18n` 补 `hash-racing` 名称（修复 `GamesPage.tsx` 4 条类型错误），`tests/features-api.test.ts` 同步 flags 13→15、迁移 13→14、规则种子 6→7，`tests/games-api.test.ts` 补 `hash-racing` 禁用模块。复跑全量 `pnpm test` 47 文件 509 passed / 0 failed / 0 skipped，`pnpm typecheck` 退出 0。证据见 `docs/evidence/m4-f01-f02/`。
+
+## 2026-12-29 22:22 · Agent 02 部署 V0.5 前端到内测站（4000 + 独立 PGlite 独库 `.pglite`）（4000 + 独立 PGlite 独库 `.pglite`）
+
+- 用户确认“网站自己搞定 / 部署内测站（4000）”。为避免把同一工作区另一 chat 未提交的 V1.0（M4-B13）文件带进线上，使用 `git archive 3df3768` 生成干净快照 `.runtime/deploy-v05-3df3768`（仅含已提交 main；快照内 `node_modules` 链接主仓 store、各 workspace 包指向快照自身已提交源码；`.env` 仅符号链接主仓 `.env` 未改），在快照内构建 web/admin 并由快照目录启动 API。另一 chat 的 8 个未提交文件保持原样未动。
+- 备份：停 4000 API（原 listener pid 88873）→ `.runtime/backups/pglite-pre-v05-front-20261229-222047.tar.gz`（5.0M，tar 校验可读）与 `.runtime/backups/dist-pre-v05-front-20261229-222047.tar.gz`（334K，含旧 web/admin dist）。
+- 迁移：用快照 CLI 对 `.pglite` 执行 `PGLITE_DIR="$PWD/.pglite" tsx database/src/cli.ts` → `applied: 0012_v05_crm_ops.sql (driver=pglite)`；再次执行 `up to date (driver=pglite)`（幂等）；快照迁移目录只含 `0000`–`0012`，**未应用 0013**。
+- 前端产物：构建到快照后同步到 `apps/web/dist`（`index-Bwv4voo_.js` / `index-DTTJTIb-.css` / `GamesPage-MfWWI7Sg.js`）与 `apps/admin/dist`（`index-srBAVjH_.js` / `index-DZpJEvP4.css`）；旧 dist 备份于上方 tar。
+- 重启 API：从快照 `apps/api` 启动（新 listener pid 91347，wrapper 91340；`.runtime/api.pid` 已更新；命令带 `PGLITE_DIR=<主仓>/.pglite` 与 `TEST_RESULTS_PATH=<主仓>/artifacts/vitest-results.json`，其余配置来自未改的 `.env` 符号链接）。验证：`/api/health` 200、`/api/status` 显示 `database.healthy=true`、`telegram.connected=true`（@hashtoy_bot，bot 进程未动）；`/` 200 返回新 `index-Bwv4voo_.js`、`/admin/` 200 返回新 `index-srBAVjH_.js`、匿名 `/api/features` 401；管理员登录 200、`/api/admin/dashboard` 与部署前一致（totalUsers 4 / activeUsers 4 / banned 0 / boundInvites 2）；`/api/admin/features` 共 13 个 flag，原有 9 个已开启（6 个 `v04.*` + 3 个 `v05.growth_*`）保持不变，新增 `v05.crm` / `v05.analytics` / `v05.campaigns` / `v05.feedback` 均为 `enabled=false`（未开任何线上新开关）；上述 4 个新业务管理接口均返回 `403 FEATURE_DISABLED`，确认路由已加载且门禁生效。
+- 公网隧道：未触碰 cloudflared（另一 chat 21:51 启动的 pid 70862 仍在，新 quick tunnel 域名 `gardening-nail-fighters-specification.trycloudflare.com` 与 `.env` 旧 `WEBAPP_URL`/bot 的旧域名均不可达，属另一 chat 在 `PROGRESS` 已记录的 Cloudflare quick tunnel 故障，需另行处理/等待域名）。本地内测入口 `http://127.0.0.1:4000` 正常。
+- 注意：当前 API 进程 cwd 为快照 `.runtime/deploy-v05-3df3768/apps/api`，**勿删除该快照目录**；在另一 chat 未提交的 V1.0 文件处理完之前，不要在主仓直接 `pnpm start:api`（会加载其未提交 API 代码并自动迁移 0013）。回滚：停 API → `tar -xzf` 还原 dist 备份 → 还原 `.pglite` 备份（或保留 0012 表）→ 用处理后的主仓代码重启。
+
 ## 2026-12-29 20:50 · V0.5 增长三个开关在内测环境开启
 
 - 线上 4000 API 已含 V0.5 增长代码（`POST /api/events`、`GET /api/admin/analytics/funnel` 匿名均 401 而非 404），线上 `apps/web/dist` 也已是含 G05 前端（分享带 `--dm`、邀请横幅）的构建；但三个 `v05.growth_*` 开关仍是 `false`。**在 attribution 关闭时，线上新分享链接 `startapp=<邀请码>--dm` 会被服务端判为无效邀请码并静默忽略**（绑定丢失），因此这次开启也同时修复了该回归。

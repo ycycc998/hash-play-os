@@ -39,6 +39,8 @@ export const ERROR_MESSAGES: Record<string, string> = {
   TEMPLATE_NOT_FOUND: '未找到该消息模板',
   TEMPLATE_ALREADY_EXISTS: '该模板编码已存在',
   FEEDBACK_NOT_FOUND: '未找到该反馈工单',
+  PUZZLE_NOT_FOUND: '未找到该解谜题目',
+  PUZZLE_ALREADY_SOLVED: '该解谜今日已解答',
   BAD_REQUEST: '请求有误，请检查后重试',
   VALIDATION_ERROR: '提交的内容不符合要求，请检查后重试',
   NOT_FOUND: '请求的内容不存在或已被移除',
