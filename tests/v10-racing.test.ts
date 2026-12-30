@@ -333,7 +333,7 @@ describe('V1.0 M4-B13 哈希赛车 API（flag v10.games.racing + 模块双层门
     expect(retry.statusCode).toBe(200);
     const history = await call('GET', '/api/games/history?game=hash-racing&pageSize=50', alice.token);
     expect(history.statusCode).toBe(200);
-    const race1 = history.json().items.find((r: { idempotencyKey?: string; clientSeed: string }) => r.clientSeed === 'alice-racing' && r.option === 'track_3');
+    const race1 = history.json().items.find((r: { idempotencyKey?: string; clientSeed: string; option: string }) => r.clientSeed === 'alice-racing' && r.option === 'track_3');
     expect(race1).toBeTruthy();
     expect(retry.json().round.id).toBe(race1.id);
     const afterRetry = await call('GET', '/api/games/history?game=hash-racing&pageSize=50', alice.token);

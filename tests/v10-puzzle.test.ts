@@ -477,7 +477,7 @@ describe('V1.0 M4-B13 每日哈希解谜 API（v10.games.puzzle）', () => {
       { periodKey: '2030-01-03', promptKey: 'puzzles.hash_prefix.prompt', answer: '1', params: { ...params, prefix: '000' } },
       { periodKey: '2030-01-03', promptKey: 'puzzles.hash_prefix.prompt', answer: '1', params: { ...params, rangeMin: 500, rangeMax: 100 } },
     ]) {
-      const bad = await createPuzzle(body as object);
+      const bad = await createPuzzle(body as Record<string, unknown>);
       expect(bad.statusCode, JSON.stringify(body)).toBe(400);
       assertErrorShape(bad.json(), 'VALIDATION_ERROR');
     }
