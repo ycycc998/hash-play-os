@@ -1,4 +1,4 @@
-import { INVITE_CHANNELS, SHARE_CHANNELS } from '@hash-play/shared-types';
+import { INVITE_CHANNELS, PUZZLE_ANSWER_MAX_LENGTH, SHARE_CHANNELS } from '@hash-play/shared-types';
 import { z } from 'zod';
 
 const channelSchema = z.enum(INVITE_CHANNELS);
@@ -138,6 +138,39 @@ export const analyticsOverviewQuerySchema = z
 export const idParamsSchema = z.object({
   id: z.string().uuid(),
 });
+
+/** V1.0 每日哈希解谜提交：纯答案字符串（trim 后 1–32，服务层再归一为 0–9999 数字） */
+export const submitPuzzleSchema = z
+  .object({
+    answer: z.string().trim().min(1).max(PUZZLE_ANSWER_MAX_LENGTH),
+  })
+  .strict();
+
+/** V1.0 每日哈希解谜管理端出题：只提交答案字符串，服务端计算并只存答案哈希 */
+const puzzlePeriodKey = z.string().regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/, 'periodKey must be YYYY-MM-DD');
+export const puzzleParamsSchema = z
+  .object({
+    algorithm: z.literal('sha256-prefix-v1'),
+    salt: puzzlePeriodKey,
+    prefix: z.string().regex(/^[a-f0-9]{3}$/, 'prefix must be 3 lowercase hex chars'),
+    rangeMin: z.number().int().min(0).max(999999),
+    rangeMax: z.number().int().min(0).max(999999),
+  })
+  .strict()
+  .refine((v) => v.rangeMin <= v.rangeMax, { message: 'rangeMin must be <= rangeMax', path: ['rangeMin'] });
+export const createPuzzleSchema = z
+  .object({
+    periodKey: puzzlePeriodKey,
+    difficulty: z.enum(['easy', 'normal', 'hard']).optional(),
+    promptKey: z.string().trim().min(1).max(128),
+    params: puzzleParamsSchema.optional(),
+    answer: z.string().trim().min(1).max(PUZZLE_ANSWER_MAX_LENGTH),
+    rewardHp: z.number().int().min(0).max(100).optional(),
+    rewardXp: z.number().int().min(0).max(100).optional(),
+    enabled: z.boolean().optional(),
+  })
+  .strict();
+export const updatePuzzleSchema = z.object({ enabled: z.boolean() }).strict();
 
 // ---------- V0.5 活动 / 消息 / 反馈（M4-B11 / M4-B12）----------
 const plainText = (min: number, max: number) =>

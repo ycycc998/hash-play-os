@@ -1,7 +1,16 @@
 import { createHash, createHmac } from 'node:crypto';
-export const GAME_CODES = ['parity', 'high-low', 'lucky-number', 'hash-color', 'lucky-wheel', 'hash-flip'] as const;
+export const GAME_CODES = ['parity', 'high-low', 'lucky-number', 'hash-color', 'lucky-wheel', 'hash-flip', 'hash-racing'] as const;
 export type GameCode = typeof GAME_CODES[number];
 export const DERIVATION = 'hmac-sha256-first8-mod10000-v1';
+
+/** 哈希赛车道次（4–6 条虚拟赛道；纯娱乐预测，无投注/赔率/奖池）。 */
+export const RACING_TRACKS = ['track_1', 'track_2', 'track_3', 'track_4', 'track_5'] as const;
+export type RacingTrack = typeof RACING_TRACKS[number];
+/** 轨迹帧数（前端动画可逐帧展示，任意帧与最终名次均可离线复算）。 */
+export const RACING_STEPS = 12;
+/** 冠军赛道每帧累计增益之外的固定加成，确保 roll % 5 选出的冠军严格第一。 */
+const RACING_WINNER_BONUS = 1000;
+
 export function ruleDefinition(code: GameCode) {
   const options: Record<GameCode, string[]> = {
     parity: ['even', 'odd'], 'high-low': ['low', 'high'],
@@ -9,6 +18,7 @@ export function ruleDefinition(code: GameCode) {
     'hash-color': ['red', 'blue', 'green', 'yellow'],
     'lucky-wheel': Array.from({ length: 8 }, (_, i) => `s${i}`),
     'hash-flip': ['heads', 'tails'],
+    'hash-racing': [...RACING_TRACKS],
   };
   if (!GAME_CODES.includes(code)) throw new RangeError('Invalid game');
   return { derivation: DERIVATION, options: options[code], summaryKey: `games.${code}.rules` };
@@ -24,6 +34,145 @@ export function deriveRoll(serverSeed: string, clientSeed: string, nonce: number
 export function evaluate(code: GameCode, option: string, roll: number): { outcome: string; hit: boolean } {
   if (!GAME_CODES.includes(code) || !ruleDefinition(code).options.includes(option)) throw new RangeError('Invalid option');
   if (!Number.isInteger(roll) || roll < 0 || roll > 9999) throw new RangeError('Invalid roll');
-  const outcome = code === 'parity' ? (roll % 2 === 0 ? 'even' : 'odd') : code === 'high-low' ? (roll < 5000 ? 'low' : 'high') : code === 'hash-color' ? ruleDefinition(code).options[roll % 4] : code === 'lucky-wheel' ? `s${roll % 8}` : code === 'hash-flip' ? (roll < 5000 ? 'heads' : 'tails') : String(roll % 10);
+  const outcome = code === 'parity' ? (roll % 2 === 0 ? 'even' : 'odd') : code === 'high-low' ? (roll < 5000 ? 'low' : 'high') : code === 'hash-color' ? ruleDefinition(code).options[roll % 4] : code === 'lucky-wheel' ? `s${roll % 8}` : code === 'hash-flip' ? (roll < 5000 ? 'heads' : 'tails') : code === 'hash-racing' ? RACING_TRACKS[roll % RACING_TRACKS.length]! : String(roll % 10);
   return { outcome, hit: option === outcome };
+}
+
+export interface RacingTrackTrajectory {
+  track: RacingTrack;
+  /** 1 = 冠军 */
+  rank: number;
+  score: number;
+  /** 每步累计进度（长度 = RACING_STEPS，最后一帧 = score） */
+  frames: number[];
+}
+export interface RacingTrace {
+  trackCount: number;
+  steps: number;
+  winner: RacingTrack;
+  ranking: RacingTrack[];
+  /** 按名次升序排列 */
+  tracks: RacingTrackTrajectory[];
+}
+
+/**
+ * 哈希赛车确定性轨迹：
+ * - 冠军 = RACING_TRACKS[deriveRoll(serverSeed, clientSeed, nonce) % 5]（与 evaluate 的 outcome 一致）
+ * - 每条赛道每步增益 = HMAC_SHA256(serverSeed, `${clientSeed}:${nonce}:racing:${step}:${trackIndex}`) 首字节 % 10
+ * - 冠军帧末额外 +1000 加成，保证冠军严格第一；其余按 score 降序、赛道序号升序排名
+ * 纯函数、无 IO，前后端可用同一算法离线复算。
+ */
+export function deriveRacingTrace(serverSeed: string, clientSeed: string, nonce: number): RacingTrace {
+  if (!Number.isSafeInteger(nonce) || nonce < 0) throw new RangeError('Invalid nonce');
+  const roll = deriveRoll(serverSeed, clientSeed, nonce);
+  const winnerIndex = roll % RACING_TRACKS.length;
+  const raw = RACING_TRACKS.map((track, trackIndex) => {
+    const frames: number[] = [];
+    let total = 0;
+    for (let step = 0; step < RACING_STEPS; step++) {
+      const digest = createHmac('sha256', serverSeed)
+        .update(`${clientSeed}:${nonce}:racing:${step}:${trackIndex}`, 'utf8')
+        .digest();
+      total += digest[0]! % 10;
+      frames.push(total);
+    }
+    if (trackIndex === winnerIndex) {
+      total += RACING_WINNER_BONUS;
+      frames[frames.length - 1] = total;
+    }
+    return { track, trackIndex, score: total, frames };
+  });
+  const ordered = [...raw].sort((a, b) => b.score - a.score || a.trackIndex - b.trackIndex);
+  const tracks: RacingTrackTrajectory[] = ordered.map((item, idx) => ({
+    track: item.track,
+    rank: idx + 1,
+    score: item.score,
+    frames: item.frames,
+  }));
+  const ranking = ordered.map((item) => item.track);
+  return {
+    trackCount: RACING_TRACKS.length,
+    steps: RACING_STEPS,
+    winner: ranking[0]!,
+    ranking,
+    tracks,
+  };
+}
+
+// ---------- 每日哈希解谜（纯函数，确定性生成与答案校验） ----------
+export const PUZZLE_ALGORITHM = 'sha256-prefix-v1' as const;
+export const PUZZLE_MAX_ATTEMPTS = 5;
+export const PUZZLE_REWARD_HP = 3;
+export const PUZZLE_REWARD_XP = 8;
+export const PUZZLE_ANSWER_MAX_LENGTH = 32;
+
+export interface PuzzleParams {
+  algorithm: typeof PUZZLE_ALGORITHM;
+  /** 哈希盐值（等于当日 period_key，Asia/Phnom_Penh 日期 YYYY-MM-DD） */
+  salt: string;
+  /** 目标 SHA-256 十六进制前缀（3 位） */
+  prefix: string;
+  rangeMin: number;
+  rangeMax: number;
+}
+export interface DailyPuzzleSpec {
+  periodKey: string;
+  difficulty: 'normal';
+  promptKey: string;
+  params: PuzzleParams;
+  /** 仅服务端使用；绝不通过 API 返回 */
+  answer: string;
+  answerHash: string;
+  rewardHp: number;
+  rewardXp: number;
+}
+
+const PUZZLE_PERIOD_RE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
+
+export function normalizePuzzleAnswer(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!/^\d{1,4}$/.test(trimmed)) return null;
+  return String(Number(trimmed));
+}
+
+export function puzzleAnswerHash(periodKey: string, answer: string): string {
+  return createHash('sha256').update(`${periodKey}:${answer}`, 'utf8').digest('hex');
+}
+
+/**
+ * 确定性生成当日谜题：
+ * 在 [0, 9999] 中找最小整数 n，使 sha256(`${periodKey}:${n}`) 以 3 位十六进制 prefix 开头；
+ * 初始 prefix 由 sha256(`hash-puzzle:${periodKey}`) 前 3 位派生，若无解则按 +1 取模试探。
+ */
+export function buildDailyPuzzle(periodKey: string): DailyPuzzleSpec {
+  if (!PUZZLE_PERIOD_RE.test(periodKey)) throw new RangeError('Invalid periodKey');
+  const seedHex = createHash('sha256').update(`hash-puzzle:${periodKey}`, 'utf8').digest('hex');
+  let prefixInt = parseInt(seedHex.slice(0, 3), 16) % 4096;
+  for (let tries = 0; tries < 4096; tries++) {
+    const prefix = prefixInt.toString(16).padStart(3, '0');
+    for (let n = 0; n <= 9999; n++) {
+      const digest = createHash('sha256').update(`${periodKey}:${n}`, 'utf8').digest('hex');
+      if (digest.startsWith(prefix)) {
+        const answer = String(n);
+        return {
+          periodKey,
+          difficulty: 'normal',
+          promptKey: 'puzzles.hash_prefix.prompt',
+          params: {
+            algorithm: PUZZLE_ALGORITHM,
+            salt: periodKey,
+            prefix,
+            rangeMin: 0,
+            rangeMax: 9999,
+          },
+          answer,
+          answerHash: puzzleAnswerHash(periodKey, answer),
+          rewardHp: PUZZLE_REWARD_HP,
+          rewardXp: PUZZLE_REWARD_XP,
+        };
+      }
+    }
+    prefixInt = (prefixInt + 1) % 4096;
+  }
+  throw new Error('Unable to build daily puzzle');
 }

@@ -70,6 +70,15 @@ export function mapDbError(error: unknown): AppError | null {
   if (message.includes('point_ledger_user_idempotency_uq')) {
     return new AppError(409, ERROR_CODES.IDEMPOTENCY_CONFLICT, 'Duplicate ledger idempotency key');
   }
+  if (message.includes('puzzle_definitions_period_key_uq')) {
+    return new AppError(409, ERROR_CODES.BAD_REQUEST, 'Puzzle already exists for this period');
+  }
+  if (message.includes('user_puzzle_attempts_solved_uq')) {
+    return new AppError(409, ERROR_CODES.PUZZLE_ALREADY_SOLVED, 'Puzzle already solved');
+  }
+  if (message.includes('user_puzzle_attempts_user_puzzle_attempt_uq')) {
+    return new AppError(409, ERROR_CODES.PUZZLE_ATTEMPTS_EXHAUSTED, 'No attempts remaining');
+  }
   if (message.includes('point_accounts_hp_non_neg_chk')) {
     return new AppError(400, ERROR_CODES.INSUFFICIENT_POINTS, 'HP balance cannot be negative');
   }

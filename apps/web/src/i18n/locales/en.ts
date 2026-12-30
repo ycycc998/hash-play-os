@@ -125,6 +125,11 @@ const en = {
     "rules": "Pick heads or tails. Rolls below 5000 are heads.",
     "tag": "Basic · Two sides"
   },
+  "hash-racing": {
+    "name": "Hash racing",
+    "rules": "Pick a virtual track. The result is the winning track mapped from roll; ranking and frame-by-frame traces can be recomputed offline from the public seeds.",
+    "tag": "V1.0 · Five-track race"
+  },
   "options": {
     "even": "Even",
     "odd": "Odd",
@@ -143,9 +148,19 @@ const en = {
     "s4": "Sector 5",
     "s5": "Sector 6",
     "s6": "Sector 7",
-    "s7": "Sector 8"
+    "s7": "Sector 8",
+    "track_1": "Track 1",
+    "track_2": "Track 2",
+    "track_3": "Track 3",
+    "track_4": "Track 4",
+    "track_5": "Track 5"
   }
 },
+  puzzles: {
+    "hash_prefix": {
+      "prompt": "Find the smallest integer n in 0–9999 such that the hex digest of SHA-256(\"date:n\") starts with the prefix shown."
+    }
+  },
   common: {
     appName: 'HASH PLAY',
     loading: 'Loading…',
@@ -582,6 +597,7 @@ const en = {
     FEEDBACK_NOT_FOUND: 'Feedback ticket not found.',
     PUZZLE_NOT_FOUND: 'Puzzle not found.',
     PUZZLE_ALREADY_SOLVED: 'This puzzle has already been solved today.',
+    PUZZLE_ATTEMPTS_EXHAUSTED: 'No attempts remaining for today. Please come back tomorrow.',
     BAD_REQUEST: 'Bad request. Please check and try again.',
     VALIDATION_ERROR: 'Some fields are invalid. Please check and try again.',
     NOT_FOUND: 'The requested item does not exist or was removed.',

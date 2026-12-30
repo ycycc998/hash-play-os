@@ -48,6 +48,8 @@ export const featureMessages = {
     name_v05_analytics: '渠道分析与运营统计',
     name_v05_campaigns: '活动配置与消息自动化',
     name_v05_feedback: '用户反馈',
+    name_v10_games_racing: '哈希赛车（V1.0）',
+    name_v10_games_puzzle: '每日哈希解谜（V1.0）',
   },
   en: {
     title: 'Feature switches',
@@ -98,6 +100,8 @@ export const featureMessages = {
     name_v05_analytics: 'Channel analytics and operations',
     name_v05_campaigns: 'Campaigns and message automation',
     name_v05_feedback: 'User feedback',
+    name_v10_games_racing: 'Hash racing (V1.0)',
+    name_v10_games_puzzle: 'Daily hash puzzle (V1.0)',
   },
 } as const;
 
@@ -114,4 +118,6 @@ export const FEATURE_NAME_KEYS: Readonly<Record<string, FeatureMessageKey>> = {
   'v05.analytics': 'name_v05_analytics',
   'v05.campaigns': 'name_v05_campaigns',
   'v05.feedback': 'name_v05_feedback',
+  'v10.games.racing': 'name_v10_games_racing',
+  'v10.games.puzzle': 'name_v10_games_puzzle',
 };

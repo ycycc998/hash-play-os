@@ -579,6 +579,45 @@ export const dailyMetricsSnapshots = pgTable(
   (t) => [primaryKey({ columns: [t.date, t.metricKey] })],
 );
 
+/** V1.0 M4-B13：每日哈希解谜定义与用户尝试记录（仅固定 HP/XP 奖励） */
+export const puzzleDefinitions = pgTable(
+  'puzzle_definitions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    periodKey: text('period_key').notNull(),
+    difficulty: text('difficulty').notNull().default('normal'),
+    promptKey: text('prompt_key').notNull(),
+    paramsJson: jsonb('params_json').$type<Record<string, unknown>>().notNull(),
+    answerHash: text('answer_hash').notNull(),
+    rewardHp: integer('reward_hp').notNull().default(0),
+    rewardXp: integer('reward_xp').notNull().default(0),
+    enabled: boolean('enabled').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [uniqueIndex('puzzle_definitions_period_key_uq').on(t.periodKey)],
+);
+export const userPuzzleAttempts = pgTable(
+  'user_puzzle_attempts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    puzzleId: uuid('puzzle_id')
+      .notNull()
+      .references(() => puzzleDefinitions.id),
+    submittedAnswer: text('submitted_answer').notNull(),
+    solved: boolean('solved').notNull().default(false),
+    attemptNo: integer('attempt_no').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [
+    uniqueIndex('user_puzzle_attempts_user_puzzle_attempt_uq').on(t.userId, t.puzzleId, t.attemptNo),
+    index('user_puzzle_attempts_user_created_idx').on(t.userId, t.createdAt),
+    index('user_puzzle_attempts_puzzle_idx').on(t.puzzleId, t.createdAt),
+  ],
+);
+
 export const schema = {
   featureFlags,
   growthRewards,
@@ -592,6 +631,8 @@ export const schema = {
   feedbackTickets,
   feedbackReplies,
   dailyMetricsSnapshots,
+  puzzleDefinitions,
+  userPuzzleAttempts,
   achievementDefinitions,
   userAchievements,
   cosmeticItems,
@@ -638,4 +679,6 @@ export type MessageTemplateRow = typeof messageTemplates.$inferSelect;
 export type MessageDispatchRow = typeof messageDispatches.$inferSelect;
 export type FeedbackTicketRow = typeof feedbackTickets.$inferSelect;
 export type FeedbackReplyRow = typeof feedbackReplies.$inferSelect;
+export type PuzzleDefinitionRow = typeof puzzleDefinitions.$inferSelect;
+export type UserPuzzleAttemptRow = typeof userPuzzleAttempts.$inferSelect;
 export type AdminRole = 'super_admin' | 'operator' | 'viewer';

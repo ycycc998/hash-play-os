@@ -58,6 +58,9 @@ export const ERROR_CODES = {
   TEMPLATE_NOT_FOUND: 'TEMPLATE_NOT_FOUND',
   TEMPLATE_ALREADY_EXISTS: 'TEMPLATE_ALREADY_EXISTS',
   FEEDBACK_NOT_FOUND: 'FEEDBACK_NOT_FOUND',
+  PUZZLE_NOT_FOUND: 'PUZZLE_NOT_FOUND',
+  PUZZLE_ALREADY_SOLVED: 'PUZZLE_ALREADY_SOLVED',
+  PUZZLE_ATTEMPTS_EXHAUSTED: 'PUZZLE_ATTEMPTS_EXHAUSTED',
   BAD_REQUEST: 'BAD_REQUEST',
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   NOT_FOUND: 'NOT_FOUND',
@@ -103,6 +106,11 @@ export const API_PATHS = {
   gamesPlay: '/api/games/:code/play',
   gamesHistory: '/api/games/history',
   gamesVerify: '/api/games/rounds/:id/verify',
+  gamesRacingTrace: '/api/games/racing/rounds/:id/trace',
+  puzzlesToday: '/api/puzzles/today',
+  puzzleSubmit: '/api/puzzles/:id/submit',
+  adminPuzzles: '/api/admin/puzzles',
+  adminPuzzle: '/api/admin/puzzles/:id',
   adminGames: '/api/admin/games',
   adminGame: '/api/admin/games/:code',
   adminGameRounds: '/api/admin/games/rounds',
@@ -810,7 +818,7 @@ export function normalizeChannel(input: unknown): InviteChannel {
 }
 
 // ---------- M2 免费娱乐挑战 ----------
-export type GameCode = 'parity' | 'high-low' | 'lucky-number' | 'hash-color' | 'lucky-wheel' | 'hash-flip';
+export type GameCode = 'parity' | 'high-low' | 'lucky-number' | 'hash-color' | 'lucky-wheel' | 'hash-flip' | 'hash-racing';
 export interface GameRules { derivation: string; options: string[]; summaryKey: string }
 export interface GameModule {
   code: GameCode; name: string; nameKey: string; enabled: boolean; rulesVersion: number; sortOrder: number; rules: GameRules;
@@ -1162,6 +1170,97 @@ export interface AdminRewardRedemptionItem extends RewardRedemptionItem {
   userId: string;
   userDisplayName: string;
 }
+
+// ---------- V1.0 哈希赛车（M4-B13，受 v10.games.racing 控制）----------
+export const RACING_TRACKS = ['track_1', 'track_2', 'track_3', 'track_4', 'track_5'] as const;
+export type RacingTrack = (typeof RACING_TRACKS)[number];
+export interface RacingTrackTrajectory {
+  track: RacingTrack;
+  rank: number;
+  score: number;
+  frames: number[];
+}
+export interface RacingTrace {
+  trackCount: number;
+  steps: number;
+  winner: RacingTrack;
+  ranking: RacingTrack[];
+  tracks: RacingTrackTrajectory[];
+}
+export interface RacingTraceResponse {
+  round: GameRound;
+  trace: RacingTrace;
+  valid: boolean;
+}
+
+// ---------- V1.0 每日哈希解谜（M4-B13，受 v10.games.puzzle 控制）----------
+export const PUZZLE_MAX_ATTEMPTS = 5;
+export const PUZZLE_ANSWER_MAX_LENGTH = 32;
+export interface PuzzleParams {
+  algorithm: string;
+  salt: string;
+  prefix: string;
+  rangeMin: number;
+  rangeMax: number;
+}
+export interface PuzzleItem {
+  id: string;
+  periodKey: string;
+  difficulty: string;
+  promptKey: string;
+  params: PuzzleParams;
+  rewardHp: number;
+  rewardXp: number;
+  solved: boolean;
+  solvedAt: string | null;
+  attemptsUsed: number;
+  attemptsRemaining: number;
+  attemptsExhausted: boolean;
+  timezone: 'Asia/Phnom_Penh';
+}
+export interface PuzzleTodayResponse {
+  puzzle: PuzzleItem;
+  timezone: 'Asia/Phnom_Penh';
+}
+export interface SubmitPuzzleRequest {
+  answer: string;
+}
+export interface SubmitPuzzleResponse {
+  correct: boolean;
+  solved: boolean;
+  attemptsUsed: number;
+  attemptsRemaining: number;
+  puzzle: PuzzleItem;
+  points?: PointsMeResponse;
+  granted?: { hp: number; xp: number };
+}
+/** 管理端解谜定义（库内仅存答案哈希；响应不返回 answer / answerHash，answer 仅在创建时提交）。 */
+export interface AdminPuzzleItem {
+  id: string;
+  periodKey: string;
+  difficulty: string;
+  promptKey: string;
+  params: PuzzleParams;
+  rewardHp: number;
+  rewardXp: number;
+  enabled: boolean;
+  createdAt: string;
+  attemptCount: number;
+  solvedCount: number;
+}
+export interface AdminPuzzlesResponse { items: AdminPuzzleItem[] }
+export interface AdminPuzzleResponse { puzzle: AdminPuzzleItem }
+export interface CreatePuzzleRequest {
+  periodKey: string;
+  difficulty?: 'easy' | 'normal' | 'hard';
+  promptKey: string;
+  params?: PuzzleParams;
+  answer: string;
+  rewardHp?: number;
+  rewardXp?: number;
+  enabled?: boolean;
+}
+export interface UpdatePuzzleRequest { enabled: boolean }
 
 // 增长归因：startapp payload 解析（`<邀请码>` / `<邀请码>--<渠道>`），见 docs/GROWTH_V05_SPEC.md G01。
 // 放在文件末尾再 re-export，避免 growth.ts 引用本文件函数时形成初始化顺序问题。

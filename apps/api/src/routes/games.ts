@@ -11,7 +11,7 @@ import { makeFeatureFlagGuard } from '../lib/feature-flags';
 import { GAME_FEATURE_FLAGS } from '../services/features';
 import { writeAudit } from '../lib/audit';
 import { getAuthAdmin, getAuthUser } from '../types';
-import { adminModules, getCommitment, history, modules, play, roundView, verify } from '../services/games';
+import { adminModules, getCommitment, history, modules, play, racingTrace, roundView, verify } from '../services/games';
 
 const codeParams = z.object({ code: z.enum(GAME_CODES) }).strict();
 const pagination = z.object({ page: z.coerce.number().int().min(1).max(1000000).default(1), pageSize: z.coerce.number().int().min(1).max(100).default(20), game: z.enum(GAME_CODES).optional() }).strict();
@@ -56,6 +56,15 @@ export function registerGameRoutes(app: FastifyInstance, ctx: AppContext, requir
     const { id } = parseOrThrow(z.object({ id: z.uuid() }).strict(), req.params);
     return verify(db, getAuthUser(req).user.id, id);
   });
+  // V1.0 哈希赛车轨迹：受 v10.games.racing 门禁，仅本人轮次，返回可离线复算的逐帧轨迹
+  app.get(
+    API_PATHS.gamesRacingTrace,
+    { preHandler: [requireUser, featureFlagGuard('v10.games.racing')] },
+    async req => {
+      const { id } = parseOrThrow(z.object({ id: z.uuid() }).strict(), req.params);
+      return racingTrace(db, getAuthUser(req).user.id, id);
+    },
+  );
   app.get(API_PATHS.adminGames, { preHandler: requireAdmin }, async () => ({ items: await adminModules(db) }));
   app.get(API_PATHS.adminGameRounds, { preHandler: requireAdmin }, async req => {
     const { page, pageSize, game } = parseOrThrow(pagination, req.query);

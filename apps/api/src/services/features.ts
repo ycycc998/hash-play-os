@@ -6,6 +6,7 @@ import { writeAudit } from '../lib/audit';
 
 export const GAME_FEATURE_FLAGS: Readonly<Record<string, string | undefined>> = {
   'hash-color': 'v04.hash_color', 'lucky-wheel': 'v04.lucky_wheel', 'hash-flip': 'v04.hash_flip',
+  'hash-racing': 'v10.games.racing',
 };
 
 type Flag = typeof featureFlags.$inferSelect;

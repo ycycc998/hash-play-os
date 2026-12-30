@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { and, count, desc, eq, sql } from 'drizzle-orm';
 import { gameCommitments, gameModules, gameRounds, gameRuleVersions, userGameState, users, type Db } from '@hash-play/database';
-import { commitment, deriveRoll, evaluate, ruleDefinition, type GameCode } from '@hash-play/game-engine';
+import { commitment, deriveRacingTrace, deriveRoll, evaluate, ruleDefinition, type GameCode } from '@hash-play/game-engine';
 import type { GameModule, GameRound, PlayGameRequest } from '@hash-play/shared-types';
 import { AppError } from '../errors';
 import { assertFeatureEnabled, GAME_FEATURE_FLAGS } from './features';
@@ -95,9 +95,34 @@ export async function verify(db: Db, userId: string, id: string) {
   const computedRoll = deriveRoll(row.serverSeed, row.clientSeed, row.nonce);
   const hashMatches = commitment(row.serverSeed) === row.serverSeedHash;
   const rollMatches = computedRoll === row.roll;
-  const resultMatches = evaluate(row.gameCode as GameCode, row.option, computedRoll).hit === row.hit;
+  const evaluated = evaluate(row.gameCode as GameCode, row.option, computedRoll);
+  // 哈希赛车额外复算轨迹冠军，确保 outcome/hit 与确定性排名一致。
+  const outcomeMatches = row.gameCode === 'hash-racing'
+    ? deriveRacingTrace(row.serverSeed, row.clientSeed, row.nonce).winner === evaluated.outcome
+    : true;
+  const resultMatches = evaluated.hit === row.hit && outcomeMatches;
   return { round: roundView(row), rules: version.rulesJson, computedRoll, hashMatches, rollMatches, resultMatches, valid: hashMatches && rollMatches && resultMatches };
 }
+/** 哈希赛车轨迹复算：仅本人 hash-racing 轮次；返回与离线算法完全一致的逐帧轨迹与校验位。 */
+export async function racingTrace(db: Db, userId: string, id: string) {
+  const [row] = await db
+    .select()
+    .from(gameRounds)
+    .where(and(eq(gameRounds.id, id), eq(gameRounds.userId, userId), eq(gameRounds.gameCode, 'hash-racing')));
+  if (!row) throw new AppError(404, 'NOT_FOUND', 'Round not found');
+  const computedRoll = deriveRoll(row.serverSeed, row.clientSeed, row.nonce);
+  const trace = deriveRacingTrace(row.serverSeed, row.clientSeed, row.nonce);
+  const result = evaluate('hash-racing', row.option, computedRoll);
+  const hashMatches = commitment(row.serverSeed) === row.serverSeedHash;
+  const rollMatches = computedRoll === row.roll;
+  const outcomeMatches = result.outcome === trace.winner && trace.ranking[0] === trace.winner && row.hit === result.hit;
+  return {
+    round: roundView(row),
+    trace,
+    valid: hashMatches && rollMatches && outcomeMatches,
+  };
+}
+
 export async function adminModules(db: Db) {
   const stats = await db.select({ code: gameRounds.gameCode, rounds: count(), hits: sql<number>`count(*) filter (where ${gameRounds.hit})::int` }).from(gameRounds).groupBy(gameRounds.gameCode);
   return (await modules(db)).map(m => ({ ...m, rounds: stats.find(s => s.code === m.code)?.rounds ?? 0, hits: stats.find(s => s.code === m.code)?.hits ?? 0 }));

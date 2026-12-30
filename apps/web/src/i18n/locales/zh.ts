@@ -125,6 +125,11 @@ const zh = {
     "rules": "选择正面或反面，roll 小于 5000 为正面。",
     "tag": "基础 · 正反两面"
   },
+  "hash-racing": {
+    "name": "哈希赛车",
+    "rules": "选择一条虚拟赛道，结果为 roll 对应的冠军赛道；排名与逐帧轨迹可用公开种子离线复算。",
+    "tag": "V1.0 · 五赛道竞速"
+  },
   "options": {
     "even": "偶",
     "odd": "单",
@@ -143,9 +148,19 @@ const zh = {
     "s4": "扇区 5",
     "s5": "扇区 6",
     "s6": "扇区 7",
-    "s7": "扇区 8"
+    "s7": "扇区 8",
+    "track_1": "赛道 1",
+    "track_2": "赛道 2",
+    "track_3": "赛道 3",
+    "track_4": "赛道 4",
+    "track_5": "赛道 5"
   }
 },
+  puzzles: {
+    "hash_prefix": {
+      "prompt": "在 0–9999 中找出最小的整数 n，使 SHA-256(「日期:n」) 的十六进制以题面前缀开头。"
+    }
+  },
   common: {
     appName: 'HASH PLAY',
     loading: '加载中…',
@@ -582,6 +597,7 @@ const zh = {
     FEEDBACK_NOT_FOUND: '未找到该反馈工单',
     PUZZLE_NOT_FOUND: '未找到该解谜题目',
     PUZZLE_ALREADY_SOLVED: '该解谜今日已解答',
+    PUZZLE_ATTEMPTS_EXHAUSTED: '今日尝试次数已用尽，请明天再来',
     BAD_REQUEST: '请求有误，请检查后重试',
     VALIDATION_ERROR: '提交的内容不符合要求，请检查后重试',
     NOT_FOUND: '内容不存在或已被移除',
