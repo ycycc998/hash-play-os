@@ -2,6 +2,17 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2026-12-30 20:42 · M4-B15（团队挑战 / 哈希闯关 / 探索宝箱后端）部署到内测站（4000）
+
+- 仓库干净（`wip/v10-duel` @ `389b624`）。停掉监听 127.0.0.1:4000 的旧 API（listener pid 98245 / wrapper 98224，cwd 为 `.runtime/deploy-g08-70e9376/apps/api`），确认端口释放；bot（pid 33881 等）与 cloudflared（pid 63838/63841）未动。
+- 备份：`.pglite` 整体复制到 `.runtime/backups/pglite-pre-b15-2041`（41M，与源目录大小一致）；旧前端产物备份 `.runtime/backups/dist-pre-b15-20261230-204126.tar.gz`。
+- 构建：`pnpm_config_verify_deps_before_run=false pnpm build` 成功；新产物 web `apps/web/dist/index.html` 引用 `assets/index-BAKBlW87.js` / `assets/index-pPjHpEkG.css`，admin 引用 `assets/index-BtQotuZC.js` / `assets/index-CBkN_Bz6.css`（含 V1.0 赛车/解谜/对战等页面）。
+- 启动：从主仓执行 `(nohup env pnpm_config_verify_deps_before_run=false pnpm start:api >> .runtime/api.log 2>&1 &)`；新 listener pid 28187 / wrapper 28181，`.runtime/api.pid` 已更新；`/api/health` 200、`/api/status` 200（tests 582/582、telegram connected @hashtoy_bot live、database healthy pglite）；启动日志 0 error / 0 个 5xx。
+- 迁移：`.env` 无 `MIGRATIONS_MAX`，启动自动迁移已应用 `0015_v10_team_stages_chest.sql`（`/api/admin/features` 由 16 → 19 个 flag，新增 3 个默认 `enabled=false`；管理员 `GET /api/admin/team-challenges|stages|chests` 均 200，分别返回 2 项团队挑战 / 5 关 / 2 个宝箱池种子）；未改 `.env`。
+- 验证（本地）：未登录调新接口 `/api/teams/me`、`POST /api/teams`、`/api/teams/abc/join`、`/api/stages`、`POST /api/stages/1/play|claim`、`/api/chests`、`/api/chests/commitment`、`POST /api/chests/basic/open`、`/api/admin/team-challenges|stages|chests` 及对应 PATCH 全部 401（非 404）；公网 `https://www.hashtoy.shop/api/health` 200、`/api/status` 200、`/api/stages` 401；公网 `/` 200 引用新 `index-BAKBlW87.js`、`/admin/` 200 引用新 `index-BtQotuZC.js`，新 JS 公网可取（200）。
+- 开关：管理员 PATCH `/api/admin/features/{v10.team_challenge,v10.hash_stages,v10.explore_chest}` `{enabled:true}` 三次均 200，复核 19/19 全部 enabled；`/api/admin/games` 无这 3 项对应游戏模块（7 个模块保持原启用状态，未动）。**遗留**：0015 种子宝箱池 `explore_basic` / `explore_frame` 默认 `enabled=false`（规格如此），本次未改，用户端 `GET /api/chests` 需经 `PATCH /api/admin/chests/:code` 启用宝箱池后才有可见内容。
+- 未 push。
+
 ## 2026-12-30 13:10 · G08 部署到内测站（4000）
 
 - 用 `git archive 70e9376` 生成干净快照 `.runtime/deploy-g08-70e9376`（同 V0.5 前端那次的做法：`node_modules` 软链主仓 store、`apps/*/node_modules/@hash-play/*` 指向快照自身源码、`.env` 软链主仓、`dist` 复制自上一快照）；按端口停旧 API（58951），tar 备份 `.pglite` 到 `.runtime/backups/pglite-pre-g08-20261230-130919.tar.gz`（5.5M），从快照 `apps/api` 启动新 API（listener pid 73533，wrapper 73526，`.runtime/api.pid` 已更新，带 `PGLITE_DIR` 与 `TEST_RESULTS_PATH` 指向主仓）。

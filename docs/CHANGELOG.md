@@ -3,6 +3,16 @@
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
 
+## [Unreleased] — 2026-12-30 · V1.0 M4-B15 部署到内测站（www.hashtoy.shop，4000）
+
+### Changed
+- 停旧 API（listener pid 98245）并备份 `.pglite` 至 `.runtime/backups/pglite-pre-b15-2041`（41M）；`pnpm build` 重建 web/admin（web `index-BAKBlW87.js` / `index-pPjHpEkG.css`、admin `index-BtQotuZC.js` / `index-CBkN_Bz6.css`）；从主仓重启 API（listener pid 28187 / wrapper 28181），启动自动应用迁移 `0015_v10_team_stages_chest.sql`。
+- 管理员开启 `v10.team_challenge` / `v10.hash_stages` / `v10.explore_chest`（19/19 flags enabled）；无对应游戏模块需启用；种子宝箱池 `explore_basic` / `explore_frame` 保持默认 `enabled=false`（需管理端另行启用）。
+- 未改 `.env`、`WEBAPP_URL`、bot、cloudflared 隧道/域名与菜单按钮；未 push。
+
+### Verification
+- 本地 `/api/health` 200、`/api/status` 200（tests 582/582、telegram connected live、database healthy pglite）；启动后 0 error / 0 5xx；新接口未登录全部 401（非 404）；公网 `/api/health` 200、`/` 与 `/admin/` 200 且引用新构建产物。
+
 ## [Unreleased] — 2026-12-30 · V1.0 M4-B15 团队挑战 / 哈希闯关 / 探索宝箱后端（未部署）
 
 ### Added
