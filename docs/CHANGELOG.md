@@ -2,6 +2,14 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [1.0.0-alpha] — 2026-12-30 · V1.0 内测站部署与 v10 / v05 运营开关开启
+
+### Deployment
+- 推送 `main` 到 `origin`（`f805d37`，含 V0.5 前端、V1.0 racing/puzzle/duel 后端与前端、F12 路由懒加载）。
+- 从干净快照 `f805d37` 构建并更新内测站 dist：web `index-BddB7kGC.js` / `index-BzG1oYJ4.css`（450.22 kB，分块懒加载），admin `index-BwYT8irh.js` / `index-DZpJEvP4.css`（343.40 kB）。备份 `.runtime/backups/dist-pre-v10-20261230-110840.tar.gz`、`pglite-pre-v10-20261230-110840.tar.gz`；迁移检查 `up to date`（`0014`）；4000 API 从快照重启（listener pid 87956）。
+- 核验：`/api/health` 200、`/api/status` 551/551 测试通过 + DB healthy + Telegram connected；本地/公网 `/`、`/admin/` 200 且引用新资产；用户数据未变；新 V1.0 路由已注册。
+- 开关：开启 `v10.games.racing`、`v10.games.puzzle`、`v10.games.duel` 与 `hash-racing` 游戏模块，并开启 `v05.crm`、`v05.analytics`、`v05.campaigns`、`v05.feedback`；16 个 flag 全部为开启状态，V0.5 管理接口验证 200。好友对战（duel）前端页面尚未包含在本次构建中。
+
 
 ## [Unreleased] — 2026-12-30 · V1.0 M4-F12 前端性能优化（未部署）
 
