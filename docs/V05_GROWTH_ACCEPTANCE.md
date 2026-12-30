@@ -13,6 +13,8 @@
 | `pnpm exec tsx scripts/v05-growth-browser.ts` | 独立端口 4091 + 真实 Chrome headless，14 项断言通过，3 张截图 | [browser.txt](evidence/v05-growth/browser.txt) |
 | `pnpm --filter admin exec vite build --outDir /tmp/v05-admin-dist` | 构建成功（461 kB / gzip 143 kB），输出到 /tmp，未覆盖 apps/admin/dist | 见 browser 运行记录 |
 
+> 注：下表是 G07 验收当时的基线；2026-12-30 补 G08 后全量为 52 文件 561 项，见 §5.3。
+
 增长相关测试分布（84 项）：`growth-startparam` 16、`growth-attribution` 18、`growth-events` 10、`growth-rewards` 10、`growth-funnel` 8、`web/growth` 13、`admin/growth` 9。其余 340 项属其他切片（V0.1–V0.4），本次未改动其断言语义。
 
 ## 2. 验收清单逐项核对（`GROWTH_V05_SPEC.md` §8）
