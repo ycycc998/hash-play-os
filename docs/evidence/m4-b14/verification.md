@@ -26,6 +26,7 @@
 - 10:43 运行（52 文件 551 项，含本批 9 项）：**550 passed / 1 failed / 0 skipped**。唯一失败为并行进行的 M4-F07 前端未提交测试 `tests/web/v10-racing.test.tsx`（「低端/减少动态效果」断言），属另一 chat 的未提交文件，不在本批范围；该 chat 随后在 `cfe6362` 修正。
 - 10:44 运行（提交 `720d3d9` 代码 + 另一 chat 未提交的 M4-F08 前端 WIP）：**550 passed / 1 failed**，唯一失败为 `tests/admin/admin-app.test.tsx` 审计日志用例，由并行未提交的 `AdminLayout.tsx` `<Suspense>` 改动引起，与本批无关。本批 `tests/v10-duel.test.ts` 9 项、`tests/features-api.test.ts` 13 项与其余后端测试全部通过。
 - 本批定向：2 文件 **22 passed / 0 failed**；`pnpm typecheck` 退出 0。
+- **干净提交树复核（`git worktree` 检出 `ecb372a`，与另一 chat 未提交文件隔离）**：`vitest run` **52 文件 551 passed / 0 failed / 0 skipped**（`full-test-clean.txt`），`pnpm typecheck` 退出 0（`typecheck.txt`）。
 
 ## 5. 红线与边界
 

@@ -1,0 +1,77 @@
+
+ RUN  v4.1.12 /private/tmp/hp-v10-verify
+
+ ✓ tests/admin/admin-app.test.tsx (18 tests) 641ms
+{"level":30,"time":1798602454702,"pid":51125,"hostname":"herrydeMacBook-Air.local","reqId":"c3879162-befa-4277-b47e-0d05e850e1bc","req":{"method":"POST","url":"/api/auth/dev","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1798602454703,"pid":51125,"hostname":"herrydeMacBook-Air.local","reqId":"c3879162-befa-4277-b47e-0d05e850e1bc","res":{"statusCode":404},"responseTime":0.3798749999996289,"msg":"request completed"}
+ ✓ tests/admin-system.test.ts (26 tests) 6250ms
+     ✓ 413：请求体超过上限返回 PAYLOAD_TOO_LARGE，且不泄露堆栈  670ms
+     ✓ 默认关闭：POST /api/auth/dev 不存在（404）  634ms
+     ✓ 显式开启：HMAC 签名正确可登录，签名错误或被篡改返回 401 INVALID_DEV_AUTH  584ms
+     ✓ 生产模式（NODE_ENV=production）：即使 HASH_PLAY_DEV_AUTH=1 也不存在 dev 登录  532ms
+     ✓ 管理员封禁与邀请绑定都会写入 audit_logs 表  547ms
+ ✓ tests/web/web-app.test.tsx (27 tests) 853ms
+     ✓ 静默登录邀请状态 rejected：仅 rejected 提示拒绝  314ms
+ ✓ tests/v10-racing.test.ts (10 tests) 1525ms
+ ✓ tests/migrations-limit.test.ts (2 tests) 2168ms
+     ✓ maxVersion=0008 只应用 0000–0008；之后去掉限制补齐 0009–0011 且幂等  965ms
+     ✓ 环境变量 MIGRATIONS_MAX 生效；非法值在任何写操作前失败  1202ms
+ ✓ tests/v05-crm.test.ts (9 tests) 2160ms
+     ✓ 幂等重复执行；表/索引存在；新 flag 默认关闭；无敏感隐私/支付列  925ms
+ ✓ tests/games-api.test.ts (13 tests) 2506ms
+     ✓ 超过阈值 429 + 统一错误 + Retry-After  898ms
+ ✓ tests/features-api.test.ts (13 tests) 2235ms
+     ✓ 0003/0004 幂等，保留配置与批准、规则种子与引擎一致  796ms
+ ✓ tests/static-hosting.test.ts (6 tests) 1876ms
+     ✓ 404：/ 返回 JSON 404，不影响 API 与测试  869ms
+ ✓ tests/growth-rewards.test.ts (10 tests) 1563ms
+     ✓ 同一邀请人 1 小时内绑定满 6 个新号：第 6 个的激励进 pending_review，不发账本  330ms
+ ✓ tests/v10-puzzle.test.ts (8 tests) 1690ms
+ ✓ tests/v05-feedback.test.ts (7 tests) 1336ms
+ ✓ tests/cosmetics-api.test.ts (8 tests) 1555ms
+ ✓ tests/v10-duel.test.ts (9 tests) 1803ms
+ ✓ tests/achievements-api.test.ts (10 tests) 1522ms
+ ✓ tests/admin/v05-nav.test.tsx (4 tests) 193ms
+ ✓ tests/rewards-api.test.ts (12 tests) 1718ms
+ ✓ tests/growth-funnel.test.ts (8 tests) 1592ms
+ ✓ tests/points-api.test.ts (8 tests) 1625ms
+ ✓ tests/auth-invite.test.ts (18 tests) 2127ms
+ ✓ tests/growth-events.test.ts (10 tests) 1560ms
+ ✓ tests/v05-campaigns.test.ts (7 tests) 1400ms
+ ✓ tests/v05-analytics.test.ts (8 tests) 1508ms
+ ✓ tests/growth-attribution.test.ts (18 tests) 1636ms
+ ✓ tests/web/v10-racing.test.tsx (6 tests) 823ms
+     ✓ flag 开启：5 条赛道选项、先取承诺再 play、结果与轨迹复算展示并链接验证  746ms
+ ✓ tests/telegram-auth.test.ts (11 tests) 1506ms
+ ✓ tests/admin/v05-campaigns.test.tsx (14 tests) 614ms
+ ✓ tests/admin/v04.test.tsx (13 tests) 580ms
+ ✓ tests/web/rewards.test.tsx (14 tests) 403ms
+ ✓ tests/admin/v05-crm.test.tsx (9 tests) 340ms
+ ✓ tests/admin/features.test.tsx (11 tests) 361ms
+ ✓ tests/admin/points.test.tsx (9 tests) 280ms
+ ✓ tests/admin/v05-analytics.test.tsx (7 tests) 234ms
+ ✓ tests/web/cosmetics.test.tsx (7 tests) 216ms
+ ✓ tests/admin/growth.test.tsx (9 tests) 211ms
+ ✓ tests/web/games.test.tsx (10 tests) 198ms
+ ✓ tests/web/growth.test.tsx (13 tests) 159ms
+ ✓ tests/web/v10-puzzle.test.tsx (9 tests) 184ms
+ ✓ tests/admin/v05-feedback.test.tsx (5 tests) 184ms
+ ✓ tests/web/achievements.test.tsx (9 tests) 187ms
+ ✓ tests/web/games-v04.test.tsx (8 tests) 178ms
+ ✓ tests/web/v05-campaigns.test.tsx (7 tests) 160ms
+ ✓ tests/web/points.test.tsx (11 tests) 160ms
+ ✓ tests/admin/games.test.tsx (4 tests) 125ms
+ ✓ tests/web/v05-feedback.test.tsx (6 tests) 136ms
+ ✓ tests/web/features.test.tsx (12 tests) 98ms
+ ✓ tests/web/unit.test.ts (20 tests) 34ms
+ ✓ tests/games-engine.test.ts (18 tests) 10ms
+ ✓ tests/bot.test.ts (6 tests) 4ms
+ ✓ tests/points-engine.test.ts (6 tests) 4ms
+ ✓ tests/achievement-engine.test.ts (12 tests) 4ms
+ ✓ tests/growth-startparam.test.ts (16 tests) 3ms
+
+ Test Files  52 passed (52)
+      Tests  551 passed (551)
+   Start at  10:47:26
+   Duration  80.29s (transform 1.42s, setup 1.39s, import 17.65s, tests 50.44s, environment 6.24s)
+
