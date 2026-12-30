@@ -869,3 +869,36 @@ interface EquippedCosmetics { avatar: string | null; frame: string | null; badge
 - 需用户/后台页面：Mini App 客服多轮工单 + FAQ（`GET /api/support/faq`、`/api/support/tickets*`），后台客服工作台（列表筛选/详情/多轮回复/状态优先级分类分派）与风控告警页（M4-B18 待做）。
 - 所有正文按纯文本渲染（防 XSS），不解析 HTML；`viewer` 只读；中英 `support.faq.*` 已写入 web 字典，新页面 key 需按 `zh/en` 对齐补齐。
 - 与草案差异（如实记录）：迁移编号顺延 `0016_v10_support_tickets.sql`（草案 `0007_v10_governance_monetization.sql`）；新增 `GET /api/support/tickets` 本人列表与 `category` 列；FAQ 需用户 token + flag；评价不限工单状态且可更新。
+
+## V1.0 第五批后端（M4-B18，风控审计，未部署）
+
+> 受 `v10.risk` 门禁（`0017_v10_risk_audit.sql` 种子默认 `enabled=false`、`requires_approval=false`）。flag 关闭时全部风控管理接口返回 `403 FEATURE_DISABLED`；需管理员 token（用户 token/未登录 `401`）。**默认仅告警不自动封禁**：种子规则 `action` 均为 `alert_only`，检测与处置不会修改用户 `status`。无支付/充值/可交易字段；evidence 不存完整 IP 等多余指纹。
+
+### 新增错误码
+
+| code | 典型 HTTP | 含义 |
+| --- | --- | --- |
+| RISK_RULE_NOT_FOUND | 404 | 风控规则不存在 |
+| RISK_ALERT_NOT_FOUND | 404 | 风控告警不存在 |
+
+### 规则、告警与检测
+
+- `risk_rules`（`code PK`、`threshold_json`、`severity ∈ low|medium|high`、`action ∈ alert_only|flag_review`、`enabled`、`updated_at`）种子 4 条均 `enabled=true`、`action='alert_only'`：`high_frequency_invite`（`{maxEvents:10, windowMinutes:60}`，high）、`invite_rejected_burst`（`{maxEvents:5, windowMinutes:10}`，medium）、`puzzle_abuse`（`{maxFailedAttempts:10, windowMinutes:60}`，medium）、`admin_write_denied_burst`（`{maxDenied:5, windowMinutes:10}`，low）。种子 `enabled=true` 仅在 `v10.risk` 开启后生效。
+- `risk_alerts`（`id`、`user_id` 可空 FK users、`rule_code` FK risk_rules、`severity`、`evidence_json`、`status ∈ open|confirmed|dismissed`、`handled_by` 可空 FK admins、`handled_at` 可空、`created_at`）；CHECK 保证 `open` 时 `handled_by/handled_at` 为空，处置后必填。
+- 检测（`scanRiskAlerts`，惰性触发：`GET /api/admin/risk/alerts` 读取前自动扫描一次；`POST /api/admin/risk/scan` 显式扫描）只读真实事实表：`invite_events`（`invite_bound` 按 `inviter_id` 计数、`bind_rejected` 按 `user_id` 计数）、`user_puzzle_attempts`（`solved=false` 按 `user_id` 计数）、`audit_logs`（`actor_type='admin'` 且 `action LIKE '%write_denied'` 按 `actor_id` 计数）；达到阈值且时间窗内同规则同对象尚无告警时插入一条 `open` 告警（幂等去重，不重复插入）；不写任何用户数据。
+- 告警 discovery 在 `GET` 列表中发生会写入新告警行（仅风控告警，不触碰业务数据）；测试与运维也可调用 `POST /api/admin/risk/scan`。
+
+### 接口
+
+| 方法与路径 | 请求 / 响应 | 权限 |
+| --- | --- | --- |
+| `GET /api/admin/risk/rules` | `AdminRiskRulesResponse = { items: RiskRuleItem[] }`（按 `code` 升序；`RiskRuleItem = { code, threshold, severity, action, enabled, updatedAt }`） | 全部管理员 + flag |
+| `PATCH /api/admin/risk/rules/:code` | 严格 `{ enabled: boolean }` → `{ rule: RiskRuleItem }`；未知 `404 RISK_RULE_NOT_FOUND`；审计 `admin.risk.rule_updated`（before/after） | 仅 `super_admin` + flag（operator/viewer 先写 `admin.risk.write_denied` 审计再 `403 ADMIN_FORBIDDEN`） |
+| `GET /api/admin/risk/alerts` | 查询 `status? / severity? / page(默认1) / pageSize(1–100,默认20)` → `AdminRiskAlertsResponse = { items: RiskAlertItem[], page, pageSize, total }`；`RiskAlertItem = { id, userId, ruleCode, severity, evidence, status, handledBy, handledAt, createdAt }`；读取前惰性扫描 | 全部管理员 + flag |
+| `PATCH /api/admin/risk/alerts/:id` | 严格 `{ status: 'confirmed' \| 'dismissed', note?: string(≤200) }` → `{ alert: RiskAlertItem }`（写 `handled_by/handled_at`）；审计 `admin.risk.alert_updated`（before/after + ruleCode/severity/note，不复制 evidence）；非法 uuid `400 VALIDATION_ERROR`；未知 `404 RISK_ALERT_NOT_FOUND` | super_admin/operator + flag（viewer 先写 `admin.risk.write_denied` 审计再 `403 ADMIN_FORBIDDEN`） |
+| `POST /api/admin/risk/scan` | 空 body → `AdminRiskScanResponse = { scannedRules, createdAlerts }`；写审计 `admin.risk.scanned` | super_admin/operator + flag（viewer 拒绝并审计） |
+
+### Agent 02 交接要点（M4-F10 后台风控告警页待做）
+
+- 后台风控告警页：规则列表（启停仅 super_admin，未启用/已停用清晰标识）、告警列表筛选（status/severity）+分页、处置弹窗填写可选原因并二次确认（确认/误报），纯文本展示 evidence，`viewer` 只读；中英 key 对齐。
+- 与草案差异（如实记录）：迁移编号顺延 `0017_v10_risk_audit.sql`（草案 `0007`）；PATCH 规则只接受 `{ enabled }`；新增 `POST /api/admin/risk/scan` 显式扫描；`GET alerts` 惰性扫描；PATCH 告警支持可选 `note` 写入审计。

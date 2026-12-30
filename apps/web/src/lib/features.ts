@@ -26,6 +26,7 @@ export const FEATURE_KEYS = [
   'v10.team_challenge',
   'v10.hash_stages',
   'v10.explore_chest',
+  'v10.support',
 ] as const;
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number];

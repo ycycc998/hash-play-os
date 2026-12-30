@@ -78,6 +78,7 @@ export function MePage() {
   const campaignsEnabled = flags.enabled('v05.campaigns');
   const feedbackEnabled = flags.enabled('v05.feedback');
   const puzzlesEnabled = flags.enabled('v10.games.puzzle');
+  const supportEnabled = flags.enabled('v10.support');
 
   const [nickname, setNickname] = React.useState(user?.nickname ?? '');
   const [savingNickname, setSavingNickname] = React.useState(false);
@@ -441,6 +442,26 @@ export function MePage() {
                 </span>
                 <span className="mt-0.5 block text-[12px] text-muted-foreground">
                   {t('feedback.subtitle')}
+                </span>
+              </span>
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </Link>
+          )}
+          {supportEnabled && (
+            <Link
+              to="/support"
+              data-testid="me-link-support"
+              className="flex items-center gap-3 border-t border-border/60 px-4 py-3.5 transition-colors hover:bg-secondary/50 focus-visible:bg-secondary/50 focus-visible:outline-none"
+            >
+              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+                <MessageSquare className="size-4" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-2 text-[14px] font-semibold">
+                  {t('support.title')}
+                </span>
+                <span className="mt-0.5 block text-[12px] text-muted-foreground">
+                  {t('support.subtitle')}
                 </span>
               </span>
               <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

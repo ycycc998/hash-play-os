@@ -78,6 +78,8 @@ export const ERROR_CODES = {
   CHEST_DAILY_LIMIT_REACHED: 'CHEST_DAILY_LIMIT_REACHED',
   TICKET_NOT_FOUND: 'TICKET_NOT_FOUND',
   TICKET_CLOSED: 'TICKET_CLOSED',
+  RISK_RULE_NOT_FOUND: 'RISK_RULE_NOT_FOUND',
+  RISK_ALERT_NOT_FOUND: 'RISK_ALERT_NOT_FOUND',
   BAD_REQUEST: 'BAD_REQUEST',
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   NOT_FOUND: 'NOT_FOUND',
@@ -224,6 +226,11 @@ export const API_PATHS = {
   adminSupportTickets: '/api/admin/support/tickets',
   adminSupportTicket: '/api/admin/support/tickets/:id',
   adminSupportTicketReply: '/api/admin/support/tickets/:id/reply',
+  adminRiskRules: '/api/admin/risk/rules',
+  adminRiskRule: '/api/admin/risk/rules/:code',
+  adminRiskAlerts: '/api/admin/risk/alerts',
+  adminRiskAlert: '/api/admin/risk/alerts/:id',
+  adminRiskScan: '/api/admin/risk/scan',
   adminInviteChannels: '/api/admin/invite-channels',
   adminAnalyticsFunnel: '/api/admin/analytics/funnel',
   adminAnalyticsChannels: '/api/admin/analytics/channels',
@@ -1682,6 +1689,59 @@ export interface UpdateAdminSupportTicketRequest {
 }
 export interface AdminSupportTicketResponse {
   ticket: AdminSupportTicketItem;
+}
+
+// ---------- V1.0 风控审计（risk，M4-B18，受 v10.risk 控制）----------
+export const RISK_SEVERITIES = ['low', 'medium', 'high'] as const;
+export type RiskSeverity = (typeof RISK_SEVERITIES)[number];
+export const RISK_RULE_ACTIONS = ['alert_only', 'flag_review'] as const;
+export type RiskRuleAction = (typeof RISK_RULE_ACTIONS)[number];
+export const RISK_ALERT_STATUSES = ['open', 'confirmed', 'dismissed'] as const;
+export type RiskAlertStatus = (typeof RISK_ALERT_STATUSES)[number];
+export interface RiskRuleItem {
+  code: string;
+  threshold: Record<string, number>;
+  severity: RiskSeverity;
+  action: RiskRuleAction;
+  enabled: boolean;
+  updatedAt: string;
+}
+export interface AdminRiskRulesResponse {
+  items: RiskRuleItem[];
+}
+export interface AdminRiskRuleResponse {
+  rule: RiskRuleItem;
+}
+export interface UpdateAdminRiskRuleRequest {
+  enabled: boolean;
+}
+export interface RiskAlertItem {
+  id: string;
+  userId: string | null;
+  ruleCode: string;
+  severity: RiskSeverity;
+  evidence: Record<string, unknown>;
+  status: RiskAlertStatus;
+  handledBy: string | null;
+  handledAt: string | null;
+  createdAt: string;
+}
+export interface AdminRiskAlertsResponse {
+  items: RiskAlertItem[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+export interface UpdateAdminRiskAlertRequest {
+  status: 'confirmed' | 'dismissed';
+  note?: string;
+}
+export interface AdminRiskAlertResponse {
+  alert: RiskAlertItem;
+}
+export interface AdminRiskScanResponse {
+  scannedRules: number;
+  createdAlerts: number;
 }
 
 // 增长归因：startapp payload 解析（`<邀请码>` / `<邀请码>--<渠道>`），见 docs/GROWTH_V05_SPEC.md G01。

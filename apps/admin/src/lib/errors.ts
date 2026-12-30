@@ -59,6 +59,8 @@ export const ERROR_MESSAGES: Record<string, string> = {
   CHEST_DAILY_LIMIT_REACHED: '今日开箱次数已用尽',
   TICKET_NOT_FOUND: '未找到该客服工单',
   TICKET_CLOSED: '该工单已关闭，无法继续追加消息',
+  RISK_RULE_NOT_FOUND: '未找到该风控规则',
+  RISK_ALERT_NOT_FOUND: '未找到该风控告警',
   BAD_REQUEST: '请求有误，请检查后重试',
   VALIDATION_ERROR: '提交的内容不符合要求，请检查后重试',
   NOT_FOUND: '请求的内容不存在或已被移除',

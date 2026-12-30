@@ -571,6 +571,40 @@ export const feedbackReplies = pgTable(
   (t) => [index('feedback_replies_ticket_created_idx').on(t.ticketId, t.createdAt)],
 );
 
+/** V1.0 M4-B18：风控规则（全部默认仅告警；受 v10.risk 门禁） */
+export const riskRules = pgTable('risk_rules', {
+  code: text('code').primaryKey(),
+  thresholdJson: jsonb('threshold_json').$type<Record<string, number>>().notNull(),
+  severity: text('severity').notNull(),
+  action: text('action').notNull().default('alert_only'),
+  enabled: boolean('enabled').notNull().default(true),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
+});
+
+/** V1.0 M4-B18：风控告警（只追加检测结果；处置写 status/handled_by/handled_at + 审计） */
+export const riskAlerts = pgTable(
+  'risk_alerts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').references(() => users.id),
+    ruleCode: text('rule_code')
+      .notNull()
+      .references(() => riskRules.code),
+    severity: text('severity').notNull(),
+    evidenceJson: jsonb('evidence_json').$type<Record<string, unknown>>().notNull(),
+    status: text('status').notNull().default('open'),
+    handledBy: uuid('handled_by').references(() => admins.id),
+    handledAt: timestamp('handled_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [
+    index('risk_alerts_status_created_idx').on(t.status, t.createdAt),
+    index('risk_alerts_severity_created_idx').on(t.severity, t.createdAt),
+    index('risk_alerts_user_created_idx').on(t.userId, t.createdAt),
+    index('risk_alerts_rule_user_created_idx').on(t.ruleCode, t.userId, t.createdAt),
+  ],
+);
+
 /** V1.0 M4-B17：客服工单多轮消息（用户 / 客服 / 系统；纯文本 ≤1000 字） */
 export const ticketMessages = pgTable(
   'ticket_messages',
@@ -894,6 +928,8 @@ export const schema = {
   feedbackTickets,
   feedbackReplies,
   ticketMessages,
+  riskRules,
+  riskAlerts,
   dailyMetricsSnapshots,
   puzzleDefinitions,
   userPuzzleAttempts,
@@ -945,6 +981,8 @@ export type MessageDispatchRow = typeof messageDispatches.$inferSelect;
 export type FeedbackTicketRow = typeof feedbackTickets.$inferSelect;
 export type FeedbackReplyRow = typeof feedbackReplies.$inferSelect;
 export type TicketMessageRow = typeof ticketMessages.$inferSelect;
+export type RiskRuleRow = typeof riskRules.$inferSelect;
+export type RiskAlertRow = typeof riskAlerts.$inferSelect;
 export type PuzzleDefinitionRow = typeof puzzleDefinitions.$inferSelect;
 export type UserPuzzleAttemptRow = typeof userPuzzleAttempts.$inferSelect;
 export type DuelMatchRow = typeof duelMatches.$inferSelect;

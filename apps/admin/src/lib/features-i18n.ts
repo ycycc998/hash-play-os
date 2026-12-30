@@ -55,6 +55,7 @@ export const featureMessages = {
     name_v10_hash_stages: '哈希闯关（V1.0）',
     name_v10_explore_chest: '探索宝箱（V1.0）',
     name_v10_support: '客服中心（V1.0）',
+    name_v10_risk: '风控审计（V1.0）',
   },
   en: {
     title: 'Feature switches',
@@ -112,6 +113,7 @@ export const featureMessages = {
     name_v10_hash_stages: 'Hash stages (V1.0)',
     name_v10_explore_chest: 'Explore chest (V1.0)',
     name_v10_support: 'Support center (V1.0)',
+    name_v10_risk: 'Risk audit (V1.0)',
   },
 } as const;
 
@@ -135,4 +137,5 @@ export const FEATURE_NAME_KEYS: Readonly<Record<string, FeatureMessageKey>> = {
   'v10.hash_stages': 'name_v10_hash_stages',
   'v10.explore_chest': 'name_v10_explore_chest',
   'v10.support': 'name_v10_support',
+  'v10.risk': 'name_v10_risk',
 };

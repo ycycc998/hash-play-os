@@ -1,9 +1,11 @@
 import * as React from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
+  AlertTriangle,
   BarChart3,
   ChevronRight,
   Gift,
+  Headset,
   LayoutDashboard,
   LogOut,
   Megaphone,
@@ -44,6 +46,8 @@ const NAV_ITEMS = [
   { to: '/campaigns', label: '活动管理', icon: Megaphone, end: false, flag: 'v05.campaigns' },
   { to: '/messages', label: '消息派发', icon: Send, end: false, flag: 'v05.campaigns' },
   { to: '/feedback', label: '用户反馈', icon: MessageSquare, end: false, flag: 'v05.feedback' },
+  { to: '/support', label: '客服中心', icon: Headset, end: false, flag: 'v10.support' },
+  { to: '/risk', label: '风控审计', icon: AlertTriangle, end: false, flag: 'v10.risk' },
   { to: '/audit-logs', label: '审计日志', icon: ScrollText, end: false },
 ] as const;
 
@@ -64,6 +68,8 @@ function currentTitle(pathname: string): string {
   if (pathname.startsWith('/campaigns')) return '活动管理';
   if (pathname.startsWith('/messages')) return '消息派发';
   if (pathname.startsWith('/feedback')) return '用户反馈';
+  if (pathname.startsWith('/support')) return '客服中心';
+  if (pathname.startsWith('/risk')) return '风控审计';
   if (pathname.startsWith('/audit-logs')) return '审计日志';
   return '仪表盘';
 }

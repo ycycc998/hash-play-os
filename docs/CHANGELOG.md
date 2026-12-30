@@ -13,6 +13,28 @@
 ### Verification
 - 新增 `tests/v10-support.test.ts` 7 项；相关回归 5 文件 60 passed；全量 `pnpm test` 60 文件 639 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0；证据 `docs/evidence/m4-b17/verification.md`。未改运行库/线上服务/dist，未部署、未 push。
 
+## [Unreleased] — 2026-12-31 · V1.0 M4-B18 风控审计后端（未部署）
+
+### Added
+- 迁移 `0017_v10_risk_audit.sql`：`risk_rules`（种子 4 条规则，均 `action='alert_only'`）、`risk_alerts`（`open/confirmed/dismissed`、处理人/时间约束）；种子 `v10.risk` 默认关闭、无需批准。
+- 管理端接口（受 `v10.risk` 门禁）：`GET /api/admin/risk/rules`、`PATCH /api/admin/risk/rules/:code`（仅 super_admin，启停 + 审计）、`GET /api/admin/risk/alerts`（筛选/分页 + 惰性扫描）、`PATCH /api/admin/risk/alerts/:id`（确认/误报 + 可选原因，写审计）、`POST /api/admin/risk/scan`（显式扫描 + 审计）；viewer 只读并拒绝审计。
+- 检测：真实事实表触发（高频邀请绑定、邀请被拒突发、解谜失败尝试、后台越权写拒绝），时间窗去重，不自动封禁、不存完整 IP。
+- shared-types 新增 `RISK_RULE_NOT_FOUND` / `RISK_ALERT_NOT_FOUND`、风控路径与 DTO；web zh/en 与 admin 文案、`v10.risk` 开关名称同步。
+
+### Verification
+- 新增 `tests/v10-risk.test.ts` 5 项；全量 `pnpm test` 61 文件 644 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0；证据 `docs/evidence/m4-b18/verification.md`。未改运行库/线上服务/dist，未部署、未 push。
+
+## [Unreleased] — 2026-12-31 · V1.0 M4-F10 客服中心与风控告警前端（未部署）
+
+### Added
+- Mini App 客服中心 `/support`（`v10.support` 门禁）：FAQ、我的工单列表/空态、提交新工单、多轮消息、1–5 满意度评价、关闭工单提示、纯文本防 XSS；`FEATURE_KEYS` 增加 `v10.support`，MePage 入口按 flag 显隐；zh/en `support.*` 全 key 对齐。
+- 后台客服工作台 `/support`（`v10.support`）：状态/优先级/分类筛选与分页、消息记录、回复、状态/优先级/分类保存（关闭二次确认）、分配给我；viewer 只读。
+- 后台风控审计 `/risk`（`v10.risk`）：规则启停（仅 super_admin，二次确认）、告警筛选/分页、证据纯文本展示、显式扫描、确认/误报弹窗 + 可选原因；viewer 只读。
+- 后台导航与懒加载路由新增「客服中心」「风控审计」；admin `lib/v10.ts` 标签/路径辅助。
+
+### Verification
+- 新增 `tests/web/v10-support.test.tsx`(9)、`tests/admin/v10-support.test.tsx`(5)、`tests/admin/v10-risk.test.tsx`(5)、`tests/admin/v10-nav.test.tsx`(4)；全量 `pnpm test` 65 文件 667 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0；web/admin 构建到 `/tmp` 成功且线上 `dist` 未变；证据 `docs/evidence/m4-f10/verification.md`。未部署、未 push。
+
 ## [1.0.0-alpha] — 2026-12-30 · V1.0 内测站部署与 v10 / v05 运营开关开启
 
 ### Deployment

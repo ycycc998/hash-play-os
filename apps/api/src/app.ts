@@ -30,6 +30,7 @@ import { registerAdminCrmRoutes } from './routes/admin-crm';
 import { registerCampaignRoutes } from './routes/campaigns';
 import { registerFeedbackRoutes } from './routes/feedback';
 import { registerSupportRoutes } from './routes/support';
+import { registerRiskRoutes } from './routes/risk';
 import { registerPuzzleRoutes } from './routes/puzzles';
 import { registerDuelRoutes } from './routes/duels';
 import { registerTeamChallengeRoutes } from './routes/team-challenges';
@@ -273,6 +274,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<AppBund
   registerCampaignRoutes(app, ctx, requireUser, requireAdmin);
   registerFeedbackRoutes(app, ctx, requireUser, requireAdmin);
   registerSupportRoutes(app, ctx, requireUser, requireAdmin);
+  registerRiskRoutes(app, ctx, requireAdmin);
   registerPuzzleRoutes(app, ctx, requireUser, requireAdmin);
   registerDuelRoutes(app, ctx, requireUser);
   registerTeamChallengeRoutes(app, ctx, requireUser, requireAdmin);

@@ -240,3 +240,14 @@ PostgreSQL 17 方言（兼容 PGlite），`ADD COLUMN IF NOT EXISTS` / `CREATE T
 | `ticket_messages` | `id` uuid PK；`ticket_id` FK `feedback_tickets`（级联）、`sender_type`、`sender_id` uuid、`body`、`created_at` | `sender_type IN (user,admin,system)`；`char_length(body) BETWEEN 1 AND 1000`；索引 `(ticket_id, created_at ASC, id ASC)` |
 
 迁移将历史 `feedback_tickets.body` 回填为 `ticket_messages` 首条用户消息，并将历史 `feedback_replies` 回填为 `admin` 消息（`NOT EXISTS` 幂等）。新增开关种子 `v10.support`（`requires_approval=false`，默认 `enabled=false`）。本地验证仅用测试内存 PGlite，未对运行中 `.pglite` 执行迁移。
+
+## M4 第八批迁移（`0017_v10_risk_audit.sql`，M4-B18，未应用到运行库）
+
+PostgreSQL 17 方言（兼容 PGlite），`CREATE TABLE/INDEX IF NOT EXISTS` / `ON CONFLICT DO NOTHING` 幂等；不改写 0000–0016；无支付/隐私证件字段。
+
+| 对象 | 主键 / 字段 | 约束与索引 |
+| --- | --- | --- |
+| `risk_rules` | `code` PK；`threshold_json` jsonb、`severity`、`action`（默认 `alert_only`）、`enabled`（默认 true）、`updated_at` | `code ~ '^[a-z0-9_]{1,64}$'`；`jsonb_typeof(threshold_json)='object'`；`severity IN (low,medium,high)`；`action IN (alert_only,flag_review)`；种子 `high_frequency_invite` / `invite_rejected_burst` / `puzzle_abuse` / `admin_write_denied_burst`（均 `alert_only`） |
+| `risk_alerts` | `id` uuid PK；`user_id` 可空 FK `users`、`rule_code` FK `risk_rules`、`severity`、`evidence_json` jsonb、`status`（默认 `open`）、`handled_by` 可空 FK `admins`、`handled_at` 可空、`created_at` | `severity IN (low,medium,high)`；`status IN (open,confirmed,dismissed)`；`evidence_json` object；`risk_alerts_handled_chk` 约束 open 无处理人/处理时间、confirmed/dismissed 必须有；索引 `(status, created_at DESC, id DESC)`、`(severity, created_at DESC)`、`(user_id, created_at DESC)`、`(rule_code, user_id, created_at DESC)` |
+
+新增开关种子 `v10.risk`（`requires_approval=false`，默认 `enabled=false`）。本地验证仅用测试内存 PGlite，未对运行中 `.pglite` 执行迁移。
