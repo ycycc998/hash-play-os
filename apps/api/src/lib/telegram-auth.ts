@@ -30,7 +30,7 @@ export function validateInitData(
   initData: string,
   botToken: string,
   opts: { maxAgeSeconds?: number; now?: number } = {},
-): { user: TelegramUserProfile; authDate: number; startParam?: string } {
+): { user: TelegramUserProfile; authDate: number; startParam?: string; chatType?: string } {
   const maxAge = opts.maxAgeSeconds ?? 3600;
   const nowSec = Math.floor((opts.now ?? Date.now()) / 1000);
 
@@ -97,7 +97,13 @@ export function validateInitData(
     throw new InitDataError(ERROR_CODES.INVALID_INIT_DATA, 'Malformed user id');
   }
 
-  return { user: parsed, authDate, startParam: params.get('start_param') ?? undefined };
+  return {
+    user: parsed,
+    authDate,
+    startParam: params.get('start_param') ?? undefined,
+    // 直链打开 Mini App 时会话类型：sender / private / group / supergroup / channel（Telegram 文档：仅 direct link 返回）
+    chatType: params.get('chat_type') ?? undefined,
+  };
 }
 
 /** 测试/本地工具：按 Telegram 算法为一组字段签名生成 initData（生产请求路径不调用） */

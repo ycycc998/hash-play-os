@@ -1,4 +1,11 @@
-import { INVITE_CHANNELS, PUZZLE_ANSWER_MAX_LENGTH, SHARE_CHANNELS } from '@hash-play/shared-types';
+import {
+  CHEST_LOOT_KINDS,
+  INVITE_CHANNELS,
+  PUZZLE_ANSWER_MAX_LENGTH,
+  SHARE_CHANNELS,
+  TEAM_MAX_MEMBERS_MAX,
+  TEAM_MAX_MEMBERS_MIN,
+} from '@hash-play/shared-types';
 import { z } from 'zod';
 
 const channelSchema = z.enum(INVITE_CHANNELS);
@@ -179,6 +186,69 @@ export const joinDuelSchema = z.object({ seed: duelSeedSchema.optional() }).stri
 export const duelCodeParamsSchema = z.object({
   code: z.string().trim().min(4).max(32).regex(/^[A-Za-z0-9]+$/, 'code must be alphanumeric'),
 });
+
+// ---------- V1.0 团队挑战 / 哈希闯关 / 探索宝箱（M4-B15）----------
+const teamNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(32)
+  .refine((value) => !/[\u0000-\u001f\u007f]/.test(value), 'Team name contains control characters');
+export const createTeamSchema = z
+  .object({
+    name: teamNameSchema,
+    maxMembers: z.number().int().min(TEAM_MAX_MEMBERS_MIN).max(TEAM_MAX_MEMBERS_MAX).optional(),
+  })
+  .strict();
+export const teamCodeParamsSchema = z.object({
+  code: z.string().trim().min(1).max(32).regex(/^[A-Za-z0-9]+$/, 'code must be alphanumeric'),
+});
+export const teamChallengeParamsSchema = z.object({
+  id: z.string().uuid(),
+  code: z.string().regex(/^[a-z0-9_]{1,64}$/),
+});
+export const teamChallengeCodeParamsSchema = z.object({
+  code: z.string().regex(/^[a-z0-9_]{1,64}$/),
+});
+export const updateAdminTeamChallengeSchema = z.object({ enabled: z.boolean() }).strict();
+
+export const stageNoParamsSchema = z.object({ no: z.coerce.number().int().min(1).max(9999) });
+export const stagePlaySchema = z
+  .object({
+    clientSeed: z.string().trim().min(1).max(128).optional(),
+    idempotencyKey: z.string().trim().min(1).max(128).optional(),
+  })
+  .strict();
+export const updateAdminStageSchema = z.object({ enabled: z.boolean() }).strict();
+
+const chestCodeSchema = z.string().trim().regex(/^[a-z0-9_]{1,64}$/);
+export const chestCodeParamsSchema = z.object({ code: chestCodeSchema });
+export const chestOpenSchema = z
+  .object({
+    commitmentHash: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+    idempotencyKey: z.string().trim().min(1).max(128),
+    clientSeed: z.string().trim().min(1).max(128).optional(),
+  })
+  .strict();
+const chestLootEntrySchema = z
+  .object({
+    code: z.string().trim().regex(/^[a-z0-9_]{1,64}$/),
+    nameKey: z.string().trim().min(1).max(128).optional(),
+    kind: z.enum(CHEST_LOOT_KINDS),
+    amount: z.number().int().min(0).max(100000).optional(),
+    cosmeticCode: z.string().trim().regex(/^[a-z0-9_]{1,64}$/).nullable().optional(),
+    probability: z.number().int().min(1).max(100),
+  })
+  .strict();
+export const updateAdminChestPoolSchema = z
+  .object({
+    enabled: z.boolean().optional(),
+    cooldownSeconds: z.number().int().min(0).max(604800).optional(),
+    dailyLimit: z.number().int().min(1).max(100).optional(),
+    lootTable: z.array(chestLootEntrySchema).min(1).max(20).optional(),
+  })
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, 'At least one field is required');
 
 // ---------- V0.5 活动 / 消息 / 反馈（M4-B11 / M4-B12）----------
 const plainText = (min: number, max: number) =>

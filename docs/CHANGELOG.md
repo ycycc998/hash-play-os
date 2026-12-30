@@ -11,6 +11,41 @@
 - 开关：开启 `v10.games.racing`、`v10.games.puzzle`、`v10.games.duel` 与 `hash-racing` 游戏模块，并开启 `v05.crm`、`v05.analytics`、`v05.campaigns`、`v05.feedback`；16 个 flag 全部为开启状态，V0.5 管理接口验证 200。好友对战（duel）前端页面尚未包含在本次构建中。
 
 
+## [Unreleased] — 2026-12-30 · V1.0 M4-F08 团队挑战 / 哈希闯关 / 探索宝箱前端 + 好友对战页收口（未部署）
+
+### Added
+- Mini App 团队挑战 `/team`（`v10.team_challenge`）：未入队创建/按码加入、已入队成员/进度/固定 HP·XP 领取/离队，创建·加入·领取·离队二次确认，入第二队 `TEAM_ALREADY_IN_TEAM` 提示并回读，错误码映射与请求锁。
+- Mini App 哈希闯关 `/stages`、`/stages/:no`（`v10.hash_stages`）：顺序解锁锁定态与 `STAGE_LOCKED`、每日限次、规则版本/选项来自 API、play 幂等重试、`/verify` 复算、分享、通关领取固定 HP/XP。
+- Mini App 探索宝箱 `/chest`（`v10.explore_chest`）：公开概率表来自接口（各档合计 100%）、冷却倒计时每秒刷新、今日剩余次数、免费开启二次确认、结果展示与 `nextCommitment` 更新、冷却/日限/承诺错误码与幂等重试；明确「免费开箱，无付费入口」，无任何购买/付费入口。
+- Mini App 好友对战 `/duel`（`v10.games.duel`，收口 M4-F07）：建房/按邀请码或链接加入/等待/揭示（双方 Roll、验证、双 seed 与复算链接）/取消（仅创建者）/过期/我的对战；固定参与奖励双方相同。
+- 游戏大厅 4 个入口按 flag 显隐；路由全部 `React.lazy` 懒加载；web zh/en 新增 `team.*` / `teamChallenges.*` / `stages.*` / `chests.*` / `duel.*` / `games.moreTitle`。
+
+### Verification
+- 新增 `tests/web/v10-team.test.tsx`(13) / `v10-stages.test.tsx`(13) / `v10-chest.test.tsx`(12) / `v10-duel.test.tsx`(12)，定向 50 passed；全量 `pnpm test` 59 文件 632 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0；禁词扫描 0 命中；web 构建到 `/tmp` 成功且线上 `dist` 未变；证据 `docs/evidence/m4-f08/verification.md`。未改后端逻辑，未部署、未 push。
+
+## [Unreleased] — 2026-12-30 · V1.0 M4-B15 部署到内测站（www.hashtoy.shop，4000）
+
+### Changed
+- 停旧 API（listener pid 98245）并备份 `.pglite` 至 `.runtime/backups/pglite-pre-b15-2041`（41M）；`pnpm build` 重建 web/admin（web `index-BAKBlW87.js` / `index-pPjHpEkG.css`、admin `index-BtQotuZC.js` / `index-CBkN_Bz6.css`）；从主仓重启 API（listener pid 28187 / wrapper 28181），启动自动应用迁移 `0015_v10_team_stages_chest.sql`。
+- 管理员开启 `v10.team_challenge` / `v10.hash_stages` / `v10.explore_chest`（19/19 flags enabled）；无对应游戏模块需启用；种子宝箱池 `explore_basic` / `explore_frame` 保持默认 `enabled=false`（需管理端另行启用）。
+- 未改 `.env`、`WEBAPP_URL`、bot、cloudflared 隧道/域名与菜单按钮；未 push。
+
+### Verification
+- 本地 `/api/health` 200、`/api/status` 200（tests 582/582、telegram connected live、database healthy pglite）；启动后 0 error / 0 5xx；新接口未登录全部 401（非 404）；公网 `/api/health` 200、`/` 与 `/admin/` 200 且引用新构建产物。
+
+## [Unreleased] — 2026-12-30 · V1.0 M4-B15 团队挑战 / 哈希闯关 / 探索宝箱后端（未部署）
+
+### Added
+- 迁移 `0015_v10_team_stages_chest.sql`（幂等）：`teams` / `team_members`（`team_members_user_uq` 单人单队）/ `team_challenge_definitions|progress|claims`、`stage_definitions` / `user_stage_progress` / `user_stage_plays`（只追加触发器）、`chest_pools` / `chest_commitments` / `user_chest_openings`（只追加触发器）；`chest_pools_loot_guard` 校验概率严格合计 100%；种子 2 项团队挑战、5 关闯关、2 个宝箱池与 3 个默认关闭 flag；无付费开箱/投注/赔率/提现等字段。
+- 团队挑战 API（`v10.team_challenge`，默认关闭）：`POST /api/teams`、`GET /api/teams/me`、`POST /api/teams/:code/join`、`POST /api/teams/:id/leave`、`POST /api/teams/:id/challenges/:code/claim`；单人限 1 队（第二队 409 `TEAM_ALREADY_IN_TEAM`）、并发入队仅 1 人成功、进度按真实 `game_rounds`（入队后）聚合、每成员每挑战一次固定 HP/XP 幂等账本、队长离开转让/散队；管理端 `GET /api/admin/team-challenges`、`PATCH /api/admin/team-challenges/:code`。
+- 哈希闯关 API（`v10.hash_stages`，默认关闭）：`GET /api/stages`、`POST /api/stages/:no/play`、`POST /api/stages/:no/claim`、`GET /api/stages/plays/:id/verify`；5 关顺序解锁（未通关前关 403 `STAGE_LOCKED`）、承诺-揭示派生 roll 可独立复算、每关每日 3 次限次、幂等重试、通关一次性固定 HP/XP；管理端 `GET /api/admin/stages`、`PATCH /api/admin/stages/:no`。
+- 探索宝箱 API（`v10.explore_chest`，默认关闭）：`GET /api/chests`（公开概率表与状态）、`GET /api/chests/commitment`、`POST /api/chests/:code/open`；承诺-揭示轮换、冷却与日限用户行锁强校验（并发仅成功 1 次）、概率表合计严格 100%（服务层 400 + DB 触发器兜底）、抽中写只追加记录并发放固定 HP/XP 或内置装饰；管理端 `GET /api/admin/chests`、`PATCH /api/admin/chests/:code`（写审计，viewer 403 审计）。
+- 引擎：`packages/game-engine` 新增 `deriveChestRoll` / `pickChestLoot` 纯函数；共享类型新增 `API_PATHS`、11 个错误码（`TEAM_*` / `STAGE_*` / `CHEST_*`）与三组 DTO，同步 web zh/en 与 admin 字典及 admin 开关页名称。
+- 测试：`tests/v10-team.test.ts`（6）、`tests/v10-stages.test.ts`（7）、`tests/v10-chest.test.ts`（10）。
+
+### Verification
+- 定向 3 文件 21 passed；全量 `pnpm test` 55 文件 582 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0；4010 + `artifacts/tmp-pglite-v10b15` 独立 HTTP 冒烟 23/23 通过并已停止临时进程；证据 `docs/evidence/m4-b15/`。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot 与隧道，未开启线上开关，未 push。
+
 ## [Unreleased] — 2026-12-30 · V1.0 M4-F12 前端性能优化（未部署）
 
 ### Changed

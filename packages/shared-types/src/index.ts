@@ -65,6 +65,17 @@ export const ERROR_CODES = {
   DUEL_FULL: 'DUEL_FULL',
   DUEL_INVALID_STATE: 'DUEL_INVALID_STATE',
   DUEL_SELF_NOT_ALLOWED: 'DUEL_SELF_NOT_ALLOWED',
+  TEAM_NOT_FOUND: 'TEAM_NOT_FOUND',
+  TEAM_FULL: 'TEAM_FULL',
+  TEAM_ALREADY_JOINED: 'TEAM_ALREADY_JOINED',
+  TEAM_ALREADY_IN_TEAM: 'TEAM_ALREADY_IN_TEAM',
+  STAGE_NOT_FOUND: 'STAGE_NOT_FOUND',
+  STAGE_LOCKED: 'STAGE_LOCKED',
+  STAGE_DAILY_LIMIT_REACHED: 'STAGE_DAILY_LIMIT_REACHED',
+  CHEST_NOT_FOUND: 'CHEST_NOT_FOUND',
+  CHEST_DISABLED: 'CHEST_DISABLED',
+  CHEST_COOLDOWN: 'CHEST_COOLDOWN',
+  CHEST_DAILY_LIMIT_REACHED: 'CHEST_DAILY_LIMIT_REACHED',
   BAD_REQUEST: 'BAD_REQUEST',
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   NOT_FOUND: 'NOT_FOUND',
@@ -121,6 +132,24 @@ export const API_PATHS = {
   duelReveal: '/api/duels/:code/reveal',
   duel: '/api/duels/:id',
   duelsMe: '/api/duels/me',
+  teams: '/api/teams',
+  teamJoin: '/api/teams/:code/join',
+  teamLeave: '/api/teams/:id/leave',
+  teamsMe: '/api/teams/me',
+  teamChallengeClaim: '/api/teams/:id/challenges/:code/claim',
+  stages: '/api/stages',
+  stagePlay: '/api/stages/:no/play',
+  stageClaim: '/api/stages/:no/claim',
+  stagePlayVerify: '/api/stages/plays/:id/verify',
+  chests: '/api/chests',
+  chestCommitment: '/api/chests/commitment',
+  chestOpen: '/api/chests/:code/open',
+  adminTeamChallenges: '/api/admin/team-challenges',
+  adminTeamChallenge: '/api/admin/team-challenges/:code',
+  adminStages: '/api/admin/stages',
+  adminStage: '/api/admin/stages/:no',
+  adminChests: '/api/admin/chests',
+  adminChest: '/api/admin/chests/:code',
   adminGames: '/api/admin/games',
   adminGame: '/api/admin/games/:code',
   adminGameRounds: '/api/admin/games/rounds',
@@ -1315,6 +1344,252 @@ export interface DuelRevealResponse {
   verification: DuelVerification;
   rewarded: boolean;
   granted: { hp: number; xp: number } | null;
+}
+
+// ---------- V1.0 团队挑战（team-challenge，M4-B15，受 v10.team_challenge 控制）----------
+export const TEAM_CODE_LENGTH = 8;
+export const TEAM_MAX_MEMBERS_MIN = 2;
+export const TEAM_MAX_MEMBERS_MAX = 10;
+export const TEAM_MAX_MEMBERS_DEFAULT = 5;
+export const TEAM_CHALLENGE_PERIOD_KEY = 'lifetime' as const;
+export type TeamRole = 'owner' | 'member';
+export type TeamStatus = 'active' | 'disbanded';
+export interface TeamMemberItem {
+  userId: string;
+  displayName: string;
+  role: TeamRole;
+  joinedAt: string;
+}
+export interface TeamChallengeItem {
+  code: string;
+  nameKey: string;
+  descriptionKey: string;
+  periodKey: string;
+  progress: number;
+  target: number;
+  completed: boolean;
+  completedAt: string | null;
+  rewardHp: number;
+  rewardXp: number;
+  claimed: boolean;
+  claimedAt: string | null;
+}
+export interface TeamItem {
+  id: string;
+  code: string;
+  name: string;
+  ownerId: string;
+  maxMembers: number;
+  memberCount: number;
+  status: TeamStatus;
+  members: TeamMemberItem[];
+  challenges: TeamChallengeItem[];
+  createdAt: string;
+}
+export interface TeamsMeResponse { team: TeamItem | null }
+export interface TeamResponse { team: TeamItem }
+export interface CreateTeamRequest { name: string; maxMembers?: number }
+export interface LeaveTeamResponse {
+  left: true;
+  teamId: string;
+  disbanded: boolean;
+  newOwnerId: string | null;
+}
+export interface TeamChallengeClaimResponse {
+  team: TeamItem;
+  points: PointsMeResponse;
+  granted: { hp: number; xp: number };
+}
+export interface AdminTeamChallengeItem {
+  code: string;
+  nameKey: string;
+  descriptionKey: string;
+  periodKey: string;
+  target: number;
+  rewardHp: number;
+  rewardXp: number;
+  enabled: boolean;
+  sortOrder: number;
+  claimedCount: number;
+}
+export interface AdminTeamChallengesResponse { items: AdminTeamChallengeItem[] }
+export interface AdminTeamChallengeResponse { challenge: AdminTeamChallengeItem }
+export interface UpdateAdminTeamChallengeRequest { enabled: boolean }
+
+// ---------- V1.0 哈希闯关（hash-stages，M4-B15，受 v10.hash_stages 控制）----------
+export const STAGE_RULE_EVALUATIONS = ['parity', 'high-low', 'lucky-number', 'hash-color', 'lucky-wheel', 'hash-flip'] as const;
+export type StageRuleEvaluation = (typeof STAGE_RULE_EVALUATIONS)[number];
+export const STAGE_DEFAULT_DAILY_PLAY_LIMIT = 3;
+export interface StageRule {
+  derivation: string;
+  evaluation: StageRuleEvaluation;
+  options: string[];
+  target: string;
+  dailyPlayLimit: number;
+  summaryKey: string;
+}
+export interface StageItem {
+  stageNo: number;
+  code: string;
+  nameKey: string;
+  descriptionKey: string;
+  rulesVersion: number;
+  rule: StageRule;
+  rewardHp: number;
+  rewardXp: number;
+  enabled: boolean;
+  unlocked: boolean;
+  cleared: boolean;
+  clearedAt: string | null;
+  claimed: boolean;
+  claimedAt: string | null;
+  playsToday: number;
+  dailyPlayLimit: number;
+  playsRemainingToday: number;
+  bestRoll: number | null;
+}
+export interface StagesResponse { items: StageItem[] }
+export interface StagePlayRequest { clientSeed?: string; idempotencyKey?: string }
+export interface StagePlayItem {
+  id: string;
+  stageNo: number;
+  rulesVersion: number;
+  evaluation: StageRuleEvaluation;
+  target: string;
+  outcome: string;
+  clientSeed: string;
+  serverSeed: string;
+  serverSeedHash: string;
+  nonce: number;
+  roll: number;
+  hit: boolean;
+  createdAt: string;
+}
+export interface StagePlayResponse { play: StagePlayItem; stage: StageItem; replayed: boolean }
+export interface StageClaimResponse {
+  stage: StageItem;
+  points: PointsMeResponse;
+  granted: { hp: number; xp: number };
+}
+export interface StageVerificationResponse {
+  play: StagePlayItem;
+  computedRoll: number;
+  hashMatches: boolean;
+  rollMatches: boolean;
+  outcomeMatches: boolean;
+  hitMatches: boolean;
+  valid: boolean;
+}
+export interface AdminStageItem {
+  stageNo: number;
+  code: string;
+  nameKey: string;
+  descriptionKey: string;
+  rulesVersion: number;
+  rule: StageRule;
+  rewardHp: number;
+  rewardXp: number;
+  enabled: boolean;
+  playCount: number;
+  clearedCount: number;
+  claimedCount: number;
+}
+export interface AdminStagesResponse { items: AdminStageItem[] }
+export interface AdminStageResponse { stage: AdminStageItem }
+export interface UpdateAdminStageRequest { enabled: boolean }
+
+// ---------- V1.0 探索宝箱（explore-chest，M4-B15，受 v10.explore_chest 控制）----------
+export const CHEST_LOOT_KINDS = ['hp', 'xp', 'cosmetic'] as const;
+export type ChestLootKind = (typeof CHEST_LOOT_KINDS)[number];
+export const CHEST_NONCE = 0;
+export interface ChestLootEntry {
+  code: string;
+  nameKey: string;
+  kind: ChestLootKind;
+  amount: number;
+  cosmeticCode: string | null;
+  probability: number;
+}
+export interface ChestPoolItem {
+  code: string;
+  nameKey: string;
+  descriptionKey: string;
+  enabled: boolean;
+  cooldownSeconds: number;
+  dailyLimit: number;
+  lootTable: ChestLootEntry[];
+  openedToday: number;
+  remainingToday: number;
+  lastOpenedAt: string | null;
+  nextAvailableAt: string | null;
+}
+export interface ChestCommitmentResponse {
+  serverSeedHash: string;
+  createdAt: string;
+}
+export interface ChestsResponse {
+  items: ChestPoolItem[];
+  commitment: ChestCommitmentResponse;
+}
+export interface ChestOpenRequest {
+  commitmentHash?: string;
+  idempotencyKey: string;
+  clientSeed?: string;
+}
+export interface ChestReward {
+  lootCode: string;
+  kind: ChestLootKind;
+  amount: number;
+  cosmeticCode: string | null;
+  granted: boolean;
+}
+export interface ChestOpeningItem {
+  id: string;
+  poolCode: string;
+  lootCode: string;
+  reward: ChestReward;
+  serverSeed: string;
+  serverSeedHash: string;
+  clientSeed: string;
+  nonce: number;
+  roll: number;
+  idempotencyKey: string;
+  createdAt: string;
+}
+export interface ChestOpenResponse {
+  opening: ChestOpeningItem;
+  chest: ChestPoolItem;
+  points: PointsMeResponse;
+  nextCommitment: ChestCommitmentResponse;
+  replayed: boolean;
+}
+export interface AdminChestPoolItem {
+  code: string;
+  nameKey: string;
+  descriptionKey: string;
+  lootTable: ChestLootEntry[];
+  cooldownSeconds: number;
+  dailyLimit: number;
+  enabled: boolean;
+  sortOrder: number;
+  openingCount: number;
+  updatedAt: string;
+}
+export interface AdminChestsResponse { items: AdminChestPoolItem[] }
+export interface AdminChestPoolResponse { chest: AdminChestPoolItem }
+export interface ChestLootEntryInput {
+  code: string;
+  nameKey?: string;
+  kind: ChestLootKind;
+  amount?: number;
+  cosmeticCode?: string | null;
+  probability: number;
+}
+export interface UpdateAdminChestPoolRequest {
+  enabled?: boolean;
+  cooldownSeconds?: number;
+  dailyLimit?: number;
+  lootTable?: ChestLootEntryInput[];
 }
 
 // 增长归因：startapp payload 解析（`<邀请码>` / `<邀请码>--<渠道>`），见 docs/GROWTH_V05_SPEC.md G01。

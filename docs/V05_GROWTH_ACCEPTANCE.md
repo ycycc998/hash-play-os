@@ -13,6 +13,8 @@
 | `pnpm exec tsx scripts/v05-growth-browser.ts` | 独立端口 4091 + 真实 Chrome headless，14 项断言通过，3 张截图 | [browser.txt](evidence/v05-growth/browser.txt) |
 | `pnpm --filter admin exec vite build --outDir /tmp/v05-admin-dist` | 构建成功（461 kB / gzip 143 kB），输出到 /tmp，未覆盖 apps/admin/dist | 见 browser 运行记录 |
 
+> 注：下表是 G07 验收当时的基线；2026-12-30 补 G08 后全量为 52 文件 561 项，见 §5.3。
+
 增长相关测试分布（84 项）：`growth-startparam` 16、`growth-attribution` 18、`growth-events` 10、`growth-rewards` 10、`growth-funnel` 8、`web/growth` 13、`admin/growth` 9。其余 340 项属其他切片（V0.1–V0.4），本次未改动其断言语义。
 
 ## 2. 验收清单逐项核对（`GROWTH_V05_SPEC.md` §8）
@@ -181,6 +183,28 @@
 - 期间本机网络出现过两次解析超时（`lookup region1.v2.argotunnel.com: i/o timeout`），但 `dig @1.1.1.1 example.com`、`api.cloudflare.com` 均正常。
 - 结论：quick tunnel（trycloudflare）当前在本机不可用，不是 API 或前端问题；公网入口恢复前 `.env` 的 `WEBAPP_URL` 保持旧域名未改（新域名同样不可达，改了反而让 bot 指向另一个不可达地址）。bot 的菜单按钮与 BotFather 的 Main Mini App 地址也仍指向旧域名 —— **恢复后需一并更新**。
 - 建议：换自带域名的命名隧道（`cloudflared tunnel create` + 自有域名），不再依赖随时会变的 trycloudflare；这需要 Cloudflare 账号与域名，属于创始人决策项（见 RISKS R-01 / R-03）。
+
+### 5.3 G08 · `chat_type` 归因（2026-12-30）
+
+线上首次部署后确认了一个真实缺口：G05 的所有分享按钮都把渠道写死成 `--dm`，用户把消息转发到群里被点开时，`byChannel` 仍记成私聊，group / channel 行永远是 0。
+
+已改为优先使用 Telegram 直链打开时下发的 `chat_type`（文档：`sender`/`private`/`group`/`supergroup`/`channel`，仅直链返回）判定渠道，取不到时才退回链接后缀。改动：`telegram-auth.ts` 返回 `chatType`；`routes/auth.ts` 传入；`users.ts` 透传；`invite.ts` 新增 `shareChannelFromChatType` 并在 `resolveInviteRef` 里优先使用。
+
+测试：`tests/growth-attribution.test.ts` 15 → 28 项（含五类 `chat_type` 映射、旧链接无后缀也能归因、未知 chat_type 退回后缀、无 chat_type 行为不变、开关关闭不生效）。全量 `pnpm test` 52 文件 561 passed，`pnpm typecheck` 退出 0。
+
+**已部署（2026-12-30 13:10）**：按与 V0.5 前端相同的方式，用 `git archive 70e9376` 生成干净快照 `.runtime/deploy-g08-70e9376`（只含已提交 main；`node_modules` 软链主仓 store、`apps/*/node_modules/@hash-play/*` 指向快照自身源码、`.env` 软链主仓、`dist` 复制自上一快照 = 线上同一份构建），由快照目录重启 4000 API（新 listener pid 73533；旧 58951 已停）。
+
+- 备份：`.runtime/backups/pglite-pre-g08-20261230-130919.tar.gz`（5.5M）。
+- 无新迁移（`database/migrations` 与之前一致，启动日志无 migrate 输出；库内仍是 0014）。
+- 验证：`/api/health` 200、`/api/status` `database.healthy=true`、`telegram.connected=true`（@hashtoy_bot，bot 进程未动）；三个 `v05.growth_*` 仍为 `true`；管理员调漏斗 200（区间 2026-12-24~12-30，窗口全 0，真实值）；公网 `deploy/check-live.mjs` 连跑 3 次均 13 项 0 失败；公网 `/` 200、`/admin/` 200。
+- 重启瞬间公网曾 502/530 约 20–40 秒：cloudflared 日志显示 `connection with edge closed` 后自动重连（本机到 Cloudflare 边缘的链路抖动，与 12-29 记录一致），重连后恢复。
+
+### 5.4 公网隧道已恢复（2026-12-30 12:45 复核）
+
+- 隧道 pid 70862，域名 `gardening-nail-fighters-specification.trycloudflare.com`（`.env` 的 `WEBAPP_URL` 与 bot 启动日志一致）。
+- `dig @1.1.1.1` 返回 104.16.231.132 / 104.16.230.132；`--resolve` 与直连 `/api/health` 均 200；`deploy/check-live.mjs` 全部检查通过。
+- 用管理员会话在真实 Chrome 里打开公网 `/admin/growth`：页面正常渲染，统计区间 2026-12-24 ~ 2026-12-30，五个窗口均为 0（线上 4 个用户最后一次登录在 12-29 19:03 UTC+7，早于 20:50 开开关，故 0 是真实值），无页面错误。截图 `evidence/v05-growth/live-admin-growth.png`。
+- 线上库已应用到 `0014_v10_duel.sql`，16 个开关全部 `enabled=true`（含 3 个 `v05.growth_*`）。
 
 ## 6. 复跑方式
 

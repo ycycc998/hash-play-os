@@ -204,3 +204,37 @@ export function deriveDuelRolls(
   const outcome = creatorRoll > opponentRoll ? 'creator' : opponentRoll > creatorRoll ? 'opponent' : 'draw';
   return { creatorRoll, opponentRoll, outcome, nonce };
 }
+
+// ---------- V1.0 探索宝箱（explore-chest，M4-B15；纯函数可独立复算） ----------
+export const CHEST_NONCE = 0;
+export interface ChestLootLike {
+  probability: number;
+}
+/**
+ * 探索宝箱确定性抽中判定（纯函数、无 IO）：
+ * - roll = deriveRoll(serverSeed, clientSeed, 0) ∈ [0, 9999]
+ * - 概率表 probability 为 1–100 的整数且合计必须严格等于 100；
+ *   按表顺序累计 probability*100，取第一个满足 roll < 累计值 的档位（无浮点运算）。
+ */
+export function deriveChestRoll(serverSeed: string, clientSeed: string, nonce: number = CHEST_NONCE): number {
+  return deriveRoll(serverSeed, clientSeed, nonce);
+}
+export function pickChestLoot<T extends ChestLootLike>(lootTable: readonly T[], roll: number): T {
+  if (!Number.isInteger(roll) || roll < 0 || roll > 9999) throw new RangeError('Invalid roll');
+  if (lootTable.length === 0) throw new RangeError('Empty loot table');
+  let total = 0;
+  for (const entry of lootTable) {
+    if (!Number.isInteger(entry.probability) || entry.probability < 1 || entry.probability > 100) {
+      throw new RangeError('Invalid loot probability');
+    }
+    total += entry.probability;
+  }
+  if (total !== 100) throw new RangeError('Loot probabilities must sum to 100');
+  let cumulative = 0;
+  for (const entry of lootTable) {
+    cumulative += entry.probability * 100;
+    if (roll < cumulative) return entry;
+  }
+  // roll <= 9999 且合计 100 → 必然命中最后一档，此处仅作类型收窄
+  return lootTable[lootTable.length - 1]!;
+}

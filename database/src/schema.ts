@@ -650,8 +650,219 @@ export const duelMatches = pgTable(
   ],
 );
 
+/** V1.0 M4-B15：团队挑战（单人限 1 队；进度按真实 game_rounds 聚合；仅固定 HP/XP） */
+export const teams = pgTable(
+  'teams',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    code: text('code').notNull(),
+    name: text('name').notNull(),
+    ownerId: uuid('owner_id')
+      .notNull()
+      .references(() => users.id),
+    maxMembers: integer('max_members').notNull().default(5),
+    status: text('status').notNull().default('active'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [
+    uniqueIndex('teams_code_uq').on(t.code),
+    index('teams_owner_idx').on(t.ownerId),
+    index('teams_status_idx').on(t.status, t.createdAt),
+  ],
+);
+export const teamMembers = pgTable(
+  'team_members',
+  {
+    teamId: uuid('team_id')
+      .notNull()
+      .references(() => teams.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    role: text('role').notNull().default('member'),
+    joinedAt: timestamp('joined_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [
+    primaryKey({ columns: [t.teamId, t.userId] }),
+    uniqueIndex('team_members_user_uq').on(t.userId),
+    index('team_members_team_joined_idx').on(t.teamId, t.joinedAt, t.userId),
+  ],
+);
+export const teamChallengeDefinitions = pgTable('team_challenge_definitions', {
+  code: text('code').primaryKey(),
+  nameKey: text('name_key').notNull(),
+  descriptionKey: text('description_key').notNull(),
+  metric: text('metric').notNull().default('game_rounds'),
+  target: integer('target').notNull(),
+  rewardHp: integer('reward_hp').notNull().default(0),
+  rewardXp: integer('reward_xp').notNull().default(0),
+  enabled: boolean('enabled').notNull().default(true),
+  sortOrder: integer('sort_order').notNull().default(0),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+});
+export const teamChallengeProgress = pgTable(
+  'team_challenge_progress',
+  {
+    teamId: uuid('team_id')
+      .notNull()
+      .references(() => teams.id),
+    challengeCode: text('challenge_code')
+      .notNull()
+      .references(() => teamChallengeDefinitions.code),
+    periodKey: text('period_key').notNull().default('lifetime'),
+    progress: integer('progress').notNull().default(0),
+    target: integer('target').notNull(),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [primaryKey({ columns: [t.teamId, t.challengeCode, t.periodKey] })],
+);
+export const teamChallengeClaims = pgTable(
+  'team_challenge_claims',
+  {
+    teamId: uuid('team_id')
+      .notNull()
+      .references(() => teams.id),
+    challengeCode: text('challenge_code')
+      .notNull()
+      .references(() => teamChallengeDefinitions.code),
+    periodKey: text('period_key').notNull().default('lifetime'),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    claimedAt: timestamp('claimed_at', { withTimezone: true }).notNull().default(now),
+    grantedHp: integer('granted_hp').notNull().default(0),
+    grantedXp: integer('granted_xp').notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ columns: [t.teamId, t.challengeCode, t.periodKey, t.userId] }),
+    index('team_challenge_claims_user_idx').on(t.userId, t.claimedAt),
+  ],
+);
+
+/** V1.0 M4-B15：哈希闯关（关卡定义、用户进度与只追加挑战记录） */
+export const stageDefinitions = pgTable(
+  'stage_definitions',
+  {
+    stageNo: integer('stage_no').primaryKey(),
+    code: text('code').notNull(),
+    nameKey: text('name_key').notNull(),
+    descriptionKey: text('description_key').notNull(),
+    ruleJson: jsonb('rule_json').$type<Record<string, unknown>>().notNull(),
+    rulesVersion: integer('rules_version').notNull().default(1),
+    rewardHp: integer('reward_hp').notNull().default(0),
+    rewardXp: integer('reward_xp').notNull().default(0),
+    enabled: boolean('enabled').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [uniqueIndex('stage_definitions_code_uq').on(t.code)],
+);
+export const userStageProgress = pgTable(
+  'user_stage_progress',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    stageNo: integer('stage_no')
+      .notNull()
+      .references(() => stageDefinitions.stageNo),
+    bestRoll: integer('best_roll'),
+    clearedAt: timestamp('cleared_at', { withTimezone: true }),
+    claimedAt: timestamp('claimed_at', { withTimezone: true }),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.stageNo] })],
+);
+export const userStagePlays = pgTable(
+  'user_stage_plays',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    stageNo: integer('stage_no')
+      .notNull()
+      .references(() => stageDefinitions.stageNo),
+    rulesVersion: integer('rules_version').notNull().default(1),
+    evaluation: text('evaluation').notNull(),
+    target: text('target').notNull(),
+    clientSeed: text('client_seed').notNull(),
+    serverSeed: text('server_seed').notNull(),
+    serverSeedHash: text('server_seed_hash').notNull(),
+    nonce: integer('nonce').notNull(),
+    roll: integer('roll').notNull(),
+    outcome: text('outcome').notNull(),
+    hit: boolean('hit').notNull(),
+    idempotencyKey: text('idempotency_key'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [
+    uniqueIndex('user_stage_plays_idempotency_uq').on(t.userId, t.idempotencyKey),
+    uniqueIndex('user_stage_plays_nonce_uq').on(t.userId, t.stageNo, t.nonce),
+    index('user_stage_plays_user_stage_created_idx').on(t.userId, t.stageNo, t.createdAt),
+  ],
+);
+
+/** V1.0 M4-B15：探索宝箱（公开概率表；仅免费冷却/日限；抽取记录只追加） */
+export const chestPools = pgTable('chest_pools', {
+  code: text('code').primaryKey(),
+  nameKey: text('name_key').notNull(),
+  descriptionKey: text('description_key').notNull(),
+  lootTableJson: jsonb('loot_table_json').$type<unknown[]>().notNull(),
+  cooldownSeconds: integer('cooldown_seconds').notNull().default(3600),
+  dailyLimit: integer('daily_limit').notNull().default(3),
+  enabled: boolean('enabled').notNull().default(false),
+  sortOrder: integer('sort_order').notNull().default(0),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
+});
+export const chestCommitments = pgTable('chest_commitments', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id),
+  serverSeed: text('server_seed').notNull(),
+  serverSeedHash: text('server_seed_hash').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+});
+export const userChestOpenings = pgTable(
+  'user_chest_openings',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    poolCode: text('pool_code')
+      .notNull()
+      .references(() => chestPools.code),
+    serverSeed: text('server_seed').notNull(),
+    serverSeedHash: text('server_seed_hash').notNull(),
+    clientSeed: text('client_seed').notNull(),
+    nonce: integer('nonce').notNull().default(0),
+    roll: integer('roll').notNull(),
+    lootCode: text('loot_code').notNull(),
+    rewardJson: jsonb('reward_json').$type<Record<string, unknown>>().notNull(),
+    idempotencyKey: text('idempotency_key').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [
+    uniqueIndex('user_chest_openings_idempotency_uq').on(t.userId, t.idempotencyKey),
+    index('user_chest_openings_user_pool_created_idx').on(t.userId, t.poolCode, t.createdAt),
+    index('user_chest_openings_user_created_idx').on(t.userId, t.createdAt),
+  ],
+);
+
 export const schema = {
   featureFlags,
+  teams,
+  teamMembers,
+  teamChallengeDefinitions,
+  teamChallengeProgress,
+  teamChallengeClaims,
+  stageDefinitions,
+  userStageProgress,
+  userStagePlays,
+  chestPools,
+  chestCommitments,
+  userChestOpenings,
   growthRewards,
   userTags,
   userTagLinks,
@@ -715,4 +926,15 @@ export type FeedbackReplyRow = typeof feedbackReplies.$inferSelect;
 export type PuzzleDefinitionRow = typeof puzzleDefinitions.$inferSelect;
 export type UserPuzzleAttemptRow = typeof userPuzzleAttempts.$inferSelect;
 export type DuelMatchRow = typeof duelMatches.$inferSelect;
+export type TeamRow = typeof teams.$inferSelect;
+export type TeamMemberRow = typeof teamMembers.$inferSelect;
+export type TeamChallengeDefinitionRow = typeof teamChallengeDefinitions.$inferSelect;
+export type TeamChallengeProgressRow = typeof teamChallengeProgress.$inferSelect;
+export type TeamChallengeClaimRow = typeof teamChallengeClaims.$inferSelect;
+export type StageDefinitionRow = typeof stageDefinitions.$inferSelect;
+export type UserStageProgressRow = typeof userStageProgress.$inferSelect;
+export type UserStagePlayRow = typeof userStagePlays.$inferSelect;
+export type ChestPoolRow = typeof chestPools.$inferSelect;
+export type ChestCommitmentRow = typeof chestCommitments.$inferSelect;
+export type UserChestOpeningRow = typeof userChestOpenings.$inferSelect;
 export type AdminRole = 'super_admin' | 'operator' | 'viewer';

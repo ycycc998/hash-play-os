@@ -220,9 +220,9 @@ V0.5 前端验证实跑：定向新增 7 文件 52 passed；既有前端回归 9
 
 | ID | 任务 | 负责 | 状态 | 备注 |
 | --- | --- | --- | --- | --- |
-| M4-F07 | Mini App 哈希赛车（含低端降级进度条）、哈希解谜、好友对战页 | Agent 02 | RUNNING | 哈希赛车与每日解谜前端完成；好友对战页待 M4-B14 后端。`tests/web/v10-racing.test.tsx` 6 项 + `tests/web/v10-puzzle.test.tsx` 9 项：双开关大厅门禁、5 赛道选项、承诺→play→轨迹复算进度条（低端/reduced-motion 静态降级）、验证链接、解谜公开参数/提交/积分刷新/防双击/尝试次数与 404·409·429 错误、入口按 flag 显隐、中英 key 对齐与禁词扫描；[证据](evidence/m4-f07/verification.md) |
+| M4-F07 | Mini App 哈希赛车（含低端降级进度条）、哈希解谜、好友对战页 | Agent 02 | PASS（开发自测完成；Agent 03 独立验收未做） | 全部完成：哈希赛车（含低端/减少动态降级）+ 每日哈希解谜 + **好友对战页 `/duel`**（`tests/web/v10-duel.test.tsx` 12 项：flag 门禁零业务请求、建房/按码或链接加入/等待/揭示双 seed 复算与分享/取消二次确认/过期、`DUEL_SELF_NOT_ALLOWED`·`DUEL_FULL`·`DUEL_NOT_FOUND`·`DUEL_INVALID_STATE` 映射、入口显隐、i18n 对齐与禁词）；`tests/web/v10-racing.test.tsx` 6 项 + `tests/web/v10-puzzle.test.tsx` 9 项；证据见 [m4-f07](evidence/m4-f07/verification.md)、[m4-f08](evidence/m4-f08/verification.md) |
 
-M4-F07 验证实跑：定向 2 文件 15 passed；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 52 文件 551 passed / 0 failed / 0 skipped（含同工作区另一 chat 未提交的 M4-B14 对战后端/测试）；`pnpm typecheck` 退出 0；禁词扫描 0 命中；web 构建到 `/tmp` 成功且线上 `dist` 未变。未改后端逻辑与迁移；未部署、未 push；好友对战页未做。
+M4-F07 验证实跑（收口）：好友对战页已按 M4-B14 契约补齐（见 M4-F08 行，`tests/web/v10-duel.test.tsx` 12 项）；定向 3 文件 27 passed（racing 6 + puzzle 9 + duel 12）；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 59 文件 632 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0；禁词扫描 0 命中；web 构建到 `/tmp` 成功且线上 `dist` 未变。未改后端逻辑与迁移；未部署、未 push。
 
 ## Agent 01 · M4 / V1.0 第二批后端（M4-B14，未部署）
 
@@ -239,3 +239,19 @@ M4-F07 验证实跑：定向 2 文件 15 passed；全量 `pnpm_config_verify_dep
 | M4-F12 | 前端性能优化：路由级懒加载代码分割、首屏体积检查与暗色/浅色视觉回归 | Agent 02 | PASS（开发自测完成；Agent 03 独立验收未做） | web/admin 除登录与 404 外全部路由改为 `React.lazy` + 外壳内 `Suspense`；`vite build`（输出 `/tmp`）无 >500 kB chunk 警告：web 主入口 450,229 bytes（原 581.32 kB）、admin 主入口 343,402 bytes（原 573.64 kB）；`scripts/f12-frontend-check.ts` 4010 隔离环境真实 Chrome **43 项 PASS**（web 10 路由 × 浅/深色 × 390×844 横向溢出 delta 0；admin 5 路由 1440 溢出 0；console error 0）；证据见 [verification](evidence/m4-f12/verification.md) |
 
 M4-F12 验证实跑：`pnpm_config_verify_deps_before_run=false pnpm test` 52 文件 551 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0；web/admin 临时构建（`/tmp`，随后删除）均通过且线上 `dist` 未变；禁词扫描 0 命中。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot、隧道与线上开关，未 push。
+
+## Agent 01 · M4 / V1.0 第三批后端（M4-B15，未部署）
+
+| ID | 任务 | 负责 | 状态 | 备注 |
+| --- | --- | --- | --- | --- |
+| M4-B15 | 团队挑战（`team-challenge`）、哈希闯关（`hash-stages`）、探索宝箱（`explore-chest`）API | Agent 01 | PASS（开发自测完成；Agent 03 独立验收未做） | 已部署内测（2026-12-30 20:42，内测站 www.hashtoy.shop，迁移 0015 已应用，`v10.team_challenge` / `v10.hash_stages` / `v10.explore_chest` 已开启；种子宝箱池仍默认停用待按需启用）；迁移 `0015_v10_team_stages_chest.sql` + flags `v10.team_challenge` / `v10.hash_stages` / `v10.explore_chest` 默认 false（`requires_approval=false`，全免费）；`tests/v10-team.test.ts` 6 项 + `tests/v10-stages.test.ts` 7 项 + `tests/v10-chest.test.ts` 10 项：flag 关闭用户/管理端接口 403 `FEATURE_DISABLED`、跨身份 401；团队单人限 1 队（`team_members_user_uq` + `TEAM_ALREADY_IN_TEAM`，加入第二队被拒）、重复加入 `TEAM_ALREADY_JOINED`、满员 `TEAM_FULL`、并发加入仅 1 人成功（`FOR UPDATE`）、进度按真实 `game_rounds`（仅入队后轮次）聚合、每成员每挑战领取一次固定 HP/XP（幂等账本 `team:<id>:<code>:<uid>:HP\|XP`）、队长离职转让/散队、viewer 403 审计、写审计；闯关 5 个种子关顺序解锁、未通关前关 403 `STAGE_LOCKED`、承诺-揭示派生 roll 与独立 HMAC 一致、`/verify` 兼容、每关每日 3 次限次 409 `STAGE_DAILY_LIMIT_REACHED`、幂等重试返回原记录（409 `IDEMPOTENCY_CONFLICT` 冲突）、通关一次性领取固定 HP/XP 写账本（`stage:<no>:<uid>:HP\|XP`）、挑战记录只追加触发器；宝箱公开概率表与种子合计严格 100%、管理端概率和≠100 等配置错误 400 `VALIDATION_ERROR`、DB 触发器兜底 `chest_loot_table_invalid`、免费开箱（承诺-揭示轮换、无付费字段/strict 拒绝）、冷却与日限在用户行锁内强校验且并发仅成功 1 次（409 `CHEST_COOLDOWN` / `CHEST_DAILY_LIMIT_REACHED`）、抽中写固定 HP/XP 账本（`chest:<openingId>:HP\|XP`）或内置装饰 `user_cosmetics`、抽取记录只追加触发器 `user_chest_openings_immutable`、幂等与承诺不匹配（409 `IDEMPOTENCY_CONFLICT` / `COMMITMENT_MISMATCH` / `COMMITMENT_REQUIRED`）；证据见 `docs/evidence/m4-b15/verification.md` |
+
+验证实跑：定向 3 文件 21 passed（team 6 + stages 7 + chest 10）；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 55 文件 582 passed / 0 failed / 0 skipped（基线 561 + 新 21）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；4010 + `artifacts/tmp-pglite-v10b15` 独立 HTTP 冒烟 23/23 通过并已停止临时进程。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot 与隧道，未开启任何线上开关，未 push。M4-F08 前端（另一 chat 进行中）与 M4-B16..B20、M4-A04 未做。
+
+## Agent 02 · M4 / V1.0 第二/三批前端（M4-F08，未部署）
+
+| ID | 任务 | 负责 | 状态 | 备注 |
+| --- | --- | --- | --- | --- |
+| M4-F08 | Mini App 团队挑战 `/team`、哈希闯关 `/stages`、探索宝箱 `/chest` 页 + 游戏大厅入口 + 好友对战页 `/duel`（收口 M4-F07） | Agent 02 | PASS（开发自测完成；Agent 03 独立验收未做） | `apps/web/src/lib/features.ts` 增加 `v10.team_challenge` / `v10.hash_stages` / `v10.explore_chest` / `v10.games.duel`；新增 `TeamPage.tsx`（未入队创建/按码加入、已入队成员/进度/领取/离队均二次确认、入第二队 `TEAM_ALREADY_IN_TEAM` 文案并回读、请求锁防并发）、`StagesPage.tsx`（顺序解锁锁定态、每日限次、挑战页规则版本/选项来自 API、play 幂等重试、`/verify` 复算、分享、通关领取固定 HP/XP、`STAGE_LOCKED`/`STAGE_DAILY_LIMIT_REACHED`）、`ChestPage.tsx`（免费开箱无付费入口声明、公开概率表来自接口且合计 100%、冷却倒计时每秒刷新、二次确认、结果展示、`nextCommitment` 更新、`CHEST_COOLDOWN`/`CHEST_DAILY_LIMIT_REACHED`/`COMMITMENT_MISMATCH` 与幂等重试）、`DuelPage.tsx`（建房/按码或链接加入/等待/揭示双 seed 与复算链接/取消/过期/我的对战）；`GamesPage` 4 入口按 flag 显隐；`App.tsx` 全部路由 `React.lazy` 懒加载；i18n zh/en 新增 `team.*`/`teamChallenges.*`/`stages.*`/`chests.*`/`duel.*` 全 key 对齐；新增 `tests/web/v10-team.test.tsx`(13)、`v10-stages.test.tsx`(13)、`v10-chest.test.tsx`(12)、`v10-duel.test.tsx`(12)；证据见 `docs/evidence/m4-f08/verification.md` |
+
+M4-F08 验证实跑：定向 4 文件 50 passed（team 13 / stages 13 / chest 12 / duel 12）；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 59 文件 632 passed / 0 failed / 0 skipped（基线 582 + 新 50）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；禁词扫描 0 命中；web `vite build` 输出 `/tmp`（后删除）成功、新增 4 个懒加载 chunk、主入口 476.68 kB、线上 `dist` mtime 未变（2026-12-30 20:41:33）；未改 `apps/api`/`database`/`packages` 后端逻辑；未部署、未 push。M4-B16..B20、M4-A04 未做。

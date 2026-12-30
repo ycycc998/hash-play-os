@@ -728,3 +728,102 @@ interface EquippedCosmetics { avatar: string | null; frame: string | null; badge
 
 - 新增错误码：`DUEL_NOT_FOUND`(404)、`DUEL_FULL`(409)、`DUEL_INVALID_STATE`(409)、`DUEL_SELF_NOT_ALLOWED`(400)（已同步 `ERROR_CODES` 与 web/admin 中英文案；admin 功能开关页补充 `v10.games.duel` 名称）。
 - 与草案差异：迁移编号顺延为 `0014_v10_duel.sql`；额外提供显式 `POST /api/duels/:code/reveal`（双 seed 揭示）；不再有独立 `ready` 后的自动揭示；`duel_matches` 追加 `created_at`；同对手日限取 3 局；固定参与奖励取 +1 HP / +2 XP。
+
+## V1.0 第三批后端（M4-B15，团队挑战 / 哈希闯关 / 探索宝箱，未部署）
+
+> 三个能力分别受 `v10.team_challenge`、`v10.hash_stages`、`v10.explore_chest` 门禁（`0015_v10_team_stages_chest.sql` 种子默认 `enabled=false`、`requires_approval=false`）。与 M4-B13/B14 一致：**flag 关闭时用户端与管理端全部接口均返回 `403 FEATURE_DISABLED`**（测试显式断言）；用户接口需用户 token，管理端需独立管理员 token，未登录/跨身份 `401`。仅免费娱乐：无投注/赔率/奖池/充值/提现/可交易字段与文案；奖励仅固定平台内 HP/XP 或已存在内置装饰键；后台只能启停/调整固定配置，不能指定单次结果。DTO、路径、错误码以 `packages/shared-types/src/index.ts` 为准；全部响应 `Cache-Control: no-store` 仅用于用户宝箱状态/承诺接口。
+
+### 新增错误码（已同步 `ERROR_CODES` 与 web zh/en、admin 中英文案；admin 功能开关页补充 3 个新 flag 名称）
+
+| code | 典型 HTTP | 含义 / 前端处理 |
+| --- | --- | --- |
+| TEAM_NOT_FOUND | 404 | 队伍不存在/已解散/非本队成员操作 |
+| TEAM_FULL | 409 | 队伍人数已满 |
+| TEAM_ALREADY_JOINED | 409 | 已加入该队伍（重复加入） |
+| TEAM_ALREADY_IN_TEAM | 409 | 已加入其他队伍（单人限 1 队防套利） |
+| STAGE_NOT_FOUND | 404 | 关卡不存在或已停用 |
+| STAGE_LOCKED | 403 | 前置关卡未通关，关卡按顺序解锁 |
+| STAGE_DAILY_LIMIT_REACHED | 409 | 该关卡今日挑战次数已用尽（默认 3 次/关/日） |
+| CHEST_NOT_FOUND | 404 | 宝箱不存在 |
+| CHEST_DISABLED | 403 | 宝箱未启用或奖励目标不可用 |
+| CHEST_COOLDOWN | 409 | 宝箱冷却中（按 `nextAvailableAt` 展示倒计时） |
+| CHEST_DAILY_LIMIT_REACHED | 409 | 该宝箱今日开箱次数已用尽 |
+
+复用既有错误码：`FEATURE_DISABLED` / `TASK_NOT_FOUND` / `TASK_DISABLED` / `TASK_NOT_COMPLETED` / `TASK_ALREADY_CLAIMED` / `IDEMPOTENCY_CONFLICT` / `COMMITMENT_REQUIRED` / `COMMITMENT_MISMATCH` / `VALIDATION_ERROR` / `NOT_FOUND`。
+
+### 1. 团队挑战（`team-challenge`，受 `v10.team_challenge` 门禁）
+
+- 单人限 1 队：`team_members` 对 `user_id` 唯一（`team_members_user_uq`）+ 事务内用户行锁；已在其他队伍时加入/建队返回 `409 TEAM_ALREADY_IN_TEAM`，同队重复加入 `409 TEAM_ALREADY_JOINED`。
+- 建队：`name` trim 后 1–32 字符、禁控制字符与敏感词（含赌博/返佣/现金等，400 `VALIDATION_ERROR`）；`maxMembers` 2–10（默认 5）。队伍码 8 位 `[A-Z0-9]`。
+- 进度按真实事实聚合：`progress` = 当前队员各自入队（`joined_at`）之后完成的 `game_rounds` 总数（入队前历史轮次不计，防换队套利）；周期键固定 `lifetime`（`TEAM_CHALLENGE_PERIOD_KEY`）。
+- 领取：每成员每项挑战仅 1 次（`team_challenge_claims` 主键 + 团队行/用户行锁），发固定 HP/XP 并经 `recordLedgerEntryTx` 写幂等账本（reason `team_challenge_reward`，refType `team_challenge`，幂等键 `team:<teamId>:<code>:<userId>:HP|XP`）；未达标 `400 TASK_NOT_COMPLETED`，重复领取 `409 TASK_ALREADY_CLAIMED`，挑战停用 `403 TASK_DISABLED`，未知挑战 `404 TASK_NOT_FOUND`。
+- 离开：队员离开直接移除；队长离开时若有其他成员则队长转让给最早加入者（返回 `newOwnerId`），无成员则队伍 `status='disbanded'`（返回 `disbanded:true`，此后加入 404 `TEAM_NOT_FOUND`）。
+
+| 方法与路径 | 请求 / 响应 | 权限 |
+| --- | --- | --- |
+| `POST /api/teams` | 严格 `{ name, maxMembers? }` → `201 TeamResponse = { team: TeamItem }` | 用户 token + flag |
+| `GET /api/teams/me` | `TeamsMeResponse = { team: TeamItem \| null }`（队员视角，含 `members[].displayName`，**不含 telegramId**） | 用户 token + flag |
+| `POST /api/teams/:code/join` | 空 body；`code` 不区分大小写 → `200 TeamResponse`；并发加入仅 1 人成功（队伍行 `FOR UPDATE`） | 用户 token + flag |
+| `POST /api/teams/:id/leave` | `:id` 为 uuid → `200 LeaveTeamResponse = { left:true, teamId, disbanded, newOwnerId }` | 用户 token + flag |
+| `POST /api/teams/:id/challenges/:code/claim` | `:id` uuid，`:code` `^[a-z0-9_]{1,64}$` → `200 TeamChallengeClaimResponse = { team, points, granted:{ hp, xp } }` | 用户 token + flag |
+| `GET /api/admin/team-challenges` | `AdminTeamChallengesResponse = { items: AdminTeamChallengeItem[] }`（含真实 `claimedCount`） | 全部管理员 + flag |
+| `PATCH /api/admin/team-challenges/:code` | 严格 `{ enabled: boolean }` → `{ challenge }`；写审计 `admin.team_challenge.updated`（before/after） | super_admin/operator（viewer 403 审计 `admin.team_challenge.write_denied`） |
+
+`TeamItem = { id, code, name, ownerId, maxMembers, memberCount, status:'active'|'disbanded', members[{ userId, displayName, role:'owner'|'member', joinedAt }], challenges[{ code, nameKey, descriptionKey, periodKey, progress, target, completed, completedAt, rewardHp, rewardXp, claimed, claimedAt }], createdAt }`。
+种子挑战（`team_challenge_definitions`）：`team_rounds_10`（目标 10 次挑战，+5 HP / +10 XP，nameKey `teamChallenges.team_rounds_10.name` / `.description`）、`team_rounds_30`（目标 30 次，+10 HP / +20 XP）。
+
+### 2. 哈希闯关（`hash-stages`，受 `v10.hash_stages` 门禁）
+
+- 种子 5 关顺序解锁（`stage_definitions`，均 `enabled=true`，`rulesVersion=1`）：
+
+| stageNo | code | 判定规则（`rule.evaluation` / `target`） | 奖励 | 每关每日次数 |
+| --- | --- | --- | --- | --- |
+| 1 | `stage_01_parity_even` | `parity` / `even` | +2 HP / +5 XP | 3 |
+| 2 | `stage_02_high_low_high` | `high-low` / `high` | +3 HP / +6 XP | 3 |
+| 3 | `stage_03_lucky_seven` | `lucky-number` / `7` | +4 HP / +8 XP | 3 |
+| 4 | `stage_04_color_red` | `hash-color` / `red` | +5 HP / +10 XP | 3 |
+| 5 | `stage_05_flip_heads` | `hash-flip` / `heads` | +6 HP / +12 XP | 3 |
+
+- **公开复算算法**（与 M2 派生 v1 完全兼容）：服务端每次挑战生成 32 随机字节 64 位小写 hex `serverSeed` 并立即揭示；`serverSeedHash = SHA256(serverSeed)`；`roll = parseInt(HMAC_SHA256(key=serverSeed, msg=clientSeed + ":" + nonce) 前 8 位 hex, 16) % 10000`；`nonce` = 该用户该关历史挑战总数（从 0 递增）；`clientSeed` 默认用户 UUID（可在 body 传 1–128 字符）。`outcome` 按 `rule.evaluation` 用既有 `evaluate` 规则计算（如 parity 偶数 `roll%2=0 → even`、high-low `roll<5000 → low`、lucky-number `roll%10`、hash-color `roll%4` 取 red/blue/green/yellow、hash-flip `<5000 → heads`）；`hit = outcome === rule.target`。命中即通关（`cleared_at`），后续关卡解锁；已通关可继续挑战但不重复解锁/重复发奖。
+- 顺序解锁：当前启用关卡按 `stageNo` 升序，存在更小启用关卡未通关时 `POST /api/stages/:no/play` 返回 `403 STAGE_LOCKED`（在校验幂等之后、次数之前）。
+- 每关每日挑战上限取 `rule_json.dailyPlayLimit`（默认 3），按 `Asia/Phnom_Penh` 自然日统计；超出 `409 STAGE_DAILY_LIMIT_REACHED`。`idempotencyKey` 可选（1–128）：同 key 同关同 `clientSeed` 重放返回原 `play`（`replayed:true`，不新增尝试/不占次数/不校验锁定与限次）；同 key 不同关或不同 `clientSeed` → `409 IDEMPOTENCY_CONFLICT`。
+- 通关奖励每关一次性领取：`POST /api/stages/:no/claim` 写固定 HP/XP 幂等账本（reason `stage_reward`，refType `stage`，refId=关卡号，幂等键 `stage:<stageNo>:<userId>:HP|XP`）；未通关 `400 TASK_NOT_COMPLETED`，已领取 `409 TASK_ALREADY_CLAIMED`。
+- 复算校验：`GET /api/stages/plays/:id/verify` 仅本人记录（他人/不存在 `404 NOT_FOUND`，非法 uuid `400`），返回 `StageVerificationResponse = { play, computedRoll, hashMatches, rollMatches, outcomeMatches, hitMatches, valid }`，字段与 M2 `/api/games/rounds/:id/verify` 语义一致。挑战记录只追加（`user_stage_plays_immutable` 触发器禁止 UPDATE/DELETE）。
+
+| 方法与路径 | 请求 / 响应 | 权限 |
+| --- | --- | --- |
+| `GET /api/stages` | `StagesResponse = { items: StageItem[] }`（仅 `enabled=true` 关卡，按 stageNo 升序；含 `rule, unlocked, cleared, claimed, playsToday, dailyPlayLimit, playsRemainingToday, bestRoll`） | 用户 token + flag |
+| `POST /api/stages/:no/play` | 严格 `{ clientSeed?, idempotencyKey? }`（可空 body）→ `StagePlayResponse = { play: StagePlayItem, stage: StageItem, replayed }` | 用户 token + flag |
+| `POST /api/stages/:no/claim` | 空 body → `StageClaimResponse = { stage, points, granted:{ hp, xp } }` | 用户 token + flag |
+| `GET /api/stages/plays/:id/verify` | `StageVerificationResponse` | 用户 token + flag |
+| `GET /api/admin/stages` | `AdminStagesResponse = { items: AdminStageItem[] }`（含真实 `playCount, clearedCount, claimedCount`） | 全部管理员 + flag |
+| `PATCH /api/admin/stages/:no` | 严格 `{ enabled: boolean }` → `{ stage }`；写审计 `admin.stage.updated` | super_admin/operator（viewer 403 审计 `admin.stage.write_denied`） |
+
+`StagePlayItem = { id, stageNo, rulesVersion, evaluation, target, outcome, clientSeed, serverSeed, serverSeedHash, nonce, roll, hit, createdAt }`；`StageItem.rule = { derivation:'hmac-sha256-first8-mod10000-v1', evaluation, options, target, dailyPlayLimit, summaryKey }`。
+
+### 3. 探索宝箱（`explore-chest`，受 `v10.explore_chest` 门禁；严禁付费开箱）
+
+- 概率表契约（`chest_pools.loot_table_json` 数组，1–20 档）：每档 `{ code, nameKey, kind:'hp'|'xp'|'cosmetic', amount, cosmeticCode, probability }`；`probability` 为 1–100 整数且**所有档位合计必须严格等于 100**。`hp`/`xp` 档必须提供正整数 `amount` 且 `cosmeticCode=null`；`cosmetic` 档 `amount=0` 且 `cosmeticCode` 必须为已存在的内置装饰（`cosmetic_items.code`）。服务层校验失败返回 `400 VALIDATION_ERROR`；数据库触发器 `chest_pools_loot_guard`（函数 `chest_loot_table_valid`）同样兜底拒绝非法概率表（异常文本 `chest_loot_table_invalid` → `mapDbError` 映射 400 `VALIDATION_ERROR`）。**无任何价格/购买/付费开箱/钥匙/现金字段**，请求 schema 严格拒绝多余字段。
+- **承诺-揭示流程**：先 `GET /api/chests`（返回公开概率表、冷却/日限状态与当前承诺 `commitment.serverSeedHash`；若用户无承诺则生成且重复读取不轮换）或 `GET /api/chests/commitment`；再 `POST /api/chests/:code/open`（建议带 `commitmentHash`）。开箱成功消耗当前 `serverSeed` 并轮换下一轮承诺（`nextCommitment`）；未成功（被冷却/日限/承诺不匹配拒绝）不消耗承诺。响应公开 `serverSeed`，离线复算：`SHA256(serverSeed) === serverSeedHash`；`roll = HMAC_SHA256(serverSeed, clientSeed + ":" + 0) 前 8 位 hex mod 10000`（`CHEST_NONCE=0`，`clientSeed` 默认用户 UUID 或 body 传入 1–128 字符）；按概率表顺序累计 `probability*100`，取第一个 `roll < 累计值` 的档位（纯函数 `deriveChestRoll` / `pickChestLoot`，`packages/game-engine`）。
+- 事务与并发（用户行锁 `FOR UPDATE` 强校验）：校验顺序为 宝箱存在/启用 → 幂等重放 → 冷却（同用户同宝箱最近一次开箱 + `cooldownSeconds`，`409 CHEST_COOLDOWN`）→ 日限（同用户同宝箱 `Asia/Phnom_Penh` 当日次数 ≥ `dailyLimit`，`409 CHEST_DAILY_LIMIT_REACHED`）→ 承诺（无承诺 `409 COMMITMENT_REQUIRED`，`commitmentHash` 不匹配 `409 COMMITMENT_MISMATCH`）→ 抽奖写库。同一用户并发的多次开箱请求仅 1 次成功。
+- 奖励与记录：抽中 `hp`/`xp` 档经 `recordLedgerEntryTx` 写幂等账本（reason `chest_open`，refType `chest_opening`，refId=开箱记录 id，幂等键 `chest:<openingId>:HP|XP`）；抽中 `cosmetic` 档幂等写 `user_cosmetics`（`onConflictDoNothing`）。抽中结果写入只追加表 `user_chest_openings`（触发器 `user_chest_openings_immutable` 禁止 UPDATE/DELETE）；`(user_id, idempotency_key)` 唯一。同 key 重试（同宝箱同 `clientSeed`）返回原 `opening`（`replayed:true`，不重复发奖、不消耗新承诺、不检查冷却/日限）；同 key 不同宝箱或不同 `clientSeed` → `409 IDEMPOTENCY_CONFLICT`。宝箱停用 `403 CHEST_DISABLED`，未知 `404 CHEST_NOT_FOUND`。
+
+| 方法与路径 | 请求 / 响应 | 权限 |
+| --- | --- | --- |
+| `GET /api/chests` | `ChestsResponse = { items: ChestPoolItem[], commitment: { serverSeedHash, createdAt } }`；仅 `enabled=true` 宝箱，含公开 `lootTable` 各档概率、`cooldownSeconds, dailyLimit, openedToday, remainingToday, lastOpenedAt, nextAvailableAt`；`Cache-Control: no-store` | 用户 token + flag |
+| `GET /api/chests/commitment` | `{ serverSeedHash, createdAt }`（`Cache-Control: no-store`；无承诺时生成，不轮换） | 用户 token + flag |
+| `POST /api/chests/:code/open` | 严格 `{ idempotencyKey, commitmentHash?, clientSeed? }` → `ChestOpenResponse = { opening: ChestOpeningItem, chest: ChestPoolItem, points, nextCommitment, replayed }` | 用户 token + flag |
+| `GET /api/admin/chests` | `AdminChestsResponse = { items: AdminChestPoolItem[] }`（含停用池、公开概率表、`openingCount, updatedAt`） | 全部管理员 + flag |
+| `PATCH /api/admin/chests/:code` | 严格 `{ enabled?, cooldownSeconds?(0–604800), dailyLimit?(1–100), lootTable? }`（至少一项；`lootTable` 全量替换并校验合计 100%）→ `{ chest }`；写审计 `admin.chest.updated`（before/after 含概率表） | super_admin/operator（viewer 403 审计 `admin.chest.write_denied`） |
+
+`ChestOpeningItem = { id, poolCode, lootCode, reward:{ lootCode, kind, amount, cosmeticCode, granted }, serverSeed, serverSeedHash, clientSeed, nonce, roll, idempotencyKey, createdAt }`。
+种子宝箱（`chest_pools`，默认 `enabled=false`）：`explore_basic`（冷却 3600s、日限 3；hp 2 55% / xp 5 30% / `badge_first_challenge` 10% / `frame_bronze` 5%，nameKey `chests.explore_basic.name`/`.description`，档位 nameKey `chests.loot.*`）、`explore_frame`（冷却 86400s、日限 1；hp 3 50% / xp 8 30% / `frame_silver` 20%）。
+
+### 4. Agent 02 交接要点（M4-F08）
+
+- 三个功能均先读 `GET /api/features`：`v10.team_challenge` / `v10.hash_stages` / `v10.explore_chest` 为 `false` 时不渲染入口且不发业务请求；开启后仍可能全部 403 `FEATURE_DISABLED`，按错误码统一提示。
+- 团队页：`GET /api/teams/me` 先展示「未组队」或队伍/成员/挑战进度；建队/加入/离开/领取后刷新本页数据；队名前端同样做 1–32 字提示与敏感词错误映射；不展示队员 `telegramId`（接口也不返回）。
+- 闯关页：`GET /api/stages` 展示 5 关进度、`unlocked`/`cleared`/`claimed` 与 `playsRemainingToday`；挑战直接 `POST /api/stages/:no/play`（无需先取承诺，可带 `idempotencyKey` 重试复用）；结果页可用 `play` 中 `serverSeed/serverSeedHash/clientSeed/nonce/roll/outcome/hit` 离线复算并调用 `/verify` 展示；前关未通关的 `403 STAGE_LOCKED` 要在 UI 置灰并提示。
+- 宝箱页：**必须完整展示公开概率表**（`lootTable[].probability` 合计 100%）与「免费开箱、无付费入口、不可交易/兑现」说明；先 `GET /api/chests` 取 `commitment.serverSeedHash` 与各宝箱状态；开箱成功后用 `nextCommitment` 更新承诺并展示 `opening.reward`、冷却倒计时（`nextAvailableAt`）和 `remainingToday`；`409 CHEST_COOLDOWN` / `CHEST_DAILY_LIMIT_REACHED` / `COMMITMENT_MISMATCH`（重新 GET 后再开）分别提示；请求体与 `idempotencyKey` 在不确定响应时原样重试。无任何购买/付费开箱按钮或字段。
+- 新增错误码文案已写入 web `zh/en` 与 admin 字典；新增内容 i18n key 需 Agent 02 补充：`teamChallenges.team_rounds_10.*`、`teamChallenges.team_rounds_30.*`、`stages.stage_01_parity_even.*` … `stages.stage_05_flip_heads.*`（`.name` / `.description` / `.rule`）、`chests.explore_basic.*`、`chests.explore_frame.*`、`chests.loot.*`；后台功能开关页已补 3 个新 flag 名称。
+- 与 M4_SPEC 草案差异（如实记录）：迁移编号顺延 `0015_v10_team_stages_chest.sql`；flag 采用任务约定的 `v10.team_challenge` / `v10.hash_stages` / `v10.explore_chest`（草案写作 `v10.games.team` 等）；管理端同样受 flag 门禁；团队周期固定 `lifetime`（按成员入队后累计 `game_rounds`）；闯关新增 `GET /api/stages/plays/:id/verify`，`stage_definitions` 追加 `rules_version/name_key/description_key/enabled/created_at`，`user_stage_plays` 只追加；宝箱新增 `chest_commitments` 表与 `GET /api/chests/commitment`，概率表用 1–100 整数百分比（合计严格 100%），未新增 `game_modules/game_rule_versions` 种子（B15 不走通用游戏 play 流程）。

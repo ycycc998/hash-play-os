@@ -48,6 +48,18 @@ export function mapDbError(error: unknown): AppError | null {
     if (message.includes('users_telegram_id_uq')) {
       return new AppError(409, ERROR_CODES.BAD_REQUEST, 'Telegram account already exists');
     }
+    if (message.includes('team_members_user_uq')) {
+      return new AppError(409, ERROR_CODES.TEAM_ALREADY_IN_TEAM, 'Already in a team');
+    }
+    if (message.includes('teams_code_uq')) {
+      return new AppError(409, ERROR_CODES.BAD_REQUEST, 'Team code already exists');
+    }
+    if (message.includes('user_chest_openings_idempotency_uq')) {
+      return new AppError(409, ERROR_CODES.IDEMPOTENCY_CONFLICT, 'Duplicate chest idempotency key');
+    }
+    if (message.includes('user_stage_plays_idempotency_uq')) {
+      return new AppError(409, ERROR_CODES.IDEMPOTENCY_CONFLICT, 'Duplicate stage idempotency key');
+    }
   }
   if (message.includes('invite_self_not_allowed')) {
     return new AppError(409, ERROR_CODES.INVITE_SELF_NOT_ALLOWED, 'You cannot invite yourself');
@@ -84,6 +96,15 @@ export function mapDbError(error: unknown): AppError | null {
   }
   if (message.includes('duel_seeds_immutable') || message.includes('duel_terminal_state_immutable') || message.includes('duel_result_immutable')) {
     return new AppError(409, ERROR_CODES.BAD_REQUEST, 'Duel state is immutable');
+  }
+  if (message.includes('user_chest_openings_immutable')) {
+    return new AppError(409, ERROR_CODES.BAD_REQUEST, 'Chest openings are append-only');
+  }
+  if (message.includes('user_stage_plays_immutable')) {
+    return new AppError(409, ERROR_CODES.BAD_REQUEST, 'Stage plays are append-only');
+  }
+  if (message.includes('chest_loot_table_invalid')) {
+    return new AppError(400, ERROR_CODES.VALIDATION_ERROR, 'Loot table probabilities must sum to exactly 100');
   }
   if (message.includes('point_accounts_hp_non_neg_chk')) {
     return new AppError(400, ERROR_CODES.INSUFFICIENT_POINTS, 'HP balance cannot be negative');

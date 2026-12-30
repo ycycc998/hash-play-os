@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { featureFlags, inviteBindings, inviteEvents } from '@hash-play/database';
+import { shareChannelFromChatType } from '../apps/api/src/services/invite';
 import {
   authHeader,
   createTestApp,
@@ -215,6 +216,66 @@ describe('V0.5 增长归因 · startapp 细分渠道（G02）', () => {
     const body = res.json();
     expect(body.inviteBinding.status).toBe('bound');
     expect((await bindingOf(body.user.id))?.shareChannel).toBe('other');
+  });
+
+  // ---------- chat_type 归因：直链在群里点开时应记 group，而不是分享按钮写死的 dm ----------
+  async function loginWithInitData(extra: Record<string, string>) {
+    const initData = makeInitData(newUser(), { extra });
+    const res = await ctx.bundle.app.inject({ method: 'POST', url: '/api/auth/telegram', payload: { initData } });
+    expect(res.statusCode, res.body).toBe(200);
+    return res.json();
+  }
+
+  it.each([
+    ['group', 'group'],
+    ['supergroup', 'group'],
+    ['channel', 'channel'],
+    ['private', 'dm'],
+    ['sender', 'dm'],
+  ])('chat_type=%s → share_channel=%s（链接后缀为 --dm 时以真实会话类型为准）', async (chatType, expected) => {
+    await setFlag(true);
+    const body = await loginWithInitData({ start_param: `${inviter.inviteCode}--dm`, chat_type: chatType });
+    expect(body.inviteBinding.status).toBe('bound');
+    expect((await bindingOf(body.user.id))?.shareChannel).toBe(expected);
+  });
+
+  it('chat_type 存在但链接没有渠道后缀：旧链接也能归因（不再一律 NULL）', async () => {
+    await setFlag(true);
+    const body = await loginWithInitData({ start_param: inviter.inviteCode, chat_type: 'group' });
+    expect(body.inviteBinding.status).toBe('bound');
+    expect((await bindingOf(body.user.id))?.shareChannel).toBe('group');
+  });
+
+  it('chat_type 为未知值时退回链接里的渠道后缀', async () => {
+    await setFlag(true);
+    const body = await loginWithInitData({ start_param: `${inviter.inviteCode}--story`, chat_type: 'weird' });
+    expect(body.inviteBinding.status).toBe('bound');
+    expect((await bindingOf(body.user.id))?.shareChannel).toBe('story');
+  });
+
+  it('没有 chat_type（菜单按钮打开等）：行为与之前完全一致', async () => {
+    await setFlag(true);
+    const body = await loginWithInitData({ start_param: `${inviter.inviteCode}--dm` });
+    expect((await bindingOf(body.user.id))?.shareChannel).toBe('dm');
+  });
+
+  it('开关关闭时 chat_type 不参与归因（与旧行为一致，share_channel 为 NULL）', async () => {
+    await setFlag(false);
+    const body = await loginWithInitData({ start_param: `${inviter.inviteCode}--dm`, chat_type: 'group' });
+    expect(body.inviteBinding.status).toBe('ignored');
+    expect(await bindingOf(body.user.id)).toBeUndefined();
+    await setFlag(true);
+  });
+
+  it('shareChannelFromChatType 映射', () => {
+    expect(shareChannelFromChatType('group')).toBe('group');
+    expect(shareChannelFromChatType('supergroup')).toBe('group');
+    expect(shareChannelFromChatType('channel')).toBe('channel');
+    expect(shareChannelFromChatType('private')).toBe('dm');
+    expect(shareChannelFromChatType('sender')).toBe('dm');
+    expect(shareChannelFromChatType(undefined)).toBeNull();
+    expect(shareChannelFromChatType('')).toBeNull();
+    expect(shareChannelFromChatType('weird')).toBeNull();
   });
 
   it('反作弊不受影响：自邀仍被拒，且拒绝记录照常写入 invite_events', async () => {

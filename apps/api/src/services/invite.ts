@@ -150,15 +150,38 @@ export const GROWTH_ATTRIBUTION_FLAG = 'v05.growth_attribution';
  * 关闭时与旧行为完全一致（整串必须是邀请码）。
  * 邀请码非法时保留原串交给下游返回 INVITE_NOT_FOUND，不改变任何既有拒绝语义。
  */
+/**
+ * Telegram initData 的 chat_type → 细分渠道。直链打开时 Telegram 会带上「在哪种会话里点开」：
+ * sender / private → dm，group / supergroup → group，channel → channel。
+ * 这比分享按钮上写死的 `--dm` 后缀更接近真实获客场景（例如被转发到群后在群里点开）。
+ */
+export function shareChannelFromChatType(chatType: unknown): string | null {
+  switch (chatType) {
+    case 'sender':
+    case 'private':
+      return 'dm';
+    case 'group':
+    case 'supergroup':
+      return 'group';
+    case 'channel':
+      return 'channel';
+    default:
+      return null;
+  }
+}
+
 export async function resolveInviteRef(
   db: Db,
   rawRef: unknown,
+  chatType?: string | null,
 ): Promise<{ raw: unknown; shareChannel: string | null }> {
   if (!rawRef || typeof rawRef !== 'string' || !(await isFlagOn(db, GROWTH_ATTRIBUTION_FLAG))) {
     return { raw: rawRef, shareChannel: null };
   }
   const parsed = parseStartParam(rawRef);
-  return { raw: parsed.code ?? rawRef, shareChannel: parsed.shareChannel };
+  // 优先用 Telegram 提供的真实会话类型；拿不到时退回链接里的 `--渠道` 后缀
+  const fromChat = shareChannelFromChatType(chatType);
+  return { raw: parsed.code ?? rawRef, shareChannel: fromChat ?? parsed.shareChannel };
 }
 
 /**
@@ -195,13 +218,14 @@ export async function attemptBindInvite(
   rawRef: unknown,
   channelInput?: unknown,
   ip?: string | null,
+  chatType?: string | null,
 ): Promise<InviteBindingResult> {
   const channel = resolveChannel(channelInput, 'telegram');
   if (rawRef === undefined || rawRef === null || rawRef === '') {
     return { status: 'ignored' };
   }
 
-  const ref = await resolveInviteRef(db, rawRef);
+  const ref = await resolveInviteRef(db, rawRef, chatType);
   const shareChannel = ref.shareChannel;
   const code = normalizeInviteCode(ref.raw);
   if (!code) {

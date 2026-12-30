@@ -2,6 +2,41 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2026-12-30 21:35 · Agent 02 M4 V1.0 前端（M4-F08 团队挑战 / 哈希闯关 / 探索宝箱 + 好友对战页收口 M4-F07，未部署）
+
+- 开关与入口：web `FEATURE_KEYS` 增加 `v10.team_challenge` / `v10.hash_stages` / `v10.explore_chest` / `v10.games.duel`；游戏大厅新增 4 个入口（各自 flag 开才渲染）；`App.tsx` 新增 `/team`、`/stages`、`/stages/:no`、`/chest`、`/duel` 全部 `React.lazy` 懒加载。
+- 团队挑战 `/team`：未入队创建（名称 1–32、人数 2–10 校验）/ 按 8 位码加入；已入队成员列表（不含 telegramId）、挑战进度条与固定 HP/XP 奖励领取、离队；创建/加入/领取/离队均二次确认；入第二队 `TEAM_ALREADY_IN_TEAM` 文案并回读真实状态；请求锁防双击。
+- 哈希闯关 `/stages` + `/stages/:no`：顺序解锁（锁定态 + `STAGE_LOCKED` 提示）、每日限次、空态 0；挑战页读取 API 规则版本/选项/目标 → `POST /api/stages/:no/play`（幂等 key，网络/5xx 原样重试）→ 结果 → `GET /api/stages/plays/:id/verify` 复算 → 分享 → 通关领取固定 HP/XP。
+- 探索宝箱 `/chest`：顶部「免费开箱，无付费入口」声明；完整展示接口公开概率表（各档概率合计 100%）、今日剩余次数、每秒刷新冷却倒计时；「免费开启」→ 二次确认 → `POST /api/chests/:code/open`（`idempotencyKey`+`commitmentHash`）→ 结果展示并用 `nextCommitment` 更新；`CHEST_COOLDOWN` / `CHEST_DAILY_LIMIT_REACHED` / `COMMITMENT_MISMATCH` 映射与幂等重试；无购买/付费按钮或字段。
+- 好友对战 `/duel`（收口 M4-F07）：建房（可选 seed）、按房间码或链接加入（`?code=` 预填）、等待/刷新、`reveal` 揭示双方 Roll/胜负/验证/双 seed 与 `/duel?id=` 复算链接与分享、仅创建者可取消（二次确认）、过期/已取消、我的对战列表；固定参与奖励 +1 HP / +2 XP（双方相同，与输赢无关）；`DUEL_SELF_NOT_ALLOWED` / `DUEL_FULL` / `DUEL_NOT_FOUND` / `DUEL_INVALID_STATE` / `FEATURE_DISABLED` 映射。
+- i18n：zh/en 新增 `team.*`、`teamChallenges.*`、`stages.*`、`chests.*`、`duel.*`、`games.moreTitle` 并保持 key/占位符对齐；禁词扫描 0 命中。
+- 测试与验证：新增 `tests/web/v10-team.test.tsx`(13)、`v10-stages.test.tsx`(13)、`v10-chest.test.tsx`(12)、`v10-duel.test.tsx`(12)，定向 50 passed；全量 `pnpm_config_verify_deps_before_run=false pnpm test` **59 文件 632 passed / 0 failed / 0 skipped**（基线 582 + 新 50）；`pnpm typecheck` 退出 0；web `vite build` 输出 `/tmp`（后删除）成功且线上 `dist` 未变（mtime 2026-12-30 20:41:33）。证据 `docs/evidence/m4-f08/verification.md`。未改后端逻辑/迁移，未触碰线上 4000、`.env`、`.pglite`、`dist`、bot、隧道与线上开关；未部署、未 push。
+
+## 2026-12-30 20:42 · M4-B15（团队挑战 / 哈希闯关 / 探索宝箱后端）部署到内测站（4000）
+
+- 仓库干净（`wip/v10-duel` @ `389b624`）。停掉监听 127.0.0.1:4000 的旧 API（listener pid 98245 / wrapper 98224，cwd 为 `.runtime/deploy-g08-70e9376/apps/api`），确认端口释放；bot（pid 33881 等）与 cloudflared（pid 63838/63841）未动。
+- 备份：`.pglite` 整体复制到 `.runtime/backups/pglite-pre-b15-2041`（41M，与源目录大小一致）；旧前端产物备份 `.runtime/backups/dist-pre-b15-20261230-204126.tar.gz`。
+- 构建：`pnpm_config_verify_deps_before_run=false pnpm build` 成功；新产物 web `apps/web/dist/index.html` 引用 `assets/index-BAKBlW87.js` / `assets/index-pPjHpEkG.css`，admin 引用 `assets/index-BtQotuZC.js` / `assets/index-CBkN_Bz6.css`（含 V1.0 赛车/解谜/对战等页面）。
+- 启动：从主仓执行 `(nohup env pnpm_config_verify_deps_before_run=false pnpm start:api >> .runtime/api.log 2>&1 &)`；新 listener pid 28187 / wrapper 28181，`.runtime/api.pid` 已更新；`/api/health` 200、`/api/status` 200（tests 582/582、telegram connected @hashtoy_bot live、database healthy pglite）；启动日志 0 error / 0 个 5xx。
+- 迁移：`.env` 无 `MIGRATIONS_MAX`，启动自动迁移已应用 `0015_v10_team_stages_chest.sql`（`/api/admin/features` 由 16 → 19 个 flag，新增 3 个默认 `enabled=false`；管理员 `GET /api/admin/team-challenges|stages|chests` 均 200，分别返回 2 项团队挑战 / 5 关 / 2 个宝箱池种子）；未改 `.env`。
+- 验证（本地）：未登录调新接口 `/api/teams/me`、`POST /api/teams`、`/api/teams/abc/join`、`/api/stages`、`POST /api/stages/1/play|claim`、`/api/chests`、`/api/chests/commitment`、`POST /api/chests/basic/open`、`/api/admin/team-challenges|stages|chests` 及对应 PATCH 全部 401（非 404）；公网 `https://www.hashtoy.shop/api/health` 200、`/api/status` 200、`/api/stages` 401；公网 `/` 200 引用新 `index-BAKBlW87.js`、`/admin/` 200 引用新 `index-BtQotuZC.js`，新 JS 公网可取（200）。
+- 开关：管理员 PATCH `/api/admin/features/{v10.team_challenge,v10.hash_stages,v10.explore_chest}` `{enabled:true}` 三次均 200，复核 19/19 全部 enabled；`/api/admin/games` 无这 3 项对应游戏模块（7 个模块保持原启用状态，未动）。**遗留**：0015 种子宝箱池 `explore_basic` / `explore_frame` 默认 `enabled=false`（规格如此），本次未改，用户端 `GET /api/chests` 需经 `PATCH /api/admin/chests/:code` 启用宝箱池后才有可见内容。
+- 未 push。
+
+## 2026-12-30 13:10 · G08 部署到内测站（4000）
+
+- 用 `git archive 70e9376` 生成干净快照 `.runtime/deploy-g08-70e9376`（同 V0.5 前端那次的做法：`node_modules` 软链主仓 store、`apps/*/node_modules/@hash-play/*` 指向快照自身源码、`.env` 软链主仓、`dist` 复制自上一快照）；按端口停旧 API（58951），tar 备份 `.pglite` 到 `.runtime/backups/pglite-pre-g08-20261230-130919.tar.gz`（5.5M），从快照 `apps/api` 启动新 API（listener pid 73533，wrapper 73526，`.runtime/api.pid` 已更新，带 `PGLITE_DIR` 与 `TEST_RESULTS_PATH` 指向主仓）。
+- 无新迁移（库内仍 0014）；`/api/health` 200、`/api/status` database.healthy=true、telegram.connected=true；三个 `v05.growth_*` 仍为 true；管理员调漏斗 200（2026-12-24~12-30，窗口全 0，属真实值）；公网 `deploy/check-live.mjs` 连跑 3 次 13 项 0 失败；公网 `/`、`/admin/` 均 200 且返回与主仓相同的构建产物 `index-BddB7kGC.js` / `index-BwYT8irh.js`。
+- 重启瞬间公网 502/530 约 20–40 秒：cloudflared 日志 `connection with edge closed` 后自动重连（链路抖动，同 12-29 记录），重连后恢复；未重启 tunnel 与 bot。
+- 未 push。
+
+## 2026-12-30 12:50 · G08 · `chat_type` 归因（并复核线上增长页）
+
+- 问题：G05 所有分享按钮把渠道写死 `--dm`，消息被转发到群再点开时 `byChannel` 仍记私聊，group/channel 行永远是 0。
+- 改动：`validateInitData` 返回 `chatType`（Telegram 直链打开时下发的 `sender|private|group|supergroup|channel`）→ `routes/auth.ts` → `loginWithTelegram` → `attemptBindInvite` → `resolveInviteRef` 优先用 `shareChannelFromChatType`，取不到再退回 `start_param` 的 `--渠道` 后缀；开关关闭时整段不生效。不改表结构。
+- 验证：`tests/growth-attribution.test.ts` 15 → 28 项（五类 chat_type 映射、无后缀旧链接可归因、未知 chat_type 退回后缀、无 chat_type 行为不变、开关关闭不生效）；全量 `pnpm test` **52 文件 561 passed / 0 failed / 0 skipped**；`pnpm typecheck` 退出 0。未部署（线上 API 跑的是 `.runtime/deploy-v05-3df3768` 快照），未改线上数据。
+- 线上复核（隧道已恢复，pid 70862，`gardening-nail-fighters-specification.trycloudflare.com`）：`deploy/check-live.mjs` 全过；真实 Chrome 打开公网 `/admin/growth` 正常渲染（区间 2026-12-24~2026-12-30，窗口全 0 —— 线上 4 个用户末次登录在开关开启之前，属真实值），无页面错误；截图 `docs/evidence/v05-growth/live-admin-growth.png`。线上库已到 `0014_v10_duel.sql`，16 个开关全开。
+
 ## 2026-12-30 11:30 · V1.0 部署上线（4000）并开启 v10 / v05 运营开关
 
 - 部署源：先 `git push origin main`（`86925b0..f805d37`，含 V1.0 racing/puzzle/duel 后端与前端、F12 懒加载）→ `git archive f805d37` 生成干净快照 `.runtime/deploy-v10-f805d37` 构建 web/admin（web `index-BddB7kGC.js` 450.22 kB + `index-BzG1oYJ4.css`；admin `index-BwYT8irh.js` 343.40 kB + `index-DZpJEvP4.css`，路由懒加载分块、无 >500 kB 警告）。
@@ -294,3 +329,11 @@
 - 新增无依赖 achievement-engine（12 项单测）；扩展三款游戏及 0004 种子，事务内检查 flag，沿用跨六款每日五次固定积分。
 - 全量 236/236（18 文件，原 199 保留，新增 37），typecheck 通过；4010 + artifacts/tmp-pglite-v04 实际 HTTP 冒烟 11 断言通过，临时 API/库已关闭。证据见 M4_V04_ACCEPTANCE 与 evidence/m4-b01-b04。
 - 无新第三方依赖；前端仅补错误码及 GameCode 类型扩展所需名称字典，页面由 Agent 02 接手。不改 .env/.pglite/dist，不重启线上 API/Bot/隧道；未部署、未 push、未改版本号。M3 A08/A09 与 M4 后续业务/独立验收仍未完成。
+
+## 2026-12-30 · Agent 01 · M4-B15 团队挑战 / 哈希闯关 / 探索宝箱后端（未部署）
+
+- 迁移 `0015_v10_team_stages_chest.sql`（幂等）：团队/成员/挑战定义/进度/领取表、关卡定义/进度/只追加挑战记录表、宝箱池/承诺/只追加抽取记录表；`team_members_user_uq` 单人单队唯一索引、`user_stage_plays_immutable` / `user_chest_openings_immutable` 只追加触发器、`chest_pools_loot_guard` 概率表严格 100% 校验触发器；种子 2 项团队挑战、5 关闯关、2 个宝箱池、3 个默认关闭 flag（`v10.team_challenge` / `v10.hash_stages` / `v10.explore_chest`）。
+- API：用户端 `POST/GET /api/teams*`（建队/加入/离开/我的团队队视角/挑战领取）、`GET /api/stages` + `POST /api/stages/:no/play|claim` + `GET /api/stages/plays/:id/verify`、`GET /api/chests` + `GET /api/chests/commitment` + `POST /api/chests/:code/open`；管理端 `GET/PATCH /api/admin/team-challenges*`、`/api/admin/stages*`、`/api/admin/chests*`（写审计，viewer 403 审计）。全部接口受对应 flag 门禁，默认关闭 403。
+- 奖励仅固定平台内 HP/XP（团队/闯关/宝箱 HP·XP 幂等账本）与内置装饰（宝箱 cosmetic → `user_cosmetics`）；无付费开箱入口/字段、无投注/赔率/奖池/充值/提现/可交易字段；后台不能指定单次结果。
+- 新增 11 个错误码（TEAM_*、STAGE_*、CHEST_*）并同步 web zh/en 与 admin 字典、admin 开关页 3 个名称；既有契约测试计数同步（flags 19、迁移 16）。
+- 验证：定向 3 文件 21 passed；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 55 文件 582 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0；4010 + `artifacts/tmp-pglite-v10b15` 独立 HTTP 冒烟 23/23 通过并已停止临时进程。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot 与隧道，未开启线上开关，未 push。

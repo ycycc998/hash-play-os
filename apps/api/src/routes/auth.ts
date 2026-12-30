@@ -47,6 +47,7 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext, requir
       ref: body.ref ?? validated.startParam ?? null,
       channel: body.channel ?? 'telegram',
       ip: meta.ip,
+      chatType: validated.chatType ?? null,
     });
     const session = await issueSession(result.user.id, meta);
     await trackEvent(db, 'auth_success', result.user.id, { isNew: result.isNewUser });
