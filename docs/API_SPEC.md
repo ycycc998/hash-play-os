@@ -827,3 +827,45 @@ interface EquippedCosmetics { avatar: string | null; frame: string | null; badge
 - 宝箱页：**必须完整展示公开概率表**（`lootTable[].probability` 合计 100%）与「免费开箱、无付费入口、不可交易/兑现」说明；先 `GET /api/chests` 取 `commitment.serverSeedHash` 与各宝箱状态；开箱成功后用 `nextCommitment` 更新承诺并展示 `opening.reward`、冷却倒计时（`nextAvailableAt`）和 `remainingToday`；`409 CHEST_COOLDOWN` / `CHEST_DAILY_LIMIT_REACHED` / `COMMITMENT_MISMATCH`（重新 GET 后再开）分别提示；请求体与 `idempotencyKey` 在不确定响应时原样重试。无任何购买/付费开箱按钮或字段。
 - 新增错误码文案已写入 web `zh/en` 与 admin 字典；新增内容 i18n key 需 Agent 02 补充：`teamChallenges.team_rounds_10.*`、`teamChallenges.team_rounds_30.*`、`stages.stage_01_parity_even.*` … `stages.stage_05_flip_heads.*`（`.name` / `.description` / `.rule`）、`chests.explore_basic.*`、`chests.explore_frame.*`、`chests.loot.*`；后台功能开关页已补 3 个新 flag 名称。
 - 与 M4_SPEC 草案差异（如实记录）：迁移编号顺延 `0015_v10_team_stages_chest.sql`；flag 采用任务约定的 `v10.team_challenge` / `v10.hash_stages` / `v10.explore_chest`（草案写作 `v10.games.team` 等）；管理端同样受 flag 门禁；团队周期固定 `lifetime`（按成员入队后累计 `game_rounds`）；闯关新增 `GET /api/stages/plays/:id/verify`，`stage_definitions` 追加 `rules_version/name_key/description_key/enabled/created_at`，`user_stage_plays` 只追加；宝箱新增 `chest_commitments` 表与 `GET /api/chests/commitment`，概率表用 1–100 整数百分比（合计严格 100%），未新增 `game_modules/game_rule_versions` 种子（B15 不走通用游戏 play 流程）。
+
+## V1.0 第四批后端（M4-B17，客服中心多轮工单，未部署）
+
+> 受 `v10.support` 门禁（`0016_v10_support_tickets.sql` 种子默认 `enabled=false`、`requires_approval=false`）。与 B13–B15 一致：**flag 关闭时用户端与管理端全部客服接口均返回 `403 FEATURE_DISABLED`**；用户接口需用户 token，管理端需独立管理员 token，未登录/跨身份 `401`。仅免费站内客服与满意度评价：无支付/充值/提现/可交易字段或文案，不要求上传证件/银行卡。DTO、路径、错误码以 `packages/shared-types/src/index.ts` 为准。
+
+### 新增错误码
+
+| code | 典型 HTTP | 含义 / 前端处理 |
+| --- | --- | --- |
+| TICKET_NOT_FOUND | 404 | 客服工单不存在或非本人（不泄露他人是否存在） |
+| TICKET_CLOSED | 409 | 工单已关闭，用户/客服均不可继续追加消息 |
+
+复用既有错误码：`FEATURE_DISABLED` / `VALIDATION_ERROR` / `RATE_LIMITED` / `ADMIN_FORBIDDEN` / `FORBIDDEN` / `UNAUTHORIZED`。
+
+### 数据与状态
+
+- 演进自 V0.5 `feedback_tickets`：新增 `assigned_admin_id`（FK `admins`，可空）、`priority`（`low | normal | high`，默认 `normal`）、`category`（`general | account | invite | points | game | other`，默认 `general`）、`rating`（1–5 整数，可空）；`status` 沿用 `open | replied | closed`。
+- 新增 `ticket_messages`（`id, ticket_id FK feedback_tickets, sender_type ∈ user|admin|system, sender_id uuid, body` 纯文本 1–1000 字，`created_at`）；索引 `(ticket_id, created_at ASC, id ASC)`。迁移对历史 `feedback_tickets.body` 与 `feedback_replies` 做幂等回填。
+- 工单创建时同步写入首条 `ticket_messages`（`sender_type='user'`）；用户追问会把 `replied` 状态重开为 `open`；`closed` 工单追加消息一律 `409 TICKET_CLOSED`。
+- 工单创建限频：同一用户近 1 小时最多 5 条（超限 `429 RATE_LIMITED`）。正文按纯文本存储与返回，不解析 HTML（前端须纯文本渲染）。
+
+### 接口
+
+| 方法与路径 | 请求 / 响应 | 权限 |
+| --- | --- | --- |
+| `GET /api/support/faq` | `SupportFaqResponse = { items: SupportFaqItem[] }`（静态 4 条：`code, questionKey, answerKey`，key 前缀 `support.faq.*`） | 用户 token + flag |
+| `GET /api/support/tickets` | `SupportTicketsResponse = { items: SupportTicketItem[] }`（仅本人，按 `createdAt DESC, id DESC` 最多 100 条；草案未列，本批补充以便列表页） | 用户 token + flag |
+| `POST /api/support/tickets` | 严格 `{ body: string(1–1000), category?: 枚举 }` → `201 { ticket: SupportTicketItem }`（`status='open'`、`priority='normal'`、`rating=null`、含首条消息） | 用户 token + flag |
+| `GET /api/support/tickets/:id` | `{ ticket: SupportTicketItem }`；非本人/不存在 `404 TICKET_NOT_FOUND`；非法 uuid `400 VALIDATION_ERROR` | 用户 token + flag |
+| `POST /api/support/tickets/:id/messages` | 严格 `{ body: string(1–1000) }` → `201 { ticket, message: SupportTicketMessageItem }`；非本人 `404`；已关闭 `409 TICKET_CLOSED` | 用户 token + flag |
+| `POST /api/support/tickets/:id/rate` | 严格 `{ rating: integer 1–5 }` → `200 { ticket }`；非本人 `404`；可更新已有评分，任何状态均可评价 | 用户 token + flag |
+| `GET /api/admin/support/tickets` | 查询 `status? / priority? / category? / assignedAdminId?(uuid) / page(默认1) / pageSize(1–100,默认20)` → `AdminSupportTicketsResponse = { items: AdminSupportTicketItem[], page, pageSize, total }`；含 `userId, userDisplayName`，**不含 telegramId** | 全部管理员 + flag |
+| `POST /api/admin/support/tickets/:id/reply` | 严格 `{ body: string(1–1000) }` → `200 { ticket }`；写入 `sender_type='admin'` 消息、工单置 `replied`、写 `support_reply` 站内通知（支持类，豁免 `notify_opt_in`）、审计 `admin.support.replied`（不复制正文）；未知 `404 TICKET_NOT_FOUND`；已关闭 `409 TICKET_CLOSED` | super_admin/operator + flag（viewer 先审计 `admin.support.write_denied` 再 `403 ADMIN_FORBIDDEN`） |
+| `PATCH /api/admin/support/tickets/:id` | 严格 `{ status?, priority?, category?, assignedAdminId?(uuid|null) }`（至少一项）→ `200 { ticket }`；`assignedAdminId` 非空须为已有管理员（否则 `400 VALIDATION_ERROR`）；审计 `admin.support.updated`（before/after，不含正文）；未知 `404 TICKET_NOT_FOUND` | super_admin/operator + flag（viewer 同上拒绝审计） |
+
+`SupportTicketItem = { id, body, status, category, priority, assignedAdminId, rating, createdAt, updatedAt, messages[] }`；`SupportTicketMessageItem = { id, ticketId, senderType, senderId, body, createdAt }`；`AdminSupportTicketItem = SupportTicketItem & { userId, userDisplayName }`。
+
+### Agent 02 交接要点（M4-F10 待做）
+
+- 需用户/后台页面：Mini App 客服多轮工单 + FAQ（`GET /api/support/faq`、`/api/support/tickets*`），后台客服工作台（列表筛选/详情/多轮回复/状态优先级分类分派）与风控告警页（M4-B18 待做）。
+- 所有正文按纯文本渲染（防 XSS），不解析 HTML；`viewer` 只读；中英 `support.faq.*` 已写入 web 字典，新页面 key 需按 `zh/en` 对齐补齐。
+- 与草案差异（如实记录）：迁移编号顺延 `0016_v10_support_tickets.sql`（草案 `0007_v10_governance_monetization.sql`）；新增 `GET /api/support/tickets` 本人列表与 `category` 列；FAQ 需用户 token + flag；评价不限工单状态且可更新。

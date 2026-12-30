@@ -5,10 +5,10 @@
 > 最近更新：2026-12-30（Asia/Phnom_Penh）
 >
 > **当前状态快照（2026-12-30）**：
-> - 代码：`main` @ `bf8a466`（PR #3 已合并，含 M4-B13–B15 与 M4-F07/F08/F12）；全量测试 **59 文件 632 passed / 0 failed / 0 skipped**；`pnpm typecheck` 退出 0；迁移至 `0015_v10_team_stages_chest.sql`。
+> - 代码：`main` @ `bf8a466`（PR #3 已合并，含 M4-B13–B15 与 M4-F07/F08/F12）+ 本分支 M4-B17（客服中心，未合并/未部署）；全量测试 **60 文件 639 passed / 0 failed / 0 skipped**；`pnpm typecheck` 退出 0；迁移至 `0016_v10_support_tickets.sql`；flag 20 个（`v10.support` 默认关闭）。
 > - 内测站：`127.0.0.1:4000` / `https://www.hashtoy.shop` 运行 **M4-B15 构建**（2026-12-30 20:42，19 个 flag 已开启；种子宝箱池仍 `enabled=false` 待按需启用）。**M4-F08 团队/闯关/宝箱页与好友对战前端已合入 main，但尚未重新构建部署到内测站**。
-> - 已完成：V0.4（M4-A02 隔离验收 PASS）、V0.5 开发并上线（M4-A03 独立验收未做）、V1.0 的 M4-B13/B14/B15 与 M4-F07/F08/F12。
-> - 未完成：M4-B16–B22、M4-F09–F11、M4-A04–A07（见文末「M4 / V1.0 剩余任务」）；M3 遗留 A08 真机 BLOCKED / A09 汇总 TODO；R03 正式域名 / R04 生产 PostgreSQL TODO。
+> - 已完成：V0.4（M4-A02 隔离验收 PASS）、V0.5 开发并上线（M4-A03 独立验收未做）、V1.0 的 M4-B13/B14/B15、M4-B17（本分支，未部署）与 M4-F07/F08/F12。
+> - 未完成：M4-B16、M4-B18–B22、M4-F09–F11、M4-A04–A07（见文末「M4 / V1.0 剩余任务」）；M3 遗留 A08 真机 BLOCKED / A09 汇总 TODO；R03 正式域名 / R04 生产 PostgreSQL TODO。
 > - 说明：下文历史批次标题中的「未部署」是该批次交付当时状态；内测站已部署至 M4-B15 构建（20:42），V1.0 之前部署记录见 `docs/PROGRESS.md`。
 
 ## Agent 01 · 后端 / 数据库 / 机器人 / 文档
@@ -263,6 +263,14 @@ M4-F12 验证实跑：`pnpm_config_verify_deps_before_run=false pnpm test` 52 �
 
 M4-F08 验证实跑：定向 4 文件 50 passed（team 13 / stages 13 / chest 12 / duel 12）；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 59 文件 632 passed / 0 failed / 0 skipped（基线 582 + 新 50）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；禁词扫描 0 命中；web `vite build` 输出 `/tmp`（后删除）成功、新增 4 个懒加载 chunk、主入口 476.68 kB、线上 `dist` mtime 未变（2026-12-30 20:41:33）；未改 `apps/api`/`database`/`packages` 后端逻辑；未部署、未 push。M4-B16..B20、M4-A04 未做。
 
+## Agent 01 · M4 / V1.0 第四批后端（M4-B17 客服中心，未部署）
+
+| ID | 任务 | 负责 | 状态 | 备注 |
+| --- | --- | --- | --- | --- |
+| M4-B17 | 迁移 `0016_v10_support_tickets.sql` + 客服中心多轮工单 API（演进自 V0.5 反馈表） | Agent 01 | PASS（开发自测完成；Agent 03 独立验收未做） | 迁移扩展 `feedback_tickets`（`assigned_admin_id/priority/category/rating`）并新增 `ticket_messages`（1–1000 字纯文本、`sender_type ∈ user/admin/system`），历史反馈/回复幂等回填；seed `v10.support` 默认 false（`requires_approval=false`）；`GET /api/support/faq`、`GET/POST /api/support/tickets`、`GET /api/support/tickets/:id`、`POST .../messages`、`POST .../rate`、`GET /api/admin/support/tickets`（筛选/分页/无 telegramId）、`POST .../reply`、`PATCH ...`；跨用户 404 `TICKET_NOT_FOUND`、关闭工单用户/客服追加 409 `TICKET_CLOSED`、创建 5 条/小时 429、用户追问重开 `open`、评价 1–5；客服回复写 `support_reply` 通知（豁免 `notify_opt_in`）与审计 `admin.support.replied`（不含正文），更新写 `admin.support.updated`，viewer 拒绝审计 `admin.support.write_denied`；`tests/v10-support.test.ts` 7 项；证据 `docs/evidence/m4-b17/verification.md` |
+
+M4-B17 验证实跑：定向 `tests/v10-support.test.ts` 7 passed；相关回归 `features-api` + `v10-duel` + `v05-feedback` + `web/unit` + `admin/features` 5 文件 60 passed；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 60 文件 639 passed / 0 failed / 0 skipped（基线 632 + 新 7）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；未改线上 4000/`.env`/`.pglite`/`dist`/bot/隧道与线上开关；未部署、未 push。M4-F10 前端、M4-B18 风控、M4-B19–B22、M4-A04 未做。
+
 ## M4 / V1.0 剩余任务（未开始，迁自 docs/M4_TASKS.md）
 
 > 规格见 `docs/M4_SPEC.md` 第 6 节；任务拆分与依赖见 `docs/M4_TASKS.md`。商业化/第三方/正式发布项需创始人书面批准 + 法务/平台政策审核，默认关闭。
@@ -270,7 +278,6 @@ M4-F08 验证实跑：定向 4 文件 50 passed（team 13 / stages 13 / chest 12
 | ID | 任务 | 负责 | 状态 | 备注 |
 | --- | --- | --- | --- | --- |
 | M4-B16 | 游戏工厂配置器（`game-factory`）草稿/模板校验/发布 API（仅白名单模板，禁任意脚本执行） | Agent 01 | TODO | P2；前置 M4-B13；非法脚本/原型污染/非等分参数 400；发布限 super_admin，生成不可变规则版本；见 M4_SPEC 6.7 |
-| M4-B17 | 迁移 `0007_v10_governance_monetization.sql` + 客服中心多轮工单 API（演进自 V0.5 反馈表） | Agent 01 | TODO | P1；前置 M4-B12；跨用户 403/404、关闭工单 409、回复写 `support_reply` 通知与审计；见 M4_SPEC 6.11 |
 | M4-B18 | 风控审计 API（`risk_rules` / `risk_alerts` 自动识别高频邀请/冲突/异常尝试，默认仅告警不自动封禁） | Agent 01 | TODO | P0；前置 M4-B17；合成异常触发真实告警、处置写审计、无多余隐私指纹、viewer 只读；见 M4_SPEC 6.12 |
 | M4-B19 | DSH 只读监控接口 `GET /api/dsh/status`（`DSH_READONLY_TOKEN` + 进程内滑窗延迟/5xx + 迁移动态）+ `/api/status` 兼容字段 | Agent 01 | TODO | P0；前置 M4-B01/B18；无/错 token 401、响应零密钥/PII/serverSeed、DB 异常 503；见 M4_SPEC 6.13 |
 | M4-B20 | 会员权益（`membership`）、合规订阅（`subscription`）、广告管理（`ads`）框架与默认关门禁 API | Agent 01 | TODO | P2；**需创始人批准 + 法务/平台政策审核，默认关闭**；未批准/flag 关全部 403，不接真实支付 SDK；见 M4_SPEC 6.8–6.10 |

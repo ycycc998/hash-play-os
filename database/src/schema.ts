@@ -543,6 +543,10 @@ export const feedbackTickets = pgTable(
       .references(() => users.id),
     body: text('body').notNull(),
     status: text('status').notNull().default('open'),
+    assignedAdminId: uuid('assigned_admin_id').references(() => admins.id),
+    priority: text('priority').notNull().default('normal'),
+    category: text('category').notNull().default('general'),
+    rating: integer('rating'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
   },
@@ -565,6 +569,22 @@ export const feedbackReplies = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
   },
   (t) => [index('feedback_replies_ticket_created_idx').on(t.ticketId, t.createdAt)],
+);
+
+/** V1.0 M4-B17：客服工单多轮消息（用户 / 客服 / 系统；纯文本 ≤1000 字） */
+export const ticketMessages = pgTable(
+  'ticket_messages',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ticketId: uuid('ticket_id')
+      .notNull()
+      .references(() => feedbackTickets.id),
+    senderType: text('sender_type').notNull(),
+    senderId: uuid('sender_id').notNull(),
+    body: text('body').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [index('ticket_messages_ticket_created_idx').on(t.ticketId, t.createdAt)],
 );
 
 /** V0.5 M4-B08：日指标快照（可选只读缓存） */
@@ -873,6 +893,7 @@ export const schema = {
   messageDispatches,
   feedbackTickets,
   feedbackReplies,
+  ticketMessages,
   dailyMetricsSnapshots,
   puzzleDefinitions,
   userPuzzleAttempts,
@@ -923,6 +944,7 @@ export type MessageTemplateRow = typeof messageTemplates.$inferSelect;
 export type MessageDispatchRow = typeof messageDispatches.$inferSelect;
 export type FeedbackTicketRow = typeof feedbackTickets.$inferSelect;
 export type FeedbackReplyRow = typeof feedbackReplies.$inferSelect;
+export type TicketMessageRow = typeof ticketMessages.$inferSelect;
 export type PuzzleDefinitionRow = typeof puzzleDefinitions.$inferSelect;
 export type UserPuzzleAttemptRow = typeof userPuzzleAttempts.$inferSelect;
 export type DuelMatchRow = typeof duelMatches.$inferSelect;

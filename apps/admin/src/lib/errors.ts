@@ -57,6 +57,8 @@ export const ERROR_MESSAGES: Record<string, string> = {
   CHEST_DISABLED: '该宝箱暂未开放',
   CHEST_COOLDOWN: '宝箱冷却中，请稍后再来',
   CHEST_DAILY_LIMIT_REACHED: '今日开箱次数已用尽',
+  TICKET_NOT_FOUND: '未找到该客服工单',
+  TICKET_CLOSED: '该工单已关闭，无法继续追加消息',
   BAD_REQUEST: '请求有误，请检查后重试',
   VALIDATION_ERROR: '提交的内容不符合要求，请检查后重试',
   NOT_FOUND: '请求的内容不存在或已被移除',

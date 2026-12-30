@@ -506,6 +506,26 @@ const zh = {
       "cancelledHint": "房间已取消，请重新创建或加入其他房间。",
       "waitingHint": "把房间码或链接发给好友，好友加入后即可揭示结果。"
     },
+  "support": {
+    "faq": {
+      "account_login": {
+        "question": "无法登录或提示登录失效怎么办？",
+        "answer": "请关闭小程序后从 Telegram 中的 @hashtoy_bot 重新打开；若仍失败，可在本页提交工单并说明发生时间。"
+      },
+      "invite_binding": {
+        "question": "邀请关系可以更改吗？",
+        "answer": "每位用户只能绑定一位邀请人，绑定后不可更改；若显示已绑定，则新的邀请码不会生效。"
+      },
+      "points_tasks": {
+        "question": "HP / XP 有哪些用途？",
+        "answer": "HP 与 XP 仅为平台内非现金娱乐积分，不可交易、不可转赠或换取真实货币；完成免费挑战与任务可固定获得。"
+      },
+      "games_stages": {
+        "question": "游戏结果如何验证？",
+        "answer": "每局结果均由公开的 serverSeed 与 clientSeed 派生并揭示，可在对应记录或验证页复算；宝箱概率表公开可见。"
+      }
+    }
+  },
   common: {
     appName: 'HASH PLAY',
     loading: '加载中…',
@@ -959,6 +979,8 @@ const zh = {
     CHEST_DISABLED: '该宝箱暂未开放',
     CHEST_COOLDOWN: '宝箱冷却中，请稍后再来',
     CHEST_DAILY_LIMIT_REACHED: '今日开箱次数已用尽',
+    TICKET_NOT_FOUND: '未找到该客服工单',
+    TICKET_CLOSED: '该工单已关闭，无法继续追加消息',
     BAD_REQUEST: '请求有误，请检查后重试',
     VALIDATION_ERROR: '提交的内容不符合要求，请检查后重试',
     NOT_FOUND: '内容不存在或已被移除',

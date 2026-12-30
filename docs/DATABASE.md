@@ -229,3 +229,14 @@ PostgreSQL 17 方言（兼容 PGlite），全程 `CREATE TABLE/INDEX IF NOT EXIS
 新增开关种子（`ON CONFLICT DO NOTHING`，均 `requires_approval=false`、默认 `enabled=false`）：`v10.team_challenge`、`v10.hash_stages`、`v10.explore_chest`。本批未新增 `game_modules` / `game_rule_versions` 种子。
 
 本地验证仅用测试内存 PGlite 与 `artifacts/tmp-pglite-v10b15` 隔离目录（4010 临时实例），未对运行中 `.pglite` 执行迁移。
+
+## M4 第七批迁移（`0016_v10_support_tickets.sql`，M4-B17，未应用到运行库）
+
+PostgreSQL 17 方言（兼容 PGlite），`ADD COLUMN IF NOT EXISTS` / `CREATE TABLE/INDEX IF NOT EXISTS` / `ON CONFLICT DO NOTHING` 幂等；不改写 0000–0015；无支付/证件/隐私字段。
+
+| 对象 | 主键 / 字段 | 约束与索引 |
+| --- | --- | --- |
+| `feedback_tickets` 扩展 | 追加 `assigned_admin_id` uuid 可空 FK `admins`、`priority` text 默认 `normal`、`category` text 默认 `general`、`rating` integer 可空 | CHECK `priority IN (low,normal,high)`、`category IN (general,account,invite,points,game,other)`、`rating IS NULL OR rating BETWEEN 1 AND 5`；索引 `(priority, created_at DESC)`、`(assigned_admin_id, created_at DESC)`；`status` 沿用 `open/replied/closed` |
+| `ticket_messages` | `id` uuid PK；`ticket_id` FK `feedback_tickets`（级联）、`sender_type`、`sender_id` uuid、`body`、`created_at` | `sender_type IN (user,admin,system)`；`char_length(body) BETWEEN 1 AND 1000`；索引 `(ticket_id, created_at ASC, id ASC)` |
+
+迁移将历史 `feedback_tickets.body` 回填为 `ticket_messages` 首条用户消息，并将历史 `feedback_replies` 回填为 `admin` 消息（`NOT EXISTS` 幂等）。新增开关种子 `v10.support`（`requires_approval=false`，默认 `enabled=false`）。本地验证仅用测试内存 PGlite，未对运行中 `.pglite` 执行迁移。
