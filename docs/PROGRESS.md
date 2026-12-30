@@ -2,6 +2,13 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2026-12-30 13:10 · G08 部署到内测站（4000）
+
+- 用 `git archive 70e9376` 生成干净快照 `.runtime/deploy-g08-70e9376`（同 V0.5 前端那次的做法：`node_modules` 软链主仓 store、`apps/*/node_modules/@hash-play/*` 指向快照自身源码、`.env` 软链主仓、`dist` 复制自上一快照）；按端口停旧 API（58951），tar 备份 `.pglite` 到 `.runtime/backups/pglite-pre-g08-20261230-130919.tar.gz`（5.5M），从快照 `apps/api` 启动新 API（listener pid 73533，wrapper 73526，`.runtime/api.pid` 已更新，带 `PGLITE_DIR` 与 `TEST_RESULTS_PATH` 指向主仓）。
+- 无新迁移（库内仍 0014）；`/api/health` 200、`/api/status` database.healthy=true、telegram.connected=true；三个 `v05.growth_*` 仍为 true；管理员调漏斗 200（2026-12-24~12-30，窗口全 0，属真实值）；公网 `deploy/check-live.mjs` 连跑 3 次 13 项 0 失败；公网 `/`、`/admin/` 均 200 且返回与主仓相同的构建产物 `index-BddB7kGC.js` / `index-BwYT8irh.js`。
+- 重启瞬间公网 502/530 约 20–40 秒：cloudflared 日志 `connection with edge closed` 后自动重连（链路抖动，同 12-29 记录），重连后恢复；未重启 tunnel 与 bot。
+- 未 push。
+
 ## 2026-12-30 12:50 · G08 · `chat_type` 归因（并复核线上增长页）
 
 - 问题：G05 所有分享按钮把渠道写死 `--dm`，消息被转发到群再点开时 `byChannel` 仍记私聊，group/channel 行永远是 0。

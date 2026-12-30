@@ -192,7 +192,12 @@
 
 测试：`tests/growth-attribution.test.ts` 15 → 28 项（含五类 `chat_type` 映射、旧链接无后缀也能归因、未知 chat_type 退回后缀、无 chat_type 行为不变、开关关闭不生效）。全量 `pnpm test` 52 文件 561 passed，`pnpm typecheck` 退出 0。
 
-**未部署**：线上 API 目前跑的是 `.runtime/deploy-v05-3df3768` 快照，G08 只提交在 main，要等下一次部署窗口才会生效。
+**已部署（2026-12-30 13:10）**：按与 V0.5 前端相同的方式，用 `git archive 70e9376` 生成干净快照 `.runtime/deploy-g08-70e9376`（只含已提交 main；`node_modules` 软链主仓 store、`apps/*/node_modules/@hash-play/*` 指向快照自身源码、`.env` 软链主仓、`dist` 复制自上一快照 = 线上同一份构建），由快照目录重启 4000 API（新 listener pid 73533；旧 58951 已停）。
+
+- 备份：`.runtime/backups/pglite-pre-g08-20261230-130919.tar.gz`（5.5M）。
+- 无新迁移（`database/migrations` 与之前一致，启动日志无 migrate 输出；库内仍是 0014）。
+- 验证：`/api/health` 200、`/api/status` `database.healthy=true`、`telegram.connected=true`（@hashtoy_bot，bot 进程未动）；三个 `v05.growth_*` 仍为 `true`；管理员调漏斗 200（区间 2026-12-24~12-30，窗口全 0，真实值）；公网 `deploy/check-live.mjs` 连跑 3 次均 13 项 0 失败；公网 `/` 200、`/admin/` 200。
+- 重启瞬间公网曾 502/530 约 20–40 秒：cloudflared 日志显示 `connection with edge closed` 后自动重连（本机到 Cloudflare 边缘的链路抖动，与 12-29 记录一致），重连后恢复。
 
 ### 5.4 公网隧道已恢复（2026-12-30 12:45 复核）
 
