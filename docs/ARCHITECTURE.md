@@ -137,3 +137,10 @@ game-engine 的派生不变，仅扩展三种 canonical options/outcome，服务
 - 解谜引擎（`packages/game-engine`）：`PUZZLE_ALGORITHM='sha256-prefix-v1'`、`PUZZLE_MAX_ATTEMPTS=5`、`PUZZLE_REWARD_HP=3`、`PUZZLE_REWARD_XP=8`、`normalizePuzzleAnswer`、`puzzleAnswerHash(periodKey, answer)=sha256(periodKey + ":" + answer)`、`buildDailyPuzzle(periodKey)`（确定性找最小可行解并返回题目参数，`answer` 仅在内存用于计算哈希，不落库）。
 - 解谜服务/路由：`services/puzzles.ts` 负责日期（`point-engine.getDailyPeriodKey`，UTC+7）、当日题目惰性生成、`GET /api/puzzles/today`（只读本人尝试统计）、`POST /api/puzzles/:id/submit`（用户行锁事务内校验已解出/次数/限频 → 写尝试（存答案哈希）→ 正确时经 `recordLedgerEntryTx` 写幂等账本 `puzzle:<id>:HP|XP` → 返回最新积分）、管理端 `listAdminPuzzles` / `createAdminPuzzle`（只存答案哈希 + 审计）/ `updateAdminPuzzle`（启停 + 审计）；`routes/puzzles.ts` 注册用户与管理端路由，统一受 `v10.games.puzzle` 门禁，写操作经 `makeAdminWriteGuard`（viewer 先持久审计 `admin.puzzle.write_denied` 再 403）。
 - 红线：两组功能仅免费娱乐与固定平台内 HP/XP；无投注/赔率/奖池/充值/提现/可交易字段；请求 schema 均为 strict，多余字段直接 `400 VALIDATION_ERROR`。
+
+## V1.0 第二批：好友对战（M4-B14）
+
+- 迁移：`database/migrations/0014_v10_duel.sql` 新建 `duel_matches`（状态机 `waiting/ready/revealed/expired/cancelled`）与固化种子/结果/终态的触发器，种子开关 `v10.games.duel` 默认关闭；Drizzle 映射与 `DuelMatchRow` 追加在 `database/src/schema.ts`。
+- 引擎：`packages/game-engine` 新增纯函数 `deriveDuelRolls(serverSeed, creatorSeed, opponentSeed, nonce=0)`：`creatorRoll = deriveRoll(serverSeed, `${creatorSeed}:${opponentSeed}`, 0)`、`opponentRoll = deriveRoll(serverSeed, `${opponentSeed}:${creatorSeed}`, 0)`（复用 `hmac-sha256-first8-mod10000-v1`），高分胜、相等 `draw`；`DUEL_NONCE=0`。
+- 服务/路由：`services/duels.ts` 与 `routes/duels.ts`（在 `app.ts` 注册，统一 `requireUser` + `v10.games.duel` flag 守卫）。`createDuel` 生成 32 字节 `serverSeed` 与其承诺哈希、24h TTL；`joinDuel` 在对局行 `FOR UPDATE` 内将 `waiting → ready`（并发仅 1 人成功，其余 `DUEL_FULL`），校验禁自战与同对手当日上限，写 `duel_invite` 通知；`revealDuel` 锁对局行与双方用户行（按 id 排序），计算 roll/winner，按 `DUEL_PAIR_DAILY_LIMIT=3` 为双方写固定 +1 HP/+2 XP 幂等账本（`duel:<id>:<uid>:HP|XP`，reason `duel_participation`，与输赢无关、无扣除/转移），返回 `verification` 供双方离线复算；`cancelDuel` 仅创建者可取消 `waiting/ready`；`getDuel`/`listMyDuels` 仅参与者可见，揭示前不返回 `serverSeed`/seed，超时按 `expires_at` 自动呈现 `expired` 并在写操作时持久化。
+- 红线：无任何 HP 扣除或输赢转移；请求 schema 严格拒绝赌注/金额字段；同对手每日 3 局上限防串通刷战绩。

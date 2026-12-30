@@ -172,6 +172,14 @@ export const createPuzzleSchema = z
   .strict();
 export const updatePuzzleSchema = z.object({ enabled: z.boolean() }).strict();
 
+/** V1.0 好友对战（M4-B14）：可选自定义 seed（1–128）；严格拒绝多余字段（如赌注/金额） */
+const duelSeedSchema = z.string().trim().min(1).max(128);
+export const createDuelSchema = z.object({ seed: duelSeedSchema.optional() }).strict();
+export const joinDuelSchema = z.object({ seed: duelSeedSchema.optional() }).strict();
+export const duelCodeParamsSchema = z.object({
+  code: z.string().trim().min(4).max(32).regex(/^[A-Za-z0-9]+$/, 'code must be alphanumeric'),
+});
+
 // ---------- V0.5 活动 / 消息 / 反馈（M4-B11 / M4-B12）----------
 const plainText = (min: number, max: number) =>
   z

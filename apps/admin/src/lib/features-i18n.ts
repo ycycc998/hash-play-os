@@ -50,6 +50,7 @@ export const featureMessages = {
     name_v05_feedback: '用户反馈',
     name_v10_games_racing: '哈希赛车（V1.0）',
     name_v10_games_puzzle: '每日哈希解谜（V1.0）',
+    name_v10_games_duel: '好友对战（V1.0）',
   },
   en: {
     title: 'Feature switches',
@@ -102,6 +103,7 @@ export const featureMessages = {
     name_v05_feedback: 'User feedback',
     name_v10_games_racing: 'Hash racing (V1.0)',
     name_v10_games_puzzle: 'Daily hash puzzle (V1.0)',
+    name_v10_games_duel: 'Friend duel (V1.0)',
   },
 } as const;
 
@@ -120,4 +122,5 @@ export const FEATURE_NAME_KEYS: Readonly<Record<string, FeatureMessageKey>> = {
   'v05.feedback': 'name_v05_feedback',
   'v10.games.racing': 'name_v10_games_racing',
   'v10.games.puzzle': 'name_v10_games_puzzle',
+  'v10.games.duel': 'name_v10_games_duel',
 };

@@ -698,3 +698,33 @@ interface EquippedCosmetics { avatar: string | null; frame: string | null; badge
 
 - 新增错误码：`PUZZLE_NOT_FOUND`、`PUZZLE_ALREADY_SOLVED`、`PUZZLE_ATTEMPTS_EXHAUSTED`（已同步 `ERROR_CODES` 与 web/admin 中英文案；admin 功能开关页补充 `v10.games.racing` / `v10.games.puzzle` 名称）。
 - 与草案差异：解谜独立表按 0013 实现；`PUZZLE_MAX_ATTEMPTS=5`（草案示例为 3）；`PUZZLE_ALREADY_SOLVED` HTTP 409，次数用尽为新增 `PUZZLE_ATTEMPTS_EXHAUSTED`(409)；答案尝试记录存 64 位答案哈希而非明文。
+
+## V1.0 第二批后端（M4-B14，好友对战 duel，未部署）
+
+> 受 `v10.games.duel` 门禁（`0014_v10_duel.sql` 种子默认 `enabled=false`、`requires_approval=false`）；关闭时全部接口 `403 FEATURE_DISABLED`；用户接口需用户 token，未登录/管理员 token 跨身份 `401`。仅免费娱乐：无任何 HP 扣除、无输赢 HP/奖励转移、无投注/赔率/奖池字段；双方固定参与奖励均为 +1 HP / +2 XP（与输赢/平局无关）。仅参与者可查看房间（非参与者 `404 DUEL_NOT_FOUND`）。
+
+### 公开复算算法（纯函数 `deriveDuelRolls(serverSeed, creatorSeed, opponentSeed, nonce=0)`，`packages/game-engine`）
+
+1. `nonce` 固定 `0`；`creatorRoll = parseInt(HMAC_SHA256(key=serverSeed, msg=creatorSeed + ":" + opponentSeed + ":0") 前 8 位 hex, 16) % 10000`。
+2. `opponentRoll = parseInt(HMAC_SHA256(key=serverSeed, msg=opponentSeed + ":" + creatorSeed + ":0") 前 8 位 hex, 16) % 10000`。
+3. 高分胜：`creatorRoll > opponentRoll → outcome="creator"`，反之 `"opponent"`，相等 `"draw"`（`winnerId=null`）。`creatorRoll/opponentRoll ∈ [0,9999]`。
+4. 揭示后返回 `serverSeed`、`creatorSeed`、`opponentSeed`、双方 `roll`、`winnerId/outcome` 与 `verification{ computedCreatorRoll, computedOpponentRoll, hashMatches, rollsMatch, winnerMatches, valid }`，任何一方可离线复算；`SHA256(serverSeed) === serverSeedHash`。
+
+### 状态机与时序
+
+- `waiting`（创建，24 小时 TTL）→ `ready`（好友凭 `code` 加入，设 `opponent_id/opponent_seed`）→ `revealed`（任意一方揭示，计算双方 roll/winner 并结算固定奖励）。
+- `waiting`/`ready` → `cancelled`（仅创建者取消）；`waiting`/`ready` 超过 `expires_at` 自动失效为 `expired`（读接口按当前时间返回 `expired`，写操作遇过期会持久化 `expired` 后返回 `409 DUEL_INVALID_STATE`）。终态（`revealed`/`expired`/`cancelled`）不可再迁移，DB 触发器固化种子、结果与终态。
+- 揭示前任何响应都不返回 `serverSeed`/`creatorSeed`/`opponentSeed`；`serverSeedHash` 创建即公开作承诺。
+- 同对手（无序 pair）每个 `Asia/Phnom_Penh` 自然日最多 3 局有效战绩（`DUEL_PAIR_DAILY_LIMIT=3`）：加入时已达上限返回 `409 DUEL_INVALID_STATE`；并发揭示越过上限时不发奖（`rewarded=false, granted=null`）。
+
+| 接口 | 请求 / 响应 | 说明 |
+| --- | --- | --- |
+| `POST /api/duels` | 严格 `{ seed?: string(1–128) }`（可空 body）；`201 { duel: DuelItem }`：`status="waiting"`、`code` 8 位大写字母数字、`serverSeedHash`、`expiresAt=now+24h`，不含 `serverSeed`/双方 seed | 用户 token + flag；默认自动生成 `creatorSeed` |
+| `GET /api/duels/me` | `{ items: DuelItem[] }`，本人作为创建者或对手的对局，按 `createdAt DESC, id DESC` 最多 50 条 | 用户 token + flag |
+| `GET /api/duels/:id` | `{ duel: DuelItem }`；非参与者/不存在 `404 DUEL_NOT_FOUND`；非法 uuid `400 VALIDATION_ERROR`；`revealed` 后含 `serverSeed/creatorSeed/opponentSeed` | 用户 token + flag |
+| `POST /api/duels/:code/join` | 严格 `{ seed?: string(1–128) }`；`code` 不区分大小写；`200 { duel }`（`status="ready"`）；自己建房 `400 DUEL_SELF_NOT_ALLOWED`；未知 `404 DUEL_NOT_FOUND`；已被他人加入 `409 DUEL_FULL`；并发加入仅 1 人成功（行锁 `FOR UPDATE`）；同一对手重试幂等返回；取消/过期 `409 DUEL_INVALID_STATE`；同 pair 当日达上限 `409 DUEL_INVALID_STATE`；成功加入向创建者写 `duel_invite` 通知（尊重 `notify_opt_in`） | 用户 token + flag |
+| `POST /api/duels/:code/reveal` | 仅参与者（否则 `404`）；`waiting`/`cancelled`/`expired` → `409 DUEL_INVALID_STATE`；`ready` → `revealed`，`200 { duel, verification, rewarded, granted }`：`granted={ hp:1, xp:2 }`（`rewarded` 为真时），双方各写幂等账本 `duel:<duelId>:<userId>:HP` / `:XP`（reason `duel_participation`, refType `duel`），并写 `duel_invite` 揭示通知；已 `revealed` 重复调用幂等返回同一结果（`rewarded` 以账本是否存在为准） | 用户 token + flag；锁对局行 → 按 id 排序锁双方用户行 |
+| `POST /api/duels/:code/cancel` | 仅创建者（否则 `403 FORBIDDEN`）；仅 `waiting`/`ready` 可取消（否则 `409 DUEL_INVALID_STATE`）；`200 { duel }`（`status="cancelled"`） | 用户 token + flag |
+
+- 新增错误码：`DUEL_NOT_FOUND`(404)、`DUEL_FULL`(409)、`DUEL_INVALID_STATE`(409)、`DUEL_SELF_NOT_ALLOWED`(400)（已同步 `ERROR_CODES` 与 web/admin 中英文案；admin 功能开关页补充 `v10.games.duel` 名称）。
+- 与草案差异：迁移编号顺延为 `0014_v10_duel.sql`；额外提供显式 `POST /api/duels/:code/reveal`（双 seed 揭示）；不再有独立 `ready` 后的自动揭示；`duel_matches` 追加 `created_at`；同对手日限取 3 局；固定参与奖励取 +1 HP / +2 XP。

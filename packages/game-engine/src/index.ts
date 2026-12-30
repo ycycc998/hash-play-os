@@ -176,3 +176,31 @@ export function buildDailyPuzzle(periodKey: string): DailyPuzzleSpec {
   }
   throw new Error('Unable to build daily puzzle');
 }
+
+// ---------- V1.0 好友对战（duel，M4-B14；纯函数可独立复算） ----------
+export const DUEL_NONCE = 0;
+export interface DuelRolls {
+  creatorRoll: number;
+  opponentRoll: number;
+  outcome: 'creator' | 'opponent' | 'draw';
+  nonce: number;
+}
+/**
+ * 好友对战确定性复算（纯函数、无 IO）：
+ * - creatorRoll  = HMAC_SHA256(serverSeed, `${creatorSeed}:${opponentSeed}:${nonce}`) 前 8 位 hex mod 10000
+ * - opponentRoll = HMAC_SHA256(serverSeed, `${opponentSeed}:${creatorSeed}:${nonce}`) 前 8 位 hex mod 10000
+ * - nonce 固定 0；高分胜，相等为 draw（winnerId=null）。
+ * 仅娱乐战绩，无任何 HP 扣除或输赢转移。
+ */
+export function deriveDuelRolls(
+  serverSeed: string,
+  creatorSeed: string,
+  opponentSeed: string,
+  nonce: number = DUEL_NONCE,
+): DuelRolls {
+  if (!Number.isSafeInteger(nonce) || nonce < 0) throw new RangeError('Invalid nonce');
+  const creatorRoll = deriveRoll(serverSeed, `${creatorSeed}:${opponentSeed}`, nonce);
+  const opponentRoll = deriveRoll(serverSeed, `${opponentSeed}:${creatorSeed}`, nonce);
+  const outcome = creatorRoll > opponentRoll ? 'creator' : opponentRoll > creatorRoll ? 'opponent' : 'draw';
+  return { creatorRoll, opponentRoll, outcome, nonce };
+}

@@ -61,6 +61,10 @@ export const ERROR_CODES = {
   PUZZLE_NOT_FOUND: 'PUZZLE_NOT_FOUND',
   PUZZLE_ALREADY_SOLVED: 'PUZZLE_ALREADY_SOLVED',
   PUZZLE_ATTEMPTS_EXHAUSTED: 'PUZZLE_ATTEMPTS_EXHAUSTED',
+  DUEL_NOT_FOUND: 'DUEL_NOT_FOUND',
+  DUEL_FULL: 'DUEL_FULL',
+  DUEL_INVALID_STATE: 'DUEL_INVALID_STATE',
+  DUEL_SELF_NOT_ALLOWED: 'DUEL_SELF_NOT_ALLOWED',
   BAD_REQUEST: 'BAD_REQUEST',
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   NOT_FOUND: 'NOT_FOUND',
@@ -111,6 +115,12 @@ export const API_PATHS = {
   puzzleSubmit: '/api/puzzles/:id/submit',
   adminPuzzles: '/api/admin/puzzles',
   adminPuzzle: '/api/admin/puzzles/:id',
+  duels: '/api/duels',
+  duelJoin: '/api/duels/:code/join',
+  duelCancel: '/api/duels/:code/cancel',
+  duelReveal: '/api/duels/:code/reveal',
+  duel: '/api/duels/:id',
+  duelsMe: '/api/duels/me',
   adminGames: '/api/admin/games',
   adminGame: '/api/admin/games/:code',
   adminGameRounds: '/api/admin/games/rounds',
@@ -1261,6 +1271,51 @@ export interface CreatePuzzleRequest {
   enabled?: boolean;
 }
 export interface UpdatePuzzleRequest { enabled: boolean }
+
+// ---------- V1.0 好友对战（duel，M4-B14，受 v10.games.duel 控制）----------
+export const DUEL_PAIR_DAILY_LIMIT = 3;
+export const DUEL_REWARD_HP = 1;
+export const DUEL_REWARD_XP = 2;
+export type DuelStatus = 'waiting' | 'ready' | 'revealed' | 'expired' | 'cancelled';
+export type DuelOutcome = 'creator' | 'opponent' | 'draw';
+export interface DuelItem {
+  id: string;
+  code: string;
+  gameCode: 'duel';
+  status: DuelStatus;
+  creatorId: string;
+  opponentId: string | null;
+  serverSeedHash: string;
+  creatorRoll: number | null;
+  opponentRoll: number | null;
+  winnerId: string | null;
+  outcome: DuelOutcome | null;
+  expiresAt: string;
+  createdAt: string;
+  revealedAt: string | null;
+  /** 仅在 revealed 后返回，双方可独立复算 */
+  serverSeed?: string;
+  creatorSeed?: string;
+  opponentSeed?: string;
+}
+export interface DuelCreateRequest { seed?: string }
+export interface DuelJoinRequest { seed?: string }
+export interface DuelResponse { duel: DuelItem }
+export interface DuelsMeResponse { items: DuelItem[] }
+export interface DuelVerification {
+  computedCreatorRoll: number;
+  computedOpponentRoll: number;
+  hashMatches: boolean;
+  rollsMatch: boolean;
+  winnerMatches: boolean;
+  valid: boolean;
+}
+export interface DuelRevealResponse {
+  duel: DuelItem;
+  verification: DuelVerification;
+  rewarded: boolean;
+  granted: { hp: number; xp: number } | null;
+}
 
 // 增长归因：startapp payload 解析（`<邀请码>` / `<邀请码>--<渠道>`），见 docs/GROWTH_V05_SPEC.md G01。
 // 放在文件末尾再 re-export，避免 growth.ts 引用本文件函数时形成初始化顺序问题。

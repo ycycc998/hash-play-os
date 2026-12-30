@@ -1,0 +1,23 @@
+PASS admin login 200
+PASS 16 flags; v10.games.duel default false
+PASS dev login 910001
+PASS dev login 910002
+PASS dev login 910003
+PASS duel create flag off 403 FEATURE_DISABLED
+PASS enable v10.games.duel (isolated temp DB)
+PASS create duel 201 waiting, no serverSeed leak
+PASS self join 400 DUEL_SELF_NOT_ALLOWED
+PASS bob join ready, seeds hidden
+PASS third user join 409 DUEL_FULL
+PASS stranger GET duel 404 DUEL_NOT_FOUND
+PASS reveal 200 valid + rewarded
+PASS independent SHA256/HMAC recompute matches
+PASS winner matches independent comparison
+PASS idempotent reveal by opponent returns same result
+PASS both participants get fixed 1 HP/2 XP (no deduction, no transfer)
+PASS cancel revealed 409 DUEL_INVALID_STATE
+PASS GET /api/duels/me lists match
+PASS creator cancel waiting 200
+PASS join cancelled 409 DUEL_INVALID_STATE
+PASS strict schema rejects bet field 400
+SMOKE PASS 22

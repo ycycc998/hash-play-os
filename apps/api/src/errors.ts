@@ -79,6 +79,12 @@ export function mapDbError(error: unknown): AppError | null {
   if (message.includes('user_puzzle_attempts_user_puzzle_attempt_uq')) {
     return new AppError(409, ERROR_CODES.PUZZLE_ATTEMPTS_EXHAUSTED, 'No attempts remaining');
   }
+  if (message.includes('duel_matches_code_uq')) {
+    return new AppError(409, ERROR_CODES.BAD_REQUEST, 'Duel code already exists');
+  }
+  if (message.includes('duel_seeds_immutable') || message.includes('duel_terminal_state_immutable') || message.includes('duel_result_immutable')) {
+    return new AppError(409, ERROR_CODES.BAD_REQUEST, 'Duel state is immutable');
+  }
   if (message.includes('point_accounts_hp_non_neg_chk')) {
     return new AppError(400, ERROR_CODES.INSUFFICIENT_POINTS, 'HP balance cannot be negative');
   }

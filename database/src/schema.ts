@@ -618,6 +618,38 @@ export const userPuzzleAttempts = pgTable(
   ],
 );
 
+/** V1.0 M4-B14：好友对战（免费娱乐；双 seed 揭示，无 HP 扣除或输赢转移） */
+export const duelMatches = pgTable(
+  'duel_matches',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    code: text('code').notNull(),
+    gameCode: text('game_code').notNull().default('duel'),
+    creatorId: uuid('creator_id')
+      .notNull()
+      .references(() => users.id),
+    opponentId: uuid('opponent_id').references(() => users.id),
+    status: text('status').notNull().default('waiting'),
+    serverSeed: text('server_seed').notNull(),
+    serverSeedHash: text('server_seed_hash').notNull(),
+    creatorSeed: text('creator_seed').notNull(),
+    opponentSeed: text('opponent_seed'),
+    creatorRoll: integer('creator_roll'),
+    opponentRoll: integer('opponent_roll'),
+    winnerId: uuid('winner_id').references(() => users.id),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    revealedAt: timestamp('revealed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [
+    uniqueIndex('duel_matches_code_uq').on(t.code),
+    index('duel_matches_creator_idx').on(t.creatorId, t.createdAt),
+    index('duel_matches_opponent_idx').on(t.opponentId, t.createdAt),
+    index('duel_matches_status_expires_idx').on(t.status, t.expiresAt),
+    index('duel_matches_pair_revealed_idx').on(t.creatorId, t.opponentId, t.revealedAt),
+  ],
+);
+
 export const schema = {
   featureFlags,
   growthRewards,
@@ -633,6 +665,7 @@ export const schema = {
   dailyMetricsSnapshots,
   puzzleDefinitions,
   userPuzzleAttempts,
+  duelMatches,
   achievementDefinitions,
   userAchievements,
   cosmeticItems,
@@ -681,4 +714,5 @@ export type FeedbackTicketRow = typeof feedbackTickets.$inferSelect;
 export type FeedbackReplyRow = typeof feedbackReplies.$inferSelect;
 export type PuzzleDefinitionRow = typeof puzzleDefinitions.$inferSelect;
 export type UserPuzzleAttemptRow = typeof userPuzzleAttempts.$inferSelect;
+export type DuelMatchRow = typeof duelMatches.$inferSelect;
 export type AdminRole = 'super_admin' | 'operator' | 'viewer';

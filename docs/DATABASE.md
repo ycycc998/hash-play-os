@@ -177,3 +177,15 @@ PostgreSQL 17 方言（兼容 PGlite），全程 `IF NOT EXISTS` / `ON CONFLICT 
 新增开关种子（`ON CONFLICT DO NOTHING`，均 `requires_approval=false`、默认 `enabled=false`）：`v10.games.racing`、`v10.games.puzzle`。
 
 本地验证仅用测试内存 PGlite 与 `artifacts/tmp-pglite-v10b13` 隔离目录（4010 临时实例），未对运行中 `.pglite` 执行迁移。
+
+## M4 第五批迁移（`0014_v10_duel.sql`，M4-B14，未应用到运行库）
+
+PostgreSQL 17 方言（兼容 PGlite），`CREATE TABLE/INDEX IF NOT EXISTS` / `ON CONFLICT DO NOTHING` 幂等；不改写 0000–0013。无投注/赔率/奖池/充值/提现/可交易奖励字段。
+
+| 对象 | 主键 / 字段 | 约束与索引 |
+| --- | --- | --- |
+| `duel_matches` | `id` uuid PK；`code`、`game_code`（固定 `duel`）、`creator_id` FK `users`、`opponent_id` 可空 FK `users`、`status`、`server_seed`、`server_seed_hash`、`creator_seed`、`opponent_seed` 可空、`creator_roll`/`opponent_roll` 可空、`winner_id` 可空 FK `users`、`expires_at`、`revealed_at` 可空、`created_at` | `code` 4–32 位大写字母数字唯一（`duel_matches_code_uq`）；`status IN (waiting,ready,revealed,expired,cancelled)`；`opponent_id <> creator_id`；roll 0–9999；`server_seed_hash` 64 位小写 hex；seed 1–128；`revealed` 必须已加入且含双方 seed/roll/revealed_at；索引 `(creator_id, created_at DESC)`、`(opponent_id, created_at DESC)`、`(status, expires_at)`、`(creator_id, opponent_id, revealed_at DESC)`；触发器 `duel_matches_seeds_immutable`：种子/创建者/对手身份/房间码不可改，终态（revealed/expired/cancelled）不可迁移，`revealed` 后结果（roll/winner/revealed_at）不可改 |
+
+新增开关种子：`v10.games.duel`（`requires_approval=false`，默认 `enabled=false`）。
+
+本地验证仅用测试内存 PGlite 与 `artifacts/tmp-pglite-v10b14` 隔离目录（4010 临时实例），未对运行中 `.pglite` 执行迁移。
