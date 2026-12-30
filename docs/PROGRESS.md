@@ -37,6 +37,14 @@
 - 验证：`tests/growth-attribution.test.ts` 15 → 28 项（五类 chat_type 映射、无后缀旧链接可归因、未知 chat_type 退回后缀、无 chat_type 行为不变、开关关闭不生效）；全量 `pnpm test` **52 文件 561 passed / 0 failed / 0 skipped**；`pnpm typecheck` 退出 0。未部署（线上 API 跑的是 `.runtime/deploy-v05-3df3768` 快照），未改线上数据。
 - 线上复核（隧道已恢复，pid 70862，`gardening-nail-fighters-specification.trycloudflare.com`）：`deploy/check-live.mjs` 全过；真实 Chrome 打开公网 `/admin/growth` 正常渲染（区间 2026-12-24~2026-12-30，窗口全 0 —— 线上 4 个用户末次登录在开关开启之前，属真实值），无页面错误；截图 `docs/evidence/v05-growth/live-admin-growth.png`。线上库已到 `0014_v10_duel.sql`，16 个开关全开。
 
+## 2026-12-30 11:30 · V1.0 部署上线（4000）并开启 v10 / v05 运营开关
+
+- 部署源：先 `git push origin main`（`86925b0..f805d37`，含 V1.0 racing/puzzle/duel 后端与前端、F12 懒加载）→ `git archive f805d37` 生成干净快照 `.runtime/deploy-v10-f805d37` 构建 web/admin（web `index-BddB7kGC.js` 450.22 kB + `index-BzG1oYJ4.css`；admin `index-BwYT8irh.js` 343.40 kB + `index-DZpJEvP4.css`，路由懒加载分块、无 >500 kB 警告）。
+- 备份：`.runtime/backups/dist-pre-v10-20261230-110840.tar.gz`（368K）、`.runtime/backups/pglite-pre-v10-20261230-110840.tar.gz`（5.4M）。停旧 API（pid 47128）→ 迁移检查 `[db:migrate] up to date (driver=pglite)`（库已在 `0014`）→ 同步 dist 到 `apps/web/dist`、`apps/admin/dist` → 从快照 `apps/api` 启动（listener pid 87956，wrapper 87949，`.runtime/api.pid`=87949）。
+- 部署后核验：`/api/health` 200、`/api/status` 显示 tests 551/551、database healthy、telegram connected；本地与公网 `/`、`/admin/` 均 200 且引用新资产（公网隧道已恢复）；数据未变（totalUsers 4 / activeUsers 4 / banned 0 / boundInvites 2）；初始保持 `v10.*` 与 `v05.crm/analytics/campaigns/feedback` 关闭，新路由 `/api/puzzles/today`、`/api/duels/me` 匿名 401（路由已注册）。
+- 按用户指令开启全部开关：`v10.games.racing` / `v10.games.puzzle` / `v10.games.duel` 均 PATCH 200（`requiresApproval=false`），并开启游戏模块 `hash-racing`（PATCH 200）；随后 `v05.crm` / `v05.analytics` / `v05.campaigns` / `v05.feedback` 均 PATCH 200。最终 16 个 flag 全部 `enabled=true`；`/api/admin/tags`、`/api/admin/analytics/overview`、`/api/admin/campaigns`、`/api/admin/notifications/templates`、`/api/admin/feedback` 均 200。
+- 说明：当前部署的 `f805d37` 前端包含哈希赛车入口（游戏大厅）与每日解谜页（「我的」入口）；`duel` 仅后端 API 已上线，前端页面尚未包含在本次构建中。未改动任何代码文件，仅运行库 flag/模块状态与部署产物变化。
+
 
 ## 2026-12-30 · Agent 02 M4 V1.0 前端性能优化（M4-F12，未部署）
 
