@@ -224,7 +224,15 @@ export function AdminLayout() {
         </div>
 
         <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 py-6 lg:px-8 lg:py-7">
-          <Outlet />
+          <React.Suspense
+            fallback={
+              <p role="status" className="py-10 text-center text-[13px] text-muted-foreground">
+                加载中…
+              </p>
+            }
+          >
+            <Outlet />
+          </React.Suspense>
         </main>
       </div>
     </div>

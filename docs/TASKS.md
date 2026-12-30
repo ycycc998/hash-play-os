@@ -231,3 +231,11 @@ M4-F07 验证实跑：定向 2 文件 15 passed；全量 `pnpm_config_verify_dep
 | M4-B14 | 好友对战（`duel`）API：建房、双 seed 揭示、取消、超时过期与同对手日限 | Agent 01 | PASS（开发自测完成；Agent 03 独立验收未做） | 迁移 `0014_v10_duel.sql` + flag `v10.games.duel` 默认 false；`tests/v10-duel.test.ts` 9 项：`deriveDuelRolls` 与独立 Node crypto 复算一致（平分 draw）；禁自战 400 `DUEL_SELF_NOT_ALLOWED`；并发加入仅 1 人成功、其余 409 `DUEL_FULL`（`FOR UPDATE`）；揭示前不泄露 `serverSeed`/双方 seed，揭示后返回 `serverSeed/creatorSeed/opponentSeed/rolls/winnerId` 与 `verification.valid`；仅固定参与奖励 1 HP / 2 XP（双方相同、与输赢无关、幂等账本 `duel:<id>:<uid>:HP|XP`，无任何 HP 扣除或输赢转移）；取消仅创建者且限 waiting/ready（他人 403 `FORBIDDEN`）；waiting/ready 超时自动 `expired` 且不可加入/揭示/取消、不发奖；同对手每日有效战绩上限 3 局（第 4 局加入 409 `DUEL_INVALID_STATE`，换对手不受影响）；加入/揭示写 `duel_invite` 通知（尊重 `notify_opt_in`）；DB 触发器固化种子/结果/终态；证据见 `docs/evidence/m4-b14/` |
 
 验证实跑：定向 2 文件 22 passed（duel 9 + features 13）；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 见 `docs/evidence/m4-b14/`（本批新增 9 项）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；4010 + `artifacts/tmp-pglite-v10b14` 独立 HTTP 冒烟 22 项通过并已停止临时进程。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot 与隧道，未开启任何线上开关，未 push。M4-F08 前端（另一 chat 并行进行中）与 M4-B15..B20、M4-A04 未做。
+
+## Agent 02 · M4 / V1.0 前端性能优化（M4-F12，未部署）
+
+| ID | 任务 | 负责 | 状态 | 备注 |
+| --- | --- | --- | --- | --- |
+| M4-F12 | 前端性能优化：路由级懒加载代码分割、首屏体积检查与暗色/浅色视觉回归 | Agent 02 | PASS（开发自测完成；Agent 03 独立验收未做） | web/admin 除登录与 404 外全部路由改为 `React.lazy` + 外壳内 `Suspense`；`vite build`（输出 `/tmp`）无 >500 kB chunk 警告：web 主入口 450,229 bytes（原 581.32 kB）、admin 主入口 343,402 bytes（原 573.64 kB）；`scripts/f12-frontend-check.ts` 4010 隔离环境真实 Chrome **43 项 PASS**（web 10 路由 × 浅/深色 × 390×844 横向溢出 delta 0；admin 5 路由 1440 溢出 0；console error 0）；证据见 [verification](evidence/m4-f12/verification.md) |
+
+M4-F12 验证实跑：`pnpm_config_verify_deps_before_run=false pnpm test` 52 文件 551 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0；web/admin 临时构建（`/tmp`，随后删除）均通过且线上 `dist` 未变；禁词扫描 0 命中。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot、隧道与线上开关，未 push。

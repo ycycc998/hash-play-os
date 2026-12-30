@@ -69,7 +69,15 @@ export function AppShell() {
         </header>
 
         <main className="flex-1 px-4 pt-4 pb-28">
-          <Outlet />
+          <React.Suspense
+            fallback={
+              <p role="status" className="py-10 text-center text-[13px] text-muted-foreground">
+                {t('common.loading')}
+              </p>
+            }
+          >
+            <Outlet />
+          </React.Suspense>
         </main>
 
         <nav

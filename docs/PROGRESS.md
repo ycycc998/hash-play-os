@@ -3,6 +3,14 @@
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
 
+## 2026-12-30 · Agent 02 M4 V1.0 前端性能优化（M4-F12，未部署）
+
+- 路由级懒加载代码分割：web `App.tsx`（登录/404 之外页面全部 `React.lazy`；`AppShell` 在 `Outlet` 外增加 `Suspense` 页面占位）；admin `App.tsx`（登录/404 之外全部 `React.lazy`；`AdminLayout` 在 `Outlet` 外增加 `Suspense`）。
+- 构建验证（输出 `/tmp`，随后删除；线上 `dist` 未变）：web 主入口 581.32 kB → 450,229 bytes、admin 573.64 kB → 343,402 bytes，均无 >500 kB chunk 警告。
+- 新增 `scripts/f12-frontend-check.ts`：4010 + 独立 PGlite + `/tmp` 构建的真实 Chrome 检查 **43 项 PASS**（web 10 路由 × 浅/深色 × 390×844 横向溢出 delta 0；admin 5 路由 1440 溢出 0；console error 0）；截图与日志见 `docs/evidence/m4-f12/`。
+- 修复懒加载引发的两处测试时序抖动（`tests/admin/admin-app.test.tsx` 审计日志行、`tests/web/v10-racing.test.tsx` 轨迹降级断言）；复跑全量 `pnpm test` 52 文件 551 passed / 0 failed / 0 skipped，`pnpm typecheck` 退出 0。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot、隧道与线上开关；未 push。
+
+
 ## 2026-12-30 · Agent 02 M4 V1.0 第一批前端（M4-F07 部分：哈希赛车 + 每日哈希解谜，未部署）
 
 - 哈希赛车：web `FEATURE_KEYS` 增加 `v10.games.racing`/`v10.games.puzzle`，`hash-racing` 映射 `v10.games.racing`（大厅与游戏页 flag+模块双开关）；游戏页新增 5 条赛道选项，结果后请求 `GET /api/games/racing/rounds/:id/trace` 渲染逐帧轨迹进度条与冠军/排名/最终分数，低端设备（`hardwareConcurrency<=2`）或 `prefers-reduced-motion` 自动降级为静态 CSS 进度条；提供复算/验证链接，验证页同步展示轨迹。

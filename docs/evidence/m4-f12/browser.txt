@@ -1,0 +1,29 @@
+$ pnpm exec tsx scripts/f12-frontend-check.ts
+PASS — 43 checks
+web entry: index-DRQorQZK.js 450229 bytes · 31 JS chunks
+admin entry: index-DlgCbhP5.js 343402 bytes · 33 JS chunks
+light /: overflow=0
+light /games: overflow=0
+light /games/hash-racing: overflow=0
+light /puzzles: overflow=0
+light /achievements: overflow=0
+light /rewards: overflow=0
+light /me: overflow=0
+light /share: overflow=0
+light /friends: overflow=0
+light /notifications: overflow=0
+dark /: overflow=0
+dark /games: overflow=0
+dark /games/hash-racing: overflow=0
+dark /puzzles: overflow=0
+dark /achievements: overflow=0
+dark /rewards: overflow=0
+dark /me: overflow=0
+dark /share: overflow=0
+dark /friends: overflow=0
+dark /notifications: overflow=0
+admin /admin/: overflow=0
+admin /admin/features: overflow=0
+admin /admin/games: overflow=0
+admin /admin/users: overflow=0
+admin /admin/audit-logs: overflow=0

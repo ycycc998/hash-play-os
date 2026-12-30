@@ -3,6 +3,14 @@
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
 
+## [Unreleased] — 2026-12-30 · V1.0 M4-F12 前端性能优化（未部署）
+
+### Changed
+- web/admin 路由级懒加载代码分割：除登录与 404 外页面全部改为 `React.lazy`，在 `AppShell` / `AdminLayout` 的 `Outlet` 外增加 `Suspense` 页面占位；生产构建（输出 `/tmp`）主入口 web 581.32 kB → 450,229 bytes、admin 573.64 kB → 343,402 bytes，消除 >500 kB chunk 警告。
+- 新增 `scripts/f12-frontend-check.ts` 隔离浏览器检查（43 项 PASS：web 10 路由 × 浅/深色 × 390×844 零横向溢出、admin 5 路由零溢出、console error 0）；截图与日志见 `docs/evidence/m4-f12/`。
+- 修复懒加载后的两处测试时序断言；全量 `pnpm test` 52 文件 551 passed / 0 failed，`pnpm typecheck` 退出 0；未改后端逻辑/迁移，未触碰线上服务与 `dist`。
+
+
 ## [Unreleased] — 2026-12-30 · V1.0 M4-F07 哈希赛车与每日哈希解谜前端（未部署）
 
 ### Added

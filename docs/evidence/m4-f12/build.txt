@@ -1,0 +1,15 @@
+$ pnpm --filter web exec vite build --outDir /tmp/hash-f12-web --emptyOutDir
+../../../../../../../../../tmp/hash-f12-web/assets/GamesPage-BpQ5pXdQ.js           10.75 kB │ gzip:   3.62 kB
+../../../../../../../../../tmp/hash-f12-web/assets/MePage-CDfdOH0E.js              26.13 kB │ gzip:   6.96 kB
+../../../../../../../../../tmp/hash-f12-web/assets/dialog-DXX9J5NN.js              54.66 kB │ gzip:  18.32 kB
+../../../../../../../../../tmp/hash-f12-web/assets/index-DRQorQZK.js              450.22 kB │ gzip: 145.21 kB
+
+✓ built in 223ms
+
+$ pnpm --filter admin exec vite build --outDir /tmp/hash-f12-admin --emptyOutDir
+../../../../../../../../../tmp/hash-f12-admin/assets/MessagesPage-CovW-QX0.js       16.61 kB │ gzip:   5.45 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/UserDetailPage-BU70DjCW.js     18.46 kB │ gzip:   6.34 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/ConfirmDialog-DLI_MGSy.js      55.82 kB │ gzip:  18.71 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/index-DlgCbhP5.js             343.40 kB │ gzip: 110.04 kB
+
+✓ built in 150ms

@@ -190,7 +190,7 @@ describe('V1.0 M4-F07 哈希赛车（hash-racing）', () => {
     );
 
     // 轨迹面板：5 条赛道进度条，动画结束值与服务端 trace 一致
-    await screen.findByTestId('racing-trace');
+    await screen.findByText(/冠军赛道：赛道 3/);
     expect(mocks.request).toHaveBeenCalledWith('/api/games/racing/rounds/round-racing-1/trace');
     expect(screen.getByTestId('racing-track-track_1')).toBeInTheDocument();
     expect(screen.getByTestId('racing-track-track_5')).toBeInTheDocument();
@@ -236,8 +236,10 @@ describe('V1.0 M4-F07 哈希赛车（hash-racing）', () => {
     fireEvent.click(screen.getByRole('button', { name: '赛道 3' }));
     fireEvent.click(screen.getByRole('button', { name: '开始挑战' }));
     await screen.findByTestId('racing-trace');
+    await waitFor(() =>
+      expect(screen.getByTestId('racing-trace')).toHaveAttribute('data-reduced-motion', 'true'),
+    );
     const trace = screen.getByTestId('racing-trace');
-    expect(trace).toHaveAttribute('data-reduced-motion', 'true');
     expect(within(trace).getByText(/已切换为轻量进度条/)).toBeInTheDocument();
     await waitFor(() =>
       expect(

@@ -618,7 +618,7 @@ describe('邀请渠道与审计日志', () => {
     render(<App />);
 
     const table = await screen.findByTestId('audit-table');
-    expect(within(table).getByText('修改用户状态')).toBeInTheDocument();
+    expect(await within(table).findByText('修改用户状态')).toBeInTheDocument();
     expect(within(table).getByText('admin.user.status_changed')).toBeInTheDocument();
     expect(within(table).getByText('admin')).toBeInTheDocument();
     expect(within(table).getByText('user')).toBeInTheDocument();
