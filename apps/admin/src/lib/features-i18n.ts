@@ -51,6 +51,9 @@ export const featureMessages = {
     name_v10_games_racing: '哈希赛车（V1.0）',
     name_v10_games_puzzle: '每日哈希解谜（V1.0）',
     name_v10_games_duel: '好友对战（V1.0）',
+    name_v10_team_challenge: '团队挑战（V1.0）',
+    name_v10_hash_stages: '哈希闯关（V1.0）',
+    name_v10_explore_chest: '探索宝箱（V1.0）',
   },
   en: {
     title: 'Feature switches',
@@ -104,6 +107,9 @@ export const featureMessages = {
     name_v10_games_racing: 'Hash racing (V1.0)',
     name_v10_games_puzzle: 'Daily hash puzzle (V1.0)',
     name_v10_games_duel: 'Friend duel (V1.0)',
+    name_v10_team_challenge: 'Team challenge (V1.0)',
+    name_v10_hash_stages: 'Hash stages (V1.0)',
+    name_v10_explore_chest: 'Explore chest (V1.0)',
   },
 } as const;
 
@@ -123,4 +129,7 @@ export const FEATURE_NAME_KEYS: Readonly<Record<string, FeatureMessageKey>> = {
   'v10.games.racing': 'name_v10_games_racing',
   'v10.games.puzzle': 'name_v10_games_puzzle',
   'v10.games.duel': 'name_v10_games_duel',
+  'v10.team_challenge': 'name_v10_team_challenge',
+  'v10.hash_stages': 'name_v10_hash_stages',
+  'v10.explore_chest': 'name_v10_explore_chest',
 };
