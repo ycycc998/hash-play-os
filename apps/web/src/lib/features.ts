@@ -19,9 +19,13 @@ export const FEATURE_KEYS = [
   'v05.analytics',
   'v05.campaigns',
   'v05.feedback',
-  // V1.0 用户态入口：哈希赛车与每日哈希解谜
+  // V1.0 用户态入口：哈希赛车、每日哈希解谜、好友对战、团队挑战、哈希闯关、探索宝箱
   'v10.games.racing',
   'v10.games.puzzle',
+  'v10.games.duel',
+  'v10.team_challenge',
+  'v10.hash_stages',
+  'v10.explore_chest',
 ] as const;
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number];

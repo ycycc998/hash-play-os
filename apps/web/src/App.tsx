@@ -28,6 +28,11 @@ const GamesPage = React.lazy(() => import('@web/pages/GamesPage').then(m => ({ d
 const GamePage = React.lazy(() => import('@web/pages/GamesPage').then(m => ({ default: m.GamePage })));
 const GameHistoryPage = React.lazy(() => import('@web/pages/GamesPage').then(m => ({ default: m.GameHistoryPage })));
 const GameVerifyPage = React.lazy(() => import('@web/pages/GamesPage').then(m => ({ default: m.GameVerifyPage })));
+const TeamPage = React.lazy(() => import('@web/pages/TeamPage').then(m => ({ default: m.TeamPage })));
+const StagesPage = React.lazy(() => import('@web/pages/StagesPage').then(m => ({ default: m.StagesPage })));
+const StageChallengePage = React.lazy(() => import('@web/pages/StagesPage').then(m => ({ default: m.StageChallengePage })));
+const ChestPage = React.lazy(() => import('@web/pages/ChestPage').then(m => ({ default: m.ChestPage })));
+const DuelPage = React.lazy(() => import('@web/pages/DuelPage').then(m => ({ default: m.DuelPage })));
 
 /** 登录门禁：按 AuthContext 状态展示加载 / 登录落地页 / 封禁页 / 错误页，登录后才挂载主界面 */
 function RequireAuth({ children }: { children: React.ReactNode }) {
@@ -70,6 +75,11 @@ export default function App() {
               <Route path="games/history" element={<GameHistoryPage />} />
               <Route path="games/rounds/:id" element={<GameVerifyPage />} />
               <Route path="games/:code" element={<GamePage />} />
+              <Route path="team" element={<TeamPage />} />
+              <Route path="stages" element={<StagesPage />} />
+              <Route path="stages/:no" element={<StageChallengePage />} />
+              <Route path="chest" element={<ChestPage />} />
+              <Route path="duel" element={<DuelPage />} />
               <Route path="coming-soon/points" element={<Navigate to="/points" replace />} /><Route path="coming-soon/tasks" element={<Navigate to="/tasks" replace />} /><Route path="coming-soon/games" element={<Navigate to="/games" replace />} />
               <Route path="share" element={<SharePage />} />
               <Route path="friends" element={<FriendsPage />} />

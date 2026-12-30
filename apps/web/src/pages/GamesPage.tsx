@@ -15,6 +15,12 @@ import { buildTelegramShareUrl } from '@web/lib/share';
 import { openTelegramShare } from '@web/lib/telegram';
 const options: Record<string, string[]> = { parity: ['even', 'odd'], 'high-low': ['low', 'high'], 'lucky-number': Array.from({ length: 10 }, (_, n) => String(n)), 'hash-color': ['red', 'blue', 'green', 'yellow'], 'lucky-wheel': Array.from({ length: 8 }, (_, n) => `s${n}`), 'hash-flip': ['heads', 'tails'], 'hash-racing': ['track_1', 'track_2', 'track_3', 'track_4', 'track_5'] };
 const panel = 'rounded-2xl border border-border bg-card p-4 space-y-3';
+const V10_ENTRIES = [
+  { flag: 'v10.games.duel', to: '/duel', titleKey: 'duel.title', descKey: 'duel.subtitle', testId: 'entry-duel' },
+  { flag: 'v10.team_challenge', to: '/team', titleKey: 'team.title', descKey: 'team.subtitle', testId: 'entry-team' },
+  { flag: 'v10.hash_stages', to: '/stages', titleKey: 'stages.title', descKey: 'stages.subtitle', testId: 'entry-stages' },
+  { flag: 'v10.explore_chest', to: '/chest', titleKey: 'chests.title', descKey: 'chests.subtitle', testId: 'entry-chest' },
+] as const;
 export function GameFrame({ children }: {
   children: React.ReactNode;
 }) {
@@ -66,7 +72,22 @@ export function GamesPage() {
       </Button> : <Button disabled>{t('games.disabled')}
       </Button>}
     </article>;
-  })}
+  })}{(() => {
+    const entries = V10_ENTRIES.filter((entry) => flags.enabled(entry.flag));
+    if (entries.length === 0) return null;
+    return <section className="space-y-2" data-testid="v10-entries">
+      <h2 className="text-[15px] font-semibold">{t('games.moreTitle')}</h2>
+      <div className="grid grid-cols-1 gap-2">
+        {entries.map((entry) => <Link key={entry.to} to={entry.to} data-testid={entry.testId} className="flex items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card p-4 transition-colors hover:bg-secondary/50 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none active:scale-[0.99]">
+          <span className="min-w-0">
+            <span className="block text-[14px] font-semibold">{t(entry.titleKey)}</span>
+            <span className="mt-0.5 block text-[12px] leading-relaxed text-muted-foreground">{t(entry.descKey)}</span>
+          </span>
+          <span className="shrink-0 text-muted-foreground" aria-hidden="true">›</span>
+        </Link>)}
+      </div>
+    </section>;
+  })()}
   </GameFrame>;
 }
 export function RoundCard({ round }: {
