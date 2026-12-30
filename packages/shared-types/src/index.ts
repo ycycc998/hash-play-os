@@ -80,6 +80,8 @@ export const ERROR_CODES = {
   TICKET_CLOSED: 'TICKET_CLOSED',
   RISK_RULE_NOT_FOUND: 'RISK_RULE_NOT_FOUND',
   RISK_ALERT_NOT_FOUND: 'RISK_ALERT_NOT_FOUND',
+  DSH_UNAUTHORIZED: 'DSH_UNAUTHORIZED',
+  DSH_DISABLED: 'DSH_DISABLED',
   BAD_REQUEST: 'BAD_REQUEST',
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   NOT_FOUND: 'NOT_FOUND',
@@ -185,6 +187,7 @@ export const API_PATHS = {
   adminRewardRedemptions: '/api/admin/rewards/redemptions',
   health: '/api/health',
   status: '/api/status',
+  dshStatus: '/api/dsh/status',
   authTelegram: '/api/auth/telegram',
   authDev: '/api/auth/dev',
   authLogout: '/api/auth/logout',
@@ -395,6 +398,40 @@ export interface StatusResponse {
   telegram: { connected: boolean; botUsername: string; mode: string };
   database: { healthy: boolean; engine: 'postgres' | 'pglite' | 'unknown' };
   lastRelease: { tag: string | null; publishedAt: string | null };
+  generatedAt: string;
+  /** V1.0 M4-B19：最新已应用迁移文件名（只读；无迁移记录时为 null） */
+  schemaVersion?: string | null;
+  /** V1.0 M4-B19：有效启用的功能开关数量（含审批门禁判断） */
+  featureFlagsEnabled?: number;
+}
+
+// ---------- V1.0 DSH 只读监控（M4-B19，受 v10.dsh_status + DSH_READONLY_TOKEN 控制）----------
+export interface DshStatusMetrics {
+  windowSeconds: number;
+  requestCount: number;
+  p95LatencyMs: number;
+  error5xxCount: number;
+}
+export interface DshStatusResponse {
+  status: 'ok';
+  version: string;
+  stage: string;
+  schemaVersion: string | null;
+  uptimeSeconds: number;
+  database: {
+    healthy: boolean;
+    engine: 'postgres' | 'pglite' | 'unknown';
+    pool: { totalCount: number; idleCount: number; waitingCount: number } | null;
+  };
+  metrics: DshStatusMetrics;
+  featureFlags: { total: number; enabled: number; pendingApproval: number };
+  activity24h: { activeUsers: number; newUsers: number; gameRounds: number; openRiskAlerts: number };
+  telegram: { mode: string; connected: boolean; botUsername: string };
+  generatedAt: string;
+}
+export interface DshDegradedResponse {
+  status: 'degraded';
+  database: 'error';
   generatedAt: string;
 }
 

@@ -1035,6 +1035,8 @@ const en = {
     TICKET_CLOSED: 'This ticket is closed and cannot accept new messages.',
     RISK_RULE_NOT_FOUND: 'Risk rule not found.',
     RISK_ALERT_NOT_FOUND: 'Risk alert not found.',
+    DSH_UNAUTHORIZED: 'DSH read-only credential is missing or invalid.',
+    DSH_DISABLED: 'DSH read-only monitoring is disabled.',
     BAD_REQUEST: 'Bad request. Please check and try again.',
     VALIDATION_ERROR: 'Some fields are invalid. Please check and try again.',
     NOT_FOUND: 'The requested item does not exist or was removed.',

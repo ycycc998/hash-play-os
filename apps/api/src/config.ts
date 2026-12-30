@@ -41,6 +41,8 @@ export interface AppConfig {
   adminDistDir: string;
   testResultsPath: string;
   releaseTag: string | null;
+  /** V1.0 M4-B19：DSH 只读监控独立凭据；为空时 /api/dsh/status 全部 401 */
+  dshReadonlyToken: string;
   releasePublishedAt: string | null;
 }
 
@@ -148,5 +150,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       : join(PROJECT_ROOT, 'artifacts', 'vitest-results.json'),
     releaseTag: str(env, 'RELEASE_TAG', '') || null,
     releasePublishedAt: str(env, 'RELEASE_PUBLISHED_AT', '') || null,
+    dshReadonlyToken: str(env, 'DSH_READONLY_TOKEN', ''),
   };
 }

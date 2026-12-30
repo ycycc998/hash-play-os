@@ -902,3 +902,48 @@ interface EquippedCosmetics { avatar: string | null; frame: string | null; badge
 
 - 后台风控告警页：规则列表（启停仅 super_admin，未启用/已停用清晰标识）、告警列表筛选（status/severity）+分页、处置弹窗填写可选原因并二次确认（确认/误报），纯文本展示 evidence，`viewer` 只读；中英 key 对齐。
 - 与草案差异（如实记录）：迁移编号顺延 `0017_v10_risk_audit.sql`（草案 `0007`）；PATCH 规则只接受 `{ enabled }`；新增 `POST /api/admin/risk/scan` 显式扫描；`GET alerts` 惰性扫描；PATCH 告警支持可选 `note` 写入审计。
+
+## V1.0 第六批后端（M4-B19，DSH 只读监控，未部署）
+
+> 受 `v10.dsh_status` 门禁（`0018_v10_dsh_status.sql` 仅种子 flag：默认 `enabled=false`、`requires_approval=false`；无需新表）。需配置环境变量 `DSH_READONLY_TOKEN`（留空则任何请求均 401）。**零 PII / 零密钥 / 零 pending seed / 零写操作**；`GET /api/status` 保持向后兼容并新增两个可选聚合字段。
+
+### 新增错误码
+
+| code | 典型 HTTP | 含义 |
+| --- | --- | --- |
+| DSH_UNAUTHORIZED | 401 | 未携带 `Authorization: Bearer <DSH_READONLY_TOKEN>`、token 错误或服务端未配置 `DSH_READONLY_TOKEN`（恒定时间比较） |
+| DSH_DISABLED | 403 | 凭据正确但 `v10.dsh_status` 未启用（或需批准未批准） |
+
+### `GET /api/dsh/status`
+
+- 鉴权顺序：先校验独立只读 token（**不是**用户/管理员会话 token；二者均 401 `DSH_UNAUTHORIZED`），再检查 `v10.dsh_status` 开关（关闭/未生效 `403 DSH_DISABLED`）。
+- 豁免全局 300/min 限流，自带进程内专属限流 **60 次/分钟**（超过 `429 RATE_LIMITED`）；响应带 `Cache-Control: no-store`。
+- 数据库健康检查失败或统计查询异常：`503 { status: 'degraded', database: 'error', generatedAt }`。
+- 正常 `200 DshStatusResponse`：
+```json
+{
+  "status": "ok",
+  "version": "0.2.0",
+  "stage": "M2 / V0.2",
+  "schemaVersion": "0018_v10_dsh_status.sql",
+  "uptimeSeconds": 120,
+  "database": { "healthy": true, "engine": "pglite", "pool": null },
+  "metrics": { "windowSeconds": 300, "requestCount": 42, "p95LatencyMs": 12, "error5xxCount": 0 },
+  "featureFlags": { "total": 22, "enabled": 0, "pendingApproval": 1 },
+  "activity24h": { "activeUsers": 0, "newUsers": 0, "gameRounds": 0, "openRiskAlerts": 0 },
+  "telegram": { "mode": "standby", "connected": false, "botUsername": "hashtoy_bot" },
+  "generatedAt": "2026-12-31T00:00:00.000Z"
+}
+```
+  - `schemaVersion`：`_migrations` 中最新已应用迁移文件名（无记录 `null`）。
+  - `database.pool`：PostgreSQL 驱动返回 `{ totalCount, idleCount, waitingCount }`（真实 `pg.Pool` 计数）；PGlite 为 `null`。
+  - `metrics`：进程内最近 300 秒真实请求滑窗（仅匿名耗时/状态码，不存 URL/IP/用户）；`p95LatencyMs` 为最近邻秩 P95（整数毫秒），`error5xxCount` 为窗口内 5xx 数。
+  - `featureFlags`：`total` 为全部 flag；`enabled` 按有效启用（含审批门禁）计数；`pendingApproval` 为 `requiresApproval=true` 且无批准记录（`approvedBy/approvedAt`）的数量。
+  - `activity24h`：`activeUsers` = `users.last_seen_at` 在近 24h 内的用户数；`newUsers` = 近 24h 新建用户数；`gameRounds` = 近 24h 游戏局数；`openRiskAlerts` = 当前 `risk_alerts.status='open'` 数（真实查询，无数据为 0）。
+  - 响应不含任何 token/环境变量密钥/`telegramId`/用户 ID/`serverSeed`/pending seed/密码哈希。
+- `GET /api/status` 兼容补充（不删改旧字段）：`schemaVersion`（同上，可空）、`featureFlagsEnabled`（有效启用 flag 数）。注意 M4_SPEC 3.5 草案写作 `featureFlagsEnabledCount`，实现采用 6.13 的 `featureFlagsEnabled`。
+
+### 交接要点
+
+- 无前端/后台页面任务；DSH 监控台按上述响应解析。部署前须设置 `DSH_READONLY_TOKEN` 并仅在需要时开启 `v10.dsh_status`（不会自动开启）。错误码与 admin 开关名称已同步（web zh/en、admin 字典、`name_v10_dsh_status`）。
+- 与草案差异（如实记录）：迁移编号 `0018_v10_dsh_status.sql`（仅 flag 种子，无新表）；服务端未配置 `DSH_READONLY_TOKEN` 时按 401 处理（不存在可用凭据）；先 token 后 flag 校验。

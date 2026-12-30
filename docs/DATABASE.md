@@ -251,3 +251,7 @@ PostgreSQL 17 方言（兼容 PGlite），`CREATE TABLE/INDEX IF NOT EXISTS` / `
 | `risk_alerts` | `id` uuid PK；`user_id` 可空 FK `users`、`rule_code` FK `risk_rules`、`severity`、`evidence_json` jsonb、`status`（默认 `open`）、`handled_by` 可空 FK `admins`、`handled_at` 可空、`created_at` | `severity IN (low,medium,high)`；`status IN (open,confirmed,dismissed)`；`evidence_json` object；`risk_alerts_handled_chk` 约束 open 无处理人/处理时间、confirmed/dismissed 必须有；索引 `(status, created_at DESC, id DESC)`、`(severity, created_at DESC)`、`(user_id, created_at DESC)`、`(rule_code, user_id, created_at DESC)` |
 
 新增开关种子 `v10.risk`（`requires_approval=false`，默认 `enabled=false`）。本地验证仅用测试内存 PGlite，未对运行中 `.pglite` 执行迁移。
+
+## M4 第九批迁移（`0018_v10_dsh_status.sql`，M4-B19，未应用到运行库）
+
+无新表/无新列：仅幂等种子开关 `v10.dsh_status`（`requires_approval=false`，默认 `enabled=false`），`ON CONFLICT (key) DO NOTHING`。`/api/dsh/status` 只读现有 `_migrations`、`feature_flags`、`users`、`game_rounds`、`risk_alerts` 表与进程内滑窗统计；不写库。本地验证仅用测试内存 PGlite，未对运行中 `.pglite` 执行迁移。
