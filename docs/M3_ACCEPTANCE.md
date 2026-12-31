@@ -84,3 +84,11 @@
 状态 **BLOCKED，真机执行 0 项**。本机缺少可用 adb/devicectl 通道，USB 清单未识别移动设备；未发现本轮独立测试 bot / M3 HTTPS 配置。没有以桌面 Telegram、浏览器模拟或手工主题 class 作为真机通过证据。
 
 已准备 [A08_TELEGRAM_ACCEPTANCE.md](A08_TELEGRAM_ACCEPTANCE.md) 的双端 T01–T12 验收表与脱敏记录模板。待明确真机执行方式和独立测试入口后继续；本轮未启动服务、改 bot/隧道或部署。A09 仍待真机结果及 Agent 03 复核。
+
+## A09 验收汇总 · 2027-01-01（Agent 03 独立复核）
+
+| 项 | 状态 | 结论与依据 |
+| --- | --- | --- |
+| A07 · PostgreSQL 17 独立实例验证 | **PASS** | Agent 02 执行、Agent 03 复核确认：PostgreSQL 17.11 独立实例；`bash scripts/verify-a07-postgres.sh` 17/17 项、153 次断言通过（并发签到/调整/挑战、事务回滚、UTC+7 日界与日限、账本只追加与最终对账、权限审计）；无后端改动；临时容器/4010 已清理。期间全量回归 199/199、typecheck 退出 0。详见 [A07_POSTGRES_ACCEPTANCE.md](A07_POSTGRES_ACCEPTANCE.md)。此外 M4-A06（2027-01-01）在独立 PostgreSQL 17.12 再次完成迁移幂等（21 文件）、`pg_dump`/`psql` 全量恢复、恢复后 `/api/health` 200 与数据找回（`docs/M4_A06_ACCEPTANCE.md`）。 |
+| A08 · Telegram 真机端到端验收 | **BLOCKED** | 本机无可用 adb/devicectl 通道，USB 清单未识别移动设备；未提供独立测试 bot / 独立 HTTPS 测试入口；真机用例 T01–T12（及 V0.4 增补 T13–T24）执行 **0 项**。未以桌面 Telegram、浏览器模拟或手工主题 class 代替真机证据。清单与记录模板见 [A08_TELEGRAM_ACCEPTANCE.md](A08_TELEGRAM_ACCEPTANCE.md)；待提供设备执行方式与测试入口后补验。 |
+| A09 · 汇总 M3 验收结论与发布建议 | **DONE（本批完成）** | 本汇总 + 全量回归/类型检查重跑（2027-01-01 M4-A07 批次：`pnpm test` **71 文件 700 passed / 0 failed / 0 skipped**、`pnpm typecheck` 退出 0；基线已从 M3 的 14 文件 199 项增长到 V1.0 的 71 文件 700 项，M3 相关用例全部保留）。M3 功能（HP/XP 账本、等级、任务/签到、积分明细、后台调整与任务启停）已在主线与内测站运行；**发布建议**：M3 后端与前端验收为 PASS，PostgreSQL 可移植性已独立验证；唯一未闭环项为 Telegram 真机（A08，BLOCKED），不将其记为通过；正式发布仍须创始人书面批准并先补齐真机验收、Token 重置、正式域名与生产 PostgreSQL（见 `docs/V1_LAUNCH_APPLICATION.md`）。本批未改代码/测试/版本号，未部署、未 push。 |

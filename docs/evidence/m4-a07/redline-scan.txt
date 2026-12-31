@@ -1,0 +1,9 @@
+# M4-A07 红线复核（2027-01-01）
+1) 支付/广告第三方 SDK：package.json 依赖中无 stripe/paypal/braintree/adyen/alipay/wechat/adsense/gtag/analytics/pixel；apps/ 与 packages/ 源码无相关引用（rg 0 命中）
+2) 外部脚本：web index.html 仅同源 /telegram-web-app.js 与 /src/main.tsx；admin 仅 /src/main.tsx；无外部 http(s) script
+3) 功能开关：23 个 flag（database/migrations 0003/0005/0007/0008/0012/0013/0014/0015/0016/0017/0018/0020）；线上 /api/status featureFlagsEnabled=23
+4) 隐藏种子/单次结果操控：管理端路由清单无设置 seed/roll/result 的接口；管理员可写仅：开关 enabled、规则版本（仅 canonical 规则）、解谜出题/启停、宝箱/关卡/团队配置、积分手动调整（写审计）、工单/风控/工厂草稿（仅发布已发布模块默认 enabled=false）
+5) HP 非现金不可交易：AST/字符串扫描无 transfer/withdraw/topup/recharge 路由；仅注释与 i18n 否定声明（不可交易、不可转赠、不可兑换真实货币）；rewards transferable:false
+6) telegramId：管理端列表/详情仅 telegramIdMasked（前2后2）；好友列表 InviteFriendItem 不含 telegramId；/api/me 与 auth 响应仅返回本人 telegramId；/api/dsh/status、/api/status 不含 telegramId
+7) 密钥：.env 未被 git 跟踪（git ls-files 仅 .env.example / deploy/.env.example）；.gitignore 忽略 .env/.env.*；git log --all -- .env 0 提交；.env 权限 600；web/admin dist 对 BOT_TOKEN/ADMIN_PASSWORD/DSH_READONLY_TOKEN 0 命中；docs 内 token 形态正则 0 命中；.runtime/*.log 密钥形态正则 0 命中
+8) 线上只读核对（未改动）：127.0.0.1:4000/api/health 200；/api/status version=0.2.0 stage=M4 / V1.0 schema=0020_v10_game_factory.sql featureFlagsEnabled=23 database healthy pglite telegram connected live；公网 https://www.hashtoy.shop/api/health 200 / 200 /admin/ 200；匿名访问 /api/chests /api/teams/me /api/stages /api/duels/me /api/support/faq /api/admin/risk/rules /api/admin/factory/drafts /api/dsh/status 均 401

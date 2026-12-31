@@ -1,0 +1,8 @@
+# M4-A07 禁词扫描（2027-01-01）
+核心 7 词: 提现|兑换现金|充值|下注|赔率|奖金|返佣
+范围: apps/web/src apps/admin/src apps/api/src
+apps/api/src/services/team-challenges.ts:45:  '赌', '博彩', '下注', '赔率', '返佣', '提现', '充值', '现金', '代充',
+=> apps/web/src 0 命中；apps/admin/src 0 命中；apps/api/src 1 行（team-challenges.ts:45 SENSITIVE_TEAM_WORDS 敏感词黑名单定义，非用户可见）
+
+英文禁词 withdr*/deposit/betting/odds/payout/wager/jackpot/commission/rebate/recharge/topup/cashout: 0 命中
+扩展词（投注/押注/赌注/返利/抽成/变现/卡券/钱包）：仅注释 apps/api/src/schemas.ts:187 含「赌注」；0 业务文案

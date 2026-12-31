@@ -4,11 +4,11 @@
 > `GET /api/status` 会解析本文件的「状态」列做计数：`DONE`/`PASS` 计入完成，`RUNNING`/`TESTING` 计入进行中。
 > 最近更新：2027-01-01（Asia/Phnom_Penh）
 >
-> **当前状态快照（2027-01-01 03:28）**：
-> - 代码：`main` @ `99636b7`（含 `5f13806` 首页 rhinoxcoin 外链卡片与 PR #7 的 M4-B13–B19/B22/B16、M4-F07/F08/F10/F12，及 R-22 `CURRENT_STAGE=M4 / V1.0`）；全量测试 **71 文件 700 passed / 0 failed / 0 skipped**；`pnpm typecheck` 退出 0；迁移至 `0020_v10_game_factory.sql`；flag 23 个均已开启。
+> **当前状态快照（2027-01-01 03:40 · M4-A07 / A09）**：
+> - 代码：`main` @ `4c36ad4`（含 OPS-F08、PR #7 的 M4-B13–B19/B22/B16、M4-F07/F08/F10/F12、`5f13806` 首页 rhinoxcoin 外链卡片与 R-22 `CURRENT_STAGE=M4 / V1.0`；本批只新增验收文档与证据）；全量测试 **71 文件 700 passed / 0 failed / 0 skipped**；`pnpm typecheck` 退出 0；迁移至 `0020_v10_game_factory.sql`；flag 23 个均已开启。
 > - 内测站：`127.0.0.1:4000` / `https://www.hashtoy.shop` 已部署最新 main 构建（OPS-F08，2027-01-01 03:28；web `index-DKoyJA3m.js` / `index-D6Ut7Q2S.css`、admin `index-BGRfQryP.js` / `index-Bc306ciR.css`；迁移 `0020`；**23/23 flag 开启**；宝箱池 `explore_basic` / `explore_frame` 均 `enabled=true`；bot 与隧道未动；设计规范见 `docs/DESIGN_SYSTEM.md`；OPS-F08 浏览器验收证据 `docs/evidence/ops-f08/`）。
-> - 已完成：V0.4（M4-A02 隔离验收 PASS）、V0.5 开发并上线（M4-A03 独立验收未做）、V1.0 的 M4-B13/B14/B15/B17/B18/B19/B22/B16 与 M4-F07/F08/F10/F12（已合并 main 并部署内测站，新增功能开关保持关闭）；**M4-A04 独立验收 PASS、M4-A06 独立验收 PASS**（2027-01-01，证据见 `docs/M4_A04_ACCEPTANCE.md` / `docs/M4_A06_ACCEPTANCE.md`）。
-> - 未完成：M4-B20–B21、M4-F11（需创始人批准 + 法务/平台政策审核，默认关闭）、M4-A05、M4-A07 验收（见文末「M4 / V1.0 剩余任务」）；M3 遗留 A08 真机 BLOCKED / A09 汇总 TODO；R03 正式域名 / R04 生产 PostgreSQL TODO。
+> - 已完成：V0.4（M4-A02 隔离验收 PASS）、V0.5 开发并上线（M4-A03 独立验收未做）、V1.0 的 M4-B13/B14/B15/B17/B18/B19/B22/B16 与 M4-F07/F08/F10/F12 已合并 main 并部署内测站（OPS-F08 起 23/23 flag 开启、宝箱池启用）；**M4-A04 独立验收 PASS、M4-A06 独立验收 PASS**；**M4-A07 部分通过（非真机部分 PASS，真机端到端 BLOCKED 无设备通道）**（2027-01-01，证据见 `docs/M4_A04_ACCEPTANCE.md` / `docs/M4_A06_ACCEPTANCE.md` / `docs/M4_A07_ACCEPTANCE.md`、`docs/V1_LAUNCH_APPLICATION.md`）；**M3 A09 汇总 DONE**（`docs/M3_ACCEPTANCE.md`）。
+> - 未完成：M4-B20–B21、M4-F11 与 M4-A05（需创始人批准 + 法务/平台政策审核，默认关闭；M4-A05 依赖 M4-B20/B21/F11）；M4-A07 真机端到端部分 BLOCKED；M3 A08 真机 BLOCKED；R03 正式域名 / R04 生产 PostgreSQL TODO。正式发布、切域名、迁生产库、商业化与 Bot Token 重置均待创始人书面批准（见 `docs/V1_LAUNCH_APPLICATION.md`）。
 > - 说明：下文历史批次标题中的「未部署」是该批次交付当时状态；内测站已更新到 Apple HIG 设计优化版（2027-01-01 01:27），部署记录见 `docs/PROGRESS.md`，后续版本设计规范见 `docs/DESIGN_SYSTEM.md`。
 
 ## Agent 01 · 后端 / 数据库 / 机器人 / 文档
@@ -130,13 +130,13 @@
 
 ## 下一轮 · M3 独立验收与发布前验证
 
-按 A07 → A08 → A09 执行；A07 执行验证已通过，A08 前置条件阻塞、A09 待办，以表内状态为准。不操作现有 4000、bot、隧道、.env、.pglite 或 dist；不包含正式部署授权。
+按 A07 → A08 → A09 执行；A07 复核 PASS、A08 前置条件阻塞（BLOCKED）、A09 汇总本批 DONE，以表内状态为准。不操作现有 4000、bot、隧道、.env、.pglite 或 dist；不包含正式部署授权。
 
 | ID | 任务 | 负责 | 状态 | 前置条件与完成证据 |
 | --- | --- | --- | --- | --- |
-| A07 | PostgreSQL 独立实例验证 | Agent 02 执行 / Agent 03 复核（Agent 01 协助） | PASS | PostgreSQL 17.11 独立容器；17/17、153 次用例断言；并发、回滚、日界、约束、账本对账通过；容器/4010 已清理；待独立复核，见 A07_POSTGRES_ACCEPTANCE.md |
-| A08 | Telegram 真机端到端验收 | Agent 03 主验 / Agent 02 已做预检 | BLOCKED | 未发现可控真机通道/移动 USB 设备；无独立测试 bot 与 M3 HTTPS 配置；真机执行 0 项。已备 T01–T12 清单与记录模板，待提供设备执行方式及测试入口；见 A08_TELEGRAM_ACCEPTANCE.md |
-| A09 | 汇总 M3 验收结论与发布建议 | Agent 03 | TODO | A07/A08 全部通过或明确列出阻塞与复验项；更新 M3_ACCEPTANCE，记录实跑命令/数字/证据，重跑全量 test/typecheck；如构建须备份恢复 dist；输出发布建议，正式部署仍由主对话另行执行 |
+| A07 | PostgreSQL 独立实例验证 | Agent 02 执行 / Agent 03 复核（Agent 01 协助） | PASS | PostgreSQL 17.11 独立容器；17/17、153 次用例断言；并发、回滚、日界、约束、账本对账通过；容器/4010 已清理；**Agent 03 于 2027-01-01 复核确认 PASS**（并与 M4-A06 独立 PG17.12 迁移/恢复演练互证），见 A07_POSTGRES_ACCEPTANCE.md、M3_ACCEPTANCE.md A09 汇总 |
+| A08 | Telegram 真机端到端验收 | Agent 03 主验 / Agent 02 已做预检 | BLOCKED | 未发现可控真机通道/移动 USB 设备；无独立测试 bot 与 M3 HTTPS 配置；真机执行 0 项。已备 T01–T12 清单与记录模板，待提供设备执行方式及测试入口；见 A08_TELEGRAM_ACCEPTANCE.md（2027-01-01 M4-A07 复核仍 BLOCKED） |
+| A09 | 汇总 M3 验收结论与发布建议 | Agent 03 | DONE | 2027-01-01 本批完成：`docs/M3_ACCEPTANCE.md` 追加「A09 验收汇总」（A07 PASS / A08 BLOCKED·真机执行 0 项 / A09 DONE）；全量回归重跑 `pnpm test` **71 文件 700 passed / 0 failed / 0 skipped**、`pnpm typecheck` 退出 0；发布建议：M3 后端/前端与 PostgreSQL 可移植性 PASS，真机项 BLOCKED 不记为通过，正式发布待创始人批准（`docs/V1_LAUNCH_APPLICATION.md`）；未改代码/测试/版本号，未部署、未 push |
 
 ## Agent 01 · M4 / V0.4 第一批后端（未部署）
 
@@ -322,7 +322,7 @@ M4-B16 / M4-F09 验证实跑：定向 3 文件 16 passed（后端 factory 5 + ad
 | M4-B21 | 第三方游戏接入规范骨架（`third_party_apps` / 一次性票据 / HMAC 回调限额，严禁资金/扣分） | Agent 01 | TODO | P2；**需创始人批准 + 供应商安全/合规审核，默认关闭**；非白名单 origin 拒绝、错签/过期票据 401、单应用日发 HP 封顶；见 M4_SPEC 6.14 |
 | M4-F11 | 后台会员/订阅/广告/第三方接入占位与受控开关页（未批准仅展示「需审批，默认关闭」，不加载外部 SDK） | Agent 02 | TODO | P2；依赖 M4-B20/B21；**需批准 + 法务审核，默认关闭** |
 | M4-A04 | V1.0 扩展玩法、客服与风控独立验收（并发/复算/越权/XSS/禁词扫描） | Agent 03 | PASS | P0；依赖 M4-B13–B18、M4-F07–F10。2027-01-01 独立验收 PASS：全量 `pnpm test` 71 文件 **700 passed / 0 failed / 0 skipped**、`pnpm typecheck` 退出 0；隔离 4010 + `artifacts/tmp-pglite-a04` 真实 HTTP 独立复算/并发/幂等/越权/flag 403/客服/风控 **9/9 检查组 PASS**（含赛车解谜对战团队闯关宝箱、客服 XSS/关闭 409/viewer 审计、风控 3 类真实告警与处置审计）；真实 Chrome headless 390×844 浅/深色 7 路由溢出 0、页面 JS error 0、XSS 断言通过（**3/3 检查 41 断言**，截图 4 张）；禁词扫描 web/admin 0 命中、api 仅 1 行敏感词黑名单定义（附注）；详见 `docs/M4_A04_ACCEPTANCE.md` 与 `docs/evidence/m4-a04/`；未发现阻塞缺陷、未改代码 |
-| M4-A05 | 商业化默认关闭与第三方安全红线审查（未获批时入口/SDK/API 必须关闭与 403） | Agent 03 | TODO | P0；依赖 M4-B20/B21/F11；**审查结论呈创始人** |
+| M4-A05 | 商业化默认关闭与第三方安全红线审查（未获批时入口/SDK/API 必须关闭与 403） | Agent 03 | TODO | P0；依赖 M4-B20/B21/F11，需创始人书面批准（+ 法务/平台政策审核）；**审查结论呈创始人**；上述任务未开发前无可审查对象，本批保持 TODO；当前全仓零支付/广告 SDK、无商业化入口 |
 | M4-A06 | DSH 接口安全核验、性能压测与独立 PostgreSQL 17 备份恢复演练 | Agent 03 | PASS | P0；依赖 M4-B19/B22/F12。2027-01-01 独立验收 PASS：`GET /api/dsh/status` 无/错/会话 token 401 `DSH_UNAUTHORIZED`、flag 关 403 `DSH_DISABLED`、正确 token 200、23 字段白名单零密钥/PII/`serverSeed`、DB 异常 503 degraded（3/3 组 PASS）；100 并发 × 30s 隔离压测 PGlite 25,128 请求/0 错误/整体 P95 **163.6ms**、PG17 34,478 请求/0 错误/整体 P95 **167.2ms**（达标；PG17 分接口 3 项 ~205–206ms 见 RISKS R-21）；独立 PostgreSQL **17.12** 迁移 21 文件幂等（1,049ms / 重跑 553ms up to date）、`pg_dump` 146ms 备份 121,888 bytes、`psql` 恢复 270ms、恢复后 `/api/health` **200** 且备份前会话/战绩找回；详见 `docs/M4_A06_ACCEPTANCE.md` 与 `docs/evidence/m4-a06/` |
-| M4-A07 | V1.0 完整交付验收（Telegram iOS/Android 真机端到端 + 全仓回归 + 红线复核 + 上线申请书） | Agent 03 | TODO | P0；依赖 M4-A04/A05/A06；**正式发布与切域名/生产库需创始人批准**；缺设备标 `BLOCKED` |
+| M4-A07 | V1.0 完整交付验收（Telegram iOS/Android 真机端到端 + 全仓回归 + 红线复核 + 上线申请书） | Agent 03 | 部分通过：非真机部分 PASS，真机端到端 BLOCKED（无设备通道） | P0；依赖 M4-A04/A05/A06（A05 因商业化未开发保持 TODO，不阻塞）。2027-01-01 实跑：`pnpm test` **71 文件 700 passed / 0 failed / 0 skipped**、`pnpm typecheck` 退出 0、web/admin `/tmp` 构建成功（主包 484.33/348.80 kB）；红线全项 PASS（禁词 web/admin 0、api 仅队名黑名单 1 行；无支付/广告 SDK；后台无单局结果操控接口；HP 不可交易；telegramId 管理端脱敏/好友列表不含；dist/日志/文档/git 无密钥、`.env` 0600 未跟踪；线上 23/23 flag、匿名新端点 401、公网 200）；15/15 必备文档齐全，同步 ROADMAP/PROJECT_MASTER/TASKS/ACCEPTANCE 说明；新增 `docs/M4_A07_ACCEPTANCE.md`、`docs/V1_LAUNCH_APPLICATION.md`、`docs/evidence/m4-a07/`；**真机端到端 BLOCKED：无 adb/devicectl/USB 设备、无独立测试 bot 与 HTTPS 测试入口，真机执行 0 项**；M3 A09 汇总 DONE；未改代码/版本号/线上环境，未 push |
 | OPS-F08 | 用最新 `main` 重新构建并部署内测站（含 M4-F08 团队/闯关/宝箱页与 `/duel` 好友对战页）、按需启用宝箱池、补 390×844 真实浏览器验收 | ALMA | DONE | 2027-01-01 03:28 完成：`main` @ `99636b7` 重新构建（web `index-DKoyJA3m.js` / `index-D6Ut7Q2S.css`、admin `index-BGRfQryP.js` / `index-Bc306ciR.css`）并重启 4000 API（wrapper 95979 / listener 96013）；备份 `.runtime/backups/{dist,pglite}-pre-opsf08-20270101-032559.tar.gz`；宝箱池 `explore_basic` / `explore_frame` 与 4 个开关 `v10.support` / `v10.risk` / `v10.factory` / `v10.dsh_status` 经管理员 API 逐项启用并复核，**23/23 flag enabled=true**、`featureFlagsEnabled=23`；匿名接口 401、公网 `/api/health` `/` `/admin/` 200、`/api/status` stage `M4 / V1.0` tests 700/700 schema `0020`、新日志 0 error；隔离 4010 真实 Chrome 390×844 **11 路由 88 断言 PASS**（溢出 0、console error 0），截图 4 张与结果见 `docs/evidence/ops-f08/`，脚本 `scripts/ops-f08-acceptance-browser.ts`；未 push、未改 `.env`、未动 bot/cloudflared |

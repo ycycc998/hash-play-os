@@ -1,0 +1,18 @@
+# M4-A07 全量回归（2027-01-01）
+命令: pnpm_config_verify_deps_before_run=false pnpm test
+$ vitest run --reporter=default --reporter=json --outputFile=artifacts/vitest-results.json && node scripts/write-test-summary.mjs
+ Test Files  71 passed (71)
+      Tests  700 passed (700)
+   Duration  89.68s (transform 1.35s, setup 1.45s, import 18.55s, tests 57.50s, environment 7.26s)
+[test-summary] PASS — 700 passed, 0 failed, 0 skipped in 71 files
+[test-summary] Wrote artifacts/test-summary.md
+EXIT=0
+
+# typecheck
+命令: pnpm_config_verify_deps_before_run=false pnpm typecheck
+exit=0; 9 workspace projects Done (database, achievement-engine, game-engine, point-engine, shared-types, api, bot, web, admin)
+
+# /tmp 构建
+web vite build -> /tmp/hash-a07-web exit=0; index-DKoyJA3m.js 484.33 kB (gzip 156.92 kB); 无 >500kB 警告
+admin vite build -> /tmp/hash-a07-admin exit=0; index-BGRfQryP.js 348.80 kB (gzip 111.70 kB)
+临时构建目录已删除；线上 dist mtime 未变 (web index-DKoyJA3m.js 2027-01-01 03:26, admin index-BGRfQryP.js 03:26)

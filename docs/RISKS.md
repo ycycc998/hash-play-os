@@ -40,3 +40,11 @@
 | --- | --- | --- | --- | --- | --- |
 | R-21 | PostgreSQL 17 持续高吞吐下 3 个多查询读接口分接口 P95 略高于 200ms | 低 | 隔离 PG17.12 100 并发 × 30s（整体 1,148 rps）压测：整体错误率 0%、整体 P95 167.2ms 达标；但 `/api/puzzles/today` 205.1ms、`/api/stages` 205.9ms、`/api/chests` 206.2ms 略高于 200ms（PGlite 同压测 13 接口均 ≤165ms） | 发布前在目标生产机复测持续负载；必要时减少这些接口的串行查询、扩大 PG 连接池或按实际流量调整持续并发；当前不阻塞 M4-A06（整体指标达标） | Agent 01 / 运维 |
 | R-22 | `/api/dsh/status` 与 `/api/status` 的 `stage` 字段仍为 `M2 / V0.2` | 低 | **已校准（2027-01-01）**：`CURRENT_STAGE` 已更新为 `M4 / V1.0`（`/api/status` 与 `/api/dsh/status` 共用，Me 页同步），隔离重测 `stage="M4 / V1.0"` | 已修复并单独提交；后续发布标签变化时继续同步 `CURRENT_STAGE`/版本展示 | Agent 01 / ALMA |
+
+## Agent 03 补充（2027-01-01 · M4-A07 完整交付验收 / M3-A09）
+
+| # | 风险 | 等级 | 现状 | 缓解 / 对策 | 责任 |
+| --- | --- | --- | --- | --- | --- |
+| R-23 | Telegram iOS/Android 真机端到端验收缺失（M3-A08 与 M4-A07 真机部分） | 高（正式上线阻塞） | **BLOCKED**：本机无 `adb`/`xcrun devicectl`/USB 移动设备，无独立测试 bot 与独立 HTTPS 测试入口；真机用例执行 0 项（2027-01-01 复核仍 BLOCKED）。现有证据仅为自动化测试、隔离 Chrome 390×844（A04/OPS-F08 88 断言）与内测站运行记录 | 创始人/ALMA 提供可控真机与独立测试入口后，按 `docs/A08_TELEGRAM_ACCEPTANCE.md` T01–T24 清单执行并归档；未完成前不宣称真机通过、不扩大公开推广 | ALMA / 创始人 |
+| R-24 | 版本号与文档口径不一致 | 低 | `APP_VERSION=0.2.0` 与 `CURRENT_STAGE=M4 / V1.0` 不一致（`/api/status`、`/api/dsh/status`、Me 页均显示 v0.2.0）；PROJECT_MASTER/ROADMAP/TASKS/ACCEPTANCE 曾滞后（本批已同步），PRODUCT_PRD/ARCHITECTURE/API_SPEC/LICENSE_AUDIT 仅增量更新、标题仍写 V0.1 | 正式发布（需创始人批准）时统一 bump `1.0.0` 并同步 package.json / 文档 / 许可快照，随后同步 `CURRENT_STAGE`；本批不改代码/版本号 | Agent 01 / Agent 02 / ALMA |
+| R-25 | 内测站 23/23 flag 全开与正式环境默认值未区分 | 中 | 2027-01-01 OPS-F08 起内测站全部 flag（含 `v10.risk` / `v10.support` / `v10.dsh_status` / `v10.factory` 与宝箱池）`enabled=true`；正式发布时若直接沿用会默认开放风控/工厂/DSH 等管理能力 | 正式发布前由创始人对各 flag 与宝箱池逐项确认生产默认值；商业化类功能（M4-B20/B21/F11/A05）未开发且须书面批准 + 法务审核后方可开启 | 创始人 / ALMA |

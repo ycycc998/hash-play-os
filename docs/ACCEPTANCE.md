@@ -1,5 +1,7 @@
 # ACCEPTANCE · V0.1 验收清单（20 项）
 
+> 历史文档说明（2027-01-01）：本清单为 V0.1 验收记录。V0.2–V1.0 的验收结论见 `docs/M2_ACCEPTANCE.md`、`docs/M3_ACCEPTANCE.md`、`docs/M4_V04_ACCEPTANCE.md`、`docs/M4_A04_ACCEPTANCE.md`、`docs/M4_A06_ACCEPTANCE.md`、`docs/M4_A07_ACCEPTANCE.md`；当前上线申请见 `docs/V1_LAUNCH_APPLICATION.md`。
+
 > 状态说明：✅ 已有自动化测试或实跑证据；⬜ 待完成（上线前）。「证据」列可复查。
 > 本批次实跑 `pnpm test`：**8 个测试文件，129 项全部通过**（0 failed / 0 skipped，11.55s）；`pnpm typecheck` 退出 0。归档：`evidence/acceptance-2026-12-29/`。
 

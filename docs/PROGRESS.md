@@ -2,6 +2,15 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-01 03:45 · M4-A07 V1.0 完整交付验收（非真机部分 PASS / 真机 BLOCKED）+ M3 A09 汇总完成
+
+- 基线：`main` @ `4c36ad4`（工作区干净）。本批只新增/更新文档与证据，未改产品代码、测试、迁移、版本号；未触碰线上 `4000` / `.pglite` / `dist` / `.env` / bot / 隧道 / 线上 flag（23/23 保持开启）；未启动临时进程（无需 4010）；未 push。
+- 回归实跑：`pnpm_config_verify_deps_before_run=false pnpm test` → **71 文件 700 passed / 0 failed / 0 skipped**（89.68s，退出 0）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` → 退出 0（9 个 workspace 项目 Done）；web/admin `vite build` 输出 `/tmp/hash-a07-{web,admin}` 均退出 0（web 主包 484.33 kB、admin 348.80 kB，无 >500 kB 警告），临时目录已删除，线上 `dist` mtime 未变。
+- 红线复核（证据 `docs/evidence/m4-a07/`）：禁词 7 词 `apps/web/src` 0 / `apps/admin/src` 0 / `apps/api/src` 仅 `services/team-challenges.ts:45` 队名敏感词黑名单 1 行；英文禁词 0；无支付/广告/分析 SDK 与外部脚本（仅同源 `/telegram-web-app.js`）；管理端全部写路由核对，无设置 seed/roll/result 或修改单局结果的接口；HP 无转账/提现路由（`transferable:false`，文案为否定声明）；telegramId 管理端仅 `telegramIdMasked`、好友列表不含、仅本人接口返回本人值；`.env` 0600 未跟踪、`git log --all -- .env` 0 提交、dist/日志/文档/git 密钥形态扫描 0 命中。线上只读：`4000/api/status` version `0.2.0` / stage `M4 / V1.0` / schema `0020_v10_game_factory.sql` / featureFlagsEnabled 23 / tests 700/700 / database healthy(pglite) / telegram live；公网 `https://www.hashtoy.shop/api/health` 200、`/` 200、`/admin/` 200；匿名访问 8 个新端点（`/api/chests`、`/api/teams/me`、`/api/stages`、`/api/duels/me`、`/api/support/faq`、`/api/admin/risk/rules`、`/api/admin/factory/drafts`、`/api/dsh/status`）均 401。
+- 文档完整性：15/15 必备文档齐全（另 33 份 Markdown）；发现并同步过时处——`docs/ROADMAP.md` 当前快照（原停在 `3779f85` / 695 / 19-23 flag / 宝箱关闭 / 待部署）、`docs/PROJECT_MASTER.md` 阶段（原 M2 · V0.2）、`docs/TASKS.md` 顶部快照与 A07/A09/M4-A05/M4-A07 行、`docs/ACCEPTANCE.md` 版本说明。保留建议未改代码：`APP_VERSION=0.2.0` 与 `M4 / V1.0` 不一致，正式发布时统一 bump 1.0.0；PRD/ARCHITECTURE/API_SPEC/LICENSE_AUDIT 的 V1.0 口径正式发布前统一。
+- 产出：新增 `docs/M4_A07_ACCEPTANCE.md`（逐项 PASS/BLOCKED）、`docs/V1_LAUNCH_APPLICATION.md`（给创始人的一页上线申请书）、`docs/evidence/m4-a07/{regression.txt,banned-words-scan.txt,redline-scan.txt}`；`docs/M3_ACCEPTANCE.md` 追加「A09 验收汇总」（A07 PASS / A08 BLOCKED 真机 0 项 / A09 DONE）；`docs/RISKS.md` 新增 R-23（真机验收 BLOCKED，高·正式上线阻塞）、R-24（版本号与文档口径不一致，低）、R-25（内测站 23/23 flag 全开与正式默认值未区分，中）。
+- 结论：M4-A07 **部分通过**（非真机部分 PASS，真机端到端 BLOCKED——无 adb/devicectl/USB 设备与独立测试 bot/HTTPS 测试入口，真机执行 0 项，未伪造）；M4-A05 保持 TODO（依赖 M4-B20/B21/F11，需创始人书面批准）；M3-A09 **DONE**。
+
 ## 2027-01-01 03:28 · OPS-F08：内测站升级到最新 main、开启宝箱池与剩余 4 个开关、补 390×844 浏览器验收
 
 - 基线：`main` @ `99636b7`（含 `5f13806` M4-F08 团队/闯关/宝箱/好友对战页与 rhinoxcoin 外链卡片、`99636b7` R-22 `CURRENT_STAGE=M4 / V1.0`；工作区干净）。只读核对：`dist` 与公网首页一致且已含 M4-F08 前端，但因 `99636b7` 改动 `shared-types`（影响 Me 页阶段展示与 `/api/status.stage`），按步骤 1 重新构建并重启 4000 API。

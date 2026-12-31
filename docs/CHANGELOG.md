@@ -2,6 +2,24 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [Unreleased] — 2027-01-01 · M4-A07 V1.0 完整交付验收（非真机 PASS / 真机 BLOCKED）+ M3 A09 汇总
+
+### Added
+- `docs/M4_A07_ACCEPTANCE.md`：逐项验收结论（回归、红线复核、文档完整性、申请书、回滚方案 PASS；Telegram iOS/Android 真机端到端 BLOCKED，无设备通道、真机执行 0 项）。
+- `docs/V1_LAUNCH_APPLICATION.md`：呈创始人的 V1.0 上线申请书（做了什么、测试数字、访问方式、已知风险、待批准事项、尚欠事项）。
+- `docs/evidence/m4-a07/{regression.txt,banned-words-scan.txt,redline-scan.txt}`。
+
+### Changed
+- `docs/M3_ACCEPTANCE.md`：追加「A09 验收汇总」（A07 PASS / A08 BLOCKED / A09 DONE）。
+- `docs/TASKS.md`：A09 → DONE；M4-A07 →「部分通过：非真机部分 PASS，真机端到端 BLOCKED（无设备通道）」；M4-A05 保持 TODO 并注明依赖 M4-B20/B21/F11 与需创始人书面批准；A08 保持 BLOCKED；顶部快照同步。
+- `docs/ROADMAP.md` 当前快照、`docs/PROJECT_MASTER.md` 当前阶段、`docs/ACCEPTANCE.md` 版本说明同步（仅文档，未改代码/版本号）。
+- `docs/RISKS.md`：新增 R-23（真机端到端未验收，高·正式上线阻塞）、R-24（版本号 `0.2.0` 与 `M4 / V1.0` 及部分文档口径不一致，低）、R-25（内测站 23/23 flag 全开与正式默认值未区分，中）。
+
+### Verification
+- `pnpm test`：**71 文件 700 passed / 0 failed / 0 skipped**（89.68s）；`pnpm typecheck` 退出 0；web/admin `/tmp` 构建成功（484.33 kB / 348.80 kB，无 >500 kB 警告），线上 `dist` 未变。
+- 红线：禁词 web/admin 0、api 仅队名黑名单 1 行；无支付/广告 SDK；后台无单局结果操控接口；HP 不可交易；telegramId 管理端脱敏/好友不含；桌面 dist/日志/文档/git 密钥扫描 0 命中；`.env` 未跟踪（0600）。
+- 线上只读：`/api/status` stage `M4 / V1.0`、schema `0020`、featureFlagsEnabled 23、tests 700/700；公网 health/home/admin 200；8 个新端点匿名 401。未触碰线上环境，未 push。
+
 ## [Unreleased] — 2027-01-01 · OPS-F08：内测站升级最新 main、开启宝箱池与 4 个 V1.0 开关、390×844 浏览器验收
 
 ### Changed
