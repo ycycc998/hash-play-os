@@ -2,6 +2,18 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [1.0.0] — 2027-01-01 · 版本号 0.2.0 → 1.0.0（创始人同意）
+
+### Changed
+- `packages/shared-types/src/index.ts`：`APP_VERSION` `0.2.0` → `1.0.0`（`CURRENT_STAGE='M4 / V1.0'` 不变）；`/api/status`、`/api/dsh/status`、Me 页与登录页版本显示同步为 `v1.0.0`。
+- 10 个 `package.json`（根、`apps/api`、`apps/bot`、`apps/web`、`apps/admin`、`database`、`packages/shared-types`、`packages/game-engine`、`packages/point-engine`、`packages/achievement-engine`）`version` 升至 `1.0.0`。
+- 测试断言与验收脚本预期值同步：`tests/admin-system.test.ts`、`tests/v10-dsh.test.ts`、`tests/web/web-app.test.tsx`、`scripts/ops-f08-acceptance-browser.ts`（未删除/放宽任何测试）。
+- 文档同步：`docs/API_SPEC.md` 示例、`docs/PROJECT_MASTER.md`、`docs/ROADMAP.md`、`docs/TASKS.md`、`docs/V1_LAUNCH_APPLICATION.md`、`docs/RISKS.md` R-24、`docs/M4_A07_ACCEPTANCE.md`、`docs/DECISIONS.md` D-66。
+
+### Verification
+- `pnpm_config_verify_deps_before_run=false pnpm test`：71 文件 700 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0。
+- 仅版本常量/package.json/测试预期/文档变更；无接口、依赖、迁移或数据库改动；未部署、未触碰线上环境、未 push（线上内测站在下次受控部署后显示 v1.0.0）。
+
 ## [Unreleased] — 2027-01-01 · M4-A07 V1.0 完整交付验收（非真机 PASS / 真机 BLOCKED）+ M3 A09 汇总
 
 ### Added

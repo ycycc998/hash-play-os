@@ -300,7 +300,7 @@ const routes: RouteSpec[] = [
     label: '我的',
     assert: async (page) => {
       const text = await page.locator('body').innerText();
-      check(text.includes('v0.2.0'), '「我的」页展示版本 v0.2.0');
+      check(text.includes('v1.0.0'), '「我的」页展示版本 v1.0.0');
       check(text.includes('M4 / V1.0'), '「我的」页展示阶段 M4 / V1.0（最新 main R-22）');
     },
   },

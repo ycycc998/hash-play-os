@@ -2,6 +2,13 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-01 04:05 · 版本号升至 1.0.0（创始人同意；代码/配置/文档/测试断言同步，未部署）
+
+- 变更：`packages/shared-types/src/index.ts` `APP_VERSION` `0.2.0` → `1.0.0`（`CURRENT_STAGE` 保持 `M4 / V1.0`；`/api/status`、`/api/dsh/status`、Me 页与登录页自动同步）；根与 `apps/api`、`apps/bot`、`apps/web`、`apps/admin`、`database`、`packages/shared-types`、`packages/game-engine`、`packages/point-engine`、`packages/achievement-engine` 共 **10 个 `package.json`** `version` 升至 `1.0.0`；决策记录 `docs/DECISIONS.md` D-66。
+- 测试与脚本同步（仅预期值更新，未删除/放宽断言）：`tests/admin-system.test.ts`、`tests/v10-dsh.test.ts`（2 处）、`tests/web/web-app.test.tsx`（mock 与「v1.0.0」断言）、`scripts/ops-f08-acceptance-browser.ts`。
+- 文档同步：`docs/API_SPEC.md`（`/api/status`、`/api/health`、DSH 示例版本与 schema/flag 同步）、`docs/PROJECT_MASTER.md`、`docs/ROADMAP.md`、`docs/TASKS.md` 顶部快照、`docs/V1_LAUNCH_APPLICATION.md`、`docs/RISKS.md` R-24（版本号部分已校准，遗留 PRD/ARCHITECTURE/LICENSE_AUDIT 标题口径）、`docs/M4_A07_ACCEPTANCE.md` §4/§5 加注；历史验收记录（M4_A04/A06、既往 PROGRESS/CHANGELOG）中的 0.2.0 保持原样。
+- 验证：`pnpm_config_verify_deps_before_run=false pnpm test` → **71 文件 700 passed / 0 failed / 0 skipped**（221.48s，退出 0）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0（9 个 workspace 项目 Done）。注：首次全量运行时同工作区另一并行任务正编辑 `apps/web/src`（UI 改版，非本批），`tests/web/points.test.tsx` 因 `PointsPage.tsx` 瞬态中间态报 `Badge is not defined`；对方保存完成后单文件 11/11 通过、复跑全量 **700/700** 通过；对方 `apps/web/src` 等未暂存、未纳入本提交；未触碰线上 `4000` / `.pglite` / `dist` / `.env` / bot / 隧道 / 线上 flag；**未部署、未重启线上服务**（线上内测站需下次受控部署后显示 v1.0.0）；未 push。
+
 ## 2027-01-01 03:45 · M4-A07 V1.0 完整交付验收（非真机部分 PASS / 真机 BLOCKED）+ M3 A09 汇总完成
 
 - 基线：`main` @ `4c36ad4`（工作区干净）。本批只新增/更新文档与证据，未改产品代码、测试、迁移、版本号；未触碰线上 `4000` / `.pglite` / `dist` / `.env` / bot / 隧道 / 线上 flag（23/23 保持开启）；未启动临时进程（无需 4010）；未 push。

@@ -4,7 +4,7 @@
  * 后端只返回错误码 code + 英文调试 message，界面文案由前端 i18next 负责。
  */
 
-export const APP_VERSION = '0.2.0';
+export const APP_VERSION = '1.0.0';
 export const CURRENT_STAGE = 'M4 / V1.0';
 
 // ---------- 邀请码 ----------

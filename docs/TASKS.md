@@ -5,7 +5,7 @@
 > 最近更新：2027-01-01（Asia/Phnom_Penh）
 >
 > **当前状态快照（2027-01-01 03:40 · M4-A07 / A09）**：
-> - 代码：`main` @ `4c36ad4`（含 OPS-F08、PR #7 的 M4-B13–B19/B22/B16、M4-F07/F08/F10/F12、`5f13806` 首页 rhinoxcoin 外链卡片与 R-22 `CURRENT_STAGE=M4 / V1.0`；本批只新增验收文档与证据）；全量测试 **71 文件 700 passed / 0 failed / 0 skipped**；`pnpm typecheck` 退出 0；迁移至 `0020_v10_game_factory.sql`；flag 23 个均已开启。
+> - 代码：`main` @ `53b9950` + 版本号 bump 提交（`APP_VERSION=1.0.0`、10 个 `package.json`；`CURRENT_STAGE=M4 / V1.0`；R-24 版本号部分已校准，待下次受控部署生效；线上内测站当前构建仍显示 v0.2.0）；全量测试 **71 文件 700 passed / 0 failed / 0 skipped**；`pnpm typecheck` 退出 0；迁移至 `0020_v10_game_factory.sql`；flag 23 个均已开启。
 > - 内测站：`127.0.0.1:4000` / `https://www.hashtoy.shop` 已部署最新 main 构建（OPS-F08，2027-01-01 03:28；web `index-DKoyJA3m.js` / `index-D6Ut7Q2S.css`、admin `index-BGRfQryP.js` / `index-Bc306ciR.css`；迁移 `0020`；**23/23 flag 开启**；宝箱池 `explore_basic` / `explore_frame` 均 `enabled=true`；bot 与隧道未动；设计规范见 `docs/DESIGN_SYSTEM.md`；OPS-F08 浏览器验收证据 `docs/evidence/ops-f08/`）。
 > - 已完成：V0.4（M4-A02 隔离验收 PASS）、V0.5 开发并上线（M4-A03 独立验收未做）、V1.0 的 M4-B13/B14/B15/B17/B18/B19/B22/B16 与 M4-F07/F08/F10/F12 已合并 main 并部署内测站（OPS-F08 起 23/23 flag 开启、宝箱池启用）；**M4-A04 独立验收 PASS、M4-A06 独立验收 PASS**；**M4-A07 部分通过（非真机部分 PASS，真机端到端 BLOCKED 无设备通道）**（2027-01-01，证据见 `docs/M4_A04_ACCEPTANCE.md` / `docs/M4_A06_ACCEPTANCE.md` / `docs/M4_A07_ACCEPTANCE.md`、`docs/V1_LAUNCH_APPLICATION.md`）；**M3 A09 汇总 DONE**（`docs/M3_ACCEPTANCE.md`）。
 > - 未完成：M4-B20–B21、M4-F11 与 M4-A05（需创始人批准 + 法务/平台政策审核，默认关闭；M4-A05 依赖 M4-B20/B21/F11）；M4-A07 真机端到端部分 BLOCKED；M3 A08 真机 BLOCKED；R03 正式域名 / R04 生产 PostgreSQL TODO。正式发布、切域名、迁生产库、商业化与 Bot Token 重置均待创始人书面批准（见 `docs/V1_LAUNCH_APPLICATION.md`）。

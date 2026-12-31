@@ -99,7 +99,7 @@ describe('V1.0 M4-B19 DSH 只读监控（v10.dsh_status + DSH_READONLY_TOKEN）'
     const body = res.json();
     expect(body).toMatchObject({
       status: 'ok',
-      version: '0.2.0',
+      version: '1.0.0',
       schemaVersion: LATEST_MIGRATION,
       database: { healthy: true, engine: 'pglite', pool: null },
       featureFlags: { total: totalFlags, enabled: 1, pendingApproval: 1 },
@@ -154,7 +154,7 @@ describe('V1.0 M4-B19 DSH 只读监控（v10.dsh_status + DSH_READONLY_TOKEN）'
     expect(body.schemaVersion).toBe(LATEST_MIGRATION);
     expect(body.featureFlagsEnabled).toBe(1);
     expect(body).toMatchObject({
-      version: '0.2.0',
+      version: '1.0.0',
       database: { healthy: true, engine: 'pglite' },
       telegram: { botUsername: 'hashtoy_bot' },
     });

@@ -98,8 +98,8 @@
 无鉴权。响应 `StatusResponse`：
 ```json
 {
-  "version": "0.1.0",
-  "stage": "M1 / V0.1",
+  "version": "1.0.0",
+  "stage": "M4 / V1.0",
   "tasks": { "total": 40, "done": 35, "inProgress": 0, "failed": 0, "blocked": 1, "todo": 4 },
   "tests": { "available": true, "total": 67, "passed": 67, "failed": 0, "generatedAt": "2026-12-28T19:20:00.000Z" },
   "uptimeSeconds": 120,
@@ -114,7 +114,7 @@
 - 数字随环境变化，结构固定。
 
 ### GET /api/health —— 公开
-`200 { "status": "ok", "service": "hash-play-api", "version": "0.1.0", "database": "ok", "timestamp": "..." }`；数据库不可用时 `503 status: "degraded", database: "error"`。
+`200 { "status": "ok", "service": "hash-play-api", "version": "1.0.0", "database": "ok", "timestamp": "..." }`；数据库不可用时 `503 status: "degraded", database: "error"`。
 
 ### POST /api/auth/telegram
 请求（`AuthTelegramRequest`）：
@@ -923,13 +923,13 @@ interface EquippedCosmetics { avatar: string | null; frame: string | null; badge
 ```json
 {
   "status": "ok",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "stage": "M4 / V1.0",
-  "schemaVersion": "0018_v10_dsh_status.sql",
+  "schemaVersion": "0020_v10_game_factory.sql",
   "uptimeSeconds": 120,
   "database": { "healthy": true, "engine": "pglite", "pool": null },
   "metrics": { "windowSeconds": 300, "requestCount": 42, "p95LatencyMs": 12, "error5xxCount": 0 },
-  "featureFlags": { "total": 22, "enabled": 0, "pendingApproval": 1 },
+  "featureFlags": { "total": 23, "enabled": 0, "pendingApproval": 1 },
   "activity24h": { "activeUsers": 0, "newUsers": 0, "gameRounds": 0, "openRiskAlerts": 0 },
   "telegram": { "mode": "standby", "connected": false, "botUsername": "hashtoy_bot" },
   "generatedAt": "2026-12-31T00:00:00.000Z"

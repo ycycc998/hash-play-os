@@ -61,12 +61,12 @@
 | `docs/ACCEPTANCE.md` | 内容为 V0.1 20 项历史验收清单 | 本批在顶部加注「V0.1 历史记录，最新见 M4_A07_ACCEPTANCE 等」，不改正文 |
 | `docs/PRODUCT_PRD.md`、`docs/ARCHITECTURE.md`、`docs/API_SPEC.md` | 标题仍写 V0.1，但 API_SPEC 已增量收录至 M4-B16（V1.0）；PRD/ARCHITECTURE 未覆盖 V1.0 全貌 | 仅提出建议：正式发布前由 Agent 01/02 统一升版或补充 V1.0 章节 |
 | `docs/LICENSE_AUDIT.md` | 标题 V0.1；依赖清单与当前 `package.json` 实测一致（无新增运行时依赖）；MPL-2.0（lightningcss）义务保留 | 仅建议：正式发布前重新生成 `pnpm licenses list` 快照并整理 NOTICE |
-| 版本号 `APP_VERSION = '0.2.0'` | 与 `CURRENT_STAGE = 'M4 / V1.0'` 不一致，`/api/status`、`/api/dsh/status`、Me 页均显示 v0.2.0 | **仅建议**：正式发布（创始人批准）时统一 bump 到 `1.0.0` 并同步 `package.json`、锁文件外层版本与文档；本批不改代码/版本号 |
+| 版本号 `APP_VERSION = '0.2.0'` | 与 `CURRENT_STAGE = 'M4 / V1.0'` 不一致，`/api/status`、`/api/dsh/status`、Me 页均显示 v0.2.0 | **已处理（2027-01-01 后续批次）**：经创始人同意 bump 为 `1.0.0`，同步 10 个 `package.json`、测试断言、验收脚本与文档（决策 D-66）；本验收批次当时未改，未部署 |
 
 ## 5. 缺口与风险（已同步 `docs/RISKS.md`）
 
 - **R-23（新增，高·正式上线阻塞）**：Telegram iOS/Android 真机端到端验收 BLOCKED（无设备通道/独立测试 bot/独立 HTTPS 测试入口），真机执行 0 项；前端与 Mini App 流程目前仅有自动化测试、隔离浏览器 390×844 与内测站证据。
-- **R-24（新增，低）**：版本号 `0.2.0` 与 `CURRENT_STAGE=M4 / V1.0` 不一致；PROJECT_MASTER/ROADMAP/PRD/ARCHITECTURE/LICENSE_AUDIT 等文档存在 V1.0 口径滞后（本批已同步 ROADMAP/PROJECT_MASTER/TASKS/ACCEPTANCE 说明，其余建议正式发布前统一）。本批未 bump 版本号。
+- **R-24（低，已部分修复）**：版本号 `0.2.0` 与 `CURRENT_STAGE=M4 / V1.0` 不一致——后续批次经创始人同意已 bump 为 `1.0.0`（见 D-66，待下次部署生效）；PRD/ARCHITECTURE/LICENSE_AUDIT 等文档仍存在 V1.0 口径滞后，建议正式发布前统一。
 - **R-25（新增，中）**：内测站 23/23 flag 全开（含 `v10.risk` / `v10.support` / `v10.dsh_status` / `v10.factory` 与宝箱池），与正式环境默认值未区分；正式发布前需创始人逐项确认生产默认值。
 - 既有正式上线阻塞项仍有效：R-04 Bot Token 曾暴露需重置；R-13/R-17/R-18 正式域名、进程托管/监控、生产 PostgreSQL 与备份；R-19 rollback.sh 限制；R-21 PG17 三读接口分接口 P95 边际；R-22 已校准。
 - 商业化相关（M4-B20/B21/F11/A05）未开发且需书面批准 + 法务/平台政策审核。
