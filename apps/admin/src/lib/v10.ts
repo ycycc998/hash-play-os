@@ -1,5 +1,7 @@
 import {
   API_PATHS,
+  type FactoryDraftStatus,
+  type FactoryTemplateType,
   type FeedbackStatus,
   type RiskAlertStatus,
   type RiskRuleAction,
@@ -91,4 +93,37 @@ export function adminRiskRulePath(code: string): string {
 
 export function adminRiskAlertPath(id: string): string {
   return API_PATHS.adminRiskAlert.replace(':id', encodeURIComponent(id));
+}
+
+export const FACTORY_TEMPLATE_LABELS: Record<FactoryTemplateType, string> = {
+  mod_bucket: '模数分桶',
+  range_split: '区间分割',
+  wheel_sector: '扇区转盘',
+  coin_flip: '正反翻牌',
+};
+
+export const FACTORY_STATUS_LABELS: Record<FactoryDraftStatus, string> = {
+  draft: '草稿',
+  validated: '已校验',
+  published: '已发布',
+  archived: '已归档',
+};
+
+export const FACTORY_STATUS_BADGE: Record<FactoryDraftStatus, 'secondary' | 'warning' | 'success' | 'outline'> = {
+  draft: 'secondary',
+  validated: 'warning',
+  published: 'success',
+  archived: 'outline',
+};
+
+export function adminFactoryDraftPath(id: string): string {
+  return API_PATHS.adminFactoryDraft.replace(':id', encodeURIComponent(id));
+}
+
+export function adminFactoryDraftValidatePath(id: string): string {
+  return API_PATHS.adminFactoryDraftValidate.replace(':id', encodeURIComponent(id));
+}
+
+export function adminFactoryDraftPublishPath(id: string): string {
+  return API_PATHS.adminFactoryDraftPublish.replace(':id', encodeURIComponent(id));
 }

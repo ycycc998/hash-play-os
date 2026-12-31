@@ -2,6 +2,14 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2026-12-31 · Agent 01/02 M4 V1.0 第八批（M4-B16 游戏工厂 + M4-F09 后台配置器页，未部署）
+
+- 迁移 `0020_v10_game_factory.sql`：新建 `game_factory_drafts`（id/game_code/template_type/params_json/status/created_by/approved_by/created_at/updated_at、CHECK 与索引），seed `v10.factory` 默认 false（`requires_approval=false`）。
+- 后端（`apps/api/src/services/factory.ts` + `routes/factory.ts` + `app.ts`）：4 种白名单模板 `mod_bucket`/`range_split`/`wheel_sector`/`coin_flip`，`.strict()` + 令牌正则 + 1000 样本边界模拟 + 0–9999 全量可达性；脚本/原型污染（`__proto__` 由 Fastify secure-json-parse 路由前 400、`constructor`/`prototype`/脚本字符串服务层 400）/非等分/多余字段均 `FACTORY_CONFIG_INVALID`；接口 `GET/POST /api/admin/factory/drafts`、`POST .../:id/validate`、`POST .../:id/publish`（仅 super_admin，需先校验，目标 `game_modules` 不存在，事务写 `game_modules(enabled=false)` + 不可变 `game_rule_versions` 快照；已存在 409 `FACTORY_MODULE_EXISTS`）；审计 `draft_created`/`draft_validated`/`published`/`write_denied`；`services/games.ts modules()` 仅返回 `GAME_CODES` 白名单，避免工厂新模块导致 `/api/games` 500 且不影响历史局复算。
+- 后台（`apps/admin/src/pages/FactoryPage.tsx`，`/admin/factory`，`v10.factory` 门禁）：结构化表单（无脚本/textarea 输入）创建 4 类模板草稿、校验、super_admin 二次确认发布并展示已发布模块（默认停用）；operator 不可发布并提示，viewer 只读零写；路由懒加载与 `AdminLayout` 导航按 flag 显隐；错误码 `FACTORY_CONFIG_INVALID`/`FACTORY_MODULE_EXISTS`/`FEATURE_DISABLED` 映射。
+- 契约/文案：shared-types 新增错误码 `FACTORY_CONFIG_INVALID`/`FACTORY_MODULE_EXISTS`、工厂路径与 DTO；web zh/en、admin 错误字典与 `v10.factory` 开关名同步；`features-api` 同步迁移 21 / flag 23，`v10-duel` flag 列表 23，`v10-dsh.test.ts` 的 flag 总数改为动态取真实行数。
+- 测试与验证：新增 `tests/v10-factory.test.ts` 5 项、`tests/admin/v10-factory.test.tsx` 6 项，扩展 `tests/admin/v10-nav.test.tsx`（游戏工厂显隐）；全量 `pnpm_config_verify_deps_before_run=false pnpm test` **70 文件 695 passed / 0 failed / 0 skipped**（基线 632 + B17 7 + B18 5 + F10 23 + B19 5 + B22 11 + B16/F09 12）；`pnpm typecheck` 退出 0。证据 `docs/evidence/m4-b16-f09/verification.md`。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot、隧道与线上开关；未部署、未 push。剩余：M4-B20–B21 + M4-F11（需批准）、M4-A04–A07 验收。
+
 ## 2026-12-31 · Agent 01 M4 V1.0 第七批后端（M4-B22 安全与性能加固，未部署）
 
 - 迁移 `0019_perf_indexes.sql`：仅补 7 个 `CREATE INDEX IF NOT EXISTS`（game_rounds 组合/时间索引、users.last_seen_at、notifications/audit_logs 排序索引、sessions (expires_at,id)）。

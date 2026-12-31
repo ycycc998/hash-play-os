@@ -265,3 +265,13 @@ PostgreSQL 17 方言（兼容 PGlite），仅 `CREATE INDEX IF NOT EXISTS`，不
 - `sessions (expires_at, id)`（过期会话清理）
 
 无新增 flag。本地验证仅用测试内存 PGlite，未对运行中 `.pglite` 执行迁移。
+
+## M4 第十一批迁移（`0020_v10_game_factory.sql`，M4-B16，未应用到运行库）
+
+PostgreSQL 17 方言（兼容 PGlite），`CREATE TABLE/INDEX IF NOT EXISTS` / `ON CONFLICT DO NOTHING` 幂等；不改写 0000–0019。无脚本/代码存储列，无赔率/资金字段。
+
+| 对象 | 主键 / 字段 | 约束与索引 |
+| --- | --- | --- |
+| `game_factory_drafts` | `id` uuid PK；`game_code`、`template_type`、`params_json` jsonb、`status`（默认 `draft`）、`created_by` FK `admins`、`approved_by` 可空 FK `admins`、`created_at`、`updated_at` | `game_code ~ '^[a-z][a-z0-9_]{2,31}$'`；`template_type IN (mod_bucket,range_split,wheel_sector,coin_flip)`；`status IN (draft,validated,published,archived)`；`params_json` object；索引 `(status, created_at DESC)`、`(game_code)` |
+
+新增开关种子 `v10.factory`（`requires_approval=false`，默认 `enabled=false`）。发布仅复用既有 `game_modules` / `game_rule_versions`（只追加触发器 `game_history_immutable` 保持不变）。本地验证仅用测试内存 PGlite，未对运行中 `.pglite` 执行迁移。

@@ -82,6 +82,8 @@ export const ERROR_CODES = {
   RISK_ALERT_NOT_FOUND: 'RISK_ALERT_NOT_FOUND',
   DSH_UNAUTHORIZED: 'DSH_UNAUTHORIZED',
   DSH_DISABLED: 'DSH_DISABLED',
+  FACTORY_CONFIG_INVALID: 'FACTORY_CONFIG_INVALID',
+  FACTORY_MODULE_EXISTS: 'FACTORY_MODULE_EXISTS',
   BAD_REQUEST: 'BAD_REQUEST',
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   NOT_FOUND: 'NOT_FOUND',
@@ -234,6 +236,10 @@ export const API_PATHS = {
   adminRiskAlerts: '/api/admin/risk/alerts',
   adminRiskAlert: '/api/admin/risk/alerts/:id',
   adminRiskScan: '/api/admin/risk/scan',
+  adminFactoryDrafts: '/api/admin/factory/drafts',
+  adminFactoryDraft: '/api/admin/factory/drafts/:id',
+  adminFactoryDraftValidate: '/api/admin/factory/drafts/:id/validate',
+  adminFactoryDraftPublish: '/api/admin/factory/drafts/:id/publish',
   adminInviteChannels: '/api/admin/invite-channels',
   adminAnalyticsFunnel: '/api/admin/analytics/funnel',
   adminAnalyticsChannels: '/api/admin/analytics/channels',
@@ -1781,6 +1787,80 @@ export interface AdminRiskAlertResponse {
 export interface AdminRiskScanResponse {
   scannedRules: number;
   createdAlerts: number;
+}
+
+// ---------- V1.0 游戏工厂配置器（game-factory，M4-B16，受 v10.factory 控制）----------
+export const FACTORY_TEMPLATE_TYPES = ['mod_bucket', 'range_split', 'wheel_sector', 'coin_flip'] as const;
+export type FactoryTemplateType = (typeof FACTORY_TEMPLATE_TYPES)[number];
+export const FACTORY_DRAFT_STATUSES = ['draft', 'validated', 'published', 'archived'] as const;
+export type FactoryDraftStatus = (typeof FACTORY_DRAFT_STATUSES)[number];
+export interface FactoryModBucketParams {
+  modulus: number;
+  options: string[];
+  nameKey?: string;
+  summaryKey?: string;
+  sortOrder?: number;
+  version?: number;
+}
+export interface FactoryRangeSplitParams {
+  boundaries: number[];
+  options: string[];
+  nameKey?: string;
+  summaryKey?: string;
+  sortOrder?: number;
+  version?: number;
+}
+export interface FactoryWheelSectorParams {
+  sectors: string[];
+  nameKey?: string;
+  summaryKey?: string;
+  sortOrder?: number;
+  version?: number;
+}
+export interface FactoryCoinFlipParams {
+  options: [string, string];
+  nameKey?: string;
+  summaryKey?: string;
+  sortOrder?: number;
+  version?: number;
+}
+export type FactoryTemplateParams =
+  | FactoryModBucketParams
+  | FactoryRangeSplitParams
+  | FactoryWheelSectorParams
+  | FactoryCoinFlipParams;
+export interface AdminGameFactoryDraftItem {
+  id: string;
+  gameCode: string;
+  templateType: FactoryTemplateType;
+  params: Record<string, unknown>;
+  status: FactoryDraftStatus;
+  createdBy: string;
+  approvedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface AdminGameFactoryDraftsResponse {
+  items: AdminGameFactoryDraftItem[];
+}
+export interface CreateGameFactoryDraftRequest {
+  gameCode: string;
+  templateType: FactoryTemplateType;
+  params: FactoryTemplateParams;
+}
+export interface AdminGameFactoryDraftResponse {
+  draft: AdminGameFactoryDraftItem;
+}
+export interface FactoryPublishedModule {
+  code: string;
+  name: string;
+  enabled: boolean;
+  rulesVersion: number;
+  sortOrder: number;
+}
+export interface AdminGameFactoryPublishResponse {
+  draft: AdminGameFactoryDraftItem;
+  module: FactoryPublishedModule;
 }
 
 // 增长归因：startapp payload 解析（`<邀请码>` / `<邀请码>--<渠道>`），见 docs/GROWTH_V05_SPEC.md G01。

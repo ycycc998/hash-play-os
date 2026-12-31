@@ -37,7 +37,7 @@ const DASHBOARD: AdminDashboardResponse = {
   generatedAt: '2026-12-29T02:00:00.000Z',
 };
 
-const V10_LABELS = ['客服中心', '风控审计'];
+const V10_LABELS = ['客服中心', '风控审计', '游戏工厂'];
 
 beforeEach(() => {
   cleanup();
@@ -56,7 +56,7 @@ describe('V1.0 M4-F10 后台导航与入口 flag 门禁', () => {
     seedAdmin('super_admin');
     installFetch((call) => {
       if (call.url === '/api/admin/features') {
-        return jsonResponse({ items: [feature('v10.support', false), feature('v10.risk', false)] });
+        return jsonResponse({ items: [feature('v10.support', false), feature('v10.risk', false), feature('v10.factory', false)] });
       }
       if (call.url === '/api/admin/dashboard') return jsonResponse(DASHBOARD);
       if (call.url.startsWith('/api/admin/users?')) {
@@ -75,7 +75,7 @@ describe('V1.0 M4-F10 后台导航与入口 flag 门禁', () => {
     seedAdmin('super_admin');
     installFetch((call) => {
       if (call.url === '/api/admin/features') {
-        return jsonResponse({ items: [feature('v10.support', true), feature('v10.risk', true)] });
+        return jsonResponse({ items: [feature('v10.support', true), feature('v10.risk', true), feature('v10.factory', true)] });
       }
       if (call.url === '/api/admin/dashboard') return jsonResponse(DASHBOARD);
       if (call.url.startsWith('/api/admin/users?')) {
@@ -87,6 +87,7 @@ describe('V1.0 M4-F10 后台导航与入口 flag 门禁', () => {
     expect(await screen.findByTestId('dashboard-metrics')).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: '客服中心' }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: '风控审计' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: '游戏工厂' }).length).toBeGreaterThan(0);
   });
 
   it('直接访问 /admin/support 但 v10.support 关闭：只显示未开启说明，不发业务请求', async () => {
@@ -100,6 +101,20 @@ describe('V1.0 M4-F10 后台导航与入口 flag 门禁', () => {
     render(<App />);
     expect(await screen.findByText('客服中心未开启')).toBeInTheDocument();
     expect(calls.some((call) => call.url.startsWith('/api/admin/support'))).toBe(false);
+    expect(calls.map((call) => call.url)).toEqual(['/api/admin/features']);
+  });
+
+  it('直接访问 /admin/factory 但 v10.factory 关闭：只显示未开启说明，不发业务请求', async () => {
+    seedAdmin('operator');
+    window.history.pushState({}, '', '/admin/factory');
+    const calls = installFetch((call) => {
+      if (call.url === '/api/admin/features') return jsonResponse({ items: [feature('v10.factory', false)] });
+      if (call.url.startsWith('/api/admin/factory')) return errorResponse(403, 'FEATURE_DISABLED');
+      return undefined;
+    });
+    render(<App />);
+    expect(await screen.findByText('游戏工厂未开启')).toBeInTheDocument();
+    expect(calls.some((call) => call.url.startsWith('/api/admin/factory'))).toBe(false);
     expect(calls.map((call) => call.url)).toEqual(['/api/admin/features']);
   });
 

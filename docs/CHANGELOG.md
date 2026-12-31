@@ -59,6 +59,17 @@
 ### Verification
 - 定向 2 文件 11 passed；全量 `pnpm test` 68 文件 683 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0；`pnpm audit --prod` 0 high/critical（1 moderate）；100 并发内存压测 `/api/health` P95 14.5ms、`/api/status` P95 168.9ms、错误率 0%；证据 `docs/evidence/m4-b22/verification.md`。未部署、未 push。
 
+## [Unreleased] — 2026-12-31 · V1.0 M4-B16 游戏工厂 + M4-F09 后台配置器页（未部署）
+
+### Added
+- 迁移 `0020_v10_game_factory.sql`：`game_factory_drafts` 草稿表 + seed `v10.factory`（默认关闭、无需批准）。
+- 游戏工厂 API（`v10.factory` 门禁）：`GET/POST /api/admin/factory/drafts`、`POST .../:id/validate`、`POST .../:id/publish`（仅 super_admin，需先校验；生成 `game_modules(enabled=false)` + 不可变 `game_rule_versions` 快照；目标已存在 409 `FACTORY_MODULE_EXISTS`）；4 种白名单模板（模数分桶/区间分割/扇区转盘/正反翻牌）严格校验 + 1000 样本边界模拟 + 脚本/原型污染/非等分拒绝（400 `FACTORY_CONFIG_INVALID`）；大厅模块列表仅返回引擎白名单模块。
+- 后台 `/admin/factory`（`v10.factory` 门禁与导航显隐）：结构化表单（无脚本输入）创建草稿、校验、super_admin 二次确认发布并展示已发布模块；operator 不可发布提示，viewer 只读。
+- shared-types 新增 `FACTORY_CONFIG_INVALID` / `FACTORY_MODULE_EXISTS`、工厂路径与 DTO；web/admin 文案与开关名称同步。
+
+### Verification
+- 新增 `tests/v10-factory.test.ts`（5）、`tests/admin/v10-factory.test.tsx`（6），扩展 `tests/admin/v10-nav.test.tsx`；全量 `pnpm test` 70 文件 695 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0；证据 `docs/evidence/m4-b16-f09/verification.md`。未部署、未 push。
+
 ## [1.0.0-alpha] — 2026-12-30 · V1.0 内测站部署与 v10 / v05 运营开关开启
 
 ### Deployment

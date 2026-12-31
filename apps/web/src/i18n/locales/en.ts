@@ -1037,6 +1037,8 @@ const en = {
     RISK_ALERT_NOT_FOUND: 'Risk alert not found.',
     DSH_UNAUTHORIZED: 'DSH read-only credential is missing or invalid.',
     DSH_DISABLED: 'DSH read-only monitoring is disabled.',
+    FACTORY_CONFIG_INVALID: 'Invalid game factory configuration. Check the template parameters.',
+    FACTORY_MODULE_EXISTS: 'A game module with this code already exists.',
     BAD_REQUEST: 'Bad request. Please check and try again.',
     VALIDATION_ERROR: 'Some fields are invalid. Please check and try again.',
     NOT_FOUND: 'The requested item does not exist or was removed.',
