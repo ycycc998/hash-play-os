@@ -1,10 +1,10 @@
 import { PointsSummary } from './PointsPage';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
-import { ChevronRight, Copy, Gamepad2, Send } from 'lucide-react';
+import { Copy, Gamepad2, Globe, Send } from 'lucide-react';
 import { Avatar } from '@web/components/Avatar';
 import { CopyButton } from '@web/components/CopyButton';
+import { HomeExternalCard, HomeLinkCard } from '@web/components/HomeEntryCard';
 import { InviterBanner } from '@web/components/InviterBanner';
 import { InviteStatsCards } from '@web/components/InviteStatsCards';
 import { PageHeader } from '@web/components/PageHeader';
@@ -17,7 +17,10 @@ import { useToast } from '@web/components/ui/toast';
 import { useAuth } from '@web/contexts/AuthContext';
 import { buildChannelInviteLink, trackClientEvent } from '@web/lib/growth';
 import { buildTelegramShareUrl, copyToClipboard } from '@web/lib/share';
-import { getTelegramUser, hapticSuccess, openTelegramShare } from '@web/lib/telegram';
+import { getTelegramUser, hapticSuccess, openExternalLink, openTelegramShare } from '@web/lib/telegram';
+
+/** 外部站点入口（创始人指定保留在首页游戏大厅下方） */
+export const RHINOXCOIN_URL = 'https://www.rhinoxcoin.com';
 
 export function HomePage() {
   const { t } = useTranslation();
@@ -63,7 +66,7 @@ export function HomePage() {
   };
 
   return (
-    <div className="animate-fade-in space-y-5">
+    <div className="animate-fade-in space-y-6">
       <div className="apple-reveal">
         <PageHeader title={t('nav.home')} />
       </div>
@@ -74,7 +77,10 @@ export function HomePage() {
 
       <InviterBanner />
 
-      <section className="apple-reveal apple-reveal-2 apple-grouped p-5">
+      <section
+        aria-labelledby="home-identity-title"
+        className="apple-reveal apple-reveal-2 apple-grouped p-5"
+      >
         <div className="flex items-center gap-4">
           <Avatar
             name={user.displayName}
@@ -82,7 +88,12 @@ export function HomePage() {
             className="size-14 border border-border bg-secondary text-lg"
           />
           <div className="min-w-0 flex-1">
-            <div className="truncate text-[22px] leading-tight font-semibold">{user.displayName}</div>
+            <h2
+              id="home-identity-title"
+              className="truncate text-[22px] leading-tight font-semibold"
+            >
+              {user.displayName}
+            </h2>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
               {user.username ? (
                 <span className="truncate">@{user.username}</span>
@@ -148,33 +159,41 @@ export function HomePage() {
         </CardContent>
       </Card>
 
-      <section className="apple-scroll-reveal">
+      <section className="apple-scroll-reveal" aria-labelledby="home-stats-title">
         <div className="mb-3">
-          <h2 className="text-[20px] leading-tight font-semibold">{t('home.statsTitle')}</h2>
+          <h2 id="home-stats-title" className="text-[20px] leading-tight font-semibold">
+            {t('home.statsTitle')}
+          </h2>
           <p className="mt-1 text-[13px] text-muted-foreground">{t('home.statsSubtitle')}</p>
         </div>
         <InviteStatsCards stats={invite.stats} />
       </section>
 
-      <section className="apple-scroll-reveal space-y-3">
-        <Link
-          to="/games"
-          className="apple-press flex items-center gap-3.5 rounded-[22px] border border-border bg-card p-4 hover:bg-secondary/40 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-        >
-          <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-accent text-primary">
-            <Gamepad2 className="size-5" aria-hidden="true" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-2">
-              <span className="text-[17px] font-semibold">{t('home.gameLobby')}</span>
-              <Badge variant="secondary">{t('games.enabled')}</Badge>
-            </span>
-            <span className="mt-1 block text-[13px] leading-relaxed text-muted-foreground">
-              {t('games.free')}
-            </span>
-          </span>
-          <ChevronRight className="size-4 shrink-0 text-muted-foreground/70" aria-hidden="true" />
-        </Link>
+      <section className="apple-scroll-reveal" aria-labelledby="home-entries-title">
+        <div className="mb-3">
+          <h2 id="home-entries-title" className="text-[20px] leading-tight font-semibold">
+            {t('home.entriesTitle')}
+          </h2>
+        </div>
+        <div className="space-y-3">
+          <HomeLinkCard
+            to="/games"
+            testId="home-game-lobby-link"
+            icon={<Gamepad2 className="size-5" aria-hidden="true" />}
+            title={t('home.gameLobby')}
+            badge={t('games.enabled')}
+            description={t('games.free')}
+          />
+          <HomeExternalCard
+            href={RHINOXCOIN_URL}
+            testId="home-rhinoxcoin-link"
+            icon={<Globe className="size-5" aria-hidden="true" />}
+            title={t('home.externalSite.title')}
+            badge={t('home.externalSite.badge')}
+            description={t('home.externalSite.description')}
+            onOpen={openExternalLink}
+          />
+        </div>
       </section>
     </div>
   );

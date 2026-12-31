@@ -61,6 +61,7 @@
 - **Button**：胶囊 `rounded-full`；主操作填充主色、次操作 outline/neutral、危险用 destructive；最小命中 44×44（`default/sm/icon/icon-sm` 均 44px 高）；悬停提亮/底色变化 + 按压 `scale(0.97)` + `focus-visible` 环；一屏 1–2 个主按钮。
 - **Card**：`apple-grouped`（22px 圆角、发丝边、极小阴影）；列表分隔使用 `divide-y divide-border`；不做嵌套卡片套卡片。
 - **列表行**：可点击行使用 `apple-press` + 右侧 chevron/箭头；静态信息行不加 hover/pointer。
+- **首页入口卡片（`components/HomeEntryCard.tsx`）**：游戏大厅、外部链接等首页入口统一使用 `HomeLinkCard` / `HomeExternalCard`（同一 `CARD_CLASS`：22px 圆角、发丝边、`p-4`、44px 图标底色、17px/600 标题 + secondary Badge、13px 说明、右侧 `ChevronRight`、`apple-press` 按压与 hover/focus 反馈），禁止另写一套卡片样式。外部链接必须为 `<a target="_blank" rel="noopener noreferrer">`，点击通过 `lib/telegram.ts` 的 `openExternalLink`（Telegram 内 `openLink`，浏览器 `window.open`）打开。
 - **Dialog / Sheet**：移动端为底部 Sheet（顶部圆角 28px、拖拽条、最大高 88dvh、底部安全区、遮挡区半透明模糊），≥ `sm` 居中卡片；必须提供关闭/Esc/取消路径；不叠两个 Sheet。破坏性操作（关闭工单、取消对战等）继续二次确认。
 - **表单**：Label + Input/Textarea（14px 圆角），错误内联在字段/表单上方 `role="alert"`；提交时禁用按钮防双击。
 - **Badge / 状态**：低饱和 pill；状态不能只靠颜色（同时有文字）。

@@ -121,6 +121,16 @@ export function openTelegramShare(shareUrl: string): void {
   window.open(shareUrl, '_blank', 'noopener,noreferrer');
 }
 
+/** 打开外部链接：Telegram 内用 SDK openLink 在外部浏览器打开，浏览器环境退回 window.open */
+export function openExternalLink(url: string): void {
+  const webApp = getTelegramWebApp();
+  if (webApp?.openLink) {
+    webApp.openLink(url);
+    return;
+  }
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
 export function hapticSuccess(): void {
   try {
     getTelegramWebApp()?.HapticFeedback?.notificationOccurred?.('success');

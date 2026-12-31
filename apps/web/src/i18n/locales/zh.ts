@@ -630,6 +630,12 @@ const zh = {
     visitsNote: '暂未统计',
     last7Days: '近 7 天新增 {{count}} 人',
     bannedCount: '其中 {{count}} 人已封禁',
+    entriesTitle: '快捷入口',
+    externalSite: {
+      title: 'RhinoxCoin 官网',
+      badge: '外部链接',
+      description: '打开外部站点 www.rhinoxcoin.com 了解更多项目信息',
+    },
     gameLobby: '游戏大厅',
     gameLobbyBadge: '即将开放',
     gameLobbyDesc: '轻娱乐小游戏将在 M2 版本开放，当前版本仅提供邀请与好友功能。',

@@ -630,6 +630,12 @@ const en = {
     visitsNote: 'Not tracked yet',
     last7Days: '{{count}} new in the last 7 days',
     bannedCount: '{{count}} banned',
+    entriesTitle: 'Quick links',
+    externalSite: {
+      title: 'RhinoxCoin website',
+      badge: 'External link',
+      description: 'Open the external site www.rhinoxcoin.com to learn more about the project',
+    },
     gameLobby: 'Game lobby',
     gameLobbyBadge: 'Coming soon',
     gameLobbyDesc: 'Casual mini games will open in M2. This version only includes invites and friends.',
