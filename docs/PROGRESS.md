@@ -2,6 +2,27 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-01 01:27 · 前端 Apple HIG 设计语言深度优化、结构重排并部署到内测站（www.hashtoy.shop）
+
+- 设计基线：按 `github:Returndate/dsh-apple-design-skill#a1ec46d55d4870877e844eb2e5a7c8846ea80d2f`（`skills/apple-design/SKILL.md`）整理落地，新增 `docs/DESIGN_SYSTEM.md` 作为后续版本统一设计规范（令牌、排版、组件、动效故事板、IA、无障碍、自检清单）。
+- 设计令牌（`apps/web/src/index.css`，`apps/admin/src/index.css` 同步）：Apple 系统分组背景（浅 `#f2f2f7`、深 `#000`）、卡片 `#fff`/`#1c1c1e`、单一强调色 system blue（`#0071e3`/`#0a84ff`）、发丝边框、系统字体栈、400/500/600 字重归一（遗留 `font-bold` 统一 600）、16px 输入防缩放、`prefers-reduced-motion` 全量降级。
+- 组件：Button 胶囊（≥44px 命中、hover 提亮 + active scale 0.97 + 焦点环）、Card/Input/Textarea/PageHeader/BrandMark/EmptyState/Toast/InviterBanner 重做；Dialog 移动端改为底部 Sheet（拖拽条/88dvh/安全区，桌面居中）；进度条/分段 Tab 样式。
+- 结构重排：底部 Tab Bar 收敛为固定 4 项 **首页 / 游戏 / 好友 / 我的**（分享、通知、成就、权益等次级能力通过首页/顶栏铃铛/「我的」分组入口按 flag 访问，Tab 不超过 5 项）；顶部 56px 毛玻璃导航栏 + 44px 铃铛/品牌命中区；首页重写为 Apple 分组式布局（大标题、成长卡片、身份分组、邀请码卡片、统计、游戏大厅卡片）；游戏大厅改大标题 + 分段控件 + 分组卡片；积分/任务页分组列表化。
+- 动效：首屏 `apple-reveal` 分组级联（520ms 曲线）、可点击行 `apple-press`、支持 `animation-timeline: view()` 的滚动渐显（不支持则默认可见）、Sheet/Toast 过渡；`prefers-reduced-motion` 下禁用非必要动效且内容完整可见。
+- 验证：全量 `pnpm_config_verify_deps_before_run=false pnpm test` **70 文件 695 passed / 0 failed / 0 skipped**；`pnpm typecheck` 退出 0；隔离 4010 + `/tmp` 构建的真实 Chrome 390×844 浅/深色检查 **32 项 PASS**（9 条路由横向溢出 0、深/浅背景令牌正确、Tab 4 项、品牌/铃铛/Tab 命中 ≥44px、rhinox 链接位于游戏大厅下方、console error 0）；截图存 `artifacts/design-check/`（gitignored）。
+- 部署：备份 `.runtime/backups/dist-pre-design-20270101-012133.tar.gz`、`pglite-pre-design-20270101-012133.tar.gz`、`git-commit-pre-design-20270101-012133.txt`；仅停旧 API 进程链（84368/84361/84346/84331），bot（33909）与 cloudflared（63838）未动；`pnpm build` 后重启 API（新 listener **97564** / wrapper **97558**，`.runtime/api.pid`=97558）；新资产 web `index-CQfxCvr4.js` / `index-D09mHftJ.css`、admin `index-BGRfQryP.js` / `index-Bc306ciR.css`；公网 `/`、`/admin/`、新 JS/CSS/HomePage chunk 均 200，CSP 生效，`/api/status` schemaVersion `0020_v10_game_factory.sql`、tests 695/695；线上开关未动（23 个中 19 开启，`v10.support`/`v10.risk`/`v10.dsh_status`/`v10.factory` 仍关闭）；启动后新日志 0 error / 0 个 5xx。未提交、未 push。
+
+## 2026-12-31 10:17 · M4 全量前端/治理后端重新部署到内测站（4000 / www.hashtoy.shop）
+
+- 代码基线：`main` @ `3779f85`（含 M4-B13–B19、B22、B16/F09 与 M4-F07/F08/F10/F12；仓库干净）。
+- 备份（`.runtime/backups/`）：`dist-pre-redeploy-20261231-100730.tar.gz`（旧 web/admin dist，409K）、`pglite-pre-redeploy-20261231-100730.tar.gz`（停 API 后 `.pglite` 一致性备份，5.8M）、`git-commit-pre-redeploy-20261231-100730.txt`。
+- 停旧 API：仅按进程链停 listener 28187 / wrapper 28181 / pnpm 28166 / 28153，端口 4000 释放；未触碰 bot（PID 33909）与 cloudflared（PID 63838）。
+- 构建：`pnpm build` 成功；web `assets/index-BDlYzUOh.js` / `index-DDrWRwba.css`，admin `assets/index-B1zIavow.js` / `index-BR39Bi2X.css`。
+- 启动：从主仓 `(nohup env pnpm_config_verify_deps_before_run=false pnpm start:api >> .runtime/api.log 2>&1 &)`；新 listener **84368** / wrapper **84361**，`.runtime/api.pid` 更新为 `84361`。
+- 迁移：启动自动应用 `0016`–`0020`，`/api/status` 返回 `schemaVersion: 0020_v10_game_factory.sql`；tests 695/695、database healthy、telegram connected live。
+- 开关与数据（未改动）：23 个 flag 中 19 个保持开启；新增 `v10.support` / `v10.risk` / `v10.dsh_status` / `v10.factory` 保持 `enabled=false`；宝箱池 `explore_basic` / `explore_frame` 仍 `enabled=false`；未改 `.env`（未配置 `DSH_READONLY_TOKEN`）。核对 dashboard：总用户 5 / 活跃 5 / 封禁 0 / 绑定邀请 3。
+- 验证：本地 `/api/health` 200、`/api/status` 200；公网 `https://www.hashtoy.shop/api/health`、`/api/status` 200；公网 `/`、`/admin/` 200 且引用新资产；新 chunk（ChestPage/DuelPage/StagesPage/SupportPage/TeamPage/FactoryPage/RiskPage 等）公网均 200；CSP 响应头生效；新门禁接口实测 `/api/admin/support/tickets`、`/api/admin/risk/rules`、`/api/admin/risk/alerts`、`/api/admin/factory/drafts` 均 `403 FEATURE_DISABLED`，`/api/dsh/status` `401 DSH_UNAUTHORIZED`；启动后新日志 0 error / 0 个 5xx；bot 与隧道公网正常。未更新 git 跟踪文件之前状态干净；本次仅更新文档记录。
+
 ## 2026-12-31 · Agent 01/02 M4 V1.0 第八批（M4-B16 游戏工厂 + M4-F09 后台配置器页，未部署）
 
 - 迁移 `0020_v10_game_factory.sql`：新建 `game_factory_drafts`（id/game_code/template_type/params_json/status/created_by/approved_by/created_at/updated_at、CHECK 与索引），seed `v10.factory` 默认 false（`requires_approval=false`）。

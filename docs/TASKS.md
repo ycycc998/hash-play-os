@@ -2,14 +2,14 @@
 
 > 状态取值：`TODO` / `RUNNING` / `TESTING` / `PASS` / `FAIL` / `BLOCKED` / `DONE`。
 > `GET /api/status` 会解析本文件的「状态」列做计数：`DONE`/`PASS` 计入完成，`RUNNING`/`TESTING` 计入进行中。
-> 最近更新：2026-12-30（Asia/Phnom_Penh）
+> 最近更新：2026-12-31（Asia/Phnom_Penh）
 >
-> **当前状态快照（2026-12-30）**：
-> - 代码：`main` @ `133baa6`（PR #6 已合并，含 M4-B22）+ 本分支 M4-B16 游戏工厂 + M4-F09 后台页（未合并/未部署）；全量测试 **70 文件 695 passed / 0 failed / 0 skipped**；`pnpm typecheck` 退出 0；迁移至 `0020_v10_game_factory.sql`；flag 23 个（`v10.risk` / `v10.dsh_status` / `v10.factory` 默认关闭）。
-> - 内测站：`127.0.0.1:4000` / `https://www.hashtoy.shop` 运行 **M4-B15 构建**（2026-12-30 20:42，19 个 flag 已开启；种子宝箱池仍 `enabled=false` 待按需启用）。**M4-F08 团队/闯关/宝箱页与好友对战前端已合入 main，但尚未重新构建部署到内测站**。
-> - 已完成：V0.4（M4-A02 隔离验收 PASS）、V0.5 开发并上线（M4-A03 独立验收未做）、V1.0 的 M4-B13/B14/B15/B17/B18/B19/B22 与 M4-F07/F08/F10/F12（已合并 main，未部署）+ M4-B16 与 M4-F09（本分支，未部署）。
+> **当前状态快照（2026-12-31）**：
+> - 代码：`main` @ `3779f85`（PR #7 已合并，含 M4-B13–B19/B22/B16 与 M4-F07/F08/F10/F12）；全量测试 **70 文件 695 passed / 0 failed / 0 skipped**；`pnpm typecheck` 退出 0；迁移至 `0020_v10_game_factory.sql`；flag 23 个（`v10.support` / `v10.risk` / `v10.dsh_status` / `v10.factory` 默认关闭）。
+> - 内测站：`127.0.0.1:4000` / `https://www.hashtoy.shop` 已部署最新前端（2027-01-01 01:27 设计优化版；web `index-CQfxCvr4.js` / `index-D09mHftJ.css`、admin `index-BGRfQryP.js` / `index-Bc306ciR.css`；迁移 `0020`；19/23 flag 开启，新 4 个默认关闭；宝箱池仍 `enabled=false`；bot 与隧道未动；设计规范见 `docs/DESIGN_SYSTEM.md`）。
+> - 已完成：V0.4（M4-A02 隔离验收 PASS）、V0.5 开发并上线（M4-A03 独立验收未做）、V1.0 的 M4-B13/B14/B15/B17/B18/B19/B22/B16 与 M4-F07/F08/F10/F12（已合并 main 并部署内测站，新增功能开关保持关闭）。
 > - 未完成：M4-B20–B21、M4-F11（需创始人批准 + 法务/平台政策审核，默认关闭）、M4-A04–A07 验收（见文末「M4 / V1.0 剩余任务」）；M3 遗留 A08 真机 BLOCKED / A09 汇总 TODO；R03 正式域名 / R04 生产 PostgreSQL TODO。
-> - 说明：下文历史批次标题中的「未部署」是该批次交付当时状态；内测站已部署至 M4-B15 构建（20:42），V1.0 之前部署记录见 `docs/PROGRESS.md`。
+> - 说明：下文历史批次标题中的「未部署」是该批次交付当时状态；内测站已更新到 Apple HIG 设计优化版（2027-01-01 01:27），部署记录见 `docs/PROGRESS.md`，后续版本设计规范见 `docs/DESIGN_SYSTEM.md`。
 
 ## Agent 01 · 后端 / 数据库 / 机器人 / 文档
 

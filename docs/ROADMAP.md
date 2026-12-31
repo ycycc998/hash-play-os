@@ -1,12 +1,12 @@
 # ROADMAP · V0.1 → V1.0 摘要（真实状态）
 
 > 原则：一个小版本只解决一个核心问题；每个版本都要能独立验收、可回滚。所有涉及付费、公网、正式域名的动作都需创始人批准。
-> 最近同步：2026-12-30（Asia/Phnom_Penh）。
+> 最近同步：2027-01-01（Asia/Phnom_Penh）。；设计规范：`docs/DESIGN_SYSTEM.md`（2026-12-31 起全版本沿用）
 
-## 当前快照（2026-12-30）
-- **代码**：`main` @ `133baa6`（PR #6 合并，含 M4-B22）+ 开发分支 M4-B16 游戏工厂 + M4-F09 后台页（未合并/未部署）；全量测试 **70 文件 695 passed / 0 failed / 0 skipped**；`pnpm typecheck` 退出 0；迁移至 `0020_v10_game_factory.sql`；23 个 flag（`v10.risk` / `v10.dsh_status` / `v10.factory` 默认关闭）。
-- **内测站**：`127.0.0.1:4000` / `https://www.hashtoy.shop` 运行 **M4-B15 构建**（2026-12-30 20:42，19 个 flag 已开启；种子宝箱池 `explore_basic` / `explore_frame` 仍 `enabled=false` 待按需启用）。
-- **待部署**：M4-F08（团队/闯关/宝箱页）与好友对战页已合入 `main`，尚未重新构建部署到内测站。
+## 当前快照（2026-12-31）
+- **代码**：`main` @ `3779f85`（PR #7 已合并，含 M4-B13–B19/B22/B16 与 M4-F07/F08/F10/F12）；全量测试 **70 文件 695 passed / 0 failed / 0 skipped**；`pnpm typecheck` 退出 0；迁移至 `0020_v10_game_factory.sql`；23 个 flag（`v10.support` / `v10.risk` / `v10.dsh_status` / `v10.factory` 默认关闭）。
+- **内测站**：`127.0.0.1:4000` / `https://www.hashtoy.shop` 已部署最新前端（2027-01-01 01:27 Apple HIG 设计优化版；web `index-CQfxCvr4.js` / `index-D09mHftJ.css`、admin `index-BGRfQryP.js` / `index-Bc306ciR.css`；迁移 `0020`；19/23 flag 开启，新 4 个默认关闭；宝箱池仍 `enabled=false`；bot 与隧道未动）。
+- **待部署**：无（最新 `main @ 3779f85` 已部署；新功能 `v10.support` / `v10.risk` / `v10.dsh_status` / `v10.factory` 与宝箱池开关保持关闭）。
 - **详细任务与验收**：已完成证据见 `docs/TASKS.md`、`docs/PROGRESS.md`、`docs/evidence/`；剩余任务见 `docs/M4_TASKS.md` 与 `docs/TASKS.md` 文末「M4 / V1.0 剩余任务」。
 
 ## V0.1 · 邀请增长地基（M1）— 已完成，内测已上线
@@ -60,7 +60,7 @@
 ### 下一步待做（按优先级，详见 `docs/M4_TASKS.md` 与 `docs/TASKS.md` 文末）
 - **P0 治理/安全**：全部完成（M4-B17/B18/B19/B22 + M4-F10）
 - **P0 验收/发布门禁**：`M4-A04` V1.0 扩展玩法/客服/风控独立验收；`M4-A05` 商业化默认关闭审查；`M4-A06` DSH/压测/PostgreSQL 恢复演练；`M4-A07` V1.0 完整交付验收（含 Telegram 真机，缺设备标 `BLOCKED`）
-- **P2 扩展**：M4-B16 游戏工厂 + M4-F09 后台 UI 已完成（待合并/验收）
+- **P2 扩展**：M4-B16 游戏工厂 + M4-F09 后台 UI 已完成并部署（新开关默认关闭，待验收）
 - **P2 商业化预留（需创始人批准 + 法务/平台政策审核，默认关闭）**：`M4-B20` 会员/订阅/广告框架 + `M4-B21` 第三方接入骨架 + `M4-F11` 后台占位与受控开关
 - **运维收尾（需批准部署）**：用最新 `main` 重新构建部署内测站（含 M4-F08/duel 页面）、按需启用宝箱池、补 390×844 真浏览器截图验收
 - **更早遗留**：M3 `A08` 真机端到端（BLOCKED）、`A09` 汇总（TODO）、`R03` 正式域名 HTTPS、`R04` 生产 PostgreSQL 与备份演练

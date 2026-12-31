@@ -2,6 +2,27 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [Unreleased] — 2027-01-01 · 前端 Apple HIG 设计语言深度优化、结构重排并部署内测站
+
+### Changed
+- 按 `github:Returndate/dsh-apple-design-skill#a1ec46d55d4870877e844eb2e5a7c8846ea80d2f` 重构 web 与 admin 设计令牌：Apple 系统分组表面、单一 system blue 强调色、系统字体栈、400/500/600 字重归一、`prefers-reduced-motion` 降级；新增 `docs/DESIGN_SYSTEM.md` 作为后续版本统一规范。
+- 组件层：胶囊按钮（≥44px 命中与 hover/active/focus 反馈）、分组卡片、14px 圆角输入框（16px 字号）、大标题 `PageHeader`、底部 Sheet Dialog、毛玻璃顶栏/Toast/空态。
+- 信息架构：底部 Tab Bar 收敛为 4 项（首页/游戏/好友/我的），分享/通知/成就/权益等按既有入口与 flag 访问；首页、游戏大厅、积分/任务页重排为 Apple 分组式布局。
+- 动效：分组入场级联、可点击行按压反馈、滚动渐显（渐进增强）与 reduced-motion 降级。
+
+### Verification
+- 全量 `pnpm test` 70 文件 695 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0；隔离 4010 真实 Chrome 390×844 浅/深色 32 项检查 PASS（溢出 0、console error 0、命中 ≥44px）。
+- 已部署内测站 `www.hashtoy.shop`（web `index-CQfxCvr4.js` / `index-D09mHftJ.css`，admin `index-BGRfQryP.js` / `index-Bc306ciR.css`；新 listener 97564 / wrapper 97558；备份 `dist-pre-design-20270101-012133.tar.gz` / `pglite-pre-design-20270101-012133.tar.gz`）；线上开关未动，新功能仍关闭。
+
+## [Unreleased] — 2026-12-31 · M4 全量前端/治理后端重新部署到内测站（4000 / www.hashtoy.shop）
+
+### Deployment
+- 代码基线 `main` @ `3779f85`；从主仓 `pnpm build` 重建 web/admin（web `index-BDlYzUOh.js` / `index-DDrWRwba.css`，admin `index-B1zIavow.js` / `index-BR39Bi2X.css`），停旧 API 进程链后重启（新 listener 84368 / wrapper 84361，`.runtime/api.pid`=84361）。
+- 备份：`.runtime/backups/dist-pre-redeploy-20261231-100730.tar.gz`、`pglite-pre-redeploy-20261231-100730.tar.gz`、`git-commit-pre-redeploy-20261231-100730.txt`。
+- 迁移：启动自动应用 `0016`–`0020`；`/api/status` 显示 `schemaVersion: 0020_v10_game_factory.sql`、tests 695/695、database healthy、telegram connected live。
+- 开关未动：23 flag 中 19 保持开启，`v10.support` / `v10.risk` / `v10.dsh_status` / `v10.factory` 仍关闭；宝箱池 `explore_basic` / `explore_frame` 仍 `enabled=false`；未改 `.env`、bot（PID 33909）与 cloudflared（PID 63838）未动。
+- 验证：公网 `/api/health`、`/api/status`、`/`、`/admin/` 与新增前端 chunk 均 200；CSP 生效；新门禁接口按预期 403 `FEATURE_DISABLED` / 401 `DSH_UNAUTHORIZED`；启动后新日志 0 error / 0 个 5xx。
+
 ## [Unreleased] — 2026-12-31 · V1.0 M4-B17 客服中心多轮工单后端（未部署）
 
 ### Added
