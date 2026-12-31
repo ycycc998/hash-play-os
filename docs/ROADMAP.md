@@ -4,9 +4,9 @@
 > 最近同步：2027-01-01（Asia/Phnom_Penh，M4-A07 / A09 批次）。设计规范：`docs/DESIGN_SYSTEM.md`（2026-12-31 起全版本沿用）
 
 ## 当前快照（2027-01-01 · M4-A07 / A09 后）
-- **代码**：`main` @ `53b9950` + 版本号 bump 提交（`APP_VERSION=1.0.0`；代码含 PR #7 的 M4-B13–B19/B22/B16 与 M4-F07/F08/F10/F12、`5f13806` 首页 rhinoxcoin 外链卡片、R-22 `CURRENT_STAGE=M4 / V1.0`；本批只新增验收文档与证据）；全量测试 **71 文件 700 passed / 0 failed / 0 skipped**；`pnpm typecheck` 退出 0；迁移至 `0020_v10_game_factory.sql`；23 个 flag。
-- **内测站**：`127.0.0.1:4000` / `https://www.hashtoy.shop` 已部署最新 main 构建（OPS-F08，2027-01-01 03:28；web `index-DKoyJA3m.js` / `index-D6Ut7Q2S.css`、admin `index-BGRfQryP.js` / `index-Bc306ciR.css`；迁移 `0020`；**23/23 flag 开启**；宝箱池 `explore_basic` / `explore_frame` 启用；bot 与隧道未动）。
-- **待部署**：版本号 bump 提交（`APP_VERSION=1.0.0`，仅常量/package.json/测试/文档；需下次受控部署重建前端并重启 API 后线上才显示 v1.0.0）；其余与已部署构建一致。
+- **代码**：`main` @ `5c9cc0c`（`APP_VERSION=1.0.0`；含 PR #7 的 M4-B13–B19/B22/B16 与 M4-F07/F08/F10/F12、`5f13806` 首页 rhinoxcoin 外链卡片、R-22 `CURRENT_STAGE=M4 / V1.0`；本批只新增验收文档与证据）；全量测试 **71 文件 700 passed / 0 failed / 0 skipped**；`pnpm typecheck` 退出 0；迁移至 `0020_v10_game_factory.sql`；23 个 flag。
+- **内测站**：`127.0.0.1:4000` / `https://www.hashtoy.shop` 已部署 `main @ 5c9cc0c`（OPS-F09，2027-01-01 03:59；web `index-BFuk4Y-E.js` / `index-D6Ut7Q2S.css`、admin `index-BGRfQryP.js` / `index-Bc306ciR.css`；`/api/status` version **1.0.0** / stage `M4 / V1.0`；迁移 `0020`；**23/23 flag 开启**；宝箱池 `explore_basic` / `explore_frame` 启用；bot 与隧道未动；部署证据 `docs/evidence/ops-f09/`）。
+- **待部署**：无（`main @ 5c9cc0c` 已按受控流程 OPS-F09 部署并验证：web `index-BFuk4Y-E.js`、`/api/status` version `1.0.0`；证据 `docs/evidence/ops-f09/`）。
 - **验收状态**：M4-A04 PASS、M4-A06 PASS、**M4-A07 部分通过（非真机部分 PASS，Telegram 真机端到端 BLOCKED 无设备通道）**、M4-A05 TODO（依赖 M4-B20/B21/F11，需创始人书面批准）、M3 A07 PASS / A08 BLOCKED / **A09 DONE**；上线申请书见 `docs/V1_LAUNCH_APPLICATION.md`，正式发布/切域名/生产库/商业化/Token 重置待创始人书面批准。
 - **详细任务与验收**：已完成证据见 `docs/TASKS.md`、`docs/PROGRESS.md`、`docs/evidence/`；剩余任务见 `docs/M4_TASKS.md` 与 `docs/TASKS.md` 文末「M4 / V1.0 剩余任务」。
 
@@ -65,7 +65,7 @@
 - **P2 商业化预留（需创始人批准 + 法务/平台政策审核，默认关闭）**：`M4-B20` 会员/订阅/广告框架 + `M4-B21` 第三方接入骨架 + `M4-F11` 后台占位与受控开关
 - **运维收尾**：OPS-F08 已完成最新 main 构建部署、宝箱池启用与 390×844 浏览器验收（11 路由 88 断言 PASS）
 - **更早遗留**：M3 `A08` 真机端到端（BLOCKED）、`A09` 汇总（**DONE**）、`R03` 正式域名 HTTPS（TODO）、`R04` 生产 PostgreSQL 与备份演练（TODO）
-- **正式发布待批准**：见 `docs/V1_LAUNCH_APPLICATION.md`（正式发布、切域名、生产 PostgreSQL、商业化书面批准+法务审核、Bot Token 重置）；`APP_VERSION` 已于 2027-01-01 经创始人同意 bump 为 **`1.0.0`**（`CURRENT_STAGE=M4 / V1.0`；线上内测站在下次受控部署后显示 v1.0.0）
+- **正式发布待批准**：见 `docs/V1_LAUNCH_APPLICATION.md`（正式发布、切域名、生产 PostgreSQL、商业化书面批准+法务审核、Bot Token 重置）；`APP_VERSION` 已于 2027-01-01 经创始人同意 bump 为 **`1.0.0`** 并已随 OPS-F09 部署上线（`CURRENT_STAGE=M4 / V1.0`）
 
 ## 不做清单（全版本）
 真实资金投注/充值/提现/可交易奖励；虚假数据；未经批准的付费服务。商业化能力（会员/订阅/广告/第三方）未获书面批准与法务审核前一律保持 `enabled=false`。

@@ -61,7 +61,7 @@
 | `docs/ACCEPTANCE.md` | 内容为 V0.1 20 项历史验收清单 | 本批在顶部加注「V0.1 历史记录，最新见 M4_A07_ACCEPTANCE 等」，不改正文 |
 | `docs/PRODUCT_PRD.md`、`docs/ARCHITECTURE.md`、`docs/API_SPEC.md` | 标题仍写 V0.1，但 API_SPEC 已增量收录至 M4-B16（V1.0）；PRD/ARCHITECTURE 未覆盖 V1.0 全貌 | 仅提出建议：正式发布前由 Agent 01/02 统一升版或补充 V1.0 章节 |
 | `docs/LICENSE_AUDIT.md` | 标题 V0.1；依赖清单与当前 `package.json` 实测一致（无新增运行时依赖）；MPL-2.0（lightningcss）义务保留 | 仅建议：正式发布前重新生成 `pnpm licenses list` 快照并整理 NOTICE |
-| 版本号 `APP_VERSION = '0.2.0'` | 与 `CURRENT_STAGE = 'M4 / V1.0'` 不一致，`/api/status`、`/api/dsh/status`、Me 页均显示 v0.2.0 | **已处理（2027-01-01 后续批次）**：经创始人同意 bump 为 `1.0.0`，同步 10 个 `package.json`、测试断言、验收脚本与文档（决策 D-66）；本验收批次当时未改，未部署 |
+| 版本号 `APP_VERSION = '0.2.0'` | 与 `CURRENT_STAGE = 'M4 / V1.0'` 不一致，`/api/status`、`/api/dsh/status`、Me 页均显示 v0.2.0 | **已处理（2027-01-01 后续批次）**：经创始人同意 bump 为 `1.0.0`，同步 10 个 `package.json`、测试断言、验收脚本与文档（决策 D-66）；本验收批次当时未改；随后按受控流程 OPS-F09 部署上线，线上 `/api/status` 与公网已为 `1.0.0`（`docs/evidence/ops-f09/`） |
 
 ## 5. 缺口与风险（已同步 `docs/RISKS.md`）
 

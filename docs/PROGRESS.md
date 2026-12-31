@@ -2,6 +2,16 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-01 03:59 · OPS-F09：版本号 1.0.0 受控部署上线并验证（web 新主包 `index-BFuk4Y-E.js`）
+
+- 基线：`main` @ `5c9cc0c`（`APP_VERSION=1.0.0`；`CURRENT_STAGE=M4 / V1.0`）。受控流程：**干净 worktree** 从已提交 `5c9cc0c` 构建（避免把主工作区并行任务未提交的 `apps/web/src` 改版带入线上；部署产物 `newBadge|hotBadge` 扫描 0 命中），仅重启 API，bot 与 cloudflared 未动，未改 `.env`、线上 flag（23/23 保持）。
+- 备份（`.runtime/backups/`）：`dist-pre-v100-20270101-035513.tar.gz`（web+admin dist，90 entries，463,067 B）、`pglite-pre-v100-20270101-035513.tar.gz`（停旧 API 后一致性快照，6,534,450 B）、`git-commit-pre-v100-20270101-035513.txt`（`5c9cc0c`）。
+- 构建与替换：web `assets/index-BFuk4Y-E.js`（484.33 kB / gzip 156.90 kB，原 `index-DKoyJA3m.js`；`MePage-ZATBKU1X.js` 随 `APP_VERSION` 更新）、CSS `index-D6Ut7Q2S.css` 未变；admin `index-BGRfQryP.js` / `index-Bc306ciR.css` 未变（重新构建结果哈希一致）。旧 dist 先整体备份，再替换 `apps/web/dist`、`apps/admin/dist`。
+- 重启：仅停旧 API 进程链 95979/95992/96007/96013；`(nohup env pnpm_config_verify_deps_before_run=false pnpm start:api >> .runtime/api.log 2>&1 &)` 起新 API wrapper **12525** → pnpm 12541 → tsx 12556 → listener **12564**（`.runtime/api.pid=12525`）；bot（33909）与 cloudflared（63838/63841）未动、PID/etime 未变；启动无新迁移（schema 仍 `0020`），`devAuth:false`、`database:pglite`。
+- 验证（`docs/evidence/ops-f09/deploy-verification.txt`）：本地 `/api/health` 200 `version=1.0.0`；`/api/status` `version=1.0.0` / `stage=M4 / V1.0` / `schemaVersion=0020_v10_game_factory.sql` / `featureFlagsEnabled=23` / `tests 700/700` / `database healthy(pglite)` / `telegram connected live`；本地与公网 `https://www.hashtoy.shop` 的 `/api/health` 200、`/` 200（引用 `index-BFuk4Y-E.js` / `index-D6Ut7Q2S.css`）、`/admin/` 200（引用 `index-BGRfQryP.js` / `index-Bc306ciR.css`），新资产均 200；公网 `/api/status` 同步为 `version=1.0.0`；真实 Chrome headless 访问公网首页渲染出「HASH PLAY · v1.0.0」；匿名新端点 `/api/chests`、`/api/teams/me`、`/api/stages`、`/api/duels/me`、`/api/support/faq`、`/api/admin/risk/rules`、`/api/admin/factory/drafts`、`/api/dsh/status` 均 401；运行实例（pid 12564）启动后新增 58 行 API 日志，level 50/60 = 0、5xx = 0。
+- 说明：04:00 一次重复的 `pnpm start:api` 尝试因端口占用 `EADDRINUSE` 立即退出（pid 27375），未影响运行中的 12564，也未改任何数据；该失败仅在 `.runtime/api.log` 留下 pid 27375 的 level 50 记录，非运行实例错误。
+- 清理：`/tmp/hash-v100-build` worktree 已移除，`/tmp` 构建与旧 dist 临时目录已删除。收尾：更新 `docs/TASKS.md`（新增 OPS-F09 → DONE）、`docs/ROADMAP.md`、`docs/RISKS.md` R-24、`docs/CHANGELOG.md`、`docs/M4_A07_ACCEPTANCE.md`、`docs/V1_LAUNCH_APPLICATION.md` 并提交（未 push）。
+
 ## 2027-01-01 04:05 · 版本号升至 1.0.0（创始人同意；代码/配置/文档/测试断言同步，未部署）
 
 - 变更：`packages/shared-types/src/index.ts` `APP_VERSION` `0.2.0` → `1.0.0`（`CURRENT_STAGE` 保持 `M4 / V1.0`；`/api/status`、`/api/dsh/status`、Me 页与登录页自动同步）；根与 `apps/api`、`apps/bot`、`apps/web`、`apps/admin`、`database`、`packages/shared-types`、`packages/game-engine`、`packages/point-engine`、`packages/achievement-engine` 共 **10 个 `package.json`** `version` 升至 `1.0.0`；决策记录 `docs/DECISIONS.md` D-66。

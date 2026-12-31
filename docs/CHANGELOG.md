@@ -12,7 +12,11 @@
 
 ### Verification
 - `pnpm_config_verify_deps_before_run=false pnpm test`：71 文件 700 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0。
-- 仅版本常量/package.json/测试预期/文档变更；无接口、依赖、迁移或数据库改动；未部署、未触碰线上环境、未 push（线上内测站在下次受控部署后显示 v1.0.0）。
+- 仅版本常量/package.json/测试预期/文档变更；无接口、依赖、迁移或数据库改动。
+
+### Deployed（OPS-F09 · 2027-01-01 03:59）
+- 受控部署至内测站（`127.0.0.1:4000` / `https://www.hashtoy.shop`）：干净 worktree 从 `5c9cc0c` 构建，仅替换 dist 并重启 API（wrapper 12525 / listener 12564），bot 与 cloudflared 未动、未改 `.env` 与线上 flag；web 新主包 `index-BFuk4Y-E.js`（CSS 与 admin 哈希未变）。
+- 验证：本地与公网 `/api/health` 200 `version=1.0.0`；`/api/status` `version=1.0.0` / `stage=M4 / V1.0` / schema `0020` / flags 23 / tests 700/700；公网首页 Chrome 渲染「HASH PLAY · v1.0.0」；运行实例启动后 58 行日志 0 error / 0 5xx；证据 `docs/evidence/ops-f09/deploy-verification.txt`。未 push。
 
 ## [Unreleased] — 2027-01-01 · M4-A07 V1.0 完整交付验收（非真机 PASS / 真机 BLOCKED）+ M3 A09 汇总
 

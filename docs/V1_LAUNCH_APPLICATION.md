@@ -33,7 +33,7 @@
 - **Telegram Mini App**：`@hashtoy_bot` 菜单（HTTPS 入口 https://www.hashtoy.shop）
 - **公网内测站**：https://www.hashtoy.shop/ （Cloudflare 命名隧道 → 本机 `127.0.0.1:4000`）
 - **运营后台**：https://www.hashtoy.shop/admin/ （管理员凭据由 ALMA 本机 `.env` 保管，不入库、不进报告、不进聊天）
-- 当前运行：版本显示 `0.2.0`（已 bump 为 `1.0.0`，将在下一次受控部署后生效），阶段 `M4 / V1.0`，schema `0020_v10_game_factory.sql`，数据库 PGlite（`.pglite`），23/23 flag 开启，bot 长轮询 live。
+- 当前运行：版本显示 `1.0.0`（2027-01-01 OPS-F09 受控部署已生效），阶段 `M4 / V1.0`，schema `0020_v10_game_factory.sql`，数据库 PGlite（`.pglite`），23/23 flag 开启，bot 长轮询 live。
 
 ## 四、已知风险（详见 `docs/RISKS.md`）
 
@@ -42,7 +42,7 @@
 3. **无正式域名/托管/监控/生产 PostgreSQL（R-13/R-17/R-18，高）**：当前依赖本机进程 + Cloudflare 隧道 + PGlite 单文件；需批准的正式基础设施尚未实施。
 4. **回滚脚本限制（R-19，中）**：`rollback.sh` 固定端口、宽泛 `pkill`，Postgres 非 clean dump 不保证覆盖恢复；正式环境发布前需在目标机演练。
 5. **PG17 高吞吐分接口延迟（R-21，低）**：整体 P95 达标，3 个多查询读接口约 205–206ms，建议生产机复测。
-6. **版本号/文档口径（R-24，低）**：`APP_VERSION` 已于 2027-01-01 经创始人同意 bump 为 **`1.0.0`**（`CURRENT_STAGE=M4 / V1.0`，10 个 `package.json` 同步，仅代码/测试/文档变更，未部署）；剩余部分文档（PRD/ARCHITECTURE/LICENSE_AUDIT 标题）仍写 V0.1，正式发布前建议统一。
+6. **版本号/文档口径（R-24，低）**：`APP_VERSION` 已于 2027-01-01 经创始人同意 bump 为 **`1.0.0`** 并已按受控流程 OPS-F09 部署上线（线上显示 `v1.0.0`；`CURRENT_STAGE=M4 / V1.0`）；剩余部分文档（PRD/ARCHITECTURE/LICENSE_AUDIT 标题）仍写 V0.1，正式发布前建议统一。
 7. 合规/许可：lightningcss 为 MPL-2.0，对外分发需保留许可声明（`docs/LICENSE_AUDIT.md`）。
 
 ## 五、请创始人逐项批准

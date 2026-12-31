@@ -1,0 +1,15 @@
+# OPS-F09 部署验证 · 2027-01-01（Asia/Phnom_Penh）
+基线: main @ 5c9cc0c（APP_VERSION=1.0.0；CURRENT_STAGE=M4 / V1.0）
+构建: 干净 worktree 从 5c9cc0c 构建（未包含主工作区并行任务的未提交 apps/web/src 改动；构建产物 grep newBadge|hotBadge = 0）
+  web  : index-BFuk4Y-E.js (484.33 kB, gzip 156.90 kB) / index-D6Ut7Q2S.css（CSS 未变）
+  admin: index-BGRfQryP.js (348.80 kB, gzip 111.70 kB) / index-Bc306ciR.css（未变）
+备份: .runtime/backups/dist-pre-v100-20270101-035513.tar.gz（90 entries, 463,067 B）
+      pglite-pre-v100-20270101-035513.tar.gz（停 API 后一致性快照, 6,534,450 B）
+      git-commit-pre-v100-20270101-035513.txt（5c9cc0c）
+进程: 仅停旧 API 链 95979/95992/96007/96013；新 API wrapper 12525 / pnpm 12541 / tsx 12556 / listener 12564（.runtime/api.pid=12525）；bot 33909 与 cloudflared 63838/63841 未动
+本地: /api/health 200 version=1.0.0；/api/status version=1.0.0 stage=M4 / V1.0 schema=0020_v10_game_factory.sql featureFlagsEnabled=23 tests=700/700 database=healthy(pglite) telegram=connected live；/ 200 /admin/ 200；新资产 200（web index-BFuk4Y-E.js / MePage-ZATBKU1X.js / index-D6Ut7Q2S.css；admin index-BGRfQryP.js / index-Bc306ciR.css）
+公网: https://www.hashtoy.shop/api/health 200 version=1.0.0；/ 200（引用 index-BFuk4Y-E.js / index-D6Ut7Q2S.css）；/admin/ 200（引用 index-BGRfQryP.js / index-Bc306ciR.css）；公网资产均 200；/api/status version=1.0.0 stage=M4 / V1.0 flags 23 tests 700 telegram live
+浏览器: 真实 Chrome headless 访问公网首页渲染显示「HASH PLAY · v1.0.0」（DOM 4,936 B）
+门禁: 匿名 /api/chests /api/teams/me /api/stages /api/duels/me /api/support/faq /api/admin/risk/rules /api/admin/factory/drafts /api/dsh/status 均 401
+日志: 启动后新增 58 行，level 50/60 = 0，5xx = 0；无新迁移（schema 仍 0020）
+红线: 未改 .env / .pglite 内容 / 线上 flag（23/23 保持）/ bot / 隧道；仅替换 apps/web/dist 与 apps/admin/dist 并重启 API
