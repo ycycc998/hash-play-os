@@ -45,7 +45,7 @@
 ### 安全 / 许可
 
 - 对前端 dist、docs、.runtime 共 33 文件做本机实际秘密值扫描：0 命中；`git log --all -p` 也无当前秘密值；`git log --all -p -- .env` 输出 0 字节；`.env` 权限 0600 且 `git check-ignore .env` 命中。额外 `rg` 扫描前端四种敏感变量名无命中。范围仅本地可达历史及当前配置值，不能证明未知旧密钥或外部聊天无泄漏。
-- 本地 POST `/api/auth/dev` → 404。Helmet 头实测包含 HSTS、nosniff、no-referrer、SAMEORIGIN；代码显式关闭 CSP，后续评估 Telegram WebView 兼容加固。
+- 本地 POST `/api/auth/dev` → 404。Helmet 头实测包含 HSTS、nosniff、no-referrer、SAMEORIGIN；当时代码显式关闭 CSP；2026-12-31 M4-B22 已启用收紧后的 CSP（见 API_SPEC M4-B22）。
 - 全局限流头 limit=300、remaining=274；避免影响真实用户，未在运行实例打到 429；独立自动化限流 429 与 Retry-After 已通过。
 - `pnpm licenses list --json` 成功：328 条许可证包记录，含构建依赖 lightningcss 的 MPL-2.0；不再沿用“全部宽松”旧结论，详见 LICENSE_AUDIT.md。
 - `pnpm audit --prod --json` 成功：221 dependencies（213 普通 + 8 optional），info/low/moderate/high/critical 均 0。只代表采集时 registry 审计结果，不是绝对无漏洞保证。

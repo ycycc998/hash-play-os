@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { admins, featureFlags, riskAlerts, users } from '@hash-play/database';
+import { readdirSync } from 'node:fs';
+import { admins, featureFlags, MIGRATIONS_DIR, riskAlerts, users } from '@hash-play/database';
 import {
   TEST_ADMIN_PASSWORD,
   TEST_ADMIN_USERNAME,
@@ -14,6 +15,10 @@ import {
   type TestContext,
 } from './helpers';
 
+const LATEST_MIGRATION = readdirSync(MIGRATIONS_DIR)
+  .filter((name) => name.endsWith('.sql'))
+  .sort()
+  .at(-1)!;
 const DSH_TOKEN = 'dsh-readonly-token-test-0123456789';
 const DSH_AUTH = { authorization: `Bearer ${DSH_TOKEN}` };
 
@@ -94,7 +99,7 @@ describe('V1.0 M4-B19 DSH 只读监控（v10.dsh_status + DSH_READONLY_TOKEN）'
     expect(body).toMatchObject({
       status: 'ok',
       version: '0.2.0',
-      schemaVersion: '0018_v10_dsh_status.sql',
+      schemaVersion: LATEST_MIGRATION,
       database: { healthy: true, engine: 'pglite', pool: null },
       featureFlags: { total: 22, enabled: 1, pendingApproval: 1 },
       telegram: { mode: 'standby', connected: false, botUsername: 'hashtoy_bot' },
@@ -145,7 +150,7 @@ describe('V1.0 M4-B19 DSH 只读监控（v10.dsh_status + DSH_READONLY_TOKEN）'
     const res = await call('GET', '/api/status');
     expect(res.statusCode).toBe(200);
     const body = res.json();
-    expect(body.schemaVersion).toBe('0018_v10_dsh_status.sql');
+    expect(body.schemaVersion).toBe(LATEST_MIGRATION);
     expect(body.featureFlagsEnabled).toBe(1);
     expect(body).toMatchObject({
       version: '0.2.0',

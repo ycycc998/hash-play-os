@@ -9,6 +9,7 @@ import {
 } from '@hash-play/shared-types';
 import type { FastifyInstance, FastifyRequest, preHandlerHookHandler } from 'fastify';
 import type { AppContext } from '../context';
+import { routeRateLimit } from '../lib/route-rate-limits';
 import { parseOrThrow } from '../errors';
 import { makeAdminWriteGuard } from '../lib/admin-write';
 import { makeFeatureFlagGuard } from '../lib/feature-flags';
@@ -54,7 +55,7 @@ export function registerStageRoutes(
     return response;
   });
 
-  app.post(API_PATHS.stagePlay, { preHandler: [requireUser, requireFlag] }, async (req) => {
+  app.post(API_PATHS.stagePlay, { preHandler: [requireUser, requireFlag], config: { rateLimit: routeRateLimit('stagePlay', { byUser: true }) } }, async (req) => {
     const { no } = parseOrThrow(stageNoParamsSchema, req.params);
     const body = parseOrThrow(stagePlaySchema, req.body ?? {});
     const response: StagePlayResponse = await playStage(db, getAuthUser(req).user.id, no, body);

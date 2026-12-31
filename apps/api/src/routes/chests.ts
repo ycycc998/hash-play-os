@@ -8,6 +8,7 @@ import {
 } from '@hash-play/shared-types';
 import type { FastifyInstance, FastifyRequest, preHandlerHookHandler } from 'fastify';
 import type { AppContext } from '../context';
+import { routeRateLimit } from '../lib/route-rate-limits';
 import { parseOrThrow } from '../errors';
 import { makeAdminWriteGuard } from '../lib/admin-write';
 import { makeFeatureFlagGuard } from '../lib/feature-flags';
@@ -59,7 +60,7 @@ export function registerChestRoutes(
     return response;
   });
 
-  app.post(API_PATHS.chestOpen, { preHandler: [requireUser, requireFlag] }, async (req) => {
+  app.post(API_PATHS.chestOpen, { preHandler: [requireUser, requireFlag], config: { rateLimit: routeRateLimit('chestOpen', { byUser: true }) } }, async (req) => {
     const { code } = parseOrThrow(chestCodeParamsSchema, req.params);
     const body = parseOrThrow(chestOpenSchema, req.body ?? {});
     const response: ChestOpenResponse = await openChest(db, getAuthUser(req).user.id, code, body);

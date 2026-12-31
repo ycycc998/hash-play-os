@@ -46,6 +46,19 @@
 ### Verification
 - 新增 `tests/v10-dsh.test.ts` 5 项；全量 `pnpm test` 66 文件 672 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0；证据 `docs/evidence/m4-b19/verification.md`。未改运行库/线上服务/dist，未部署、未 push。
 
+## [Unreleased] — 2026-12-31 · V1.0 M4-B22 安全与性能后端加固（未部署）
+
+### Added
+- 迁移 `0019_perf_indexes.sql`：仅补 7 个查询索引（游戏历史/游标、通知、审计、活跃用户、会话清理）。
+- 游标分页：`/api/games/history`、`/api/admin/games/rounds` 支持 `cursor` 与 `nextCursor`（`(created_at,id)` 稳定键，非法 400）。
+- 会话清理：`cleanupSessions` + `pnpm sessions:cleanup` CLI（过期与超保留期已吊销会话，幂等）。
+- 路由分级限流（`@fastify/rate-limit` route config）：adminLogin 10/min、auth 30/min、gamesPlay/stagePlay/chestOpen 120/min、puzzleSubmit 30/min、duelCreate 60/min、teamCreate 30/min；已认证路由按用户计数。
+- CSP 收口：helmet 启用同源脚本/禁止 object/允许 Telegram frame-ancestor 的 CSP，关闭 `upgrade-insecure-requests`。
+- 压测脚本 `scripts/b22-load-check.ts`（`pnpm perf:check`）；新增 `tests/v10-b22.test.ts`（5）与 `tests/v10-verify-tamper.test.ts`（6）补齐 verify/trace 篡改 false 分支。
+
+### Verification
+- 定向 2 文件 11 passed；全量 `pnpm test` 68 文件 683 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0；`pnpm audit --prod` 0 high/critical（1 moderate）；100 并发内存压测 `/api/health` P95 14.5ms、`/api/status` P95 168.9ms、错误率 0%；证据 `docs/evidence/m4-b22/verification.md`。未部署、未 push。
+
 ## [1.0.0-alpha] — 2026-12-30 · V1.0 内测站部署与 v10 / v05 运营开关开启
 
 ### Deployment

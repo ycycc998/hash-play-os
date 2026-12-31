@@ -116,7 +116,23 @@ export async function createApp(options: CreateAppOptions = {}): Promise<AppBund
 
   // 安全响应头
   await app.register(helmet, {
-    contentSecurityPolicy: false,
+    // V1.0 M4-B22：CSP 收口（仅同源脚本/连接；Telegram WebView 允许作为 frame-ancestor；
+    // 关闭 upgrade-insecure-requests 以兼容本地 http 开发与隧道 http 场景）
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+        connectSrc: ["'self'"],
+        fontSrc: ["'self'", 'data:'],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+        frameAncestors: ["'self'", 'https://web.telegram.org', 'https://*.telegram.org'],
+        upgradeInsecureRequests: null,
+      },
+    },
     crossOriginResourcePolicy: { policy: 'same-site' },
   });
 

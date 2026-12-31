@@ -7,6 +7,7 @@ import { AppError } from '../errors';
 import { assertFeatureEnabled, GAME_FEATURE_FLAGS } from './features';
 import { handleGameRoundCompletedTx } from './points';
 import { trackEvent } from './events';
+import { encodeCursor, type Cursor } from '../lib/pagination';
 import { grantInviteActivationRewardTx } from './growth';
 
 export function roundView(row: typeof gameRounds.$inferSelect): GameRound {
@@ -82,11 +83,48 @@ export async function play(db: Db, userId: string, code: GameCode, body: PlayGam
     return { round: roundView(round), nextCommitment: commitmentView(next) };
   });
 }
-export async function history(db: Db, page: number, pageSize: number, game?: GameCode, userId?: string) {
-  const filter = and(userId ? eq(gameRounds.userId, userId) : undefined, game ? eq(gameRounds.gameCode, game) : undefined);
-  const [{ total }] = await db.select({ total: count() }).from(gameRounds).where(filter);
-  const rows = await db.select().from(gameRounds).where(filter).orderBy(desc(gameRounds.createdAt), desc(gameRounds.id)).limit(pageSize).offset((page - 1) * pageSize);
-  return { rows, total, page, pageSize };
+export async function history(
+  db: Db,
+  page: number,
+  pageSize: number,
+  game?: GameCode,
+  userId?: string,
+  cursor?: Cursor,
+) {
+  const baseFilter = and(
+    userId ? eq(gameRounds.userId, userId) : undefined,
+    game ? eq(gameRounds.gameCode, game) : undefined,
+  );
+  const [{ total }] = await db.select({ total: count() }).from(gameRounds).where(baseFilter);
+  if (cursor) {
+    // 游标模式：按 (created_at, id) 严格小于上一页末行，避免并发插入导致重复/漏行
+    const cursorCond = sql`(${gameRounds.createdAt}, ${gameRounds.id}) < (${cursor.createdAt.toISOString()}::timestamptz, ${cursor.id}::uuid)`;
+    const filter = baseFilter ? and(baseFilter, cursorCond) : cursorCond;
+    const fetched = await db
+      .select()
+      .from(gameRounds)
+      .where(filter)
+      .orderBy(desc(gameRounds.createdAt), desc(gameRounds.id))
+      .limit(pageSize + 1);
+    const hasMore = fetched.length > pageSize;
+    const rows = hasMore ? fetched.slice(0, pageSize) : fetched;
+    const last = rows[rows.length - 1];
+    const nextCursor = hasMore && last ? encodeCursor({ createdAt: last.createdAt, id: last.id }) : null;
+    return { rows, total, page, pageSize, nextCursor };
+  }
+  const rows = await db
+    .select()
+    .from(gameRounds)
+    .where(baseFilter)
+    .orderBy(desc(gameRounds.createdAt), desc(gameRounds.id))
+    .limit(pageSize)
+    .offset((page - 1) * pageSize);
+  // offset 模式也返回下一页游标（由本页末行编码），客户端可从任意一页切换到稳定游标模式
+  const last = rows[rows.length - 1];
+  const nextCursor = page * pageSize < total && rows.length === pageSize && last
+    ? encodeCursor({ createdAt: last.createdAt, id: last.id })
+    : null;
+  return { rows, total, page, pageSize, nextCursor };
 }
 export async function verify(db: Db, userId: string, id: string) {
   const [row] = await db.select().from(gameRounds).where(and(eq(gameRounds.id, id), eq(gameRounds.userId, userId)));
