@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { and, count, desc, eq, sql } from 'drizzle-orm';
 import { gameCommitments, gameModules, gameRounds, gameRuleVersions, userGameState, users, type Db } from '@hash-play/database';
-import { commitment, deriveRacingTrace, deriveRoll, evaluate, ruleDefinition, type GameCode } from '@hash-play/game-engine';
+import { GAME_CODES, commitment, deriveRacingTrace, deriveRoll, evaluate, ruleDefinition, type GameCode } from '@hash-play/game-engine';
 import type { GameModule, GameRound, PlayGameRequest } from '@hash-play/shared-types';
 import { AppError } from '../errors';
 import { assertFeatureEnabled, GAME_FEATURE_FLAGS } from './features';
@@ -25,7 +25,10 @@ export function commitmentView(row: typeof gameCommitments.$inferSelect) {
 }
 export async function modules(db: Db): Promise<GameModule[]> {
   const rows = await db.select().from(gameModules).orderBy(gameModules.sortOrder);
-  return rows.map(r => ({ ...r, code: r.code as GameCode, nameKey: `games.${r.code}.name`, rules: ruleDefinition(r.code as GameCode) }));
+  // 仅返回引擎白名单内（GAME_CODES）的模块；游戏工厂发布的新模块在引擎白名单扩展前不进入大厅/可玩列表
+  return rows
+    .filter((r) => (GAME_CODES as readonly string[]).includes(r.code))
+    .map(r => ({ ...r, code: r.code as GameCode, nameKey: `games.${r.code}.name`, rules: ruleDefinition(r.code as GameCode) }));
 }
 /** 用户行锁串行化跨游戏承诺、nonce 与幂等请求（不依赖进程内锁）。 */
 async function lockUser(db: Db, userId: string) {

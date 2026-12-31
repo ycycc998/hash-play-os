@@ -32,6 +32,7 @@ import { registerFeedbackRoutes } from './routes/feedback';
 import { registerSupportRoutes } from './routes/support';
 import { registerRiskRoutes } from './routes/risk';
 import { registerDshRoutes } from './routes/dsh';
+import { registerFactoryRoutes } from './routes/factory';
 import { RequestMetrics } from './lib/metrics';
 import { registerPuzzleRoutes } from './routes/puzzles';
 import { registerDuelRoutes } from './routes/duels';
@@ -301,6 +302,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<AppBund
   registerPointRoutes(app, ctx, requireUser, requireAdmin);
   registerStatusRoutes(app, ctx);
   registerDshRoutes(app, ctx);
+  registerFactoryRoutes(app, ctx, requireAdmin);
   registerAuthRoutes(app, ctx, requireUser);
   registerMeRoutes(app, ctx, requireUser);
   registerInviteRoutes(app, ctx, requireUser);

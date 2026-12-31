@@ -192,6 +192,28 @@ export const gameRuleVersions = pgTable('game_rule_versions', {
   rulesJson: jsonb('rules_json').$type<Record<string, unknown>>().notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
 }, t => [primaryKey({ columns: [t.gameCode, t.version] })]);
+/** V1.0 M4-B16：游戏工厂配置器草稿（白名单模板校验后发布为不可变 game_rule_versions） */
+export const gameFactoryDrafts = pgTable(
+  'game_factory_drafts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    gameCode: text('game_code').notNull(),
+    templateType: text('template_type').notNull(),
+    paramsJson: jsonb('params_json').$type<Record<string, unknown>>().notNull(),
+    status: text('status').notNull().default('draft'),
+    createdBy: uuid('created_by')
+      .notNull()
+      .references(() => admins.id),
+    approvedBy: uuid('approved_by').references(() => admins.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [
+    index('game_factory_drafts_status_created_idx').on(t.status, t.createdAt),
+    index('game_factory_drafts_code_idx').on(t.gameCode),
+  ],
+);
+
 export const gameCommitments = pgTable('game_commitments', {
   userId: uuid('user_id').primaryKey().references(() => users.id), serverSeed: text('server_seed').notNull(),
   serverSeedHash: text('server_seed_hash').notNull(), createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
@@ -940,7 +962,7 @@ export const schema = {
   userCosmetics,
   rewardItems,
   rewardRedemptions,
-  gameModules, gameRuleVersions, gameCommitments, userGameState, gameRounds,
+  gameModules, gameRuleVersions, gameFactoryDrafts, gameCommitments, userGameState, gameRounds,
   pointAccounts, pointLedger, taskDefinitions, userTaskProgress,
   users,
   inviteBindings,
@@ -997,4 +1019,5 @@ export type UserStagePlayRow = typeof userStagePlays.$inferSelect;
 export type ChestPoolRow = typeof chestPools.$inferSelect;
 export type ChestCommitmentRow = typeof chestCommitments.$inferSelect;
 export type UserChestOpeningRow = typeof userChestOpenings.$inferSelect;
+export type GameFactoryDraftRow = typeof gameFactoryDrafts.$inferSelect;
 export type AdminRole = 'super_admin' | 'operator' | 'viewer';

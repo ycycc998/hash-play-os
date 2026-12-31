@@ -5,10 +5,10 @@
 > 最近更新：2026-12-30（Asia/Phnom_Penh）
 >
 > **当前状态快照（2026-12-30）**：
-> - 代码：`main` @ `ec049bc`（PR #5 已合并，含 M4-B18/F10/B19）+ 本分支 M4-B22 安全与性能加固（未合并/未部署）；全量测试 **68 文件 683 passed / 0 failed / 0 skipped**；`pnpm typecheck` 退出 0；迁移至 `0019_perf_indexes.sql`；flag 22 个（`v10.risk` / `v10.dsh_status` 默认关闭）。
+> - 代码：`main` @ `133baa6`（PR #6 已合并，含 M4-B22）+ 本分支 M4-B16 游戏工厂 + M4-F09 后台页（未合并/未部署）；全量测试 **70 文件 695 passed / 0 failed / 0 skipped**；`pnpm typecheck` 退出 0；迁移至 `0020_v10_game_factory.sql`；flag 23 个（`v10.risk` / `v10.dsh_status` / `v10.factory` 默认关闭）。
 > - 内测站：`127.0.0.1:4000` / `https://www.hashtoy.shop` 运行 **M4-B15 构建**（2026-12-30 20:42，19 个 flag 已开启；种子宝箱池仍 `enabled=false` 待按需启用）。**M4-F08 团队/闯关/宝箱页与好友对战前端已合入 main，但尚未重新构建部署到内测站**。
-> - 已完成：V0.4（M4-A02 隔离验收 PASS）、V0.5 开发并上线（M4-A03 独立验收未做）、V1.0 的 M4-B13/B14/B15/B17/B18/B19（已合并 main）+ M4-B22（本分支，未部署）、M4-F07/F08/F10/F12（已合并 main，未部署）。
-> - 未完成：M4-B16、M4-B20–B21、M4-F09、M4-F11、M4-A04–A07（见文末「M4 / V1.0 剩余任务」）；M3 遗留 A08 真机 BLOCKED / A09 汇总 TODO；R03 正式域名 / R04 生产 PostgreSQL TODO。
+> - 已完成：V0.4（M4-A02 隔离验收 PASS）、V0.5 开发并上线（M4-A03 独立验收未做）、V1.0 的 M4-B13/B14/B15/B17/B18/B19/B22 与 M4-F07/F08/F10/F12（已合并 main，未部署）+ M4-B16 与 M4-F09（本分支，未部署）。
+> - 未完成：M4-B20–B21、M4-F11（需创始人批准 + 法务/平台政策审核，默认关闭）、M4-A04–A07 验收（见文末「M4 / V1.0 剩余任务」）；M3 遗留 A08 真机 BLOCKED / A09 汇总 TODO；R03 正式域名 / R04 生产 PostgreSQL TODO。
 > - 说明：下文历史批次标题中的「未部署」是该批次交付当时状态；内测站已部署至 M4-B15 构建（20:42），V1.0 之前部署记录见 `docs/PROGRESS.md`。
 
 ## Agent 01 · 后端 / 数据库 / 机器人 / 文档
@@ -303,16 +303,23 @@ M4-B19 验证实跑：定向 `tests/v10-dsh.test.ts` 5 passed；全量 `pnpm_con
 
 M4-B22 验证实跑：定向 `tests/v10-b22.test.ts` + `tests/v10-verify-tamper.test.ts` 2 文件 11 passed；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 68 文件 683 passed / 0 failed / 0 skipped（基线 632 + B17 7 + B18 5 + F10 23 + B19 5 + B22 11）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；`pnpm audit --prod` 0 high/critical；100 并发内存压测 PASS；未触碰线上 4000/`.env`/`.pglite`/`dist`/bot/隧道与线上开关；未部署、未 push。M4-B16、M4-B20–B21、M4-F09/F11、M4-A04 未做。
 
+## Agent 01 / 02 · M4 / V1.0 第八批（M4-B16 游戏工厂 API + M4-F09 后台配置器页，未部署）
+
+| ID | 任务 | 负责 | 状态 | 备注 |
+| --- | --- | --- | --- | --- |
+| M4-B16 | 游戏工厂配置器草稿/模板校验/发布 API（白名单模板，禁任意脚本执行） | Agent 01 | PASS（开发自测完成；Agent 03 独立验收未做） | 迁移 `0020_v10_game_factory.sql`（`game_factory_drafts` + seed `v10.factory` 默认 false）；4 种白名单模板（mod_bucket / range_split / wheel_sector / coin_flip）`.strict()` 校验 + 1000 样本边界模拟 + 全量可达性；脚本/原型污染/非等分参数 400 `FACTORY_CONFIG_INVALID`；`GET/POST /api/admin/factory/drafts`、`POST .../:id/validate`、`POST .../:id/publish`（仅 super_admin，需先校验，生成 `game_modules(enabled=false)` + 不可变 `game_rule_versions` 快照，目标已存在 409 `FACTORY_MODULE_EXISTS`）；审计 `draft_created`/`draft_validated`/`published`/`write_denied`；大厅 `modules()` 仅返回 `GAME_CODES` 白名单，历史局复算不受影响；`tests/v10-factory.test.ts` 5 项；证据 `docs/evidence/m4-b16-f09/verification.md` |
+| M4-F09 | 后台游戏工厂配置器 UI（模板表单、校验预览、仅 super_admin 可发布） | Agent 02 | PASS（开发自测完成；Agent 03 独立验收未做） | 后台 `/admin/factory`（`FactoryPage.tsx`，`v10.factory` 门禁与导航/懒加载路由）：结构化表单（无脚本/textarea 输入）创建 4 类模板草稿、校验、super_admin 二次确认发布并展示已发布模块（默认停用）；operator 不可发布并提示「仅超级管理员可发布」，viewer 只读零写；错误码 `FACTORY_CONFIG_INVALID`/`FACTORY_MODULE_EXISTS`/`FEATURE_DISABLED` 映射；`tests/admin/v10-factory.test.tsx` 6 项 + `tests/admin/v10-nav.test.tsx` 扩展游戏工厂显隐；证据 `docs/evidence/m4-b16-f09/verification.md` |
+
+M4-B16 / M4-F09 验证实跑：定向 3 文件 16 passed（后端 factory 5 + admin factory 6 + admin nav 5）；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 70 文件 695 passed / 0 failed / 0 skipped（基线 632 + B17 7 + B18 5 + F10 23 + B19 5 + B22 11 + B16/F09 12）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；未触碰线上 4000/`.env`/`.pglite`/`dist`/bot/隧道与线上开关；未部署、未 push。剩余：M4-B20–B21 + M4-F11（需批准）、M4-A04–A07 验收。
+
 ## M4 / V1.0 剩余任务（未开始，迁自 docs/M4_TASKS.md）
 
 > 规格见 `docs/M4_SPEC.md` 第 6 节；任务拆分与依赖见 `docs/M4_TASKS.md`。商业化/第三方/正式发布项需创始人书面批准 + 法务/平台政策审核，默认关闭。
 
 | ID | 任务 | 负责 | 状态 | 备注 |
 | --- | --- | --- | --- | --- |
-| M4-B16 | 游戏工厂配置器（`game-factory`）草稿/模板校验/发布 API（仅白名单模板，禁任意脚本执行） | Agent 01 | TODO | P2；前置 M4-B13；非法脚本/原型污染/非等分参数 400；发布限 super_admin，生成不可变规则版本；见 M4_SPEC 6.7 |
 | M4-B20 | 会员权益（`membership`）、合规订阅（`subscription`）、广告管理（`ads`）框架与默认关门禁 API | Agent 01 | TODO | P2；**需创始人批准 + 法务/平台政策审核，默认关闭**；未批准/flag 关全部 403，不接真实支付 SDK；见 M4_SPEC 6.8–6.10 |
 | M4-B21 | 第三方游戏接入规范骨架（`third_party_apps` / 一次性票据 / HMAC 回调限额，严禁资金/扣分） | Agent 01 | TODO | P2；**需创始人批准 + 供应商安全/合规审核，默认关闭**；非白名单 origin 拒绝、错签/过期票据 401、单应用日发 HP 封顶；见 M4_SPEC 6.14 |
-| M4-F09 | 后台游戏工厂配置器 UI（模板表单、校验预览、仅 super_admin 可发布） | Agent 02 | TODO | P2；依赖 M4-B16；无脚本输入框、发布前二次确认、operator/viewer 不可发布 |
 | M4-F11 | 后台会员/订阅/广告/第三方接入占位与受控开关页（未批准仅展示「需审批，默认关闭」，不加载外部 SDK） | Agent 02 | TODO | P2；依赖 M4-B20/B21；**需批准 + 法务审核，默认关闭** |
 | M4-A04 | V1.0 扩展玩法、客服与风控独立验收（并发/复算/越权/XSS/禁词扫描） | Agent 03 | TODO | P0；依赖 M4-B13–B18、M4-F07–F10；全量测试与隔离浏览器验收通过 |
 | M4-A05 | 商业化默认关闭与第三方安全红线审查（未获批时入口/SDK/API 必须关闭与 403） | Agent 03 | TODO | P0；依赖 M4-B20/B21/F11；**审查结论呈创始人** |

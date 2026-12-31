@@ -983,3 +983,33 @@ interface EquippedCosmetics { avatar: string | null; frame: string | null; badge
 - 清理 CLI：`pnpm sessions:cleanup`（`apps/api/src/cli/cleanup-sessions.ts`；可用 `SESSION_REVOKED_RETENTION_DAYS` 0–3650 默认 7）；删除 `expires_at < now()` 的过期会话与 `revoked_at` 超过保留期的已吊销会话，不触碰用户/积分等业务数据，可重复执行。
 - `GET /api/games/rounds/:id/verify` 与 `GET /api/games/racing/rounds/:id/trace` 篡改 `serverSeedHash/serverSeed/roll/hit/clientSeed` 的 `false` 分支已由 `tests/v10-verify-tamper.test.ts` 集成覆盖（`game_rounds` 仍由只追加触发器保护）。
 - 压测脚本：`pnpm perf:check`（`scripts/b22-load-check.ts`，默认内存 PGlite `/api/health` 与 `/api/status` 各 100 并发；支持 `BASE_URL` 指向隔离实例）。
+
+## V1.0 第八批后端（M4-B16，游戏工厂配置器，未部署）
+
+> 受 `v10.factory` 门禁（`0020_v10_game_factory.sql` 种子默认 `enabled=false`、`requires_approval=false`）。全部管理端接口需管理员 token（用户 token/未登录 `401`）且受 flag 门禁（关闭 `403 FEATURE_DISABLED`）。**仅白名单结构化模板参数，无任意脚本执行、无赔率/投注/资金字段**。新增错误码：`FACTORY_CONFIG_INVALID`(400)、`FACTORY_MODULE_EXISTS`(409)；复用 `NOT_FOUND`(404)、`ADMIN_FORBIDDEN`(403)、`FEATURE_DISABLED`(403)。
+
+### 草稿模型
+
+- `game_factory_drafts`：`id` uuid PK、`game_code`（`^[a-z][a-z0-9_]{2,31}$`）、`template_type ∈ mod_bucket|range_split|wheel_sector|coin_flip`、`params_json`（object）、`status ∈ draft|validated|published|archived`、`created_by`/`approved_by`（FK admins）、`created_at`/`updated_at`；索引 `(status, created_at DESC)`、`(game_code)`。
+- 白名单模板参数（全部 `.strict()` 拒绝多余字段；任何键/值不得含 `<`、`>`、`javascript:`、`__proto__`/`prototype`/`constructor` 等脚本/原型链内容；选项为 `^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$` 唯一令牌）：
+  - `mod_bucket`：`{ modulus: int 2–16, options: string[]（长度=modulus） , nameKey?, summaryKey?, sortOrder? 0–9999, version? 1–1000000 }`
+  - `range_split`：`{ boundaries: int[]（1–9999 严格递增，1–15 个）, options: string[]（长度=boundaries+1） , 公共可选字段 }`
+  - `wheel_sector`：`{ sectors: string[]（2–16 个） , 公共可选字段 }`
+  - `coin_flip`：`{ options: [string, string]（2 个唯一令牌） , 公共可选字段 }`
+  - 公共可选 `nameKey/summaryKey` 匹配 `^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$`。
+- 校验语义：zod strict + 数量/唯一/递增/等分检查 + 1000 样本边界模拟 + 0–9999 全量可达性覆盖（任一 option 不可达即拒绝）；任何不合法返回 `400 FACTORY_CONFIG_INVALID`（Fastify secure-json-parse 对含 `__proto__` 的 JSON 请求在路由前以 `400 BAD_REQUEST` 拒绝）。
+- 发布：仅 `super_admin`；要求草稿状态为 `validated`（先校验后发布，未校验 `400 FACTORY_CONFIG_INVALID`）；目标 `game_modules.code` 不存在（已存在 `409 FACTORY_MODULE_EXISTS`）；事务内插入 `game_modules`（`enabled=false`、`rules_version=params.version??1`、`sort_order=params.sortOrder??100`、`name=params.nameKey??gameCode`）与 `game_rule_versions` 不可变快照（`{ derivation:'hmac-sha256-first8-mod10000-v1', templateType, options, summaryKey, nameKey, templateParams }`，受既有 `game_history_immutable` 触发器保护），草稿置 `published` 并记 `approved_by`。新模块默认停用且未进入引擎 `GAME_CODES` 白名单前不会出现在 `/api/games` 大厅（避免历史/现网复算受影响）。
+
+### 接口
+
+| 方法与路径 | 请求 / 响应 | 权限 |
+| --- | --- | --- |
+| `GET /api/admin/factory/drafts` | `AdminGameFactoryDraftsResponse = { items: AdminGameFactoryDraftItem[] }`（按 `createdAt DESC, id DESC`） | 全部管理员 + flag |
+| `POST /api/admin/factory/drafts` | 严格 `{ gameCode, templateType, params }` → `201 { draft: AdminGameFactoryDraftItem }`（`status='draft'`）；非法配置 `400 FACTORY_CONFIG_INVALID`；审计 `admin.factory.draft_created` | super_admin/operator + flag（viewer 先审计 `admin.factory.write_denied` 再 `403 ADMIN_FORBIDDEN`） |
+| `POST /api/admin/factory/drafts/:id/validate` | 空 body → `200 { draft }`（`status='validated'`，写 `admin.factory.draft_validated` 含 `simulationSamples:1000`）；未知/非法 uuid `404 NOT_FOUND`/`400 VALIDATION_ERROR`；已发布/归档 `409 FACTORY_CONFIG_INVALID` | super_admin/operator + flag（viewer 拒绝审计） |
+| `POST /api/admin/factory/drafts/:id/publish` | 空 body → `200 { draft, module: FactoryPublishedModule }`（`{ code, name, enabled:false, rulesVersion, sortOrder }`）；仅 super_admin（operator/viewer 先审计 `admin.factory.write_denied` meta.action='publish' 再 `403 ADMIN_FORBIDDEN`）；审计 `admin.factory.published` | 仅 super_admin + flag |
+
+### Agent 02 交接（M4-F09 已随本批完成）
+
+- 后台 `/admin/factory`（`FactoryPage.tsx`，`v10.factory` 门禁、导航按 flag 显隐）：结构化表单（无脚本/textarea 输入）创建草稿、校验、super_admin 二次确认发布并展示已发布模块；viewer 只读。
+- 与草案差异（如实记录）：迁移编号顺延 `0020_v10_game_factory.sql`（草案 `0006`）；发布创建新 `game_modules` 行（默认停用）而非激活已有游戏，`FACTORY_MODULE_EXISTS` 对应目标模块已存在；新增 `admin.factory.draft_created/draft_validated/published/write_denied` 审计动作。

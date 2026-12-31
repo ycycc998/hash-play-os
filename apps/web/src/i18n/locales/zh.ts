@@ -1037,6 +1037,8 @@ const zh = {
     RISK_ALERT_NOT_FOUND: '未找到该风控告警',
     DSH_UNAUTHORIZED: 'DSH 只读凭据无效或缺失',
     DSH_DISABLED: 'DSH 只读监控未开启',
+    FACTORY_CONFIG_INVALID: '游戏工厂配置无效，请检查模板参数',
+    FACTORY_MODULE_EXISTS: '该游戏模块编码已存在',
     BAD_REQUEST: '请求有误，请检查后重试',
     VALIDATION_ERROR: '提交的内容不符合要求，请检查后重试',
     NOT_FOUND: '内容不存在或已被移除',

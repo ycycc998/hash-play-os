@@ -20,6 +20,7 @@ import {
   TrendingUp,
   Trophy,
   Users,
+  Wrench,
 } from 'lucide-react';
 import { BrandMark } from '@admin/components/BrandMark';
 import { Badge } from '@admin/components/ui/badge';
@@ -48,6 +49,7 @@ const NAV_ITEMS = [
   { to: '/feedback', label: '用户反馈', icon: MessageSquare, end: false, flag: 'v05.feedback' },
   { to: '/support', label: '客服中心', icon: Headset, end: false, flag: 'v10.support' },
   { to: '/risk', label: '风控审计', icon: AlertTriangle, end: false, flag: 'v10.risk' },
+  { to: '/factory', label: '游戏工厂', icon: Wrench, end: false, flag: 'v10.factory' },
   { to: '/audit-logs', label: '审计日志', icon: ScrollText, end: false },
 ] as const;
 
@@ -70,6 +72,7 @@ function currentTitle(pathname: string): string {
   if (pathname.startsWith('/feedback')) return '用户反馈';
   if (pathname.startsWith('/support')) return '客服中心';
   if (pathname.startsWith('/risk')) return '风控审计';
+  if (pathname.startsWith('/factory')) return '游戏工厂';
   if (pathname.startsWith('/audit-logs')) return '审计日志';
   return '仪表盘';
 }
