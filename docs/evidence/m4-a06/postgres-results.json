@@ -1,0 +1,278 @@
+{
+  "generatedAt": "2026-12-31T20:18:58.268Z",
+  "postgresVersion": "PostgreSQL 17.12 on aarch64-apple-darwin20.0.0, compiled by clang version 20.1.8, 64-bit",
+  "migrations": {
+    "totalFiles": 21,
+    "appliedInMigrationsTable": 21,
+    "firstRun": "run1 (1049ms): [db:migrate] applied: 0000_init.sql, 0001_games.sql, 0002_points.sql, 0003_feature_flags.sql, 0004_v04_games.sql, 0005_v05_growth.sql, 0006_v05_growth_events.sql, 0007_v05_growth_rewards.sql, 0008_v05_growth_funnel.sql, 0009_v04_achievements.sql, 0010_v04_cosmetics.sql, 0011_v04_rewards.sql, 0012_v05_crm_ops.sql, 0013_v10_social_factory.sql, 0014_v10_duel.sql, 0015_v10_team_stages_chest.sql, 0016_v10_support_tickets.sql, 0017_v10_risk_audit.sql, 0018_v10_dsh_status.sql, 0019_perf_indexes.sql, 0020_v10_game_factory.sql (driver=postgres)",
+    "secondRun": "run2 (553ms): [db:migrate] up to date (driver=postgres)"
+  },
+  "backup": {
+    "metaLine": "pg_dump 146ms backup.sql=121888 bytes backup.sql.gz=17379 bytes sha256=dd5ec5b0414ebb244d4c7b199be187c2bb551c92d373ab3dda49d88e70921f87",
+    "plainBytes": 121888,
+    "gzBytes": 17379,
+    "sha256": "dd5ec5b0414ebb244d4c7b199be187c2bb551c92d373ab3dda49d88e70921f87"
+  },
+  "restore": "psql restore 270ms stderr_lines=0",
+  "countsBefore": [
+    "_migrations=21",
+    "users=1",
+    "sessions=1",
+    "game_rounds=1",
+    "game_commitments=1",
+    "point_ledger=2",
+    "feature_flags=23",
+    "audit_logs=1",
+    "feedback_tickets=0",
+    "notifications=0"
+  ],
+  "countsAfter": [
+    "_migrations=21",
+    "users=1",
+    "sessions=1",
+    "game_rounds=1",
+    "game_commitments=1",
+    "point_ledger=2",
+    "feature_flags=23",
+    "audit_logs=1",
+    "feedback_tickets=0",
+    "notifications=0"
+  ],
+  "verify": "VERIFY OK health=200 me=200 roundFound=true schemaVersion=0020_v10_game_factory.sql engine=postgres",
+  "restoredHealthHttp": "200",
+  "sourceHealth": {
+    "status": "ok",
+    "service": "hash-play-api",
+    "version": "0.2.0",
+    "database": "ok",
+    "timestamp": "2026-12-31T20:17:52.041Z"
+  },
+  "restoredStatus": {
+    "version": "0.2.0",
+    "stage": "M2 / V0.2",
+    "tasks": {
+      "total": 99,
+      "done": 87,
+      "inProgress": 0,
+      "failed": 0,
+      "blocked": 1,
+      "todo": 11
+    },
+    "tests": {
+      "available": true,
+      "total": 700,
+      "passed": 700,
+      "failed": 0,
+      "generatedAt": "2026-12-31T20:05:06.670Z"
+    },
+    "uptimeSeconds": 1,
+    "telegram": {
+      "connected": false,
+      "botUsername": "hashtoy_bot",
+      "mode": "standby"
+    },
+    "database": {
+      "healthy": true,
+      "engine": "postgres"
+    },
+    "lastRelease": {
+      "tag": null,
+      "publishedAt": null
+    },
+    "schemaVersion": "0020_v10_game_factory.sql",
+    "featureFlagsEnabled": 0,
+    "generatedAt": "2026-12-31T20:17:57.096Z"
+  },
+  "loadPg17": {
+    "label": "pg17",
+    "generatedAt": "2026-12-31T20:18:28.844Z",
+    "baseUrl": "http://127.0.0.1:4011",
+    "concurrency": 100,
+    "targetDurationMs": 30000,
+    "actualDurationMs": 30034,
+    "totalRequests": 34478,
+    "throughputRps": 1148,
+    "errors": 0,
+    "errorRatePct": 0,
+    "overall": {
+      "count": 34478,
+      "avgMs": 87,
+      "p50Ms": 82.8,
+      "p95Ms": 167.2,
+      "p99Ms": 213.9,
+      "maxMs": 305.4
+    },
+    "statusHistogram": {
+      "200": 34478
+    },
+    "thresholds": {
+      "errorRatePctLt": 0.5,
+      "p95MsLt": 200
+    },
+    "pass": {
+      "overall": true,
+      "p95": true,
+      "errorRate": true,
+      "perEndpoint": false
+    },
+    "perEndpoint": [
+      {
+        "name": "GET /api/health",
+        "requests": 2653,
+        "errors": 0,
+        "errorRatePct": 0,
+        "count": 2653,
+        "avgMs": 16.3,
+        "p50Ms": 14.4,
+        "p95Ms": 29.2,
+        "p99Ms": 42.8,
+        "maxMs": 89.4
+      },
+      {
+        "name": "GET /api/status",
+        "requests": 2653,
+        "errors": 0,
+        "errorRatePct": 0,
+        "count": 2653,
+        "avgMs": 45.2,
+        "p50Ms": 41.8,
+        "p95Ms": 74.9,
+        "p99Ms": 100.9,
+        "maxMs": 145.2
+      },
+      {
+        "name": "GET /api/me",
+        "requests": 2652,
+        "errors": 0,
+        "errorRatePct": 0,
+        "count": 2652,
+        "avgMs": 72.8,
+        "p50Ms": 69.5,
+        "p95Ms": 117.1,
+        "p99Ms": 154.1,
+        "maxMs": 193.8
+      },
+      {
+        "name": "GET /api/features",
+        "requests": 2652,
+        "errors": 0,
+        "errorRatePct": 0,
+        "count": 2652,
+        "avgMs": 72.8,
+        "p50Ms": 69.4,
+        "p95Ms": 117.5,
+        "p99Ms": 154.1,
+        "maxMs": 191.8
+      },
+      {
+        "name": "GET /api/games",
+        "requests": 2652,
+        "errors": 0,
+        "errorRatePct": 0,
+        "count": 2652,
+        "avgMs": 72.9,
+        "p50Ms": 69.4,
+        "p95Ms": 117.6,
+        "p99Ms": 154.4,
+        "maxMs": 191.7
+      },
+      {
+        "name": "GET /api/notifications",
+        "requests": 2652,
+        "errors": 0,
+        "errorRatePct": 0,
+        "count": 2652,
+        "avgMs": 88.3,
+        "p50Ms": 85.3,
+        "p95Ms": 141,
+        "p99Ms": 182.5,
+        "maxMs": 230.7
+      },
+      {
+        "name": "GET /api/games/history",
+        "requests": 2652,
+        "errors": 0,
+        "errorRatePct": 0,
+        "count": 2652,
+        "avgMs": 88.6,
+        "p50Ms": 86,
+        "p95Ms": 140.5,
+        "p99Ms": 182.1,
+        "maxMs": 237.8
+      },
+      {
+        "name": "GET /api/puzzles/today",
+        "requests": 2652,
+        "errors": 0,
+        "errorRatePct": 0,
+        "count": 2652,
+        "avgMs": 131.2,
+        "p50Ms": 129.1,
+        "p95Ms": 205.1,
+        "p99Ms": 246.3,
+        "maxMs": 304.4
+      },
+      {
+        "name": "GET /api/duels/me",
+        "requests": 2652,
+        "errors": 0,
+        "errorRatePct": 0,
+        "count": 2652,
+        "avgMs": 102.4,
+        "p50Ms": 100,
+        "p95Ms": 160.4,
+        "p99Ms": 202.3,
+        "maxMs": 254.3
+      },
+      {
+        "name": "GET /api/teams/me",
+        "requests": 2652,
+        "errors": 0,
+        "errorRatePct": 0,
+        "count": 2652,
+        "avgMs": 102.3,
+        "p50Ms": 100,
+        "p95Ms": 161,
+        "p99Ms": 204.5,
+        "maxMs": 253.5
+      },
+      {
+        "name": "GET /api/stages",
+        "requests": 2652,
+        "errors": 0,
+        "errorRatePct": 0,
+        "count": 2652,
+        "avgMs": 132,
+        "p50Ms": 130.2,
+        "p95Ms": 205.9,
+        "p99Ms": 246.7,
+        "maxMs": 305.4
+      },
+      {
+        "name": "GET /api/chests",
+        "requests": 2652,
+        "errors": 0,
+        "errorRatePct": 0,
+        "count": 2652,
+        "avgMs": 131.9,
+        "p50Ms": 129.9,
+        "p95Ms": 206.2,
+        "p99Ms": 250.2,
+        "maxMs": 300.9
+      },
+      {
+        "name": "GET /api/support/faq",
+        "requests": 2652,
+        "errors": 0,
+        "errorRatePct": 0,
+        "count": 2652,
+        "avgMs": 74.9,
+        "p50Ms": 71.4,
+        "p95Ms": 120.1,
+        "p99Ms": 156.1,
+        "maxMs": 199.7
+      }
+    ],
+    "sampleErrors": []
+  }
+}

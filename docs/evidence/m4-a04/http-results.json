@@ -1,0 +1,63 @@
+{
+  "generatedAt": "2026-12-31T20:12:36.275Z",
+  "base": "http://127.0.0.1:4010",
+  "total": 9,
+  "passed": 9,
+  "failed": 0,
+  "checks": [
+    {
+      "id": "A04-FLAGS",
+      "name": "V1.0 新 flag 默认 false；全部用户/管理端接口 flag 关闭返回 403 FEATURE_DISABLED；未登录/跨身份 401",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "A04-RACING",
+      "name": "哈希赛车：模块双层门禁、承诺-揭示独立复算（含逐帧轨迹）、verify、幂等与冲突、跨用户 404",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "A04-PUZZLE",
+      "name": "每日解谜：响应零答案、独立暴力求解、错答计次/用尽 409、并发正确仅 1 次发奖且 +3HP/+8XP 仅一次",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "A04-DUEL",
+      "name": "好友对战：禁自战、并发加入仅 1 人成功、双 seed 独立复算、固定参与奖励无扣除/无转移、幂等、取消权限、同对手日限 3 局",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "A04-TEAM",
+      "name": "团队挑战：队名敏感词/长度校验、并发加入仅 1 人成功、单人限 1 队、进度按真实轮次、并发领取仅 1 次 +5HP/+10XP、离队/散队",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "A04-STAGES",
+      "name": "哈希闯关：顺序解锁 STAGE_LOCKED、承诺-揭示独立复算与 verify、幂等/冲突、跨用户 404、日限并发仅 3 次成功、通关领取仅一次并解锁下一关",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "A04-CHEST",
+      "name": "探索宝箱：公开概率表严格 100%、配置错误 400/DB 触发器兜底、免费开箱独立复算、幂等/冲突、承诺校验、冷却与日限并发仅成功 1 次、装饰掉落",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "A04-SUPPORT",
+      "name": "客服中心：FAQ、纯文本 XSS 原样存储、跨用户 404、多轮回复写 support_reply 通知与审计（不含正文）、关闭工单 409、viewer 只读并审计",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "A04-RISK",
+      "name": "风控审计：4 条 alert_only 规则、真实事故事件触发告警（高频邀请/解谜异常/后台越权写拒绝）、去重、处置写审计且不复制 evidence、viewer/operator 权限、不自动封禁",
+      "pass": true,
+      "detail": "ok"
+    }
+  ]
+}

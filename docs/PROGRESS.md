@@ -2,6 +2,14 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-01 03:19 · M4-A04 与 M4-A06 独立验收 PASS（隔离环境，未触碰线上）
+
+- 范围：Agent 03 独立重跑 M4-A04（V1.0 扩展玩法/客服/风控）与 M4-A06（DSH 接口安全、100 并发压测、独立 PostgreSQL 17 备份恢复演练）；不采信开发自报数字，不修改产品代码/测试/迁移。
+- 基线回归：`pnpm_config_verify_deps_before_run=false pnpm test` → **71 文件 700 passed / 0 failed / 0 skipped**；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0。
+- M4-A04（PASS）：隔离 `127.0.0.1:4010` + `artifacts/tmp-pglite-a04`（显式合成 env，不读取 `.env`）运行 `artifacts/m4-a04/http-checks.ts`，9/9 检查组 PASS：flag 默认关闭全部 403/401；哈希赛车承诺-揭示与 5×12 帧轨迹独立复算一致；每日解谜响应零答案、独立暴力求解、8 并发正确仅 1 次发奖（+3HP/+8XP）其余 409；好友对战 8 并发加入仅 1 成功、双 seed 独立复算、双方固定 +1HP/+2XP、无扣除/转移、同对手日限 3 局；团队 8 并发加入仅 1 成功、单人限 1 队、6 并发领取仅 1 次 +5HP/+10XP；闯关 `STAGE_LOCKED`、承诺-揭示复算/verify、5 并发挑战 3 成功 2 日限、通关领取仅一次并解锁下一关；宝箱公开概率和严格 100%、错误 400/DB 触发器兜底、冷却与日限 6 并发各仅 1 成功、装饰掉落；客服跨用户 404、关闭工单 409、回复写 `support_reply` 与审计（不含正文）、viewer 只读并审计；风控 3 类真实事实触发告警（高频邀请/解谜异常/后台越权写拒绝）、去重、处置写审计且不复制 evidence、不自动封禁。真实 Chrome headless 390×844 浅/深色 7 路由（大厅/赛车/解谜/对战/团队/闯关/宝箱）溢出 0、页面 JS error 0、客服页 XSS 纯文本断言通过（3/3 检查 41 断言），截图 4 张存 `docs/evidence/m4-a04/`。禁词扫描：web/admin 0 命中，api 仅敏感词黑名单定义 1 行（附注）。详见 `docs/M4_A04_ACCEPTANCE.md`。
+- M4-A06（PASS）：DSH `GET /api/dsh/status` 无/错/用户与管理员会话 token 均 401 `DSH_UNAUTHORIZED`、flag 关 403 `DSH_DISABLED`、正确 token 200（23 字段白名单零密钥/PII/`serverSeed`），隔离库删表模拟 DB 异常返回 503 degraded；100 并发 × 30s 隔离压测：PGlite 25,128 请求 / 0 错误 / 整体 P95 163.6ms，PostgreSQL 17 34,478 请求 / 0 错误 / 整体 P95 167.2ms（均达标；PG17 分接口 3 项约 205–206ms 记 R-21）；独立 PostgreSQL **17.12**（`/tmp` 原生实例 127.0.0.1:55438，因 Docker Desktop 手动暂停未改动 Docker）迁移 0000→0020 共 21 文件（1,049ms，重跑 553ms up to date）、`pg_dump` 146ms / 121,888 bytes（gzip 17,379 bytes）、`psql` 恢复 270ms、10 表行数一致、恢复库 `/api/health` 200 且备份前会话与战绩找回；已停临时进程并清理容器/临时库。详见 `docs/M4_A06_ACCEPTANCE.md`。
+- 收尾：临时 4010/4011/55438 进程与临时 PGlite/PG 数据目录、`/tmp` 临时构建与工具目录已清理；未触碰线上 `4000`/`.pglite`/`dist`/`.env`/bot/隧道与线上开关；未 push；新增 RISKS R-21/R-22（非阻塞观察项）。
+
 ## 2027-01-01 02:52 · 首页恢复 rhinoxcoin 外部链接卡片（与游戏大厅同卡样式）并部署内测站
 
 - 背景：按创始人要求，在首页游戏大厅卡片下方恢复外部链接卡片 `https://www.rhinoxcoin.com`，外观与游戏大厅卡片完全一致，并按 `docs/DESIGN_SYSTEM.md`（Apple HIG）检查首页结构。

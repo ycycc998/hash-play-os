@@ -1,0 +1,61 @@
+{
+  "generatedAt": "2026-12-31T20:15:35.064Z",
+  "total": 3,
+  "passed": 3,
+  "failed": 0,
+  "checks": [
+    {
+      "id": "A06-DSH-AUTH",
+      "name": "DSH 鉴权：无 token / 错 token / 用户或管理员会话 token 均 401；正确 token 但 flag 关闭 403 DSH_DISABLED",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "A06-DSH-200",
+      "name": "正确 token + flag 开启：200，响应字段白名单/真实采样，零密钥/PII/serverSeed",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "A06-DSH-503",
+      "name": "DB 异常：统计查询失败返回 503 { status: degraded, database: error, generatedAt }（隔离库模拟）",
+      "pass": true,
+      "detail": "ok"
+    }
+  ],
+  "responseSummary": {
+    "status": "ok",
+    "version": "0.2.0",
+    "stage": "M2 / V0.2",
+    "schemaVersion": "0020_v10_game_factory.sql",
+    "uptimeSeconds": 1,
+    "database": {
+      "healthy": true,
+      "engine": "pglite",
+      "pool": null
+    },
+    "metrics": {
+      "windowSeconds": 300,
+      "requestCount": 12,
+      "p95LatencyMs": 28,
+      "error5xxCount": 0
+    },
+    "featureFlags": {
+      "total": 23,
+      "enabled": 1,
+      "pendingApproval": 1
+    },
+    "activity24h": {
+      "activeUsers": 1,
+      "newUsers": 1,
+      "gameRounds": 0,
+      "openRiskAlerts": 0
+    },
+    "telegram": {
+      "mode": "standby",
+      "connected": false,
+      "botUsername": "hashtoy_bot"
+    },
+    "generatedAt": "2026-12-31T20:15:34.878Z"
+  }
+}

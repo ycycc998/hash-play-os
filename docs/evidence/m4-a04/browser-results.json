@@ -1,0 +1,49 @@
+{
+  "generatedAt": "2026-12-31T20:14:49.255Z",
+  "base": "http://127.0.0.1:4010",
+  "chrome": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "viewport": "390x844",
+  "checks": [
+    {
+      "name": "web light 390x844 路由无溢出/无 console error",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "name": "web dark 390x844 路由无溢出/无 console error",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "name": "支持页 XSS 纯文本渲染断言（真实 Chrome）",
+      "pass": true,
+      "detail": "ok"
+    }
+  ],
+  "assertions": 41,
+  "passed": 3,
+  "failed": 0,
+  "report": [
+    "light /games (游戏大厅): overflow=0",
+    "screenshot docs/evidence/m4-a04/games-light-390.png",
+    "light /games/hash-racing (哈希赛车): overflow=0",
+    "light /puzzles (每日解谜): overflow=0",
+    "light /duel (好友对战): overflow=0",
+    "screenshot docs/evidence/m4-a04/duel-light-390.png",
+    "light /team (团队挑战): overflow=0",
+    "light /stages (哈希闯关): overflow=0",
+    "light /chest (探索宝箱): overflow=0",
+    "light console errors: 7 (real: 0), dialogs: 0",
+    "dark /games (游戏大厅): overflow=0",
+    "dark /games/hash-racing (哈希赛车): overflow=0",
+    "screenshot docs/evidence/m4-a04/hash-racing-dark-390.png",
+    "dark /puzzles (每日解谜): overflow=0",
+    "dark /duel (好友对战): overflow=0",
+    "dark /team (团队挑战): overflow=0",
+    "dark /stages (哈希闯关): overflow=0",
+    "dark /chest (探索宝箱): overflow=0",
+    "screenshot docs/evidence/m4-a04/chest-dark-390.png",
+    "dark console errors: 7 (real: 0), dialogs: 0",
+    "support XSS: flag=null, injectedImg=0, literalText=true"
+  ]
+}

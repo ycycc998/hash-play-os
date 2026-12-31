@@ -2,6 +2,23 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [Unreleased] — 2027-01-01 · M4-A04 / M4-A06 独立验收 PASS（文档与证据）
+
+### Added
+- 新增 `docs/M4_A04_ACCEPTANCE.md`：V1.0 扩展玩法（赛车/解谜/对战/团队/闯关/宝箱）、客服与风控独立验收（隔离 4010 + `artifacts/tmp-pglite-a04`，独立 Node crypto 复算；真实 Chrome 390×844 浅/深色 7 路由与 XSS 断言；禁词扫描）。
+- 新增 `docs/M4_A06_ACCEPTANCE.md`：DSH 只读接口安全核验（401/403/200/503 与 23 字段零敏感扫描）、100 并发 × 30s 压测（PGlite 与 PG17）、独立 PostgreSQL 17.12 迁移/备份/恢复演练。
+- 证据：`docs/evidence/m4-a04/`（`http-results.json`、`browser-results.json`、`banned-words-scan.txt`、4 张 390×844 截图）与 `docs/evidence/m4-a06/`（`dsh-security-results.json`、`dsh-fields.json`、`load-pglite.json`、`load-pg17.json`、`postgres-results.json`）。
+
+### Changed
+- `docs/TASKS.md`：M4-A04、M4-A06 状态改为 PASS 并记录证据与数字；顶部快照同步。
+- `docs/RISKS.md`：新增 R-21（PG17 持续高吞吐下 3 个多查询读接口分接口 P95 约 205–206ms）与 R-22（`/api/dsh/status` `stage` 仍为 `M2 / V0.2`）。
+- `docs/PROGRESS.md`：顶部新增本次独立验收记录。
+
+### Verification
+- 基线回归：`pnpm test` 71 文件 700 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0。
+- M4-A04 HTTP 9/9 组 PASS、浏览器 3/3 检查 41 断言 PASS；M4-A06 DSH 3/3 组 PASS、压测错误率 0% / 整体 P95 163.6ms（PGlite）与 167.2ms（PG17）、PG17 迁移 21 文件幂等 / 备份 121,888 bytes / 恢复 270ms / `/api/health` 200。
+- 未改动产品代码/测试/迁移；未触碰线上 4000、`.pglite`、`dist`、`.env`、bot、隧道与线上开关；未 push。
+
 ## [Unreleased] — 2027-01-01 · 首页恢复 rhinoxcoin 外部链接卡片（与游戏大厅同卡样式）并部署内测站
 
 ### Added

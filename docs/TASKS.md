@@ -2,13 +2,13 @@
 
 > 状态取值：`TODO` / `RUNNING` / `TESTING` / `PASS` / `FAIL` / `BLOCKED` / `DONE`。
 > `GET /api/status` 会解析本文件的「状态」列做计数：`DONE`/`PASS` 计入完成，`RUNNING`/`TESTING` 计入进行中。
-> 最近更新：2026-12-31（Asia/Phnom_Penh）
+> 最近更新：2027-01-01（Asia/Phnom_Penh）
 >
-> **当前状态快照（2026-12-31）**：
+> **当前状态快照（2027-01-01）**：
 > - 代码：`main` @ `5f13806`（首页恢复 rhinoxcoin 外链卡片并重排结构，含 PR #7 的 M4-B13–B19/B22/B16 与 M4-F07/F08/F10/F12）；全量测试 **71 文件 700 passed / 0 failed / 0 skipped**；`pnpm typecheck` 退出 0；迁移至 `0020_v10_game_factory.sql`；flag 23 个（`v10.support` / `v10.risk` / `v10.dsh_status` / `v10.factory` 默认关闭）。
 > - 内测站：`127.0.0.1:4000` / `https://www.hashtoy.shop` 已部署最新前端（2027-01-01 02:52 首页外链卡片版；web `index-7ieqFVRv.js` / `index-D6Ut7Q2S.css`、admin `index-BGRfQryP.js` / `index-Bc306ciR.css`；迁移 `0020`；19/23 flag 开启，新 4 个默认关闭；宝箱池仍 `enabled=false`；bot 与隧道未动；设计规范见 `docs/DESIGN_SYSTEM.md`）。
-> - 已完成：V0.4（M4-A02 隔离验收 PASS）、V0.5 开发并上线（M4-A03 独立验收未做）、V1.0 的 M4-B13/B14/B15/B17/B18/B19/B22/B16 与 M4-F07/F08/F10/F12（已合并 main 并部署内测站，新增功能开关保持关闭）。
-> - 未完成：M4-B20–B21、M4-F11（需创始人批准 + 法务/平台政策审核，默认关闭）、M4-A04–A07 验收（见文末「M4 / V1.0 剩余任务」）；M3 遗留 A08 真机 BLOCKED / A09 汇总 TODO；R03 正式域名 / R04 生产 PostgreSQL TODO。
+> - 已完成：V0.4（M4-A02 隔离验收 PASS）、V0.5 开发并上线（M4-A03 独立验收未做）、V1.0 的 M4-B13/B14/B15/B17/B18/B19/B22/B16 与 M4-F07/F08/F10/F12（已合并 main 并部署内测站，新增功能开关保持关闭）；**M4-A04 独立验收 PASS、M4-A06 独立验收 PASS**（2027-01-01，证据见 `docs/M4_A04_ACCEPTANCE.md` / `docs/M4_A06_ACCEPTANCE.md`）。
+> - 未完成：M4-B20–B21、M4-F11（需创始人批准 + 法务/平台政策审核，默认关闭）、M4-A05、M4-A07 验收（见文末「M4 / V1.0 剩余任务」）；M3 遗留 A08 真机 BLOCKED / A09 汇总 TODO；R03 正式域名 / R04 生产 PostgreSQL TODO。
 > - 说明：下文历史批次标题中的「未部署」是该批次交付当时状态；内测站已更新到 Apple HIG 设计优化版（2027-01-01 01:27），部署记录见 `docs/PROGRESS.md`，后续版本设计规范见 `docs/DESIGN_SYSTEM.md`。
 
 ## Agent 01 · 后端 / 数据库 / 机器人 / 文档
@@ -321,8 +321,8 @@ M4-B16 / M4-F09 验证实跑：定向 3 文件 16 passed（后端 factory 5 + ad
 | M4-B20 | 会员权益（`membership`）、合规订阅（`subscription`）、广告管理（`ads`）框架与默认关门禁 API | Agent 01 | TODO | P2；**需创始人批准 + 法务/平台政策审核，默认关闭**；未批准/flag 关全部 403，不接真实支付 SDK；见 M4_SPEC 6.8–6.10 |
 | M4-B21 | 第三方游戏接入规范骨架（`third_party_apps` / 一次性票据 / HMAC 回调限额，严禁资金/扣分） | Agent 01 | TODO | P2；**需创始人批准 + 供应商安全/合规审核，默认关闭**；非白名单 origin 拒绝、错签/过期票据 401、单应用日发 HP 封顶；见 M4_SPEC 6.14 |
 | M4-F11 | 后台会员/订阅/广告/第三方接入占位与受控开关页（未批准仅展示「需审批，默认关闭」，不加载外部 SDK） | Agent 02 | TODO | P2；依赖 M4-B20/B21；**需批准 + 法务审核，默认关闭** |
-| M4-A04 | V1.0 扩展玩法、客服与风控独立验收（并发/复算/越权/XSS/禁词扫描） | Agent 03 | TODO | P0；依赖 M4-B13–B18、M4-F07–F10；全量测试与隔离浏览器验收通过 |
+| M4-A04 | V1.0 扩展玩法、客服与风控独立验收（并发/复算/越权/XSS/禁词扫描） | Agent 03 | PASS | P0；依赖 M4-B13–B18、M4-F07–F10。2027-01-01 独立验收 PASS：全量 `pnpm test` 71 文件 **700 passed / 0 failed / 0 skipped**、`pnpm typecheck` 退出 0；隔离 4010 + `artifacts/tmp-pglite-a04` 真实 HTTP 独立复算/并发/幂等/越权/flag 403/客服/风控 **9/9 检查组 PASS**（含赛车解谜对战团队闯关宝箱、客服 XSS/关闭 409/viewer 审计、风控 3 类真实告警与处置审计）；真实 Chrome headless 390×844 浅/深色 7 路由溢出 0、页面 JS error 0、XSS 断言通过（**3/3 检查 41 断言**，截图 4 张）；禁词扫描 web/admin 0 命中、api 仅 1 行敏感词黑名单定义（附注）；详见 `docs/M4_A04_ACCEPTANCE.md` 与 `docs/evidence/m4-a04/`；未发现阻塞缺陷、未改代码 |
 | M4-A05 | 商业化默认关闭与第三方安全红线审查（未获批时入口/SDK/API 必须关闭与 403） | Agent 03 | TODO | P0；依赖 M4-B20/B21/F11；**审查结论呈创始人** |
-| M4-A06 | DSH 接口安全核验、性能压测与独立 PostgreSQL 17 备份恢复演练 | Agent 03 | TODO | P0；依赖 M4-B19/B22/F12；错 token 401、压测达标、`pg_dump`/`psql` 恢复后 `/api/health` 200 |
+| M4-A06 | DSH 接口安全核验、性能压测与独立 PostgreSQL 17 备份恢复演练 | Agent 03 | PASS | P0；依赖 M4-B19/B22/F12。2027-01-01 独立验收 PASS：`GET /api/dsh/status` 无/错/会话 token 401 `DSH_UNAUTHORIZED`、flag 关 403 `DSH_DISABLED`、正确 token 200、23 字段白名单零密钥/PII/`serverSeed`、DB 异常 503 degraded（3/3 组 PASS）；100 并发 × 30s 隔离压测 PGlite 25,128 请求/0 错误/整体 P95 **163.6ms**、PG17 34,478 请求/0 错误/整体 P95 **167.2ms**（达标；PG17 分接口 3 项 ~205–206ms 见 RISKS R-21）；独立 PostgreSQL **17.12** 迁移 21 文件幂等（1,049ms / 重跑 553ms up to date）、`pg_dump` 146ms 备份 121,888 bytes、`psql` 恢复 270ms、恢复后 `/api/health` **200** 且备份前会话/战绩找回；详见 `docs/M4_A06_ACCEPTANCE.md` 与 `docs/evidence/m4-a06/` |
 | M4-A07 | V1.0 完整交付验收（Telegram iOS/Android 真机端到端 + 全仓回归 + 红线复核 + 上线申请书） | Agent 03 | TODO | P0；依赖 M4-A04/A05/A06；**正式发布与切域名/生产库需创始人批准**；缺设备标 `BLOCKED` |
 | OPS-F08 | 用最新 `main` 重新构建并部署内测站（含 M4-F08 团队/闯关/宝箱页与 `/duel` 好友对战页）、按需启用宝箱池、补 390×844 真实浏览器验收 | ALMA | TODO | 需批准部署动作；当前 4000 仍为 M4-B15 构建（20:42），线上 `dist` 未含本次前端；`.pglite` 已到 0015，无新迁移 |

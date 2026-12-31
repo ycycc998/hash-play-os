@@ -1,0 +1,35 @@
+# M4-A04 禁词扫描（2027-01-01）
+## 核心 7 词：提现|兑换现金|充值|下注|赔率|奖金|返佣
+$ grep -rnE '提现|兑换现金|充值|下注|赔率|奖金|返佣' apps/web/src
+(0 命中)
+$ grep -rnE '提现|兑换现金|充值|下注|赔率|奖金|返佣' apps/admin/src
+(0 命中)
+$ grep -rnE '提现|兑换现金|充值|下注|赔率|奖金|返佣' apps/api/src
+apps/api/src/services/team-challenges.ts:45:  '赌', '博彩', '下注', '赔率', '返佣', '提现', '充值', '现金', '代充',
+
+## 扩展 16 词：提现|兑换现金|充值|下注|投注|押注|赌注|赔率|奖金|返佣|返利|抽成|变现|卡券|钱包|现金
+$ grep -rnE '提现|兑换现金|充值|下注|投注|押注|赌注|赔率|奖金|返佣|返利|抽成|变现|卡券|钱包|现金' apps/web/src
+apps/web/src/i18n/locales/zh.ts:41:  "help": "HP 是免费获得的平台内部非现金娱乐积分，仅限平台内使用，不可交易或换取真实货币。XP 只增，用于成长等级。",
+apps/web/src/i18n/locales/zh.ts:573:        "answer": "HP 与 XP 仅为平台内非现金娱乐积分，不可交易、不可转赠或换取真实货币；完成免费挑战与任务可固定获得。"
+apps/web/src/i18n/locales/zh.ts:681:    subtitle: '完成真实挑战与成长目标解锁成就，领取平台内非现金奖励。',
+apps/web/src/i18n/locales/zh.ts:759:    nonCashNotice: '平台内非现金虚拟权益，不可交易/不可退换现金',
+apps/web/src/i18n/locales/zh.ts:868:      'HASH PLAY 提供免费娱乐挑战、成长积分、任务、邀请好友与站内通知，仅限平台内非现金娱乐。',
+$ grep -rnE '提现|兑换现金|充值|下注|投注|押注|赌注|赔率|奖金|返佣|返利|抽成|变现|卡券|钱包|现金' apps/admin/src
+apps/admin/src/lib/features-i18n.ts:33:    confirmEnableRewards: '该开关对应平台内部非现金虚拟权益，启用前请确认已完成所需审核。',
+apps/admin/src/lib/points-i18n.ts:18:    "help": "HP 仅限平台内非现金娱乐权益，不可扣成负；XP 只增不减。",
+apps/admin/src/pages/RewardsPage.tsx:288:        description="管理平台内非现金虚拟权益、启停与兑换记录；不可交易、不可退换现金。管理列表不受业务开关门禁。"
+apps/admin/src/pages/RewardsPage.tsx:321:              平台内非现金虚拟权益，不可交易/不可退换现金；grantType 仅支持内置装饰、称号、活动通行标记。
+apps/admin/src/pages/RewardsPage.tsx:634:              <p>平台内非现金虚拟权益，不可交易/不可退换现金。</p>
+$ grep -rnE '提现|兑换现金|充值|下注|投注|押注|赌注|赔率|奖金|返佣|返利|抽成|变现|卡券|钱包|现金' apps/api/src
+apps/api/src/schemas.ts:187:/** V1.0 好友对战（M4-B14）：可选自定义 seed（1–128）；严格拒绝多余字段（如赌注/金额） */
+apps/api/src/services/chests.ts:83: * - 不接受任何价格/付费/现金/可交易字段（strict schema 已先拒绝）
+apps/api/src/services/rewards.ts:61:/** 用户可领取的内部虚拟权益列表（仅 enabled；标注非现金/不可交易）。 */
+apps/api/src/services/team-challenges.ts:45:  '赌', '博彩', '下注', '赔率', '返佣', '提现', '充值', '现金', '代充',
+
+## 英文资金/赌博词：withdraw|deposit|betting|odds|payout|wager|jackpot|commission|rebate|recharge|topup|top-up|cashout|cash-out
+(0 命中)
+
+## 说明
+- apps/web/src 与 apps/admin/src 对核心 7 词 0 命中；扩展 16 词仅命中合规否定表述『非现金 / 不可退换现金』（web 5 处、admin 5 处），无资金/赌博承诺文案。
+- apps/api/src 核心 7 词命中 5 词（提现/充值/下注/赔率/返佣），全部位于同一行 team-challenges.ts:45 的团队名称敏感词黑名单常量 SENSITIVE_TEAM_WORDS（用于拒绝队名含这些词），非用户可见文案/接口字段。
+- apps/api/src 注释中含『赌注』（schemas.ts:187）与『现金』（chests.ts:83、rewards.ts:61 非现金合规说明）。
