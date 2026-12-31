@@ -56,7 +56,7 @@ export function QrImage({ size = 'md', className }: QrImageProps) {
   return (
     <div
       className={cn(
-        'relative flex aspect-square shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border/70 bg-white p-2.5 shadow-sm',
+        'relative flex aspect-square shrink-0 items-center justify-center overflow-hidden rounded-[18px] border border-border/70 bg-white p-2.5 shadow-[var(--shadow-card)] ring-1 ring-black/5',
         SIZE_CLASS[size],
         className,
       )}

@@ -55,16 +55,22 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             role="status"
             data-variant={item.variant}
             className={cn(
-              'flex w-fit max-w-full animate-toast-in items-center gap-2 rounded-[18px] border border-border bg-card/95 px-4 py-3 text-[14px] leading-snug font-medium text-foreground shadow-[0_8px_30px_rgba(0,0,0,0.16)] backdrop-blur-xl',
-              item.variant === 'error' ? 'border-destructive/30 bg-destructive text-white' : '',
+              'glass-bar flex w-fit max-w-full animate-toast-in items-center gap-2.5 rounded-[20px] border border-[var(--glass-border)] px-4 py-3 text-[14px] leading-snug font-medium text-foreground shadow-[var(--shadow-float)]',
+              item.variant === 'error'
+                ? 'border-transparent bg-[linear-gradient(135deg,#dc2626_0%,#e11d48_100%)] text-white'
+                : '',
             )}
           >
             {item.variant === 'success' ? (
-              <CheckCircle2 className="size-4 shrink-0 text-success" />
+              <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-success/12 text-success">
+                <CheckCircle2 className="size-4" aria-hidden="true" />
+              </span>
             ) : item.variant === 'error' ? (
-              <AlertCircle className="size-4 shrink-0" />
+              <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
             ) : (
-              <Info className="size-4 shrink-0 text-primary" />
+              <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-accent text-primary">
+                <Info className="size-4" aria-hidden="true" />
+              </span>
             )}
             <span className="break-words">{item.message}</span>
           </div>

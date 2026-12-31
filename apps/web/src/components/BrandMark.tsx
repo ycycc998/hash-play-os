@@ -9,22 +9,24 @@ interface BrandMarkProps {
 
 export function BrandMark({ size = 'md', withText = true, className }: BrandMarkProps) {
   const box =
-    size === 'sm' ? 'size-7 rounded-[9px]' : size === 'lg' ? 'size-12 rounded-[16px]' : 'size-8 rounded-[10px]';
-  const icon = size === 'sm' ? 'size-4' : size === 'lg' ? 'size-6' : 'size-[18px]';
-  const text = size === 'sm' ? 'text-[13px]' : size === 'lg' ? 'text-xl' : 'text-sm';
+    size === 'sm' ? 'size-8 rounded-[11px]' : size === 'lg' ? 'size-14 rounded-[18px]' : 'size-9 rounded-[12px]';
+  const icon = size === 'sm' ? 'size-[18px]' : size === 'lg' ? 'size-7' : 'size-5';
+  const text = size === 'sm' ? 'text-[14px]' : size === 'lg' ? 'text-xl' : 'text-base';
 
   return (
     <div className={cn('flex items-center gap-2.5', className)}>
       <span
         className={cn(
-          'bg-primary inline-flex shrink-0 items-center justify-center text-primary-foreground',
+          'bg-grad-brand inline-flex shrink-0 items-center justify-center text-white shadow-[0_8px_18px_-8px_rgba(79,70,229,0.85)] ring-1 ring-white/25 ring-inset',
           box,
         )}
       >
-        <Hash className={icon} strokeWidth={2.4} aria-hidden="true" />
+        <Hash className={icon} strokeWidth={2.6} aria-hidden="true" />
       </span>
       {withText && (
-        <span className={cn('font-semibold tracking-[0.04em] whitespace-nowrap', text)}>HASH PLAY</span>
+        <span className={cn('font-bold tracking-[0.06em] whitespace-nowrap', text)}>
+          HASH <span className="text-grad-brand">PLAY</span>
+        </span>
       )}
     </div>
   );

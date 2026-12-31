@@ -27,24 +27,30 @@ export function NotificationRow({ item, onMarkRead }: NotificationRowProps) {
   const body = (
     <div
       className={cn(
-        'flex w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition-colors',
-        unread ? 'border-primary/25 bg-card' : 'border-border/60 bg-card/60',
+        'relative flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors',
+        unread ? 'bg-accent/40' : 'bg-transparent',
       )}
     >
+      {unread && (
+        <span
+          aria-hidden="true"
+          className="absolute inset-y-3 left-0 w-[3px] rounded-r-full bg-grad-brand"
+        />
+      )}
       <span
         className={cn(
-          'mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl',
-          isFriend ? 'bg-accent text-accent-foreground' : 'bg-secondary text-secondary-foreground',
+          'mt-0.5 inline-flex size-10 shrink-0 items-center justify-center rounded-[13px] text-white ring-1 ring-white/25 ring-inset',
+          isFriend ? 'bg-grad-cool' : 'bg-grad-warm',
         )}
       >
         {isFriend ? (
-          <UserPlus className="size-4" aria-hidden="true" />
+          <UserPlus className="size-[18px]" aria-hidden="true" />
         ) : (
-          <ShieldCheck className="size-4" aria-hidden="true" />
+          <ShieldCheck className="size-[18px]" aria-hidden="true" />
         )}
       </span>
       <span className="min-w-0 flex-1">
-        <span className={cn('block text-[13.5px] leading-relaxed', unread ? 'font-semibold' : 'font-medium')}>
+        <span className={cn('block text-[13.5px] leading-relaxed', unread ? 'font-semibold' : 'font-medium text-foreground/85')}>
           {text}
         </span>
         <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-muted-foreground">
@@ -65,7 +71,7 @@ export function NotificationRow({ item, onMarkRead }: NotificationRowProps) {
       <li>
         <button
           type="button"
-          className="w-full rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="apple-press w-full text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
           onClick={() => onMarkRead(item)}
           aria-label={`${text} — ${t('notifications.tapToRead')}`}
         >

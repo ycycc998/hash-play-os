@@ -1,13 +1,13 @@
 import * as React from 'react';
 import { cn } from '@web/lib/utils';
 
-/** Apple-style inset grouped surface: hairline border, soft continuous radius, minimal shadow. */
+/** Inset grouped surface: hairline border, soft continuous radius, layered elevation token. */
 function Card({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="card"
       className={cn(
-        'rounded-[22px] border border-border bg-card text-card-foreground shadow-[0_1px_2px_rgba(0,0,0,0.035)]',
+        'rounded-[22px] border border-border bg-card text-card-foreground shadow-[var(--shadow-card)]',
         className,
       )}
       {...props}
@@ -31,7 +31,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<'p'>) {
   return (
     <p
       data-slot="card-description"
-      className={cn('text-[13.5px] leading-relaxed text-muted-foreground', className)}
+      className={cn('text-[13px] leading-relaxed text-muted-foreground', className)}
       {...props}
     />
   );

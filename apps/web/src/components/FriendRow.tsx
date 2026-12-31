@@ -24,11 +24,13 @@ export function FriendRow({ item }: { item: InviteFriendItem }) {
     : [];
 
   return (
-    <li className="flex items-center gap-3 rounded-2xl border border-border/70 bg-card p-3.5">
-      <Avatar name={item.displayName} className="size-10 text-[13px]" />
+    <li className="flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-secondary/30">
+      <span className="bg-grad-cool inline-flex shrink-0 rounded-full p-[2px]">
+        <Avatar name={item.displayName} className="size-10 border-2 border-card bg-secondary text-[13px]" />
+      </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="truncate text-[14px] leading-tight font-semibold">{item.displayName}</span>
+          <span className="truncate text-[15px] leading-tight font-semibold">{item.displayName}</span>
           {item.status === 'banned' && <Badge variant="destructive">{t('friends.statusBanned')}</Badge>}
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-muted-foreground">
@@ -39,7 +41,7 @@ export function FriendRow({ item }: { item: InviteFriendItem }) {
           </span>
         </div>
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-          <Badge variant="secondary" className="font-normal">
+          <Badge variant="accent" className="font-medium">
             {t(`channels.${item.channel}`)}
           </Badge>
           {friendCosmetics.length > 0 && (

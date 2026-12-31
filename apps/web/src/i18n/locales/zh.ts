@@ -65,6 +65,8 @@ const zh = {
   "moreTitle": "V1.0 更多玩法",
   "enabled": "已开放",
   "disabled": "暂未开放",
+  "newBadge": "新",
+  "hotBadge": "热门",
   "version": "规则版本",
   "commitment": "本轮承诺哈希",
   "commitmentHelp": "结果揭示前锁定承诺，任何人可验证。每轮使用一个新承诺。",

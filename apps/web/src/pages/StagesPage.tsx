@@ -122,7 +122,7 @@ export function StagesPage() {
 
   if (!enabled) {
     return (
-      <div className="animate-fade-in min-w-0">
+      <div className="page-enter min-w-0">
         <PageHeader title={t('stages.title')} />
         <Card>
           <CardContent className="py-8 text-center text-[13px] text-muted-foreground">
@@ -137,7 +137,7 @@ export function StagesPage() {
   const clearedCount = list.filter((item) => item.cleared).length;
 
   return (
-    <div className="animate-fade-in min-w-0">
+    <div className="page-enter min-w-0">
       <PageHeader
         title={t('stages.title')}
         subtitle={t('stages.subtitle')}
@@ -179,7 +179,7 @@ export function StagesPage() {
 
       {items !== undefined && (
         <>
-          <p className="mb-3 text-[13px] font-medium" data-testid="stages-summary">
+          <p className="mb-3 inline-flex items-center rounded-full bg-accent px-3 py-1.5 text-[12.5px] font-semibold text-accent-foreground tabular-nums" data-testid="stages-summary">
             {t('stages.summary', { cleared: clearedCount, total: list.length })}
           </p>
           {list.length === 0 ? (
@@ -204,11 +204,24 @@ export function StagesPage() {
                   >
                     <CardContent className="space-y-3 pt-4">
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <h2 className="text-[15px] font-semibold break-words">{nameText}</h2>
-                          {descText ? (
-                            <p className="mt-0.5 text-[12.5px] text-muted-foreground">{descText}</p>
-                          ) : null}
+                        <div className="flex min-w-0 items-start gap-3">
+                          <span
+                            className={
+                              locked
+                                ? 'inline-flex size-10 shrink-0 items-center justify-center rounded-[13px] bg-secondary text-[13px] font-bold text-muted-foreground tabular-nums'
+                                : stage.cleared
+                                  ? 'bg-grad-success inline-flex size-10 shrink-0 items-center justify-center rounded-[13px] text-[13px] font-bold text-white tabular-nums ring-1 ring-white/25 ring-inset'
+                                  : 'bg-grad-brand inline-flex size-10 shrink-0 items-center justify-center rounded-[13px] text-[13px] font-bold text-white tabular-nums ring-1 ring-white/25 ring-inset'
+                            }
+                          >
+                            {stage.stageNo}
+                          </span>
+                          <div className="min-w-0">
+                            <h2 className="text-[15px] font-semibold break-words">{nameText}</h2>
+                            {descText ? (
+                              <p className="mt-0.5 text-[12.5px] text-muted-foreground">{descText}</p>
+                            ) : null}
+                          </div>
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5">
                           {locked ? (
@@ -465,7 +478,7 @@ export function StageChallengePage() {
 
   if (!enabled) {
     return (
-      <div className="animate-fade-in min-w-0">
+      <div className="page-enter min-w-0">
         <PageHeader title={t('stages.title')} />
         <Card>
           <CardContent className="py-8 text-center text-[13px] text-muted-foreground">
@@ -484,7 +497,7 @@ export function StageChallengePage() {
 
   if (!validNo || notFound) {
     return (
-      <div className="animate-fade-in min-w-0">
+      <div className="page-enter min-w-0">
         <PageHeader title={t('stages.title')} />
         <Card>
           <CardContent className="space-y-3 py-8 text-center text-[13px] text-muted-foreground">
@@ -498,7 +511,7 @@ export function StageChallengePage() {
 
   if (loading && !stage) {
     return (
-      <div className="animate-fade-in min-w-0">
+      <div className="page-enter min-w-0">
         <PageHeader title={t('stages.title')} />
         <Skeleton className="h-48 rounded-2xl" />
       </div>
@@ -507,7 +520,7 @@ export function StageChallengePage() {
 
   if (loadErrorKey && !stage) {
     return (
-      <div className="animate-fade-in min-w-0">
+      <div className="page-enter min-w-0">
         <PageHeader title={t('stages.title')} />
         <InlineError code={loadErrorKey} onRetry={() => void loadStage(false)} />
       </div>
@@ -516,7 +529,7 @@ export function StageChallengePage() {
 
   if (!stage) {
     return (
-      <div className="animate-fade-in min-w-0">
+      <div className="page-enter min-w-0">
         <PageHeader title={t('stages.title')} />
         <Card>
           <CardContent className="space-y-3 py-8 text-center text-[13px] text-muted-foreground">
@@ -552,7 +565,7 @@ export function StageChallengePage() {
   const nextStage = stages?.find((item) => item.stageNo === stage.stageNo + 1);
 
   return (
-    <div className="animate-fade-in min-w-0">
+    <div className="page-enter min-w-0">
       <PageHeader title={t('stages.challengeTitle', { no: stage.stageNo })} subtitle={nameText} />
       <div className="mb-4">{backLink}</div>
 

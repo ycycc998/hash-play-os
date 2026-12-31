@@ -65,7 +65,7 @@ export function NotificationsPage() {
   };
 
   return (
-    <div className="animate-fade-in">
+    <div className="page-enter">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="flex items-center gap-2">
           <Button asChild variant="ghost" size="icon-sm" className="-ml-1.5">
@@ -73,7 +73,7 @@ export function NotificationsPage() {
               <ChevronLeft aria-hidden="true" />
             </Link>
           </Button>
-          <h1 className="text-[22px] leading-tight font-bold tracking-tight">{t('notifications.title')}</h1>
+          <h1 className="text-[26px] leading-tight font-bold">{t('notifications.title')}</h1>
         </div>
         <Button
           type="button"
@@ -103,9 +103,15 @@ export function NotificationsPage() {
       )}
 
       {(loading && !loaded) && (
-        <div className="space-y-2.5" aria-busy="true" aria-label={t('common.loading')}>
+        <div className="apple-grouped space-y-3 p-4" aria-busy="true" aria-label={t('common.loading')}>
           {[0, 1, 2].map((key) => (
-            <Skeleton key={key} className="h-[76px] rounded-2xl" />
+            <div key={key} className="flex items-center gap-3">
+              <Skeleton className="size-10 rounded-[13px]" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-3.5 w-full rounded-full" />
+                <Skeleton className="h-3 w-24 rounded-full" />
+              </div>
+            </div>
           ))}
         </div>
       )}
@@ -122,7 +128,7 @@ export function NotificationsPage() {
 
       {items.length > 0 && (
         <>
-          <ul className="space-y-2.5" data-testid="notifications-list">
+          <ul className="apple-grouped divide-y divide-border overflow-hidden" data-testid="notifications-list">
             {items.map((item) => (
               <NotificationRow
                 key={item.id}

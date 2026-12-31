@@ -3,69 +3,129 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * HASH PLAY design language (Apple HIG-derived, 2026).
- * Source reference: github:Returndate/dsh-apple-design-skill#a1ec46d55d4870877e844eb2e5a7c8846ea80d2f
+ * HASH PLAY design language v2 · "Aurora" (2026, 全版本沿用).
+ * Baseline: Apple HIG layout discipline + a layered brand color system.
  * Full rules & future-version checklist: docs/DESIGN_SYSTEM.md
  *
- * Principles: system grouped surfaces, near-monochrome chrome, one tint (system blue),
- * typography-led hierarchy (400/500/600), hairline separators, physics-based motion
- * with prefers-reduced-motion fallbacks.
+ * - Brand: indigo → violet → deep teal gradient (white text ≥ 5.3:1 on every stop)
+ * - Surfaces: background / card / secondary fill / hairline border, light & dark complete
+ * - Semantic: success / warning / destructive / info (text contrast ≥ 4.5:1)
+ * - Motion: transform/opacity only, 150–250ms ease-out, stagger 40ms, reduced-motion honored
  */
 
 :root {
+  color-scheme: light;
   --radius: 1.25rem;
 
-  /* Light · Apple system grouped palette */
-  --background: #f2f2f7;
-  --foreground: #1d1d1f;
+  /* Light · neutrals */
+  --background: #f4f5fb;
+  --foreground: #12142b;
   --card: #ffffff;
-  --card-foreground: #1d1d1f;
+  --card-foreground: #12142b;
   --popover: #ffffff;
-  --popover-foreground: #1d1d1f;
-  --primary: #0071e3;
+  --popover-foreground: #12142b;
+  --muted: #eceef6;
+  --muted-foreground: #5a607a;
+  --secondary: #eceef6;
+  --secondary-foreground: #1b1e36;
+  --surface-2: rgba(24, 27, 56, 0.045);
+  --border: rgba(24, 27, 56, 0.1);
+  --input: rgba(24, 27, 56, 0.16);
+
+  /* Light · brand + accent */
+  --primary: #4f46e5;
   --primary-foreground: #ffffff;
-  --secondary: #e5e5ea;
-  --secondary-foreground: #1d1d1f;
-  --muted: #e5e5ea;
-  --muted-foreground: #6e6e73;
-  --accent: #e8f2ff;
-  --accent-foreground: #0058b0;
-  --destructive: #d70015;
+  --accent: #eef0ff;
+  --accent-foreground: #3f38c9;
+  --ring: #6366f1;
+  --brand-indigo: #4f46e5;
+  --brand-violet: #6d28d9;
+  --brand-cyan: #0e7490;
+  --brand-pink: #db2777;
+  --brand-from: #4f46e5;
+  --brand-to: #0e7490;
+
+  /* Light · semantic */
+  --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --success: #248a3d;
-  --warning: #b25000;
-  --border: rgba(60, 60, 67, 0.16);
-  --input: rgba(60, 60, 67, 0.22);
-  --ring: #0071e3;
-  --brand-from: #0071e3;
-  --brand-to: #0a84ff;
+  --success: #15803d;
+  --success-foreground: #ffffff;
+  --warning: #b45309;
+  --warning-foreground: #ffffff;
+  --info: #0369a1;
+  --info-foreground: #ffffff;
+
+  /* Gradients (decorative tiles may be brighter; text-bearing gradients keep contrast) */
+  --grad-brand: linear-gradient(135deg, #4f46e5 0%, #5b21b6 48%, #0e7490 100%);
+  --grad-primary: linear-gradient(135deg, #4f46e5 0%, #6d28d9 100%);
+  --grad-cool: linear-gradient(135deg, #6366f1 0%, #0e7490 100%);
+  --grad-warm: linear-gradient(135deg, #7c3aed 0%, #db2777 100%);
+  --grad-gold: linear-gradient(135deg, #d97706 0%, #ea580c 100%);
+  --grad-success: linear-gradient(135deg, #059669 0%, #0e7490 100%);
+  --grad-bar: linear-gradient(90deg, #6366f1 0%, #8b5cf6 45%, #22d3ee 100%);
+  --grad-text: linear-gradient(90deg, #4f46e5 0%, #0e7490 100%);
+
+  /* Elevation + glass */
+  --shadow-card: 0 1px 2px rgba(18, 20, 43, 0.04), 0 10px 26px -20px rgba(18, 20, 43, 0.28);
+  --shadow-float: 0 16px 40px -16px rgba(18, 20, 43, 0.3);
+  --glass-bg: rgba(255, 255, 255, 0.76);
+  --glass-border: rgba(24, 27, 56, 0.08);
 }
 
 .dark {
-  /* Dark · #000 base with #1c1c1e elevated surfaces; never pure white text */
-  --background: #000000;
-  --foreground: #f5f5f7;
-  --card: #1c1c1e;
-  --card-foreground: #f5f5f7;
-  --popover: #2c2c2e;
-  --popover-foreground: #f5f5f7;
-  --primary: #0a84ff;
-  --primary-foreground: #ffffff;
-  --secondary: #2c2c2e;
-  --secondary-foreground: #f5f5f7;
-  --muted: #2c2c2e;
-  --muted-foreground: #98989d;
-  --accent: #102a43;
-  --accent-foreground: #8ecbff;
-  --destructive: #ff453a;
-  --destructive-foreground: #ffffff;
-  --success: #30d158;
-  --warning: #ff9f0a;
-  --border: rgba(255, 255, 255, 0.12);
-  --input: rgba(255, 255, 255, 0.18);
-  --ring: #0a84ff;
-  --brand-from: #0a84ff;
-  --brand-to: #64d2ff;
+  color-scheme: dark;
+
+  /* Dark · neutrals */
+  --background: #070812;
+  --foreground: #f2f4ff;
+  --card: #12141f;
+  --card-foreground: #f2f4ff;
+  --popover: #1a1d2b;
+  --popover-foreground: #f2f4ff;
+  --muted: #1c1f30;
+  --muted-foreground: #a4a9c4;
+  --secondary: #1c1f30;
+  --secondary-foreground: #e6e9fb;
+  --surface-2: rgba(255, 255, 255, 0.05);
+  --border: rgba(255, 255, 255, 0.09);
+  --input: rgba(255, 255, 255, 0.16);
+
+  /* Dark · brand + accent */
+  --primary: #818cf8;
+  --primary-foreground: #0b0d1a;
+  --accent: #1e2145;
+  --accent-foreground: #c7ccff;
+  --ring: #818cf8;
+  --brand-indigo: #818cf8;
+  --brand-violet: #a78bfa;
+  --brand-cyan: #22d3ee;
+  --brand-pink: #f472b6;
+  --brand-from: #4f46e5;
+  --brand-to: #0e7490;
+
+  /* Dark · semantic */
+  --destructive: #f87171;
+  --destructive-foreground: #1a0505;
+  --success: #34d399;
+  --success-foreground: #042016;
+  --warning: #fbbf24;
+  --warning-foreground: #1f1300;
+  --info: #38bdf8;
+  --info-foreground: #031a26;
+
+  --grad-brand: linear-gradient(135deg, #3b34c9 0%, #5b21b6 48%, #0b6477 100%);
+  --grad-primary: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  --grad-cool: linear-gradient(135deg, #4f46e5 0%, #0e7490 100%);
+  --grad-warm: linear-gradient(135deg, #6d28d9 0%, #be185d 100%);
+  --grad-gold: linear-gradient(135deg, #b45309 0%, #c2410c 100%);
+  --grad-success: linear-gradient(135deg, #047857 0%, #0f766e 100%);
+  --grad-bar: linear-gradient(90deg, #818cf8 0%, #a78bfa 45%, #22d3ee 100%);
+  --grad-text: linear-gradient(90deg, #a5b4fc 0%, #67e8f9 100%);
+
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 30px -22px rgba(0, 0, 0, 0.8);
+  --shadow-float: 0 20px 48px -18px rgba(0, 0, 0, 0.75);
+  --glass-bg: rgba(14, 16, 28, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.08);
 }
 
 @theme inline {
@@ -86,7 +146,11 @@
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -105,16 +169,16 @@
   --font-mono:
     ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
 
-  --animate-toast-in: toast-in 300ms cubic-bezier(0.32, 0.72, 0, 1);
-  --animate-fade-in: fade-in 260ms ease-out;
-  --animate-sheet-up: sheet-up 340ms cubic-bezier(0.32, 0.72, 0, 1);
-  --animate-apple-rise: apple-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-toast-in: toast-in 320ms cubic-bezier(0.22, 1.25, 0.36, 1);
+  --animate-fade-in: fade-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-sheet-up: sheet-up 360ms cubic-bezier(0.32, 1.12, 0.36, 1);
+  --animate-apple-rise: apple-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.97);
+    transform: translateY(12px) scale(0.94);
   }
   to {
     opacity: 1;
@@ -124,15 +188,17 @@
 @keyframes fade-in {
   from {
     opacity: 0;
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
+    transform: translateY(0);
   }
 }
 @keyframes sheet-up {
   from {
     opacity: 0;
-    transform: translateY(18px) scale(0.985);
+    transform: translateY(26px) scale(0.97);
   }
   to {
     opacity: 1;
@@ -159,6 +225,15 @@
     transform: translateY(0);
   }
 }
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
 
 @layer base {
   * {
@@ -180,7 +255,7 @@
   body {
     @apply bg-background font-sans text-foreground antialiased;
     font-size: 16px;
-    line-height: 1.45;
+    line-height: 1.5;
     overscroll-behavior-y: none;
   }
 
@@ -189,6 +264,7 @@
   h3,
   h4 {
     font-weight: 600;
+    letter-spacing: 0;
   }
 
   button,
@@ -205,16 +281,16 @@
   }
 
   ::selection {
-    background: color-mix(in srgb, var(--primary) 22%, transparent);
+    background: color-mix(in srgb, var(--primary) 24%, transparent);
   }
 }
 
 @layer utilities {
-  /* Apple hierarchy: 400/500/600 only; normalize legacy bold utilities to 600 */
+  /* Hierarchy weights: 400/500/600/700; normalize legacy bold utilities */
   .font-bold,
   .font-extrabold,
   .font-black {
-    font-weight: 600 !important;
+    font-weight: 700 !important;
   }
 }
 
@@ -229,19 +305,79 @@
   }
 }
 
+/* ---------- Brand gradient utilities ---------- */
 @utility brand-gradient {
-  background-image: linear-gradient(180deg, var(--brand-from) 0%, var(--brand-to) 100%);
+  background-image: var(--grad-brand);
+}
+@utility bg-grad-brand {
+  background-image: var(--grad-brand);
+}
+@utility bg-grad-primary {
+  background-image: var(--grad-primary);
+}
+@utility bg-grad-cool {
+  background-image: var(--grad-cool);
+}
+@utility bg-grad-warm {
+  background-image: var(--grad-warm);
+}
+@utility bg-grad-gold {
+  background-image: var(--grad-gold);
+}
+@utility bg-grad-success {
+  background-image: var(--grad-success);
+}
+@utility bg-grad-bar {
+  background-image: var(--grad-bar);
+}
+@utility bg-grad-soft {
+  background-image: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--brand-indigo) 14%, transparent) 0%,
+    color-mix(in srgb, var(--brand-cyan) 12%, transparent) 100%
+  );
+}
+
+@utility text-grad-brand {
+  background-image: var(--grad-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
 }
 
 @utility text-balance {
   text-wrap: balance;
 }
 
+/* ---------- Surfaces ---------- */
+@utility hero-card {
+  background-image: var(--grad-brand);
+  color: #ffffff;
+  isolation: isolate;
+}
+
+@utility glass-bar {
+  background-color: var(--glass-bg);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+}
+
+/* Ambient page backdrop: one paint layer of soft radial glows behind the app column. */
+@utility ambient-bg {
+  background-image:
+    radial-gradient(60% 36% at 50% -4%, color-mix(in srgb, var(--brand-indigo) 16%, transparent) 0%, transparent 72%),
+    radial-gradient(34% 26% at 100% 10%, color-mix(in srgb, var(--brand-cyan) 13%, transparent) 0%, transparent 72%),
+    radial-gradient(36% 28% at 0% 30%, color-mix(in srgb, var(--brand-pink) 9%, transparent) 0%, transparent 72%);
+}
+
 @utility apple-press {
   transition:
-    transform 200ms cubic-bezier(0.32, 0.72, 0, 1),
-    background-color 200ms ease,
-    filter 200ms ease;
+    transform 120ms cubic-bezier(0.32, 0.72, 0, 1),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    filter 150ms ease;
   &:active {
     transform: scale(0.97);
   }
@@ -251,27 +387,42 @@
   border-radius: 22px;
   background-color: var(--card);
   border: 1px solid var(--border);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.035);
+  box-shadow: var(--shadow-card);
 }
 
-/* Purposeful entrance motion: hero + staggered groups (avoid uniform fade-up everywhere) */
+/* ---------- Motion ---------- */
+@utility page-enter {
+  animation: fade-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Staggered entrance for lists/grids: set `--i` (index) inline on each item. */
+.stagger-item {
+  animation: apple-rise 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
 .apple-reveal {
-  animation: apple-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: apple-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .apple-reveal-1 {
-  animation-delay: 50ms;
+  animation-delay: 45ms;
 }
 .apple-reveal-2 {
-  animation-delay: 110ms;
+  animation-delay: 90ms;
 }
 .apple-reveal-3 {
-  animation-delay: 170ms;
+  animation-delay: 135ms;
 }
 .apple-reveal-4 {
-  animation-delay: 230ms;
+  animation-delay: 180ms;
 }
 .apple-reveal-5 {
-  animation-delay: 290ms;
+  animation-delay: 225ms;
+}
+
+/* Curated animated ring for progress circles (transform/opacity only). */
+.ring-progress {
+  transition: stroke-dashoffset 700ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Scroll-linked reveal where supported (Chrome/WebView); falls back to visible content */
@@ -296,31 +447,52 @@
     scroll-behavior: auto !important;
   }
   .apple-reveal,
-  .apple-scroll-reveal {
+  .apple-scroll-reveal,
+  .stagger-item,
+  .page-enter {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
   }
 }
 
-/* Native progress retains accessible semantics with the platform theme. */
+/* Native progress retains accessible semantics; brand gradient fill. */
 progress {
   appearance: none;
   overflow: hidden;
   border: 0;
   border-radius: 999px;
-  background: var(--secondary);
+  background: color-mix(in srgb, currentColor 18%, transparent);
   height: 8px;
 }
 progress::-webkit-progress-bar {
-  background: var(--secondary);
+  background: color-mix(in srgb, currentColor 18%, transparent);
   border-radius: 999px;
 }
 progress::-webkit-progress-value {
-  background: var(--primary);
+  background-image: var(--grad-bar);
   border-radius: 999px;
 }
 progress::-moz-progress-bar {
-  background: var(--primary);
+  background-image: var(--grad-bar);
   border-radius: 999px;
+}
+
+/* Hero (white text on gradient) progress track/value */
+.hero-card progress {
+  background: rgba(255, 255, 255, 0.22);
+}
+.hero-card progress::-webkit-progress-bar {
+  background: rgba(255, 255, 255, 0.22);
+}
+.hero-card progress::-webkit-progress-value {
+  background-image: linear-gradient(90deg, #ffffff 0%, #a5f3fc 100%);
+}
+.hero-card progress::-moz-progress-bar {
+  background-image: linear-gradient(90deg, #ffffff 0%, #a5f3fc 100%);
+}
+
+/* Skeleton shimmer via opacity */
+.skeleton-pulse {
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
 }

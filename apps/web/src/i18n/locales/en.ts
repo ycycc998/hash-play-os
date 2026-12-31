@@ -65,6 +65,8 @@ const en = {
   "moreTitle": "More ways to play in V1.0",
   "enabled": "Available",
   "disabled": "Not available yet",
+  "newBadge": "New",
+  "hotBadge": "Hot",
   "version": "Rules version",
   "commitment": "Round commitment hash",
   "commitmentHelp": "The commitment is locked before reveal and can be verified by anyone. Each round uses a new commitment.",

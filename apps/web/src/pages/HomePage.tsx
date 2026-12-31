@@ -40,7 +40,7 @@ export function HomePage() {
     return (
       <div className="space-y-4" aria-hidden="true">
         <Skeleton className="h-8 w-28 rounded-full" />
-        <Skeleton className="h-44 rounded-[22px]" />
+        <Skeleton className="h-44 rounded-[26px]" />
         <Skeleton className="h-56 rounded-[22px]" />
         <Skeleton className="h-28 rounded-[22px]" />
       </div>
@@ -66,7 +66,7 @@ export function HomePage() {
   };
 
   return (
-    <div className="animate-fade-in space-y-6">
+    <div className="page-enter space-y-6">
       <div className="apple-reveal">
         <PageHeader title={t('nav.home')} />
       </div>
@@ -82,26 +82,28 @@ export function HomePage() {
         className="apple-reveal apple-reveal-2 apple-grouped p-5"
       >
         <div className="flex items-center gap-4">
-          <Avatar
-            name={user.displayName}
-            photoUrl={photoUrl}
-            className="size-14 border border-border bg-secondary text-lg"
-          />
+          <span className="bg-grad-brand inline-flex shrink-0 rounded-full p-[2px] shadow-[0_8px_20px_-10px_rgba(79,70,229,0.8)]">
+            <Avatar
+              name={user.displayName}
+              photoUrl={photoUrl}
+              className="size-14 border-2 border-card bg-secondary text-lg"
+            />
+          </span>
           <div className="min-w-0 flex-1">
             <h2
               id="home-identity-title"
-              className="truncate text-[22px] leading-tight font-semibold"
+              className="truncate text-[22px] leading-tight font-bold"
             >
               {user.displayName}
             </h2>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
               {user.username ? (
                 <span className="truncate">@{user.username}</span>
               ) : (
                 <span>{t('me.noUsername')}</span>
               )}
               {user.invitedBy && (
-                <Badge variant="secondary" className="font-medium">
+                <Badge variant="accent" className="font-medium">
                   {t('home.boundInviter')}
                 </Badge>
               )}
@@ -109,11 +111,11 @@ export function HomePage() {
           </div>
         </div>
 
-        <div className="mt-5 rounded-[14px] bg-secondary/50 p-3.5">
-          <div className="text-[11px] font-medium text-muted-foreground">
+        <div className="mt-5 rounded-[16px] border border-border/60 bg-[var(--surface-2)] p-3.5">
+          <div className="text-[11px] font-semibold text-muted-foreground">
             {t('home.platformUserId')}
           </div>
-          <div className="mt-1 flex items-start justify-between gap-2">
+          <div className="mt-1.5 flex items-start justify-between gap-2">
             <span
               data-testid="platform-user-id"
               className="font-mono text-[12px] leading-snug break-all text-foreground/90 select-all"
@@ -124,7 +126,7 @@ export function HomePage() {
               type="button"
               onClick={() => void handleCopyUserId()}
               aria-label={`${t('common.copy')} ${t('home.platformUserId')}`}
-              className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="apple-press inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
             >
               <Copy className="size-4" aria-hidden="true" />
             </button>
@@ -136,13 +138,13 @@ export function HomePage() {
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between gap-2">
             <CardTitle>{t('home.inviteCode')}</CardTitle>
-            <span className="text-[12px] text-muted-foreground">{t('share.inviteCodeLabel')}</span>
+            <span className="rounded-full bg-accent px-2.5 py-1 text-[11px] font-medium text-accent-foreground">{t('share.inviteCodeLabel')}</span>
           </div>
         </CardHeader>
         <CardContent className="flex items-center gap-4">
           <QrImage size="md" />
           <div className="flex min-w-0 flex-1 flex-col">
-            <div className="font-mono text-[24px] leading-none font-semibold tracking-[0.12em] break-all">
+            <div className="text-grad-brand font-mono text-[24px] leading-none font-bold tracking-[0.12em] break-all">
               {invite.code}
             </div>
             <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">{t('home.qrHint')}</p>
@@ -164,7 +166,8 @@ export function HomePage() {
           <h2 id="home-stats-title" className="text-[20px] leading-tight font-semibold">
             {t('home.statsTitle')}
           </h2>
-          <p className="mt-1 text-[13px] text-muted-foreground">{t('home.statsSubtitle')}</p>
+          <span aria-hidden="true" className="mt-1.5 block h-1 w-6 rounded-full bg-grad-brand" />
+          <p className="mt-2 text-[13px] text-muted-foreground">{t('home.statsSubtitle')}</p>
         </div>
         <InviteStatsCards stats={invite.stats} />
       </section>
@@ -174,12 +177,14 @@ export function HomePage() {
           <h2 id="home-entries-title" className="text-[20px] leading-tight font-semibold">
             {t('home.entriesTitle')}
           </h2>
+          <span aria-hidden="true" className="mt-1.5 block h-1 w-6 rounded-full bg-grad-brand" />
         </div>
         <div className="space-y-3">
           <HomeLinkCard
             to="/games"
             testId="home-game-lobby-link"
-            icon={<Gamepad2 className="size-5" aria-hidden="true" />}
+            icon={<Gamepad2 className="size-6" aria-hidden="true" />}
+            tone="brand"
             title={t('home.gameLobby')}
             badge={t('games.enabled')}
             description={t('games.free')}
@@ -187,7 +192,8 @@ export function HomePage() {
           <HomeExternalCard
             href={RHINOXCOIN_URL}
             testId="home-rhinoxcoin-link"
-            icon={<Globe className="size-5" aria-hidden="true" />}
+            icon={<Globe className="size-6" aria-hidden="true" />}
+            tone="cool"
             title={t('home.externalSite.title')}
             badge={t('home.externalSite.badge')}
             description={t('home.externalSite.description')}

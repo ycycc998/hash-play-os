@@ -390,10 +390,10 @@ export function DuelPage() {
   };
 
   return (
-    <div className="animate-fade-in min-w-0">
+    <div className="page-enter min-w-0">
       <PageHeader title={t('duel.title')} subtitle={t('duel.subtitle')} />
 
-      <div className="mb-4 rounded-xl bg-accent px-3.5 py-2.5 text-[12.5px] leading-relaxed text-accent-foreground">
+      <div className="mb-4 rounded-[16px] border border-primary/15 bg-grad-soft px-3.5 py-3 text-[12.5px] leading-relaxed font-medium text-accent-foreground">
         {t('duel.notice')}
       </div>
 
@@ -411,7 +411,12 @@ export function DuelPage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle>{t('duel.createTitle')}</CardTitle>
+              <CardTitle className="flex items-center gap-2.5">
+                <span className="bg-grad-cool inline-flex size-9 items-center justify-center rounded-[12px] text-white ring-1 ring-white/25 ring-inset">
+                  <Swords className="size-4" aria-hidden="true" />
+                </span>
+                {t('duel.createTitle')}
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <p className="text-[12.5px] leading-relaxed text-muted-foreground">{t('duel.createDesc')}</p>
@@ -440,7 +445,12 @@ export function DuelPage() {
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle>{t('duel.joinTitle')}</CardTitle>
+              <CardTitle className="flex items-center gap-2.5">
+                <span className="bg-grad-warm inline-flex size-9 items-center justify-center rounded-[12px] text-white ring-1 ring-white/25 ring-inset">
+                  <Users className="size-4" aria-hidden="true" />
+                </span>
+                {t('duel.joinTitle')}
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <p className="text-[12.5px] leading-relaxed text-muted-foreground">{t('duel.joinDesc')}</p>

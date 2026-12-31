@@ -195,7 +195,7 @@ export function ChestPage() {
 
   if (!enabled) {
     return (
-      <div className="animate-fade-in min-w-0">
+      <div className="page-enter min-w-0">
         <PageHeader title={t('chests.title')} />
         <Card>
           <CardContent className="py-8 text-center text-[13px] text-muted-foreground">
@@ -209,7 +209,7 @@ export function ChestPage() {
   const items = data?.items ?? [];
 
   return (
-    <div className="animate-fade-in min-w-0">
+    <div className="page-enter min-w-0">
       <PageHeader
         title={t('chests.title')}
         subtitle={t('chests.subtitle')}
@@ -229,7 +229,7 @@ export function ChestPage() {
 
       <div
         data-testid="chest-free-notice"
-        className="mb-4 rounded-xl bg-accent px-3.5 py-2.5 text-[12.5px] leading-relaxed text-accent-foreground"
+        className="mb-4 rounded-[16px] border border-primary/15 bg-grad-soft px-3.5 py-3 text-[12.5px] leading-relaxed font-medium text-accent-foreground"
       >
         {t('chests.freeNotice')}
       </div>
@@ -248,7 +248,7 @@ export function ChestPage() {
         <Card
           data-testid="chest-result"
           role="status"
-          className="mb-4 animate-fade-in border-primary/40"
+          className="mb-4 animate-fade-in overflow-hidden border-primary/30 shadow-[0_18px_40px_-22px_rgba(79,70,229,0.6)]"
         >
           <CardHeader className="pb-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -325,7 +325,12 @@ export function ChestPage() {
               <Card key={chest.code} data-testid={`chest-card-${chest.code}`}>
                 <CardHeader className="pb-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <CardTitle className="min-w-0 break-words">{nameText}</CardTitle>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="bg-grad-gold inline-flex size-11 shrink-0 items-center justify-center rounded-[14px] text-white shadow-[0_8px_18px_-8px_rgba(217,119,6,0.75)] ring-1 ring-white/25 ring-inset">
+                        <Gift className="size-5" aria-hidden="true" />
+                      </span>
+                      <CardTitle className="min-w-0 break-words">{nameText}</CardTitle>
+                    </div>
                     <Badge variant={exhausted ? 'outline' : 'success'} data-testid={`chest-remaining-${chest.code}`}>
                       {t('chests.remainingToday', {
                         remaining: chest.remainingToday,

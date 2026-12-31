@@ -20,8 +20,12 @@ export function InviterBanner() {
   return (
     <section
       data-testid="inviter-banner"
-      className="apple-reveal apple-grouped relative overflow-hidden p-4"
+      className="apple-reveal relative overflow-hidden rounded-[22px] border border-primary/15 bg-grad-soft p-4"
     >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-10 -right-8 size-28 rounded-full bg-[radial-gradient(circle,rgba(99,102,241,0.28),transparent_70%)]"
+      />
       <button
         type="button"
         onClick={() => setDismissed(true)}
@@ -31,10 +35,10 @@ export function InviterBanner() {
         <X className="size-4" aria-hidden="true" />
       </button>
 
-      <div className="flex items-start gap-3">
+      <div className="relative flex items-start gap-3">
         <span
           aria-hidden="true"
-          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-[15px] font-semibold text-accent-foreground"
+          className="bg-grad-warm inline-flex size-11 shrink-0 items-center justify-center rounded-full text-[16px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(124,58,237,0.8)] ring-1 ring-white/30 ring-inset"
         >
           {inviterPreview.nameInitial || '?'}
         </span>
@@ -52,7 +56,7 @@ export function InviterBanner() {
                 {t('home.inviterBanner.cta')}
               </Link>
             </Button>
-            <span className="text-[11.5px] text-muted-foreground">
+            <span className="rounded-full bg-card/70 px-2.5 py-1 text-[11.5px] font-medium text-muted-foreground">
               {t('home.inviterBanner.codeLabel', { code: inviterPreview.code })}
             </span>
           </div>

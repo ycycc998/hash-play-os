@@ -21,7 +21,7 @@ export function Avatar({ name, photoUrl, className }: AvatarProps) {
     <span
       aria-hidden="true"
       className={cn(
-        'inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-foreground',
+        'bg-grad-cool inline-flex size-11 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white ring-2 ring-white/30',
         className,
       )}
     >

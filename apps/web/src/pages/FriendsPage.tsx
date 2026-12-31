@@ -64,13 +64,13 @@ export function FriendsPage() {
   const hasMore = items.length < total;
 
   return (
-    <div className="animate-fade-in">
+    <div className="page-enter">
       <PageHeader
         title={t('friends.title')}
         subtitle={t('friends.subtitle')}
         action={
           !loading && !errorCode && total > 0 ? (
-            <span className="rounded-full bg-secondary px-3 py-1 text-[12px] font-medium text-secondary-foreground">
+            <span className="inline-flex items-center rounded-full bg-accent px-3 py-1.5 text-[12px] font-semibold text-accent-foreground tabular-nums">
               {t('friends.total', { count: total })}
             </span>
           ) : undefined
@@ -78,9 +78,15 @@ export function FriendsPage() {
       />
 
       {loading && (
-        <div className="space-y-2.5" aria-busy="true" aria-label={t('common.loading')}>
+        <div className="apple-grouped space-y-3 p-4" aria-busy="true" aria-label={t('common.loading')}>
           {[0, 1, 2, 3].map((key) => (
-            <Skeleton key={key} className="h-[86px] rounded-2xl" />
+            <div key={key} className="flex items-center gap-3">
+              <Skeleton className="size-10 rounded-full" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-3.5 w-28 rounded-full" />
+                <Skeleton className="h-3 w-40 rounded-full" />
+              </div>
+            </div>
           ))}
         </div>
       )}
@@ -107,7 +113,7 @@ export function FriendsPage() {
 
       {!loading && !errorCode && items.length > 0 && (
         <>
-          <ul className="space-y-2.5" data-testid="friends-list">
+          <ul className="apple-grouped divide-y divide-border overflow-hidden" data-testid="friends-list">
             {items.map((item) => (
               <FriendRow key={item.userId} item={item} />
             ))}

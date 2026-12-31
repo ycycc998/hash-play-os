@@ -246,7 +246,7 @@ export function TeamPage() {
             : '';
 
   return (
-    <div className="animate-fade-in min-w-0">
+    <div className="page-enter min-w-0">
       <PageHeader
         title={t('team.title')}
         subtitle={t('team.subtitle')}
@@ -289,8 +289,10 @@ export function TeamPage() {
         <div className="space-y-4">
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="flex items-center gap-2">
-                <Plus className="size-4" aria-hidden="true" />
+              <CardTitle className="flex items-center gap-2.5">
+                <span className="bg-grad-brand inline-flex size-9 items-center justify-center rounded-[12px] text-white ring-1 ring-white/25 ring-inset">
+                  <Plus className="size-4" aria-hidden="true" />
+                </span>
                 {t('team.createTitle')}
               </CardTitle>
             </CardHeader>

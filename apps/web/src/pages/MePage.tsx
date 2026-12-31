@@ -47,6 +47,7 @@ import { applyLanguage, normalizeLanguage } from '@web/i18n';
 import { errorMessageKey } from '@web/lib/errors';
 import { getTelegramUser } from '@web/lib/telegram';
 import {
+  cn,
   formatDate,
   formatDateTime,
   isValidNickname,
@@ -65,6 +66,47 @@ function InfoRow({ label, children }: { label: string; children: React.ReactNode
       <dt className="shrink-0 text-muted-foreground">{label}</dt>
       <dd className="min-w-0 text-right font-medium break-words">{children}</dd>
     </div>
+  );
+}
+
+function MoreRow({
+  to,
+  icon,
+  tone,
+  title,
+  desc,
+  testId,
+}: {
+  to: string;
+  icon: React.ReactNode;
+  tone: string;
+  title: string;
+  desc: string;
+  testId?: string;
+}) {
+  return (
+    <Link
+      to={to}
+      data-testid={testId}
+      className="apple-press group flex items-center gap-3 border-t border-border/60 px-4 py-3.5 hover:bg-secondary/40 focus-visible:bg-secondary/40 focus-visible:outline-none"
+    >
+      <span
+        className={cn(
+          'inline-flex size-10 shrink-0 items-center justify-center rounded-[13px] text-white shadow-[0_6px_14px_-8px_rgba(79,70,229,0.65)] ring-1 ring-white/25 ring-inset',
+          tone,
+        )}
+      >
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-2 text-[15px] font-semibold">{title}</span>
+        <span className="mt-0.5 block text-[12.5px] leading-relaxed text-muted-foreground">{desc}</span>
+      </span>
+      <ChevronRight
+        className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5"
+        aria-hidden="true"
+      />
+    </Link>
   );
 }
 
@@ -208,22 +250,32 @@ export function MePage() {
   };
 
   return (
-    <div className="animate-fade-in">
+    <div className="page-enter">
       <PageHeader title={t('me.title')} />
 
-      <Card>
-        <CardContent className="pt-4">
-          <div className="flex items-center gap-3">
-            <Avatar name={user.displayName} photoUrl={photoUrl} className="size-12" />
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-[16px] leading-tight font-bold">{user.displayName}</div>
-              <div className="mt-0.5 truncate text-[12px] text-muted-foreground">
-                {user.username ? `@${user.username}` : t('me.noUsername')}
-              </div>
+      <Card className="overflow-hidden">
+        <div className="hero-card relative flex items-center gap-3.5 p-4">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-12 -right-10 size-36 rounded-full bg-[radial-gradient(circle,rgba(34,211,238,0.5),transparent_70%)]"
+          />
+          <span className="bg-grad-soft relative inline-flex shrink-0 rounded-full p-[2px] ring-1 ring-white/40 ring-inset">
+            <Avatar
+              name={user.displayName}
+              photoUrl={photoUrl}
+              className="size-14 border-2 border-card bg-secondary text-lg"
+            />
+          </span>
+          <div className="relative min-w-0 flex-1">
+            <div className="truncate text-[20px] leading-tight font-bold text-white">{user.displayName}</div>
+            <div className="mt-1 truncate text-[12.5px] font-medium text-white/80">
+              {user.username ? `@${user.username}` : t('me.noUsername')}
             </div>
           </div>
+        </div>
 
-          <dl className="mt-4 space-y-2.5 rounded-xl bg-secondary/55 p-3.5 text-[13px]">
+        <CardContent className="pt-4">
+          <dl className="space-y-2.5 rounded-[16px] border border-border/60 bg-[var(--surface-2)] p-3.5 text-[13px]">
             <InfoRow label={t('me.platformUserId')}>
               <span className="font-mono text-[11.5px] leading-snug break-all select-all">{user.id}</span>
             </InfoRow>
@@ -239,7 +291,10 @@ export function MePage() {
 
       <Card className="mt-4">
         <CardHeader>
-          <CardTitle>{t('me.settingsSection')}</CardTitle>
+          <div className="flex items-center gap-2">
+            <span aria-hidden="true" className="h-4 w-1 rounded-full bg-grad-brand" />
+            <CardTitle>{t('me.settingsSection')}</CardTitle>
+          </div>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="space-y-2">
@@ -298,8 +353,8 @@ export function MePage() {
                     onClick={() => void handleLanguage(option.value)}
                     className={
                       active
-                        ? 'h-10 rounded-xl border border-primary bg-primary text-[13px] font-semibold text-primary-foreground transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-60'
-                        : 'h-10 rounded-xl border border-border bg-card text-[13px] font-medium text-foreground transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-60'
+                        ? 'h-11 rounded-[14px] border border-transparent bg-grad-primary text-[13px] font-semibold text-white shadow-[0_8px_18px_-10px_rgba(79,70,229,0.8)] transition-[filter,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none active:scale-[0.97] disabled:opacity-60'
+                        : 'h-11 rounded-[14px] border border-border bg-card text-[13px] font-medium text-foreground transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-60'
                     }
                   >
                     {t(option.labelKey)}
@@ -311,8 +366,8 @@ export function MePage() {
 
           <div className="flex items-center justify-between gap-4 border-t border-border/60 pt-4">
             <div className="flex min-w-0 items-start gap-3">
-              <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-                <Bell className="size-4" aria-hidden="true" />
+              <span className="mt-0.5 inline-flex size-10 shrink-0 items-center justify-center rounded-[13px] bg-grad-cool text-white shadow-[0_6px_14px_-8px_rgba(79,70,229,0.65)] ring-1 ring-white/25 ring-inset">
+                <Bell className="size-[18px]" aria-hidden="true" />
               </span>
               <div className="min-w-0">
                 <Label htmlFor="me-notify" className="text-[14px] leading-snug">
@@ -333,7 +388,10 @@ export function MePage() {
 
       <Card className="mt-4">
         <CardHeader>
-          <CardTitle>{t('me.inviteSection')}</CardTitle>
+          <div className="flex items-center gap-2">
+            <span aria-hidden="true" className="h-4 w-1 rounded-full bg-grad-brand" />
+            <CardTitle>{t('me.inviteSection')}</CardTitle>
+          </div>
         </CardHeader>
         <CardContent>
           {user.invitedBy ? (
@@ -374,163 +432,93 @@ export function MePage() {
 
       <Card className="mt-4 overflow-hidden">
         <CardHeader className="pb-2">
-          <CardTitle>{t('me.moreSection')}</CardTitle>
+          <div className="flex items-center gap-2">
+            <span aria-hidden="true" className="h-4 w-1 rounded-full bg-grad-brand" />
+            <CardTitle>{t('me.moreSection')}</CardTitle>
+          </div>
         </CardHeader>
         <CardContent className="px-0 pb-0">
-          <Link
+          <MoreRow
             to="/points"
-            className="flex items-center gap-3 border-t border-border/60 px-4 py-3.5 transition-colors hover:bg-secondary/50 focus-visible:bg-secondary/50 focus-visible:outline-none"
-          >
-            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-              <Coins className="size-4" aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-2 text-[14px] font-semibold">
-                {t('me.points')}
-              </span>
-              <span className="mt-0.5 block text-[12px] text-muted-foreground">{t('me.pointsDesc')}</span>
-            </span>
-            <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          </Link>
-          <Link
+            tone="bg-grad-gold"
+            icon={<Coins className="size-[18px]" aria-hidden="true" />}
+            title={t('me.points')}
+            desc={t('me.pointsDesc')}
+          />
+          <MoreRow
             to="/tasks"
-            className="flex items-center gap-3 border-t border-border/60 px-4 py-3.5 transition-colors hover:bg-secondary/50 focus-visible:bg-secondary/50 focus-visible:outline-none"
-          >
-            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-              <ListChecks className="size-4" aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-2 text-[14px] font-semibold">
-                {t('me.tasks')}
-              </span>
-              <span className="mt-0.5 block text-[12px] text-muted-foreground">{t('me.tasksDesc')}</span>
-            </span>
-            <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          </Link>
+            tone="bg-grad-cool"
+            icon={<ListChecks className="size-[18px]" aria-hidden="true" />}
+            title={t('me.tasks')}
+            desc={t('me.tasksDesc')}
+          />
           {campaignsEnabled && (
-            <Link
+            <MoreRow
               to="/campaigns"
-              data-testid="me-link-campaigns"
-              className="flex items-center gap-3 border-t border-border/60 px-4 py-3.5 transition-colors hover:bg-secondary/50 focus-visible:bg-secondary/50 focus-visible:outline-none"
-            >
-              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-                <Megaphone className="size-4" aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-2 text-[14px] font-semibold">
-                  {t('campaigns.title')}
-                </span>
-                <span className="mt-0.5 block text-[12px] text-muted-foreground">
-                  {t('campaigns.subtitle')}
-                </span>
-              </span>
-              <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            </Link>
+              testId="me-link-campaigns"
+              tone="bg-grad-warm"
+              icon={<Megaphone className="size-[18px]" aria-hidden="true" />}
+              title={t('campaigns.title')}
+              desc={t('campaigns.subtitle')}
+            />
           )}
           {feedbackEnabled && (
-            <Link
+            <MoreRow
               to="/feedback"
-              data-testid="me-link-feedback"
-              className="flex items-center gap-3 border-t border-border/60 px-4 py-3.5 transition-colors hover:bg-secondary/50 focus-visible:bg-secondary/50 focus-visible:outline-none"
-            >
-              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-                <MessageSquare className="size-4" aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-2 text-[14px] font-semibold">
-                  {t('feedback.title')}
-                </span>
-                <span className="mt-0.5 block text-[12px] text-muted-foreground">
-                  {t('feedback.subtitle')}
-                </span>
-              </span>
-              <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            </Link>
+              testId="me-link-feedback"
+              tone="bg-grad-cool"
+              icon={<MessageSquare className="size-[18px]" aria-hidden="true" />}
+              title={t('feedback.title')}
+              desc={t('feedback.subtitle')}
+            />
           )}
           {supportEnabled && (
-            <Link
+            <MoreRow
               to="/support"
-              data-testid="me-link-support"
-              className="flex items-center gap-3 border-t border-border/60 px-4 py-3.5 transition-colors hover:bg-secondary/50 focus-visible:bg-secondary/50 focus-visible:outline-none"
-            >
-              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-                <MessageSquare className="size-4" aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-2 text-[14px] font-semibold">
-                  {t('support.title')}
-                </span>
-                <span className="mt-0.5 block text-[12px] text-muted-foreground">
-                  {t('support.subtitle')}
-                </span>
-              </span>
-              <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            </Link>
+              testId="me-link-support"
+              tone="bg-grad-brand"
+              icon={<MessageSquare className="size-[18px]" aria-hidden="true" />}
+              title={t('support.title')}
+              desc={t('support.subtitle')}
+            />
           )}
           {puzzlesEnabled && (
-            <Link
+            <MoreRow
               to="/puzzles"
-              data-testid="me-link-puzzles"
-              className="flex items-center gap-3 border-t border-border/60 px-4 py-3.5 transition-colors hover:bg-secondary/50 focus-visible:bg-secondary/50 focus-visible:outline-none"
-            >
-              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-                <Puzzle className="size-4" aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-2 text-[14px] font-semibold">
-                  {t('puzzles.title')}
-                </span>
-                <span className="mt-0.5 block text-[12px] text-muted-foreground">
-                  {t('puzzles.subtitle')}
-                </span>
-              </span>
-              <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            </Link>
+              testId="me-link-puzzles"
+              tone="bg-grad-warm"
+              icon={<Puzzle className="size-[18px]" aria-hidden="true" />}
+              title={t('puzzles.title')}
+              desc={t('puzzles.subtitle')}
+            />
           )}
           {achievementsEnabled && (
-            <Link
+            <MoreRow
               to="/achievements"
-              className="flex items-center gap-3 border-t border-border/60 px-4 py-3.5 transition-colors hover:bg-secondary/50 focus-visible:bg-secondary/50 focus-visible:outline-none"
-            >
-              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-                <Trophy className="size-4" aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-2 text-[14px] font-semibold">
-                  {t('achievements.title')}
-                </span>
-                <span className="mt-0.5 block text-[12px] text-muted-foreground">
-                  {t('achievements.subtitle')}
-                </span>
-              </span>
-              <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            </Link>
+              tone="bg-grad-gold"
+              icon={<Trophy className="size-[18px]" aria-hidden="true" />}
+              title={t('achievements.title')}
+              desc={t('achievements.subtitle')}
+            />
           )}
           {rewardsEnabled && (
-            <Link
+            <MoreRow
               to="/rewards"
-              className="flex items-center gap-3 border-t border-border/60 px-4 py-3.5 transition-colors hover:bg-secondary/50 focus-visible:bg-secondary/50 focus-visible:outline-none"
-            >
-              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-                <Gift className="size-4" aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-2 text-[14px] font-semibold">
-                  {t('rewards.title')}
-                </span>
-                <span className="mt-0.5 block text-[12px] text-muted-foreground">
-                  {t('rewards.subtitle')}
-                </span>
-              </span>
-              <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            </Link>
+              tone="bg-grad-warm"
+              icon={<Gift className="size-[18px]" aria-hidden="true" />}
+              title={t('rewards.title')}
+              desc={t('rewards.subtitle')}
+            />
           )}
         </CardContent>
       </Card>
 
       <Card className="mt-4">
         <CardHeader>
-          <CardTitle>{t('me.aboutSection')}</CardTitle>
+          <div className="flex items-center gap-2">
+            <span aria-hidden="true" className="h-4 w-1 rounded-full bg-grad-brand" />
+            <CardTitle>{t('me.aboutSection')}</CardTitle>
+          </div>
         </CardHeader>
         <CardContent className="space-y-3">
           <dl className="space-y-2 text-[13px]">

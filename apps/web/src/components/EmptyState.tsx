@@ -17,7 +17,7 @@ export function EmptyState({ icon, title, description, action, className }: Empt
         className,
       )}
     >
-      <div className="mb-3 inline-flex size-12 items-center justify-center rounded-full bg-accent text-accent-foreground">
+      <div className="bg-grad-soft mb-3 inline-flex size-14 items-center justify-center rounded-[18px] text-primary ring-1 ring-primary/10 ring-inset">
         {icon}
       </div>
       <h2 className="text-[17px] font-semibold">{title}</h2>
