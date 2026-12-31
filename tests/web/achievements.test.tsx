@@ -9,6 +9,7 @@ import { ToastProvider } from '@web/components/ui/toast';
 import { AppShell } from '@web/components/AppShell';
 import { FeatureFlagsProvider } from '@web/contexts/FeatureFlagsContext';
 import { AchievementsPage } from '@web/pages/AchievementsPage';
+import { MePage } from '@web/pages/MePage';
 import { ApiError } from '@web/lib/api';
 import i18n from '@web/i18n';
 import zh from '@web/i18n/locales/zh';
@@ -92,7 +93,7 @@ function mount(path = '/achievements') {
             <Route path="/achievements" element={<AchievementsPage />} />
             <Route element={<AppShell />}>
               <Route path="/" element={<div>home</div>} />
-              <Route path="/me" element={<div>me</div>} />
+              <Route path="/me" element={<MePage />} />
             </Route>
           </Routes>
         </FeatureFlagsProvider>
@@ -227,8 +228,17 @@ describe('M4-F03 Mini App 成就页', () => {
       if (path === '/api/points/me') return makePoints();
       throw new Error(`Unexpected request ${path}`);
     });
-    mountShell();
-    const link = await screen.findByRole('link', { name: '成就' });
+    m.auth = {
+      status: 'authenticated',
+      user: { id: 'user-1', displayName: 'Tester', username: null, languageCode: 'zh', notifyOptIn: true, inviteCode: 'ABCD2345' },
+      invite: null,
+      sessionVersion: 0,
+      updateUser: vi.fn(),
+      refreshMe: vi.fn().mockResolvedValue(undefined),
+      logout: vi.fn(),
+    };
+    mount('/me');
+    const link = await screen.findByRole('link', { name: /成就/ });
     expect(link).toHaveAttribute('href', '/achievements');
   });
 

@@ -600,6 +600,7 @@ const en = {
   },
   nav: {
     home: 'Home',
+    games: 'Games',
     share: 'Share',
     friends: 'Friends',
     achievements: 'Achievements',

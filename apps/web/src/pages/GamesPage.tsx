@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, NavLink, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { API_PATHS, type GamesResponse, type GameRound, type GameCommitmentResponse, type PlayGameRequest, type PlayGameResponse, type GameVerificationResponse, type RacingTraceResponse, type Paginated } from '@hash-play/shared-types';
 import { NotFoundPage } from '@web/pages/NotFoundPage';
@@ -13,8 +13,9 @@ import { isGameFlagOn, isGamePlayable } from '@web/lib/features';
 import { buildChannelInviteLink, trackClientEvent } from '@web/lib/growth';
 import { buildTelegramShareUrl } from '@web/lib/share';
 import { openTelegramShare } from '@web/lib/telegram';
+import { cn } from '@web/lib/utils';
 const options: Record<string, string[]> = { parity: ['even', 'odd'], 'high-low': ['low', 'high'], 'lucky-number': Array.from({ length: 10 }, (_, n) => String(n)), 'hash-color': ['red', 'blue', 'green', 'yellow'], 'lucky-wheel': Array.from({ length: 8 }, (_, n) => `s${n}`), 'hash-flip': ['heads', 'tails'], 'hash-racing': ['track_1', 'track_2', 'track_3', 'track_4', 'track_5'] };
-const panel = 'rounded-2xl border border-border bg-card p-4 space-y-3';
+const panel = 'apple-grouped p-4 space-y-3';
 const V10_ENTRIES = [
   { flag: 'v10.games.duel', to: '/duel', titleKey: 'duel.title', descKey: 'duel.subtitle', testId: 'entry-duel' },
   { flag: 'v10.team_challenge', to: '/team', titleKey: 'team.title', descKey: 'team.subtitle', testId: 'entry-team' },
@@ -25,16 +26,22 @@ export function GameFrame({ children }: {
   children: React.ReactNode;
 }) {
   const { t } = useTranslation();
-  return <div className="space-y-4">
-    <h1 className="text-xl font-bold">{t('games.title')}
-    </h1>
-    <p className="rounded-xl bg-accent p-3 text-sm">{t('games.free')}
-    </p>
-    <nav className="flex gap-4 text-primary">
-      <Link to="/games">{t('games.title')}
-      </Link>
-      <Link to="/games/history">{t('games.history')}
-      </Link>
+  const tabClass = ({ isActive }: { isActive: boolean }) => cn(
+    'rounded-full px-4 py-2 text-[13px] font-medium transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
+    isActive ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+  );
+  return <div className="animate-fade-in space-y-5">
+    <div>
+      <h1 className="text-[28px] leading-[1.15] font-semibold">{t('games.title')}
+      </h1>
+      <p className="mt-1.5 text-[14px] leading-relaxed text-muted-foreground">{t('games.free')}
+      </p>
+    </div>
+    <nav aria-label={t('games.title')} className="inline-flex rounded-full bg-secondary p-1">
+      <NavLink to="/games" end className={tabClass}>{t('games.title')}
+      </NavLink>
+      <NavLink to="/games/history" className={tabClass}>{t('games.history')}
+      </NavLink>
     </nav>{children}
   </div>;
 }
@@ -60,8 +67,8 @@ export function GamesPage() {
   </p> : [...data.items].sort((a, b) => a.sortOrder - b.sortOrder).filter(game => isGameFlagOn(game.code, flags.flags)).map(game => {
     // 新游戏必须同时满足 feature flag 与模块 enabled；任一关闭都不可进入。
     const playable = isGamePlayable(game, flags.flags);
-    return <article key={game.code} data-testid={`game-card-${game.code}`} className={`${panel} ${playable ? '' : 'opacity-50'}`}>
-      <h2 className="font-bold">{t(`games.${game.code}.name`)}
+    return <article key={game.code} data-testid={`game-card-${game.code}`} className={`apple-reveal apple-grouped p-4 space-y-2.5 ${playable ? '' : 'opacity-50'}`}>
+      <h2 className="text-[17px] font-semibold">{t(`games.${game.code}.name`)}
       </h2>
       <p>{t(`games.${game.code}.rules`)}
       </p>
@@ -76,12 +83,12 @@ export function GamesPage() {
     const entries = V10_ENTRIES.filter((entry) => flags.enabled(entry.flag));
     if (entries.length === 0) return null;
     return <section className="space-y-2" data-testid="v10-entries">
-      <h2 className="text-[15px] font-semibold">{t('games.moreTitle')}</h2>
+      <h2 className="text-[20px] leading-tight font-semibold">{t('games.moreTitle')}</h2>
       <div className="grid grid-cols-1 gap-2">
-        {entries.map((entry) => <Link key={entry.to} to={entry.to} data-testid={entry.testId} className="flex items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card p-4 transition-colors hover:bg-secondary/50 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none active:scale-[0.99]">
+        {entries.map((entry) => <Link key={entry.to} to={entry.to} data-testid={entry.testId} className="apple-press flex items-center justify-between gap-3 rounded-[18px] border border-border bg-card p-4 hover:bg-secondary/40 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none">
           <span className="min-w-0">
-            <span className="block text-[14px] font-semibold">{t(entry.titleKey)}</span>
-            <span className="mt-0.5 block text-[12px] leading-relaxed text-muted-foreground">{t(entry.descKey)}</span>
+            <span className="block text-[15px] font-semibold">{t(entry.titleKey)}</span>
+            <span className="mt-0.5 block text-[13px] leading-relaxed text-muted-foreground">{t(entry.descKey)}</span>
           </span>
           <span className="shrink-0 text-muted-foreground" aria-hidden="true">›</span>
         </Link>)}
@@ -102,11 +109,11 @@ export function RoundCard({ round }: {
     openTelegramShare(buildTelegramShareUrl(link, t('games.shareText', { game: t(`games.${round.gameCode}.name`), roll: round.roll, result: t(round.hit ? 'games.hit' : 'games.miss'), version: round.rulesVersion })));
   };
   return <article className={panel}>
-    <h2 className="font-bold">
+    <h2 className="text-[17px] font-semibold">
       <Link to={`/games/rounds/${round.id}`}>{t(`games.${round.gameCode}.name`)} · {t(round.hit ? 'games.hit' : 'games.miss')}
       </Link>
     </h2>
-    <div className="text-4xl font-bold tabular-nums">{t('games.roll')} {round.roll}
+    <div className="text-[34px] leading-none font-semibold tabular-nums">{t('games.roll')} {round.roll}
     </div>
     <dl className="space-y-2 text-sm">{(['option', 'nonce', 'serverSeedHash', 'serverSeed', 'clientSeed'] as const).map(key => <div key={key}>
       <dt className="text-muted-foreground">{t(`games.${({ serverSeedHash: 'hash', serverSeed: 'seed' } as Record<string, string>)[key] ?? key}`)}
@@ -187,7 +194,7 @@ export function RacingTracePanel({ round }: {
   }, [trace, reduced, steps]);
   const maxScore = trace ? Math.max(...trace.tracks.map((entry) => entry.frames[entry.frames.length - 1] ?? entry.score), 1) : 1;
   return <section className={panel} data-testid="racing-trace" data-reduced-motion={reduced ? 'true' : 'false'}>
-    <h3 className="font-bold">{t('games.racing.traceTitle')}
+    <h3 className="text-[15px] font-semibold">{t('games.racing.traceTitle')}
     </h3>{error ? <>
       <p role="alert">{t(errorMessageKey(error))}
       </p>

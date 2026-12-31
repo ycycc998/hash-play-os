@@ -600,6 +600,7 @@ const zh = {
   },
   nav: {
     home: '首页',
+    games: '游戏',
     share: '分享',
     friends: '好友',
     achievements: '成就',

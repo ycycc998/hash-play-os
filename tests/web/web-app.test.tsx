@@ -382,12 +382,12 @@ describe('首页（F03）', () => {
     expect(screen.getByText('游戏大厅').closest('a')).toHaveAttribute('href', '/games');
     expect(screen.queryByText(/暂无邀请数据/)).not.toBeInTheDocument();
 
-    // 底部导航固定为 首页｜分享｜好友｜我的
+    // HIG 底部 Tab Bar 固定 4 项：首页｜游戏｜好友｜我的（分享/成就/权益收入分组页面）
     const nav = screen.getByRole('navigation', { name: '首页' });
     const navLabels = within(nav)
       .getAllByRole('link')
       .map((link) => link.textContent?.trim());
-    expect(navLabels).toEqual(['首页', '分享', '好友', '我的']);
+    expect(navLabels).toEqual(['首页', '游戏', '好友', '我的']);
 
     // 二维码：由后端 /api/invite/qr.png 生成，带 Authorization 头获取，不带 token 查询参数
     const img = await screen.findByAltText('我的邀请二维码');
