@@ -6,6 +6,7 @@ import {
 } from '@hash-play/shared-types';
 import type { FastifyInstance, preHandlerHookHandler } from 'fastify';
 import type { AppContext } from '../context';
+import { routeRateLimit } from '../lib/route-rate-limits';
 import { parseOrThrow } from '../errors';
 import { makeFeatureFlagGuard } from '../lib/feature-flags';
 import { createDuelSchema, duelCodeParamsSchema, idParamsSchema, joinDuelSchema } from '../schemas';
@@ -26,7 +27,7 @@ export function registerDuelRoutes(
   const requireDuel = makeFeatureFlagGuard(db)(DUEL_FLAG);
   const pre = [requireUser, requireDuel];
 
-  app.post(API_PATHS.duels, { preHandler: pre }, async (req, reply) => {
+  app.post(API_PATHS.duels, { preHandler: pre, config: { rateLimit: routeRateLimit('duelCreate', { byUser: true }) } }, async (req, reply) => {
     const body = parseOrThrow(createDuelSchema, req.body ?? {});
     const response: DuelResponse = await createDuel(db, getAuthUser(req).user.id, body);
     return reply.code(201).send(response);

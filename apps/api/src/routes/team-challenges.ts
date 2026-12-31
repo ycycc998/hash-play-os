@@ -9,6 +9,7 @@ import {
 } from '@hash-play/shared-types';
 import type { FastifyInstance, FastifyRequest, preHandlerHookHandler } from 'fastify';
 import type { AppContext } from '../context';
+import { routeRateLimit } from '../lib/route-rate-limits';
 import { parseOrThrow } from '../errors';
 import { makeAdminWriteGuard } from '../lib/admin-write';
 import { makeFeatureFlagGuard } from '../lib/feature-flags';
@@ -56,7 +57,7 @@ export function registerTeamChallengeRoutes(
     targetId: paramCode,
   });
 
-  app.post(API_PATHS.teams, { preHandler: [requireUser, requireFlag] }, async (req, reply) => {
+  app.post(API_PATHS.teams, { preHandler: [requireUser, requireFlag], config: { rateLimit: routeRateLimit('teamCreate', { byUser: true }) } }, async (req, reply) => {
     const body = parseOrThrow(createTeamSchema, req.body ?? {});
     const response: TeamResponse = await createTeam(db, getAuthUser(req).user.id, body);
     return reply.code(201).send(response);

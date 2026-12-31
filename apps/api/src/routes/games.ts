@@ -5,16 +5,18 @@ import { gameModules, gameRuleVersions } from '@hash-play/database';
 import { GAME_CODES, ruleDefinition } from '@hash-play/game-engine';
 import { API_PATHS } from '@hash-play/shared-types';
 import type { AppContext } from '../context';
+import { routeRateLimit } from '../lib/route-rate-limits';
 import { AppError, parseOrThrow } from '../errors';
 import { requireAdminRole } from '../lib/guards';
 import { makeFeatureFlagGuard } from '../lib/feature-flags';
 import { GAME_FEATURE_FLAGS } from '../services/features';
+import { decodeCursor } from '../lib/pagination';
 import { writeAudit } from '../lib/audit';
 import { getAuthAdmin, getAuthUser } from '../types';
 import { adminModules, getCommitment, history, modules, play, racingTrace, roundView, verify } from '../services/games';
 
 const codeParams = z.object({ code: z.enum(GAME_CODES) }).strict();
-const pagination = z.object({ page: z.coerce.number().int().min(1).max(1000000).default(1), pageSize: z.coerce.number().int().min(1).max(100).default(20), game: z.enum(GAME_CODES).optional() }).strict();
+const pagination = z.object({ page: z.coerce.number().int().min(1).max(1000000).default(1), pageSize: z.coerce.number().int().min(1).max(100).default(20), game: z.enum(GAME_CODES).optional(), cursor: z.string().trim().min(1).max(512).optional() }).strict();
 const playBody = z.object({ option: z.string().min(1).max(16), clientSeed: z.string().min(1).max(128).optional(),
   idempotencyKey: z.string().min(1).max(128).optional(), commitmentHash: z.string().regex(/^[a-f0-9]{64}$/).optional() }).strict();
 const versionBody = z.object({ version: z.number().int().min(2).max(2147483647), rules: z.object({
@@ -43,13 +45,14 @@ export function registerGameRoutes(app: FastifyInstance, ctx: AppContext, requir
     const flag = GAME_FEATURE_FLAGS[code];
     if (flag) await featureFlagGuard(flag).call(app, req, reply, () => {});
   };
-  app.post(API_PATHS.gamesPlay, { preHandler: [requireUser, gameFeatureGuard] }, async req => {
+  app.post(API_PATHS.gamesPlay, { preHandler: [requireUser, gameFeatureGuard], config: { rateLimit: routeRateLimit('gamesPlay', { byUser: true }) } }, async req => {
     const { code } = parseOrThrow(codeParams, req.params);
     return play(db, getAuthUser(req).user.id, code, parseOrThrow(playBody, req.body));
   });
   app.get(API_PATHS.gamesHistory, { preHandler: requireUser }, async req => {
-    const { page, pageSize, game } = parseOrThrow(pagination, req.query);
-    const { rows, ...meta } = await history(db, page, pageSize, game, getAuthUser(req).user.id);
+    const { page, pageSize, game, cursor } = parseOrThrow(pagination, req.query);
+    const decoded = cursor ? decodeCursor(cursor) : undefined;
+    const { rows, ...meta } = await history(db, page, pageSize, game, getAuthUser(req).user.id, decoded);
     return { items: rows.map(roundView), ...meta };
   });
   app.get(API_PATHS.gamesVerify, { preHandler: requireUser }, async req => {
@@ -67,8 +70,9 @@ export function registerGameRoutes(app: FastifyInstance, ctx: AppContext, requir
   );
   app.get(API_PATHS.adminGames, { preHandler: requireAdmin }, async () => ({ items: await adminModules(db) }));
   app.get(API_PATHS.adminGameRounds, { preHandler: requireAdmin }, async req => {
-    const { page, pageSize, game } = parseOrThrow(pagination, req.query);
-    const { rows, ...meta } = await history(db, page, pageSize, game);
+    const { page, pageSize, game, cursor } = parseOrThrow(pagination, req.query);
+    const decoded = cursor ? decodeCursor(cursor) : undefined;
+    const { rows, ...meta } = await history(db, page, pageSize, game, undefined, decoded);
     return { items: rows.map(r => ({ ...roundView(r), userId: r.userId })), ...meta };
   });
   app.patch(API_PATHS.adminGame, { preHandler: writable }, async req => {

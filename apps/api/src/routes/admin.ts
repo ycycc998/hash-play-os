@@ -12,6 +12,7 @@ import {
 } from '@hash-play/shared-types';
 import type { FastifyInstance, preHandlerHookHandler } from 'fastify';
 import type { AppContext } from '../context';
+import { routeRateLimit } from '../lib/route-rate-limits';
 import { AppError, parseOrThrow } from '../errors';
 import { requireAdminRole } from '../lib/guards';
 import { CRM_FLAG } from '../services/crm';
@@ -42,7 +43,7 @@ export function registerAdminRoutes(app: FastifyInstance, ctx: AppContext, requi
   const { db, config } = ctx;
   const requireWriter = requireAdminRole('super_admin', 'operator');
 
-  app.post(API_PATHS.adminLogin, async (request) => {
+  app.post(API_PATHS.adminLogin, { config: { rateLimit: routeRateLimit('adminLogin') } }, async (request) => {
     const body = parseOrThrow(adminLoginSchema, request.body);
     const meta = requestMeta(request);
     const response: AdminLoginResponse = await adminLogin(db, body, {

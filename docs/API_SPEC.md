@@ -947,3 +947,39 @@ interface EquippedCosmetics { avatar: string | null; frame: string | null; badge
 
 - 无前端/后台页面任务；DSH 监控台按上述响应解析。部署前须设置 `DSH_READONLY_TOKEN` 并仅在需要时开启 `v10.dsh_status`（不会自动开启）。错误码与 admin 开关名称已同步（web zh/en、admin 字典、`name_v10_dsh_status`）。
 - 与草案差异（如实记录）：迁移编号 `0018_v10_dsh_status.sql`（仅 flag 种子，无新表）；服务端未配置 `DSH_READONLY_TOKEN` 时按 401 处理（不存在可用凭据）；先 token 后 flag 校验。
+
+## V1.0 第七批后端（M4-B22，安全与性能加固，未部署）
+
+> 无新业务表/无新 flag（迁移 `0019_perf_indexes.sql` 仅补索引）。本批只加固既有接口，不改既有成功响应必填字段。
+
+### 游标分页（可选方案）
+
+- `GET /api/games/history` 与 `GET /api/admin/games/rounds` 新增可选查询参数 `cursor`（不透明字符串，≤512；按 `(created_at, id)` 排序键）：传入时按 `(created_at, id)` 严格小于游标继续向后翻页，忽略 `page` 偏移；`seq` 不稳定场景下不重复/不漂移。
+- 响应在既有 `Paginated<T>` 基础上增加 `nextCursor: string | null`：`cursor` 模式最后一页为 `null`；offset 模式若 `page * pageSize < total` 也返回由本页末行编码的游标，便于从任意页切换为游标模式。
+- 非法/篡改游标返回 `400 VALIDATION_ERROR`；既有 `page/pageSize/game` 参数与字段保持兼容。
+
+### 路由分级限流（在 `RATE_LIMIT_ENABLED=true` 时生效）
+
+| 路由 | 限制 | 计数键 |
+| --- | --- | --- |
+| `POST /api/admin/login` | 10 次/分钟 | IP |
+| `POST /api/auth/telegram`、`POST /api/auth/dev` | 30 次/分钟 | IP |
+| `POST /api/games/:code/play` | 120 次/分钟 | 已认证用户（`req.auth` 用户 ID），否则 IP |
+| `POST /api/puzzles/:id/submit` | 30 次/分钟 | 已认证用户，否则 IP |
+| `POST /api/stages/:no/play` | 120 次/分钟 | 已认证用户，否则 IP |
+| `POST /api/chests/:code/open` | 120 次/分钟 | 已认证用户，否则 IP |
+| `POST /api/duels` | 60 次/分钟 | 已认证用户，否则 IP |
+| `POST /api/teams` | 30 次/分钟 | 已认证用户，否则 IP |
+
+全局 300 次/分钟/IP 保持；`/api/status`、`/api/health` 继续豁免；`/api/dsh/status` 豁免全局并自带 60 次/分钟。超限返回 `429 RATE_LIMITED` + `Retry-After`（Fastify 限流响应）。
+
+### CSP（helmet 收口）
+
+- 所有响应（含 API 与同源静态 HTML）带 `Content-Security-Policy`：`default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://web.telegram.org https://*.telegram.org`；不启用 `upgrade-insecure-requests`（兼容本地 http 与隧道 http 调试）。
+- 仅允许同源脚本（`apps/web/index.html` 已自托管 `/telegram-web-app.js`），无 `unsafe-eval`。
+
+### 会话清理与验证补强
+
+- 清理 CLI：`pnpm sessions:cleanup`（`apps/api/src/cli/cleanup-sessions.ts`；可用 `SESSION_REVOKED_RETENTION_DAYS` 0–3650 默认 7）；删除 `expires_at < now()` 的过期会话与 `revoked_at` 超过保留期的已吊销会话，不触碰用户/积分等业务数据，可重复执行。
+- `GET /api/games/rounds/:id/verify` 与 `GET /api/games/racing/rounds/:id/trace` 篡改 `serverSeedHash/serverSeed/roll/hit/clientSeed` 的 `false` 分支已由 `tests/v10-verify-tamper.test.ts` 集成覆盖（`game_rounds` 仍由只追加触发器保护）。
+- 压测脚本：`pnpm perf:check`（`scripts/b22-load-check.ts`，默认内存 PGlite `/api/health` 与 `/api/status` 各 100 并发；支持 `BASE_URL` 指向隔离实例）。

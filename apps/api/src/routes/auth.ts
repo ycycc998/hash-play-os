@@ -1,6 +1,7 @@
 import { API_PATHS, ERROR_CODES, type AuthTelegramResponse } from '@hash-play/shared-types';
 import type { FastifyInstance, preHandlerHookHandler } from 'fastify';
 import type { AppContext } from '../context';
+import { routeRateLimit } from '../lib/route-rate-limits';
 import { AppError, parseOrThrow } from '../errors';
 import { extractBearerToken, createSession, revokeSession, findActiveSession } from '../lib/session';
 import { InitDataError, validateInitData, verifyDevAuth } from '../lib/telegram-auth';
@@ -24,7 +25,7 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext, requir
     });
   }
 
-  app.post(API_PATHS.authTelegram, async (request) => {
+  app.post(API_PATHS.authTelegram, { config: { rateLimit: routeRateLimit('authTelegram') } }, async (request) => {
     const body = parseOrThrow(telegramAuthSchema, request.body);
     if (!config.botToken) {
       throw new AppError(503, ERROR_CODES.TELEGRAM_NOT_CONFIGURED, 'Telegram bot token is not configured');
@@ -69,7 +70,7 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext, requir
 
   // 仅当 HASH_PLAY_DEV_AUTH=1 且 NODE_ENV !== production 时注册；否则路由不存在（404）
   if (config.devAuthEnabled) {
-    app.post(API_PATHS.authDev, async (request) => {
+    app.post(API_PATHS.authDev, { config: { rateLimit: routeRateLimit('authDev') } }, async (request) => {
       const body = parseOrThrow(devAuthSchema, request.body);
       const ok = verifyDevAuth(config.devAuthSecret, {
         telegramId: body.telegramId,

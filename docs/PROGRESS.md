@@ -2,6 +2,16 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2026-12-31 · Agent 01 M4 V1.0 第七批后端（M4-B22 安全与性能加固，未部署）
+
+- 迁移 `0019_perf_indexes.sql`：仅补 7 个 `CREATE INDEX IF NOT EXISTS`（game_rounds 组合/时间索引、users.last_seen_at、notifications/audit_logs 排序索引、sessions (expires_at,id)）。
+- 游标分页：新增 `lib/pagination.ts`（base64url `{t,id}` 游标，非法 400 `VALIDATION_ERROR`）；`/api/games/history` 与 `/api/admin/games/rounds` 支持 `cursor`，响应追加 `nextCursor`（offset 模式有下一页也返回）；`(created_at,id)` 严格递减避免并发插入翻页漂移。
+- 会话清理：`lib/sessions-cleanup.ts` + CLI `apps/api/src/cli/cleanup-sessions.ts`（root/api 脚本 `sessions:cleanup`；`SESSION_REVOKED_RETENTION_DAYS` 0–3650 默认 7），删除过期会话与超保留期已吊销会话，幂等且不触碰业务表。
+- 路由分级限流：`lib/route-rate-limits.ts` 接入 adminLogin 10/min、authTelegram/authDev 30/min、gamesPlay/stagePlay/chestOpen 120/min、puzzleSubmit 30/min、duelCreate 60/min、teamCreate 30/min（已认证按用户 ID，登录类按 IP）；全局 300/min 与 `/api/status`/`/api/health` 豁免保持。
+- CSP 收口：helmet 启用严格 CSP（`default-src 'self'`、`script-src 'self'`、`object-src 'none'`、`frame-ancestors` 允许 Telegram、无 `unsafe-eval`、关闭 `upgrade-insecure-requests`）。
+- 验证补强：新增 `tests/v10-verify-tamper.test.ts` 6 项（篡改 serverSeedHash/serverSeed/roll/hit/clientSeed 与 hash-racing trace 的 false 分支）与 `tests/v10-b22.test.ts` 5 项（CSP、游标分页+并发插入不漂移、路由限流、会话清理）；`scripts/b22-load-check.ts` 100 并发内存压测 `/api/health` P95 14.5ms、`/api/status` P95 168.9ms、错误率 0%；`pnpm audit --prod` 0 high/critical（1 moderate glob 传递依赖）；`features-api` 迁移计数同步 20；`tests/v10-dsh.test.ts` schemaVersion 改为动态取最新迁移。
+- 测试与验证：定向 2 文件 11 passed；全量 `pnpm_config_verify_deps_before_run=false pnpm test` **68 文件 683 passed / 0 failed / 0 skipped**（基线 632 + B17 7 + B18 5 + F10 23 + B19 5 + B22 11）；`pnpm typecheck` 退出 0。证据 `docs/evidence/m4-b22/verification.md`。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot、隧道与线上开关；未部署、未 push。M4-B16、M4-B20–B21、M4-F09/F11、M4-A04 未做。
+
 ## 2026-12-31 · Agent 01 M4 V1.0 第六批后端（M4-B19 DSH 只读监控，未部署）
 
 - 迁移 `0018_v10_dsh_status.sql`：仅幂等种子开关 `v10.dsh_status`（默认 false、`requires_approval=false`），无新表；`config.ts` 增加 `DSH_READONLY_TOKEN`（`.env.example` 补充，留空则全部 401）。

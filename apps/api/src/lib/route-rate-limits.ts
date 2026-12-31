@@ -1,0 +1,35 @@
+import type { FastifyRequest } from 'fastify';
+
+/**
+ * V1.0 M4-B22：路由分级限流（覆盖全局默认 300/min）。
+ * 仅当 RATE_LIMIT_ENABLED=true 注册 @fastify/rate-limit 后生效；未开启时不限流（测试/开发）。
+ */
+export const ROUTE_RATE_LIMITS = {
+  authTelegram: { max: 30, timeWindow: 60_000 },
+  authDev: { max: 30, timeWindow: 60_000 },
+  adminLogin: { max: 10, timeWindow: 60_000 },
+  gamesPlay: { max: 120, timeWindow: 60_000 },
+  puzzleSubmit: { max: 30, timeWindow: 60_000 },
+  stagePlay: { max: 120, timeWindow: 60_000 },
+  chestOpen: { max: 120, timeWindow: 60_000 },
+  duelCreate: { max: 60, timeWindow: 60_000 },
+  teamCreate: { max: 30, timeWindow: 60_000 },
+} as const;
+
+export type RouteRateLimitTier = keyof typeof ROUTE_RATE_LIMITS;
+
+function userOrIpKey(req: FastifyRequest): string {
+  if (req.auth?.kind === 'user') return `user:${req.auth.actor.id}`;
+  if (req.auth?.kind === 'admin') return `admin:${req.auth.actor.id}`;
+  return `ip:${req.ip}`;
+}
+
+/** 生成 Fastify 路由 config.rateLimit；byUser=true 时按已认证用户（否则按 IP）计数。 */
+export function routeRateLimit(tier: RouteRateLimitTier, opts: { byUser?: boolean } = {}) {
+  const cfg = ROUTE_RATE_LIMITS[tier];
+  return {
+    max: cfg.max,
+    timeWindow: cfg.timeWindow,
+    ...(opts.byUser ? { keyGenerator: userOrIpKey } : {}),
+  };
+}

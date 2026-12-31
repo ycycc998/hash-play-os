@@ -23,7 +23,9 @@
     "admin:build": "pnpm --filter admin build",
     "build": "pnpm web:build && pnpm admin:build",
     "dev:sign": "node scripts/dev-sign.mjs",
-    "screenshots": "node scripts/screenshots.mjs"
+    "screenshots": "node scripts/screenshots.mjs",
+    "sessions:cleanup": "pnpm --filter @hash-play/api sessions:cleanup",
+    "perf:check": "tsx scripts/b22-load-check.ts"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",

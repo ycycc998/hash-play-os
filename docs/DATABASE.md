@@ -255,3 +255,13 @@ PostgreSQL 17 方言（兼容 PGlite），`CREATE TABLE/INDEX IF NOT EXISTS` / `
 ## M4 第九批迁移（`0018_v10_dsh_status.sql`，M4-B19，未应用到运行库）
 
 无新表/无新列：仅幂等种子开关 `v10.dsh_status`（`requires_approval=false`，默认 `enabled=false`），`ON CONFLICT (key) DO NOTHING`。`/api/dsh/status` 只读现有 `_migrations`、`feature_flags`、`users`、`game_rounds`、`risk_alerts` 表与进程内滑窗统计；不写库。本地验证仅用测试内存 PGlite，未对运行中 `.pglite` 执行迁移。
+
+## M4 第十批迁移（`0019_perf_indexes.sql`，M4-B22，未应用到运行库）
+
+PostgreSQL 17 方言（兼容 PGlite），仅 `CREATE INDEX IF NOT EXISTS`，不改表结构/数据，不回写 0000–0018：
+- `game_rounds (user_id, created_at DESC, id DESC)`、`game_rounds (user_id, game_code, created_at DESC, id DESC)`、`game_rounds (created_at DESC)`（历史/游标分页/24h 统计）
+- `users (last_seen_at DESC)`（DSH 24h 活跃统计）
+- `notifications (user_id, created_at DESC, id DESC)`、`audit_logs (created_at DESC, id DESC)`（列表稳定排序/游标）
+- `sessions (expires_at, id)`（过期会话清理）
+
+无新增 flag。本地验证仅用测试内存 PGlite，未对运行中 `.pglite` 执行迁移。

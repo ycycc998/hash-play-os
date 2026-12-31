@@ -7,6 +7,7 @@ import {
 } from '@hash-play/shared-types';
 import type { FastifyInstance, FastifyRequest, preHandlerHookHandler } from 'fastify';
 import type { AppContext } from '../context';
+import { routeRateLimit } from '../lib/route-rate-limits';
 import { parseOrThrow } from '../errors';
 import { makeAdminWriteGuard } from '../lib/admin-write';
 import { makeFeatureFlagGuard } from '../lib/feature-flags';
@@ -52,7 +53,7 @@ export function registerPuzzleRoutes(
     return response;
   });
 
-  app.post(API_PATHS.puzzleSubmit, { preHandler: [requireUser, requirePuzzle] }, async (req) => {
+  app.post(API_PATHS.puzzleSubmit, { preHandler: [requireUser, requirePuzzle], config: { rateLimit: routeRateLimit('puzzleSubmit', { byUser: true }) } }, async (req) => {
     const { id } = parseOrThrow(idParamsSchema, req.params);
     const body = parseOrThrow(submitPuzzleSchema, req.body);
     const response: SubmitPuzzleResponse = await submitPuzzle(db, getAuthUser(req).user.id, id, body.answer);

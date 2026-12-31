@@ -386,6 +386,8 @@ export interface Paginated<T> {
   page: number;
   pageSize: number;
   total: number;
+  /** 游标分页（可选）：由服务端返回下一页游标；null 表示没有更多 */
+  nextCursor?: string | null;
 }
 
 // ---------- 只读监控 ----------
