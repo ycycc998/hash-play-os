@@ -2,6 +2,18 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-01 02:52 · 首页恢复 rhinoxcoin 外部链接卡片（与游戏大厅同卡样式）并部署内测站
+
+- 背景：按创始人要求，在首页游戏大厅卡片下方恢复外部链接卡片 `https://www.rhinoxcoin.com`，外观与游戏大厅卡片完全一致，并按 `docs/DESIGN_SYSTEM.md`（Apple HIG）检查首页结构。
+- 组件：新增 `apps/web/src/components/HomeEntryCard.tsx`（`HomeLinkCard` / `HomeExternalCard`），游戏大厅与外部链接共用同一 `CARD_CLASS`（`apple-press`、`rounded-[22px]`、`border-border bg-card p-4`、`hover:bg-secondary/40`、`focus-visible` 焦点环、44px `bg-accent` 图标底、17px/600 标题 + secondary Badge、13px `leading-relaxed` 说明、右侧 `ChevronRight`）与同一 `apple-scroll-reveal` 分组入场动效；未新增独立 CSS。外链为语义 `<a href="https://www.rhinoxcoin.com" target="_blank" rel="noopener noreferrer">`。
+- 安全打开：`apps/web/src/lib/telegram.ts` 新增 `openExternalLink`（Telegram 内 `WebApp.openLink(url)` 外部打开，浏览器退回 `window.open(url, '_blank', 'noopener,noreferrer')`）；卡片点击走该 helper。
+- 首页结构（`HomePage.tsx`）：根分组间距 `space-y-6`；顺序为 成长卡片（PointsSummary）/ 身份（姓名改 `h2`）/ 邀请码 / 统计（`h2` + 副标题）/ 快捷入口分组（`h2` + 游戏大厅卡片 + 外部链接卡片，两张卡片同组相邻，外链紧随游戏大厅下方）；未删除任何既有入口；`docs/DESIGN_SYSTEM.md` 补充「首页入口卡片」组件规范。
+- i18n：新增 `home.entriesTitle` 与 `home.externalSite.{title,badge,description}`，zh/en 对齐（快捷入口 / RhinoxCoin 官网 / 外部链接 / 打开外部站点 www.rhinoxcoin.com 了解更多项目信息；Quick links / RhinoxCoin website / External link / Open the external site ...）；无禁词。
+- 测试：新增 `tests/web/home-external-link.test.tsx` 5 项（外链卡片紧随游戏大厅且 class 完全一致、href/target/rel、浏览器 `window.open` 与 Telegram `openLink` 点击、中英文案与 zh/en key 对齐及无禁词、首页区块顺序）；全量 `pnpm_config_verify_deps_before_run=false pnpm test` **71 文件 700 passed / 0 failed / 0 skipped**；`pnpm typecheck` 退出 0。
+- 提交：`5f13806 feat(web): 首页恢复 rhinoxcoin 外链卡片并重排结构（Apple HIG）`（代码/i18n/测试/设计规范）；文档提交见其后 main 顶部。
+- 部署：备份 `.runtime/backups/dist-pre-rhinox-20270101-025149.tar.gz`、`.runtime/backups/pglite-pre-rhinox-20270101-025149.tar.gz`（停旧 API 后一致性快照）、`.runtime/backups/git-commit-pre-rhinox-20270101-025149.txt`；`pnpm build` 后 web 资产 `index-7ieqFVRv.js` / `index-D6Ut7Q2S.css`、`HomePage-B2VvWL5R.js`（含 `https://www.rhinoxcoin.com`），admin 未变（`index-BGRfQryP.js` / `index-Bc306ciR.js`）；仅停旧 API 进程链（86492/86507/86523/86531）并 nohup 起新 API（wrapper **52737** / listener **52787**，`.runtime/api.pid`=52737）；bot（33909）与 cloudflared（63838）、`.env`、`.pglite` 数据、线上开关均未动。
+- 线上验证：本地与公网 `https://www.hashtoy.shop/` 均引用 `assets/index-7ieqFVRv.js` / `assets/index-D6Ut7Q2S.css`；公网 `/`、新主包、CSS、`HomePage-B2VvWL5R.js`、`/api/health` 均 200，HomePage chunk 内含 `https://www.rhinoxcoin.com`；`/api/status` tests 700/700、database healthy（pglite）、schemaVersion `0020_v10_game_factory.sql`、featureFlagsEnabled 19、telegram connected live；启动后新日志 18 条均为 30（info），0 error / 0 个 5xx。未 push。
+
 ## 2027-01-01 01:27 · 前端 Apple HIG 设计语言深度优化、结构重排并部署到内测站（www.hashtoy.shop）
 
 - 设计基线：按 `github:Returndate/dsh-apple-design-skill#a1ec46d55d4870877e844eb2e5a7c8846ea80d2f`（`skills/apple-design/SKILL.md`）整理落地，新增 `docs/DESIGN_SYSTEM.md` 作为后续版本统一设计规范（令牌、排版、组件、动效故事板、IA、无障碍、自检清单）。

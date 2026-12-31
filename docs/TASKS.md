@@ -5,8 +5,8 @@
 > 最近更新：2026-12-31（Asia/Phnom_Penh）
 >
 > **当前状态快照（2026-12-31）**：
-> - 代码：`main` @ `3779f85`（PR #7 已合并，含 M4-B13–B19/B22/B16 与 M4-F07/F08/F10/F12）；全量测试 **70 文件 695 passed / 0 failed / 0 skipped**；`pnpm typecheck` 退出 0；迁移至 `0020_v10_game_factory.sql`；flag 23 个（`v10.support` / `v10.risk` / `v10.dsh_status` / `v10.factory` 默认关闭）。
-> - 内测站：`127.0.0.1:4000` / `https://www.hashtoy.shop` 已部署最新前端（2027-01-01 01:27 设计优化版；web `index-CQfxCvr4.js` / `index-D09mHftJ.css`、admin `index-BGRfQryP.js` / `index-Bc306ciR.css`；迁移 `0020`；19/23 flag 开启，新 4 个默认关闭；宝箱池仍 `enabled=false`；bot 与隧道未动；设计规范见 `docs/DESIGN_SYSTEM.md`）。
+> - 代码：`main` @ `5f13806`（首页恢复 rhinoxcoin 外链卡片并重排结构，含 PR #7 的 M4-B13–B19/B22/B16 与 M4-F07/F08/F10/F12）；全量测试 **71 文件 700 passed / 0 failed / 0 skipped**；`pnpm typecheck` 退出 0；迁移至 `0020_v10_game_factory.sql`；flag 23 个（`v10.support` / `v10.risk` / `v10.dsh_status` / `v10.factory` 默认关闭）。
+> - 内测站：`127.0.0.1:4000` / `https://www.hashtoy.shop` 已部署最新前端（2027-01-01 02:52 首页外链卡片版；web `index-7ieqFVRv.js` / `index-D6Ut7Q2S.css`、admin `index-BGRfQryP.js` / `index-Bc306ciR.css`；迁移 `0020`；19/23 flag 开启，新 4 个默认关闭；宝箱池仍 `enabled=false`；bot 与隧道未动；设计规范见 `docs/DESIGN_SYSTEM.md`）。
 > - 已完成：V0.4（M4-A02 隔离验收 PASS）、V0.5 开发并上线（M4-A03 独立验收未做）、V1.0 的 M4-B13/B14/B15/B17/B18/B19/B22/B16 与 M4-F07/F08/F10/F12（已合并 main 并部署内测站，新增功能开关保持关闭）。
 > - 未完成：M4-B20–B21、M4-F11（需创始人批准 + 法务/平台政策审核，默认关闭）、M4-A04–A07 验收（见文末「M4 / V1.0 剩余任务」）；M3 遗留 A08 真机 BLOCKED / A09 汇总 TODO；R03 正式域名 / R04 生产 PostgreSQL TODO。
 > - 说明：下文历史批次标题中的「未部署」是该批次交付当时状态；内测站已更新到 Apple HIG 设计优化版（2027-01-01 01:27），部署记录见 `docs/PROGRESS.md`，后续版本设计规范见 `docs/DESIGN_SYSTEM.md`。
@@ -42,7 +42,7 @@
 | --- | --- | --- | --- | --- |
 | F01 | apps/web Mini App 脚手架（React + Vite + shadcn/ui + i18next zh/en） | Agent 02 | DONE | 提交 ae9efd9；Vite dev 端口 7878，`base: '/'`；`tests/web/unit.test.ts` i18n zh/en key 对齐 3 项通过 |
 | F02 | 登录页：取 Telegram.WebApp.initData 调 /api/auth/telegram | Agent 02 | DONE | `tests/web/web-app.test.tsx`「登录落地页与 dev 登录开关探测」2 项 +「Telegram initData 登录（F02）」7 项通过（含 it.each 4 个错误码/封禁用例）；token 存 sessionStorage |
-| F03 | 首页：平台 USER ID、邀请码、复制链接、二维码、分享 | Agent 02 | DONE | 「首页（F03）」2 项通过：真实 /api/me 数据、二维码带 Authorization 取图、统计缺数据时显示 0 不发假请求 |
+| F03 | 首页：平台 USER ID、邀请码、复制链接、二维码、分享 | Agent 02 | DONE | 「首页（F03）」2 项通过：真实 /api/me 数据、二维码带 Authorization 取图、统计缺数据时显示 0 不发假请求；2027-01-01 恢复游戏大厅下方 RhinoxCoin 外部链接卡片（`HomeEntryCard` 同卡样式，`home-external-link.test.tsx` 5 项） |
 | F04 | 好友列表 + 分页 + 空状态 | Agent 02 | DONE | 「好友页（F04）」3 项通过：用户名掩码、空状态、加载更多追加下一页 |
 | F05 | 站内通知列表 + 未读红点 + 已读 | Agent 02 | DONE | 「通知页（F05）」2 项通过：未读红点、单条与全部已读均 POST /api/notifications/read |
 | F06 | 个人中心：通知开关、语言、昵称 | Agent 02 | DONE | 「我的页（F06）」3 项通过：PATCH /api/me/settings（开关/昵称/语言）、退出登录、输入邀请码绑定 |

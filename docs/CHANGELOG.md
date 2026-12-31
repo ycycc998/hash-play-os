@@ -2,6 +2,22 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [Unreleased] — 2027-01-01 · 首页恢复 rhinoxcoin 外部链接卡片（与游戏大厅同卡样式）并部署内测站
+
+### Added
+- 首页「快捷入口」分组恢复外部链接卡片 `data-testid="home-rhinoxcoin-link"`（位于游戏大厅卡片正下方）：链接 `https://www.rhinoxcoin.com`，`target="_blank" rel="noopener noreferrer"`；新增 `HomeEntryCard`（`HomeLinkCard` / `HomeExternalCard`），游戏大厅与外链共用同一套 Apple HIG 卡片样式（22px 圆角、发丝边、`p-4`、44px 图标底、17px/600 标题 + Badge、13px 说明、右侧 `ChevronRight`、`apple-press` 按压与 `apple-scroll-reveal` 入组动效），不另起 CSS。
+- `apps/web/src/lib/telegram.ts` 新增 `openExternalLink`：Telegram 内用 `WebApp.openLink` 外部打开，浏览器退回 `window.open(url, '_blank', 'noopener,noreferrer')`。
+- i18n 新增 `home.entriesTitle` 与 `home.externalSite.{title,badge,description}`（zh/en 对齐）。
+- 新增 `tests/web/home-external-link.test.tsx` 5 项（同卡结构与 class 一致、href/target/rel、点击行为、中英文案与 zh/en key 对齐及无禁词、页面区块顺序）。
+
+### Changed
+- 首页按 `docs/DESIGN_SYSTEM.md` 重排：根分组留白 `space-y-6`；身份姓名改 `h2`，统计/快捷入口带 `aria-labelledby`；顺序为 成长卡片 / 身份 / 邀请码 / 统计 / 游戏大厅 / 外部链接，不删除既有入口。
+- `docs/DESIGN_SYSTEM.md` 组件规范新增「首页入口卡片（`components/HomeEntryCard.tsx`）」。
+
+### Verification
+- 提交 `5f13806`；全量 `pnpm_config_verify_deps_before_run=false pnpm test` 71 文件 700 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0。
+- 已部署内测站 `www.hashtoy.shop`：web `index-7ieqFVRv.js` / `index-D6Ut7Q2S.css`、`HomePage-B2VvWL5R.js`（含 rhinoxcoin 链接），新 listener 52787 / wrapper 52737；`/api/status` tests 700/700、database healthy；备份 `dist-pre-rhinox-20270101-025149.tar.gz` / `pglite-pre-rhinox-20270101-025149.tar.gz`；`.env`、bot、隧道、线上开关未动。
+
 ## [Unreleased] — 2027-01-01 · 前端 Apple HIG 设计语言深度优化、结构重排并部署内测站
 
 ### Changed
