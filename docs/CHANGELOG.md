@@ -2,6 +2,24 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [Unreleased] — 2027-01-01 · OPS-F08：内测站升级最新 main、开启宝箱池与 4 个 V1.0 开关、390×844 浏览器验收
+
+### Changed
+- 内测站（`127.0.0.1:4000` / `https://www.hashtoy.shop`）从 `main` @ `99636b7` 重新构建并仅重启 4000 API：web `assets/index-DKoyJA3m.js` / `assets/index-D6Ut7Q2S.css`（原 `index-7ieqFVRv.js`）、admin `assets/index-BGRfQryP.js` / `assets/index-Bc306ciR.css`；`/api/status` 返回 `stage="M4 / V1.0"`、schema `0020_v10_game_factory.sql`、tests 700/700、`featureFlagsEnabled=23`。
+- 通过管理员 API 逐项开启：宝箱池 `explore_basic`、`explore_frame`（开启前确认 `lootTable` 概率合计 100）；功能开关 `v10.support`、`v10.risk`、`v10.factory`、`v10.dsh_status`（`requiresApproval=false`）。复核 23/23 flag `enabled=true`。
+- 备份至 `.runtime/backups/`：`dist-pre-opsf08-20270101-032559.tar.gz`、`pglite-pre-opsf08-20270101-032559.tar.gz`、`git-commit-pre-opsf08-20270101-032559.txt`；仅停旧 API 进程链，bot 与 cloudflared 未动，未改 `.env`。
+
+### Added
+- `scripts/ops-f08-acceptance-browser.ts`：隔离 4010 + `artifacts/tmp-pglite-opsf08` + `/tmp` 最新 main 构建的真实 Chrome headless 390×844 验收脚本。
+- `docs/evidence/ops-f08/`：`browser-results.json`、`browser-report.txt`、4 张 390×844 截图（`home` / `games` / `duel` / `chest`-light-390.png）。
+- `docs/TASKS.md`：OPS-F08 状态改为 DONE（含证据）；顶部快照同步。
+
+### Verification
+- 匿名访问 `/api/chests`、`/api/chests/commitment`、`/api/teams/me`、`/api/stages`、`/api/duels/me`、`/api/support/faq`、`/api/support/tickets` 及对应管理端接口均 401（非 404）；`/api/dsh/status` 无凭据 401 `DSH_UNAUTHORIZED`。
+- 公网 `https://www.hashtoy.shop/api/health` 200、`/` 200、`/admin/` 200，首页引用新资产 `index-DKoyJA3m.js` / `index-D6Ut7Q2S.css` 且均 200；重启后新增 API 日志 0 error / 0 5xx。
+- 隔离 390×844 真实 Chrome：11 条路由（`/`、`/games`、`/games/hash-racing`、`/puzzles`、`/duel`、`/team`、`/stages`、`/chest`、`/points`、`/tasks`、`/me`）**1/1 组、88 断言 PASS**；横向溢出 0、console error 0；首页 rhinoxcoin 外链卡片位于游戏大厅下方且 href/target/rel 正确；宝箱公开概率合计显示 100；Me 页显示 `v0.2.0` / `M4 / V1.0`；临时进程与临时数据已清理。
+- 未 push。
+
 ## [Unreleased] — 2027-01-01 · R-22：校准 CURRENT_STAGE 为 M4 / V1.0
 
 ### Fixed
