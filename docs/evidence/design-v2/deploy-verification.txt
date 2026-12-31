@@ -1,0 +1,14 @@
+# Design v2「Aurora」内测站部署验证（2027-01-01 04:09–04:12 Asia/Phnom_Penh）
+
+- 基线：main @ f05d31b（含 5e2b062 feat(web) Design v2、f05d31b docs(design)；位于 f7918b0 OPS-F09 / 1.0.0 之上）
+- 备份（.runtime/backups/）：
+  - dist-pre-designv2-20270101-040941.tar.gz（apps/web/dist + apps/admin/dist，462,593 B）
+  - pglite-pre-designv2-20270101-040941.tar.gz（停旧 API 后 .pglite 一致性快照，6,534,483 B）
+  - git-commit-pre-designv2-20270101-040941.txt（f05d31b）
+- 停旧 API：仅停旧进程链 12525/12541/12556/12564；端口 4000 释放；bot（33881/33909/33915）与 cloudflared（63838/63841）未动；未改 .env、未直接改 .pglite、未动线上开关（23/23 保持开启）
+- 构建（pnpm build）：web assets/index-BHksyKkP.js（485.86 kB / gzip 157.41 kB）+ assets/index-CQ5JQAkf.css（68.27 kB / gzip 11.96 kB），原 index-BFuk4Y-E.js / index-D6Ut7Q2S.css；admin assets/index-BGRfQryP.js / index-Bc306ciR.css（未变）
+- 启动：新 API wrapper 73287 / listener 73328（.runtime/api.pid=73287）；无新迁移
+- 本地：GET /api/health 200 version=1.0.0；GET /api/status version=1.0.0 / stage=M4 / V1.0 / schemaVersion=0020_v10_game_factory.sql / featureFlagsEnabled=23 / tests=700/700 / database healthy(pglite) / telegram connected live
+- 公网 https://www.hashtoy.shop/：引用 assets/index-BHksyKkP.js 与 assets/index-CQ5JQAkf.css（均 200）；懒加载 chunk GamesPage-BqJikZRb.js / HomePage-C2LbUx9E.js / MePage-B39egV1q.js / PointsPage-ZboYByKI.js 均 200；CSS 含 --grad-brand / --grad-text / #070812 / #4f46e5 / glass-bar
+- 公网 /api/health 200；/api/status 200（version=1.0.0 / stage=M4 / V1.0 / tests 700/700 / flags 23）
+- 新 API 进程（pid 73328）日志：level 50/60 与 5xx = 0（已有 EADDRINUSE 记录来自更早的 97964/27375，非本次实例）

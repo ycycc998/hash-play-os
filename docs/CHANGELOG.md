@@ -2,6 +2,27 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [Unreleased] — 2027-01-01 · Design v2「Aurora」深度 UI 重设计（色彩/版式/动效）并部署内测站
+
+### Added
+- 设计令牌 v2（`apps/web/src/index.css`）：品牌渐变 `--grad-brand`（indigo→violet→deep teal）/ `--grad-primary`（主 CTA）/ `--grad-cool|warm|gold|success`（图标块）/ `--grad-bar` / `--grad-text`（深色可读）；语义色 `info` 及明暗两套语义值；浅色 `#f4f5fb/#fff/#eceef6` 与深色 `#070812/#12141f/#1c1f30` 中性表面、`--surface-2`、`--glass-bg`、`--shadow-card/float`；工具类 `bg-grad-*`、`text-grad-brand`、`hero-card`、`glass-bar`、`ambient-bg`、`page-enter`、`stagger-item`、`ring-progress`。
+- 组件 `ui/animated-number.tsx`（HP/XP/统计值变化 280ms rAF 滚动计数，首帧真实值，jsdom/reduced-motion 直接终值）与 `ui/progress-ring.tsx`（SVG 渐变进度圆环，仅装饰，语义进度仍由原生 `<progress>` 承担）。
+- i18n `games.newBadge` / `games.hotBadge`（新 / New、热门 / Hot，zh/en 对齐）；未删除既有 key。
+- `scripts/design-v2-acceptance-browser.ts`：隔离 4011 + 临时 PGlite + 真实 Chrome 390×844 浅色/深色 13 路由验收（溢出/console/对比度/关键元素/设计令牌）。
+- `docs/evidence/design-v2/`：`browser-results.json`、`browser-report.txt`、`deploy-verification.txt` 与 6 张截图（`home/games/duel/chest-light-390.png`、`home/me-dark-390.png`）。
+
+### Changed
+- 深度版式：`PageHeader` 30px/700 + 品牌渐变短横线；首页渐变成长卡 + 渐变进度环 + 快捷入口磁贴 + 渐变头像环身份卡；游戏大厅每款游戏独立图标/渐变条/状态与新·热门角标 + 滑动分段控件 + 同构 V1.0 入口行；积分明细/任务/好友/通知/我的-更多功能统一分组行；底部 Tab Dock 毛玻璃 + 滑动选中胶囊；顶部毛玻璃栏 + 渐变 BrandMark + 环境光晕；Button/Card/Badge/Dialog/Toast/Input/Switch/Skeleton/Avatar/EmptyState/QrImage/HomeEntryCard/InviteStatsCards/InviterBanner/FriendRow/NotificationRow 同步升级。
+- 动效：页面切场 220ms、stagger 45ms、按压 scale 0.97、进度环 700ms、Sheet/Toast 弹簧近似；仅 transform/opacity，无新增依赖，`prefers-reduced-motion` 全量降级。
+- `docs/DESIGN_SYSTEM.md`：升级为 v2「Aurora」规范（色彩系统/排版阶梯/组件规范/动效故事板/自检清单）。
+- 内测站（`127.0.0.1:4000` / `https://www.hashtoy.shop`）重新构建并仅重启 4000 API：web `assets/index-BHksyKkP.js`（485.86 kB / gzip 157.41 kB）与 `assets/index-CQ5JQAkf.css`（68.27 kB / gzip 11.96 kB），原 `index-BFuk4Y-E.js` / `index-D6Ut7Q2S.css`；admin 未变；新 API wrapper 73287 / listener 73328。
+- 备份至 `.runtime/backups/`：`dist-pre-designv2-20270101-040941.tar.gz`、`pglite-pre-designv2-20270101-040941.tar.gz`、`git-commit-pre-designv2-20270101-040941.txt`；bot / cloudflared / `.env` / `.pglite` / 线上开关未动。
+
+### Verification
+- `pnpm test`：**71 文件 700 passed / 0 failed / 0 skipped**；`pnpm typecheck` 退出 0；`pnpm build` 成功。
+- 隔离 390×844 真实 Chrome 浅/深色：13 条路由 × 2 主题 **2/2 组、230 断言 PASS**（横向溢出 0、console error 0、正文/辅助对比度 ≥4.5、成长卡与主 CTA 渐变、Tab 4 项、rhinoxcoin 外链卡片样式一致且位于游戏大厅下方）；禁词 web/admin 0 命中。
+- 公网 `https://www.hashtoy.shop/` 引用新资产且 JS/CSS/懒加载 chunk 均 200；公网 `/api/health` 200、`/api/status` 200（version 1.0.0、stage M4 / V1.0、tests 700/700、flags 23、schema 0020、pglite healthy、telegram live）；新 API 进程 0 error / 0 5xx。未 push。
+
 ## [1.0.0] — 2027-01-01 · 版本号 0.2.0 → 1.0.0（创始人同意）
 
 ### Changed
