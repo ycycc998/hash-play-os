@@ -12,7 +12,7 @@ function DialogOverlay({ className, ...props }: React.ComponentProps<typeof Dial
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        'fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] data-[state=open]:animate-fade-in',
+        'fixed inset-0 z-50 bg-black/40 backdrop-blur-[3px] data-[state=open]:animate-fade-in',
         className,
       )}
       {...props}
@@ -20,6 +20,7 @@ function DialogOverlay({ className, ...props }: React.ComponentProps<typeof Dial
   );
 }
 
+/** HIG-style sheet: full-width bottom sheet on mobile, centered card on larger viewports. */
 function DialogContent({
   className,
   children,
@@ -31,14 +32,15 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          'fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-2xl outline-none data-[state=open]:animate-sheet-up',
+          'fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[88dvh] w-full max-w-[480px] overflow-y-auto rounded-t-[28px] border border-border/70 bg-card px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] text-card-foreground shadow-[0_-8px_40px_rgba(0,0,0,0.18)] outline-none data-[state=open]:animate-sheet-up sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-[calc(100%-2rem)] sm:max-w-sm sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[24px] sm:px-5 sm:pt-5 sm:pb-5',
           className,
         )}
         {...props}
       >
+        <div aria-hidden="true" className="mx-auto mb-4 h-1 w-9 rounded-full bg-border sm:hidden" />
         {children}
         <DialogPrimitive.Close
-          className="absolute top-3.5 right-3.5 inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="absolute top-3.5 right-3.5 inline-flex size-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
           aria-label="Close"
         >
           <X className="size-4" />
@@ -49,7 +51,7 @@ function DialogContent({
 }
 
 function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div data-slot="dialog-header" className={cn('flex flex-col gap-1.5 pr-7', className)} {...props} />;
+  return <div data-slot="dialog-header" className={cn('flex flex-col gap-1.5 pr-9', className)} {...props} />;
 }
 
 function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
@@ -66,7 +68,7 @@ function DialogTitle({ className, ...props }: React.ComponentProps<typeof Dialog
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn('text-base leading-snug font-semibold', className)}
+      className={cn('text-[19px] leading-snug font-semibold', className)}
       {...props}
     />
   );
@@ -76,7 +78,7 @@ function DialogDescription({ className, ...props }: React.ComponentProps<typeof 
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn('text-[13px] leading-relaxed text-muted-foreground', className)}
+      className={cn('text-[14px] leading-relaxed text-muted-foreground', className)}
       {...props}
     />
   );

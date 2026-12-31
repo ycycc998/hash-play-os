@@ -13,16 +13,16 @@ export function EmptyState({ icon, title, description, action, className }: Empt
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/60 px-6 py-10 text-center',
+        'apple-grouped flex flex-col items-center justify-center px-6 py-10 text-center',
         className,
       )}
     >
-      <div className="mb-3 inline-flex size-12 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
+      <div className="mb-3 inline-flex size-12 items-center justify-center rounded-full bg-accent text-accent-foreground">
         {icon}
       </div>
-      <h2 className="text-[15px] font-semibold">{title}</h2>
+      <h2 className="text-[17px] font-semibold">{title}</h2>
       {description && (
-        <p className="mt-1.5 max-w-[280px] text-[13px] leading-relaxed text-muted-foreground">{description}</p>
+        <p className="mt-1.5 max-w-[280px] text-[14px] leading-relaxed text-muted-foreground">{description}</p>
       )}
       {action && <div className="mt-4">{action}</div>}
     </div>

@@ -12,27 +12,9 @@ export function InviteStatsCards({ stats }: { stats: InviteStats }) {
   const { t } = useTranslation();
 
   const tiles = [
-    {
-      key: 'invited',
-      label: t('home.invitedTotal'),
-      value: stats.total,
-      icon: UserPlus,
-      note: undefined as string | undefined,
-    },
-    {
-      key: 'active',
-      label: t('home.activeBindings'),
-      value: stats.active,
-      icon: UserCheck,
-      note: undefined as string | undefined,
-    },
-    {
-      key: 'visits',
-      label: t('home.visits'),
-      value: 0,
-      icon: Eye,
-      note: t('home.visitsNote'),
-    },
+    { key: 'invited', label: t('home.invitedTotal'), value: stats.total, icon: UserPlus, note: undefined as string | undefined },
+    { key: 'active', label: t('home.activeBindings'), value: stats.active, icon: UserCheck, note: undefined as string | undefined },
+    { key: 'visits', label: t('home.visits'), value: 0, icon: Eye, note: t('home.visitsNote') },
   ];
 
   return (
@@ -44,17 +26,15 @@ export function InviteStatsCards({ stats }: { stats: InviteStats }) {
             <div
               key={tile.key}
               data-testid={`stat-${tile.key}`}
-              className="rounded-2xl border border-border/70 bg-card p-3"
+              className="apple-grouped p-3.5"
             >
-              <div className="mb-2 inline-flex size-8 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+              <div className="mb-2.5 inline-flex size-8 items-center justify-center rounded-full bg-accent text-accent-foreground">
                 <Icon className="size-4" aria-hidden="true" />
               </div>
-              <div className="text-2xl leading-none font-bold tracking-tight tabular-nums">
-                {tile.value}
-              </div>
-              <div className="mt-1.5 text-[11px] leading-tight text-muted-foreground">{tile.label}</div>
+              <div className="text-[26px] leading-none font-semibold tabular-nums">{tile.value}</div>
+              <div className="mt-2 text-[11.5px] leading-tight text-muted-foreground">{tile.label}</div>
               {tile.note && (
-                <div className="mt-1 text-[10px] leading-tight text-muted-foreground/75">{tile.note}</div>
+                <div className="mt-1 text-[10.5px] leading-tight text-muted-foreground/75">{tile.note}</div>
               )}
             </div>
           );

@@ -20,13 +20,13 @@ export function InviterBanner() {
   return (
     <section
       data-testid="inviter-banner"
-      className="relative overflow-hidden rounded-2xl border border-primary/25 bg-accent p-4 text-accent-foreground"
+      className="apple-reveal apple-grouped relative overflow-hidden p-4"
     >
       <button
         type="button"
         onClick={() => setDismissed(true)}
         aria-label={t('home.inviterBanner.dismiss')}
-        className="absolute top-2.5 right-2.5 rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-secondary"
+        className="absolute top-2 right-2 inline-flex size-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
       >
         <X className="size-4" aria-hidden="true" />
       </button>
@@ -34,15 +34,15 @@ export function InviterBanner() {
       <div className="flex items-start gap-3">
         <span
           aria-hidden="true"
-          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-base font-bold text-primary"
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-[15px] font-semibold text-accent-foreground"
         >
           {inviterPreview.nameInitial || '?'}
         </span>
         <div className="min-w-0 pr-6">
-          <p className="text-[14px] leading-snug font-semibold">
+          <p className="text-[15px] leading-snug font-semibold">
             {t('home.inviterBanner.title', { initial: inviterPreview.nameInitial || '?', code: inviterPreview.code })}
           </p>
-          <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">
+          <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
             {t('home.inviterBanner.desc')}
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">

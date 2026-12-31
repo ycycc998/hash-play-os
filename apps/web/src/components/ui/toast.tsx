@@ -55,12 +55,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             role="status"
             data-variant={item.variant}
             className={cn(
-              'flex w-fit max-w-full animate-toast-in items-center gap-2 rounded-xl border px-3.5 py-2.5 text-[13px] leading-snug font-medium shadow-lg',
-              item.variant === 'error'
-                ? 'border-destructive/30 bg-destructive text-white'
-                : item.variant === 'success'
-                  ? 'border-success/30 bg-card text-foreground'
-                  : 'border-border bg-card text-foreground',
+              'flex w-fit max-w-full animate-toast-in items-center gap-2 rounded-[18px] border border-border bg-card/95 px-4 py-3 text-[14px] leading-snug font-medium text-foreground shadow-[0_8px_30px_rgba(0,0,0,0.16)] backdrop-blur-xl',
+              item.variant === 'error' ? 'border-destructive/30 bg-destructive text-white' : '',
             )}
           >
             {item.variant === 'success' ? (

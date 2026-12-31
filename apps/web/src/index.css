@@ -2,57 +2,70 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * HASH PLAY design language (Apple HIG-derived, 2026).
+ * Source reference: github:Returndate/dsh-apple-design-skill#a1ec46d55d4870877e844eb2e5a7c8846ea80d2f
+ * Full rules & future-version checklist: docs/DESIGN_SYSTEM.md
+ *
+ * Principles: system grouped surfaces, near-monochrome chrome, one tint (system blue),
+ * typography-led hierarchy (400/500/600), hairline separators, physics-based motion
+ * with prefers-reduced-motion fallbacks.
+ */
+
 :root {
-  --radius: 1rem;
-  --background: #f3f4f9;
-  --foreground: #0f1220;
+  --radius: 1.25rem;
+
+  /* Light · Apple system grouped palette */
+  --background: #f2f2f7;
+  --foreground: #1d1d1f;
   --card: #ffffff;
-  --card-foreground: #0f1220;
+  --card-foreground: #1d1d1f;
   --popover: #ffffff;
-  --popover-foreground: #0f1220;
-  --primary: #5457e5;
+  --popover-foreground: #1d1d1f;
+  --primary: #0071e3;
   --primary-foreground: #ffffff;
-  --secondary: #eceef6;
-  --secondary-foreground: #1b2033;
-  --muted: #eceef6;
-  --muted-foreground: #667085;
-  --accent: #e9e9fd;
-  --accent-foreground: #3538b8;
-  --destructive: #dc2626;
+  --secondary: #e5e5ea;
+  --secondary-foreground: #1d1d1f;
+  --muted: #e5e5ea;
+  --muted-foreground: #6e6e73;
+  --accent: #e8f2ff;
+  --accent-foreground: #0058b0;
+  --destructive: #d70015;
   --destructive-foreground: #ffffff;
-  --success: #16a34a;
-  --warning: #d97706;
-  --border: #e2e5f0;
-  --input: #dfe3ef;
-  --ring: #6366f1;
-  --brand-from: #6366f1;
-  --brand-to: #8b5cf6;
+  --success: #248a3d;
+  --warning: #b25000;
+  --border: rgba(60, 60, 67, 0.16);
+  --input: rgba(60, 60, 67, 0.22);
+  --ring: #0071e3;
+  --brand-from: #0071e3;
+  --brand-to: #0a84ff;
 }
 
 .dark {
-  --background: #0a0d16;
-  --foreground: #f3f5fc;
-  --card: #131826;
-  --card-foreground: #f3f5fc;
-  --popover: #171d2e;
-  --popover-foreground: #f3f5fc;
-  --primary: #6c6ff5;
+  /* Dark · #000 base with #1c1c1e elevated surfaces; never pure white text */
+  --background: #000000;
+  --foreground: #f5f5f7;
+  --card: #1c1c1e;
+  --card-foreground: #f5f5f7;
+  --popover: #2c2c2e;
+  --popover-foreground: #f5f5f7;
+  --primary: #0a84ff;
   --primary-foreground: #ffffff;
-  --secondary: #1b2234;
-  --secondary-foreground: #e6e9f5;
-  --muted: #1a2031;
-  --muted-foreground: #98a2b8;
-  --accent: #222a48;
-  --accent-foreground: #c9cbff;
-  --destructive: #ef4444;
+  --secondary: #2c2c2e;
+  --secondary-foreground: #f5f5f7;
+  --muted: #2c2c2e;
+  --muted-foreground: #98989d;
+  --accent: #102a43;
+  --accent-foreground: #8ecbff;
+  --destructive: #ff453a;
   --destructive-foreground: #ffffff;
-  --success: #22c55e;
-  --warning: #f59e0b;
-  --border: #232b40;
-  --input: #2a3350;
-  --ring: #7c7ff5;
-  --brand-from: #6366f1;
-  --brand-to: #8b5cf6;
+  --success: #30d158;
+  --warning: #ff9f0a;
+  --border: rgba(255, 255, 255, 0.12);
+  --input: rgba(255, 255, 255, 0.18);
+  --ring: #0a84ff;
+  --brand-from: #0a84ff;
+  --brand-to: #64d2ff;
 }
 
 @theme inline {
@@ -80,49 +93,70 @@
   --color-brand-from: var(--brand-from);
   --color-brand-to: var(--brand-to);
 
-  --radius-sm: calc(var(--radius) - 6px);
+  --radius-sm: calc(var(--radius) - 8px);
   --radius-md: calc(var(--radius) - 4px);
   --radius-lg: calc(var(--radius) - 2px);
   --radius-xl: var(--radius);
   --radius-2xl: calc(var(--radius) + 6px);
 
   --font-sans:
-    ui-sans-serif, system-ui, -apple-system, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue',
-    'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+    -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue',
+    'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Segoe UI', 'Microsoft YaHei', sans-serif;
   --font-mono:
     ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
 
-  --animate-toast-in: toast-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  --animate-fade-in: fade-in 200ms ease-out;
-  --animate-sheet-up: sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-toast-in: toast-in 300ms cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-fade-in: fade-in 260ms ease-out;
+  --animate-sheet-up: sheet-up 340ms cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-apple-rise: apple-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
 
-  @keyframes toast-in {
-    from {
-      opacity: 0;
-      transform: translateY(8px) scale(0.98);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-    }
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
   }
-  @keyframes fade-in {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
-  @keyframes sheet-up {
-    from {
-      opacity: 0;
-      transform: translateY(12px) scale(0.98);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-    }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes apple-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes apple-scroll-reveal {
+  from {
+    opacity: 0.4;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -134,6 +168,7 @@
   html {
     -webkit-tap-highlight-color: transparent;
     text-size-adjust: 100%;
+    background: var(--background);
   }
 
   html,
@@ -144,7 +179,16 @@
 
   body {
     @apply bg-background font-sans text-foreground antialiased;
+    font-size: 16px;
+    line-height: 1.45;
     overscroll-behavior-y: none;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 600;
   }
 
   button,
@@ -153,8 +197,24 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  input,
+  textarea,
+  select {
+    /* 16px avoids iOS Safari focus zoom */
+    font-size: 16px;
+  }
+
   ::selection {
-    background: color-mix(in srgb, var(--primary) 24%, transparent);
+    background: color-mix(in srgb, var(--primary) 22%, transparent);
+  }
+}
+
+@layer utilities {
+  /* Apple hierarchy: 400/500/600 only; normalize legacy bold utilities to 600 */
+  .font-bold,
+  .font-extrabold,
+  .font-black {
+    font-weight: 600 !important;
   }
 }
 
@@ -170,15 +230,97 @@
 }
 
 @utility brand-gradient {
-  background-image: linear-gradient(135deg, var(--brand-from) 0%, var(--brand-to) 100%);
+  background-image: linear-gradient(180deg, var(--brand-from) 0%, var(--brand-to) 100%);
 }
 
 @utility text-balance {
   text-wrap: balance;
 }
 
+@utility apple-press {
+  transition:
+    transform 200ms cubic-bezier(0.32, 0.72, 0, 1),
+    background-color 200ms ease,
+    filter 200ms ease;
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+@utility apple-grouped {
+  border-radius: 22px;
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.035);
+}
+
+/* Purposeful entrance motion: hero + staggered groups (avoid uniform fade-up everywhere) */
+.apple-reveal {
+  animation: apple-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.apple-reveal-1 {
+  animation-delay: 50ms;
+}
+.apple-reveal-2 {
+  animation-delay: 110ms;
+}
+.apple-reveal-3 {
+  animation-delay: 170ms;
+}
+.apple-reveal-4 {
+  animation-delay: 230ms;
+}
+.apple-reveal-5 {
+  animation-delay: 290ms;
+}
+
+/* Scroll-linked reveal where supported (Chrome/WebView); falls back to visible content */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .apple-scroll-reveal {
+      animation: apple-scroll-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+}
+
+/* Reduced Motion: disable non-essential motion without hiding content */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .apple-reveal,
+  .apple-scroll-reveal {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
 /* Native progress retains accessible semantics with the platform theme. */
-progress { appearance: none; overflow: hidden; border: 0; border-radius: 999px; background: var(--color-secondary, #eeeafc); }
-progress::-webkit-progress-bar { background: #eeeafc; border-radius: 999px; }
-progress::-webkit-progress-value { background: #6254ef; border-radius: 999px; }
-progress::-moz-progress-bar { background: #6254ef; border-radius: 999px; }
+progress {
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: var(--secondary);
+  height: 8px;
+}
+progress::-webkit-progress-bar {
+  background: var(--secondary);
+  border-radius: 999px;
+}
+progress::-webkit-progress-value {
+  background: var(--primary);
+  border-radius: 999px;
+}
+progress::-moz-progress-bar {
+  background: var(--primary);
+  border-radius: 999px;
+}
