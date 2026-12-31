@@ -2,6 +2,17 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [Unreleased] — 2027-01-01 · R-22：校准 CURRENT_STAGE 为 M4 / V1.0
+
+### Fixed
+- `packages/shared-types/src/index.ts`：`CURRENT_STAGE` 由 `M2 / V0.2` 校准为 `M4 / V1.0`；`GET /api/status`、`GET /api/dsh/status` 与 Mini App「我的」页版本阶段展示自动同步（`APP_VERSION` 保持 `0.2.0`，未发版 bump）。
+- `tests/web/web-app.test.tsx`：状态 mock 与「我的」页阶段断言同步为 `M4 / V1.0`；`docs/API_SPEC.md` 的 DSH 响应示例同步更新。
+
+### Verification
+- 定向/全量回归：`pnpm test` 71 文件 700 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0。
+- 隔离重跑 `artifacts/m4-a06/dsh-security.ts`：3/3 组 PASS，200 响应摘要 `stage="M4 / V1.0"`（`docs/evidence/m4-a06/dsh-security-results.json` 已更新）。
+- 未触碰线上 4000 / `.pglite` / `dist` / `.env` / 线上开关；未部署、未 push。
+
 ## [Unreleased] — 2027-01-01 · M4-A04 / M4-A06 独立验收 PASS（文档与证据）
 
 ### Added

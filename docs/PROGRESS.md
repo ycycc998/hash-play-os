@@ -2,6 +2,11 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-01 03:22 · R-22 校准 CURRENT_STAGE 为 M4 / V1.0（单独提交）
+
+- 变更：`packages/shared-types/src/index.ts` 的 `CURRENT_STAGE` 由 `M2 / V0.2` 校准为 `M4 / V1.0`（`/api/status`、`/api/dsh/status` 与 Me 页共用；`APP_VERSION` 保持 `0.2.0`）。同步 `tests/web/web-app.test.tsx` 阶段断言与 `docs/API_SPEC.md` DSH 响应示例；更新 `docs/RISKS.md` R-22 状态、`docs/M4_A06_ACCEPTANCE.md` / `docs/M4_A04_ACCEPTANCE.md` 观察项。
+- 验证：全量 `pnpm_config_verify_deps_before_run=false pnpm test` **71 文件 700 passed / 0 failed / 0 skipped**；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；隔离重跑 `artifacts/m4-a06/dsh-security.ts` **3/3 组 PASS**，响应摘要 `stage="M4 / V1.0"`（证据 `docs/evidence/m4-a06/dsh-security-results.json` 已更新）；未触碰线上 4000 / `.pglite` / `dist` / `.env` / 线上开关；未部署、未 push。
+
 ## 2027-01-01 03:19 · M4-A04 与 M4-A06 独立验收 PASS（隔离环境，未触碰线上）
 
 - 范围：Agent 03 独立重跑 M4-A04（V1.0 扩展玩法/客服/风控）与 M4-A06（DSH 接口安全、100 并发压测、独立 PostgreSQL 17 备份恢复演练）；不采信开发自报数字，不修改产品代码/测试/迁移。

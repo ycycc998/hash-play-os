@@ -5,7 +5,7 @@
  */
 
 export const APP_VERSION = '0.2.0';
-export const CURRENT_STAGE = 'M2 / V0.2';
+export const CURRENT_STAGE = 'M4 / V1.0';
 
 // ---------- 邀请码 ----------
 export const INVITE_CODE_LENGTH = 8;

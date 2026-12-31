@@ -125,5 +125,5 @@
 
 - 新增缺陷：**无**（本批次未修改任何产品代码、测试或迁移）。
 - 测试脚本自校记录（非产品缺陷）：初版验收脚本曾因三处测试假设不符规格而报错，核对 API_SPEC 后修正脚本：① 宝箱校验顺序为冷却→日限→承诺（改用未冷却池验证 `COMMITMENT_MISMATCH`）；② `GET /api/admin/risk/alerts` 读取前惰性扫描会提前生成 `admin_write_denied_burst`（显式 scan 新告警为 2 条）；③ JSON 响应中引号转义（改为比较解析后的字符串而非 raw text）。修正后全部通过。
-- 观察项：`apps/api/src` 禁词字面扫描见 §5；`/api/dsh/status` 的 `stage` 仍为 `M2 / V0.2` 见 M4-A06 报告与 `docs/RISKS.md`。
+- 观察项：`apps/api/src` 禁词字面扫描见 §5；`/api/dsh/status` 的 `stage` 已校准为 `M4 / V1.0`（见 M4-A06 报告与 `docs/RISKS.md` R-22）。
 - 复跑脚本位于 gitignored `artifacts/m4-a04/`（`http-checks.ts`、`browser-check.ts`）；本次提交仅包含本报告、验收文档与 `docs/evidence/m4-a04/` 证据。

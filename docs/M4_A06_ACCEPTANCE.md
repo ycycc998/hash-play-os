@@ -3,7 +3,7 @@
 - 验收角色：Agent 03（测试与交付工程师），独立重跑，不采信开发自报数字。
 - 日期：2027-01-01（Asia/Phnom_Penh）
 - 基线：`main` @ `b329a87`
-- 结论：**PASS**（3 项子验收全部通过；未发现阻塞级缺陷。记录 2 条非阻塞观察项 R-21 / R-22，见 §5）
+- 结论：**PASS**（3 项子验收全部通过；未发现阻塞级缺陷。记录观察项 R-21 与已校准项 R-22，见 §5）
 
 ## 1. 隔离与红线
 
@@ -37,7 +37,7 @@
 | 正确只读 token 但 `v10.dsh_status=false`（默认） | `403 DSH_DISABLED` |
 | 正确 token + 隔离库开启 `v10.dsh_status` | `200`，`Cache-Control: no-store` |
 | 响应字段白名单 | 顶层 11 键：`status, version, stage, schemaVersion, uptimeSeconds, database, metrics, featureFlags, activity24h, telegram, generatedAt`；嵌套 `database{healthy,engine,pool}`、`metrics{windowSeconds,requestCount,p95LatencyMs,error5xxCount}`、`featureFlags{total,enabled,pendingApproval}`、`activity24h{activeUsers,newUsers,gameRounds,openRiskAlerts}`、`telegram{mode,connected,botUsername}`，共 23 个字段路径逐项列出（`dsh-fields.json`） |
-| 真实采样值 | `status=ok`、`version=0.2.0`、`stage=M2 / V0.2`、`schemaVersion=0020_v10_game_factory.sql`、`uptimeSeconds=1`、`database={healthy:true,engine:pglite,pool:null}`、`metrics={windowSeconds:300,requestCount:12,p95LatencyMs:28,error5xxCount:0}`、`featureFlags={total:23,enabled:1,pendingApproval:1}`、`activity24h={activeUsers:1,newUsers:1,gameRounds:0,openRiskAlerts:0}`、`telegram={mode:standby,connected:false,botUsername:hashtoy_bot}` |
+| 真实采样值 | `status=ok`、`version=0.2.0`、`stage=M4 / V1.0`、`schemaVersion=0020_v10_game_factory.sql`、`uptimeSeconds=1`、`database={healthy:true,engine:pglite,pool:null}`、`metrics={windowSeconds:300,requestCount:12,p95LatencyMs:28,error5xxCount:0}`、`featureFlags={total:23,enabled:1,pendingApproval:1}`、`activity24h={activeUsers:1,newUsers:1,gameRounds:0,openRiskAlerts:0}`、`telegram={mode:standby,connected:false,botUsername:hashtoy_bot}` |
 | 敏感内容逐项扫描（raw text + 递归键名） | 未出现：只读 token、`BOT_TOKEN`、管理员密码、`telegramId/telegram_id`、`serverSeed/server_seed`、`passwordHash`、`authorization`、`pendingSeed`、`sessionToken`、测试用户 UUID / 用户名 / 显示名、管理员 UUID / 用户名；递归键名不含 `id/userId/user_id/telegramId/serverSeed/password/token/secret/email/phone/ip` |
 | `GET /api/status` 兼容 | 200；含 `schemaVersion=0020_v10_game_factory.sql`、`featureFlagsEnabled=1`；不含只读 token、bot token、管理员密码、用户 UUID/用户名/显示名 |
 | DB 异常 503（隔离库模拟） | 删除隔离库 `risk_alerts` 表后 `GET /api/dsh/status` 返回 `503`，响应仅 `{status:"degraded", database:"error", generatedAt}`，无 SQL/堆栈/token 泄露 |
@@ -101,5 +101,5 @@
 - 阻塞/功能缺陷：**无**（本批次未修改任何产品代码、测试或迁移）。
 - 观察项（已写入 `docs/RISKS.md`）：
   - **R-21**：PG17 持续 1,148 rps 混合读负载下，`/api/puzzles/today`（205.1ms）、`/api/stages`（205.9ms）、`/api/chests`（206.2ms）分接口 P95 略高于 200ms；整体 P95 167.2ms、错误率 0% 仍达标。建议发布前在目标机器复测并按需优化多查询串行路径/连接池。
-  - **R-22**：`GET /api/dsh/status` 与 `/api/status` 的 `stage` 字段仍返回 `M2 / V0.2`（阶段常量未随 V1.0 更新）；不影响鉴权与零敏感字段验收，建议在 M4-A07 正式发布时按发布标签校准。
+  - **R-22（已校准）**：验收初次实测 `stage` 为 `M2 / V0.2`；随后已将 `CURRENT_STAGE` 校准为 `M4 / V1.0`（`/api/status`、`/api/dsh/status`、Me 页共用），并在隔离实例重跑 DSH 安全核验 **3/3 PASS**（响应摘要 `stage=M4 / V1.0`，证据已更新）；单独提交记录见 `docs/PROGRESS.md` / `docs/CHANGELOG.md`。
 - 证据文件：`docs/evidence/m4-a06/{dsh-security-results.json,dsh-fields.json,load-pglite.json,load-pg17.json,postgres-results.json}`。

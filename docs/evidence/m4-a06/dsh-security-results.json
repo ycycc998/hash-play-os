@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T20:15:35.064Z",
+  "generatedAt": "2026-12-31T20:22:35.162Z",
   "total": 3,
   "passed": 3,
   "failed": 0,
@@ -26,7 +26,7 @@
   "responseSummary": {
     "status": "ok",
     "version": "0.2.0",
-    "stage": "M2 / V0.2",
+    "stage": "M4 / V1.0",
     "schemaVersion": "0020_v10_game_factory.sql",
     "uptimeSeconds": 1,
     "database": {
@@ -56,6 +56,6 @@
       "connected": false,
       "botUsername": "hashtoy_bot"
     },
-    "generatedAt": "2026-12-31T20:15:34.878Z"
+    "generatedAt": "2026-12-31T20:22:34.972Z"
   }
 }

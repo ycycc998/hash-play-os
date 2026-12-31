@@ -924,7 +924,7 @@ interface EquippedCosmetics { avatar: string | null; frame: string | null; badge
 {
   "status": "ok",
   "version": "0.2.0",
-  "stage": "M2 / V0.2",
+  "stage": "M4 / V1.0",
   "schemaVersion": "0018_v10_dsh_status.sql",
   "uptimeSeconds": 120,
   "database": { "healthy": true, "engine": "pglite", "pool": null },

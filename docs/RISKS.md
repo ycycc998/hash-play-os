@@ -39,4 +39,4 @@
 | # | 风险 | 等级 | 现状 | 缓解 / 对策 | 责任 |
 | --- | --- | --- | --- | --- | --- |
 | R-21 | PostgreSQL 17 持续高吞吐下 3 个多查询读接口分接口 P95 略高于 200ms | 低 | 隔离 PG17.12 100 并发 × 30s（整体 1,148 rps）压测：整体错误率 0%、整体 P95 167.2ms 达标；但 `/api/puzzles/today` 205.1ms、`/api/stages` 205.9ms、`/api/chests` 206.2ms 略高于 200ms（PGlite 同压测 13 接口均 ≤165ms） | 发布前在目标生产机复测持续负载；必要时减少这些接口的串行查询、扩大 PG 连接池或按实际流量调整持续并发；当前不阻塞 M4-A06（整体指标达标） | Agent 01 / 运维 |
-| R-22 | `/api/dsh/status` 与 `/api/status` 的 `stage` 字段仍为 `M2 / V0.2` | 低 | M4-A06 实测 200 响应 `stage: "M2 / V0.2"`，未随 V1.0 更新；不影响鉴权、零敏感字段与 503 验收 | 在 M4-A07 正式发布时按发布标签同步 `CURRENT_STAGE`/版本展示 | Agent 01 / ALMA |
+| R-22 | `/api/dsh/status` 与 `/api/status` 的 `stage` 字段仍为 `M2 / V0.2` | 低 | **已校准（2027-01-01）**：`CURRENT_STAGE` 已更新为 `M4 / V1.0`（`/api/status` 与 `/api/dsh/status` 共用，Me 页同步），隔离重测 `stage="M4 / V1.0"` | 已修复并单独提交；后续发布标签变化时继续同步 `CURRENT_STAGE`/版本展示 | Agent 01 / ALMA |
