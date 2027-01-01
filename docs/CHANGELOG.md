@@ -10,6 +10,7 @@
 - i18n `games.newBadge` / `games.hotBadge`（新 / New、热门 / Hot，zh/en 对齐）；未删除既有 key。
 - `scripts/design-v2-acceptance-browser.ts`：隔离 4011 + 临时 PGlite + 真实 Chrome 390×844 浅色/深色 13 路由验收（溢出/console/对比度/关键元素/设计令牌）。
 - `docs/evidence/design-v2/`：`browser-results.json`、`browser-report.txt`、`deploy-verification.txt` 与 6 张截图（`home/games/duel/chest-light-390.png`、`home/me-dark-390.png`）。
+- 验收扩展（收尾）：`scripts/design-v2-acceptance-browser.ts` 增至 21 条路由（新增 `/notifications`、`/games/history`、`/achievements`、`/rewards`、`/campaigns`、`/feedback`、`/support`、`/share`），新增截图 `games-dark-390.png`、`points-dark-390.png`、`puzzles-light-390.png`、`tasks-light-390.png`（共 10 张）。
 
 ### Changed
 - 深度版式：`PageHeader` 30px/700 + 品牌渐变短横线；首页渐变成长卡 + 渐变进度环 + 快捷入口磁贴 + 渐变头像环身份卡；游戏大厅每款游戏独立图标/渐变条/状态与新·热门角标 + 滑动分段控件 + 同构 V1.0 入口行；积分明细/任务/好友/通知/我的-更多功能统一分组行；底部 Tab Dock 毛玻璃 + 滑动选中胶囊；顶部毛玻璃栏 + 渐变 BrandMark + 环境光晕；Button/Card/Badge/Dialog/Toast/Input/Switch/Skeleton/Avatar/EmptyState/QrImage/HomeEntryCard/InviteStatsCards/InviterBanner/FriendRow/NotificationRow 同步升级。
@@ -17,10 +18,11 @@
 - `docs/DESIGN_SYSTEM.md`：升级为 v2「Aurora」规范（色彩系统/排版阶梯/组件规范/动效故事板/自检清单）。
 - 内测站（`127.0.0.1:4000` / `https://www.hashtoy.shop`）重新构建并仅重启 4000 API：web `assets/index-BHksyKkP.js`（485.86 kB / gzip 157.41 kB）与 `assets/index-CQ5JQAkf.css`（68.27 kB / gzip 11.96 kB），原 `index-BFuk4Y-E.js` / `index-D6Ut7Q2S.css`；admin 未变；新 API wrapper 73287 / listener 73328。
 - 备份至 `.runtime/backups/`：`dist-pre-designv2-20270101-040941.tar.gz`、`pglite-pre-designv2-20270101-040941.tar.gz`、`git-commit-pre-designv2-20270101-040941.txt`；bot / cloudflared / `.env` / `.pglite` / 线上开关未动。
+- 收尾：`apps/admin/src/index.css` 令牌同步 Aurora v2（主色 indigo `#4f46e5`/`#818cf8`、背景 `#f4f5fb`/`#070812`、卡片 `#fff`/`#12141f`、语义色 + `info`、`--grad-primary` 渐变、`font-bold` 700）；内测站重新部署，admin 资产更新为 `assets/index-DpKOY4xn.js` / `index-C24IQu5X.css`（web 不变），备份 `*-pre-designv2b-20270101-074223.tar.gz`，新 API wrapper 54125 / listener 54192；公网 `/admin/` 200、`/admin/assets/*` 均 200。
 
 ### Verification
 - `pnpm test`：**71 文件 700 passed / 0 failed / 0 skipped**；`pnpm typecheck` 退出 0；`pnpm build` 成功。
-- 隔离 390×844 真实 Chrome 浅/深色：13 条路由 × 2 主题 **2/2 组、230 断言 PASS**（横向溢出 0、console error 0、正文/辅助对比度 ≥4.5、成长卡与主 CTA 渐变、Tab 4 项、rhinoxcoin 外链卡片样式一致且位于游戏大厅下方）；禁词 web/admin 0 命中。
+- 隔离 390×844 真实 Chrome 浅/深色：21 条路由 × 2 主题 **2/2 组、326 断言 PASS**（初版 13 路由 230 断言，收尾扩展 8 条次级路由；横向溢出 0、console error 0、正文/辅助对比度 ≥4.5、成长卡与主 CTA 渐变、Tab 4 项、rhinoxcoin 外链卡片样式一致且位于游戏大厅下方）；禁词 web/admin 0 命中。
 - 公网 `https://www.hashtoy.shop/` 引用新资产且 JS/CSS/懒加载 chunk 均 200；公网 `/api/health` 200、`/api/status` 200（version 1.0.0、stage M4 / V1.0、tests 700/700、flags 23、schema 0020、pglite healthy、telegram live）；新 API 进程 0 error / 0 5xx。未 push。
 
 ## [1.0.0] — 2027-01-01 · 版本号 0.2.0 → 1.0.0（创始人同意）

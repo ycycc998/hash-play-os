@@ -2,6 +2,14 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-01 07:42 · Design v2 收尾：admin 令牌同步 Aurora、全站 21 路由浅/深色验收（326 断言）并重新部署
+
+- 背景：Design v2 首轮仅改 `apps/web` 与 13 条主路由；本次把 `apps/admin` 令牌同步到同一套 Aurora v2（`apps/admin/src/index.css`：品牌主色 `#4f46e5`/`#818cf8`、背景 `#f4f5fb`/`#070812`、卡片 `#fff`/`#12141f`、语义色与 `info`、`--grad-primary`/`brand-gradient` 渐变、`font-bold`→700），让 `docs/DESIGN_SYSTEM.md`「web/admin 同步同一组值」成立；并把浏览器验收扩展到全部次级路由。
+- 浏览器验收扩展（`scripts/design-v2-acceptance-browser.ts`）：由 13 条增至 **21 条路由**（新增 `/notifications`、`/games/history`、`/achievements`、`/rewards`、`/campaigns`、`/feedback`、`/support`、`/share`），浅色+深色各跑一遍：**2/2 组、326 断言 PASS**（横向溢出全 0、console error 全 0、正文/辅助对比度 ≥4.5、无意外失败请求、关键标题存在）；新增 4 张截图 `docs/evidence/design-v2/{games-dark,points-dark,puzzles-light,tasks-light}-390.png`（共 10 张），`browser-results.json` / `browser-report.txt` 已更新（4 张旧截图随新隔离用户重新生成）。
+- 回归：`pnpm_config_verify_deps_before_run=false pnpm test` → **71 文件 700 passed / 0 failed / 0 skipped**（退出 0）；`pnpm typecheck` 退出 0。
+- 部署：备份 `.runtime/backups/{dist,pglite}-pre-designv2b-20270101-074223.tar.gz` 与 `git-commit-pre-designv2b-20270101-074223.txt`；仅停旧 4000 API 链 28042/28067/28161/28197，bot（33881）与 cloudflared（63838/63841）未动，未改 `.env`/`.pglite`/线上开关（23/23）。`pnpm build`：web 资产不变 `assets/index-BHksyKkP.js` + `assets/index-CQ5JQAkf.css`；admin 更新为 `assets/index-DpKOY4xn.js`（348.80 kB）+ `assets/index-C24IQu5X.css`（42.43 kB，含 Aurora v2 令牌）；新 API wrapper **54125** / listener **54192**（`.runtime/api.pid`=54125），无新迁移。
+- 线上验证（已追加至 `docs/evidence/design-v2/deploy-verification.txt`）：公网 `/` 200（web 资产同上），`/admin/` 200 且 `/admin/assets/index-DpKOY4xn.js`、`/admin/assets/index-C24IQu5X.css` 均 200；`/api/health` 200；`/api/status` 200（version `1.0.0`、stage `M4 / V1.0`、tests 700/700、schema `0020_v10_game_factory.sql`、flag 23、pglite healthy、telegram live）；新 API 进程 0 error / 0 5xx。
+
 ## 2027-01-01 07:22 · 推送 main 到 GitHub 并按最新 main 重新部署内测站
 
 - 推送：经创始人明确指示，`git push origin main` 快进推送 `4c36ad4..5f9c19d`（7 个提交：`53b9950` M4-A07 验收 / `5c9cc0c` 1.0.0 版本号 / `f7918b0` OPS-F09 / `5e2b062` Design v2 代码 / `f05d31b` 设计规范与证据 / `f5bdbd7` 部署记录 / `5f9c19d` `/games/hash-puzzle` 回退记录）；推送后 `origin/main = 5f9c19d`，本地与远端 0/0 对齐。
