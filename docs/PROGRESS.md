@@ -2,6 +2,12 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-01 07:22 · 推送 main 到 GitHub 并按最新 main 重新部署内测站
+
+- 推送：经创始人明确指示，`git push origin main` 快进推送 `4c36ad4..5f9c19d`（7 个提交：`53b9950` M4-A07 验收 / `5c9cc0c` 1.0.0 版本号 / `f7918b0` OPS-F09 / `5e2b062` Design v2 代码 / `f05d31b` 设计规范与证据 / `f5bdbd7` 部署记录 / `5f9c19d` `/games/hash-puzzle` 回退记录）；推送后 `origin/main = 5f9c19d`，本地与远端 0/0 对齐。
+- 部署（最新 main @ `5f9c19d`，工作区干净）：备份 `.runtime/backups/{dist,pglite}-pre-mainpush-20270101-071933.tar.gz` 与 `git-commit-pre-mainpush-20270101-071933.txt`；仅停旧 4000 API 链 73287/73303/73318/73328，bot（33881）与 cloudflared（63838/63841）未动，未改 `.env`/`.pglite`/线上开关（23/23）。`pnpm build` 重新构建：因 `5e2b062` 之后均为文档改动，产物哈希与 Design v2 部署一致——web `assets/index-BHksyKkP.js`（485.86 kB / gzip 157.41 kB）+ `assets/index-CQ5JQAkf.css`（68.27 kB / gzip 11.96 kB），admin `assets/index-BGRfQryP.js` / `index-Bc306ciR.css`（未变）；新 API wrapper **28042** / listener **28197**（`.runtime/api.pid`=28042），无新迁移。
+- 线上验证：本地 `/api/health` 200；公网 `https://www.hashtoy.shop/` 200 且引用 `index-BHksyKkP.js` / `index-CQ5JQAkf.css`（均 200）；公网 `/api/health` 200、`/api/status` 200（version `1.0.0`、stage `M4 / V1.0`、tests 700/700、schema `0020_v10_game_factory.sql`、featureFlagsEnabled 23、database healthy(pglite)、telegram connected live）；新 API 进程日志 level 50/60 与 5xx = 0。
+
 ## 2027-01-01 04:12 · Design v2「Aurora」深度 UI 重设计、390×844 浅/深色验收并部署内测站
 
 - 背景：创始人反馈 Apple HIG 版首页「跟没设计一样，太素、缺色彩/记忆点、排版动效不够精致」。本轮做完整设计语言 v2 升级（不改功能逻辑/API/业务数据/不加假数据/不删既有测试与 i18n key）。
