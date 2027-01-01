@@ -2,6 +2,25 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [Unreleased] — 2027-01-01 · M5-B12 DSH 只读指标扩展 + M5-OPS01 质量门禁一键脚本（未部署）
+
+### Added
+- `GET /api/dsh/status` 追加 `v11` 只读指标对象（`apps/api/src/lib/dsh.ts` `getV11Metrics` + `apps/api/src/routes/dsh.ts`）：`v11.seasonsActive`（当前生效 active 赛季数 `status='active' AND starts_at <= now < ends_at`，0/1）、`v11.seasonClaims24h`（近 24h `user_season_claims` 数）、`v11.streakActiveUsers24h`（`current_streak>0 AND last_claim_date >= 昨日(Asia/Phnom_Penh)` 的有效连签用户数，与 `GET /api/streak` 活跃判定一致）、`v11.leaderboardOptInCount`（`user_privacy_settings.leaderboard_opt_in=true` 用户数）；全部真实表匿名聚合、无数据为 0、不随 `v11.*` flag 变化、只读不写库；响应零 PII/零密钥；401/403/200/503/429 语义不变。`packages/shared-types` 追加 `DshV11Metrics` 与 `DshStatusResponse.v11`。
+- 慢查询日志（M5-B12）：复用现有 Fastify pino `request.log.warn`（无新依赖），阈值 `SLOW_QUERY_LOG_MS`（默认 200，范围 0–60000，0 表示全部记录）；逻辑查询名 `dsh.flag_gate`/`dsh.schema_version`/`dsh.feature_flags`/`dsh.activity24h`/`dsh.v11_metrics`；仅记录 `{ event:'slow_query', query, durationMs, thresholdMs }`（消息 `slow query detected`），不记录 SQL 文本/参数/URL/IP/token/PII。
+- 质量门禁一键脚本（M5-OPS01）：`scripts/quality-gate.mjs`（根 `package.json` 增加 `quality-gate` 入口）+ `scripts/quality-gate-migrations.ts`；单命令顺序执行 typecheck → test → `/tmp` 前端构建（校验线上 `apps/*/dist` 整目录 sha256 未变）→ 禁词扫描（`apps/web/src`、`apps/admin/src`、`apps/api/src`）→ 独立 PGlite 迁移幂等（`0000..最新` 首跑全应用、重复执行 0 新增）→ 隔离 4010 + 独立库 + `/tmp` 构建的 390×844 浅/深色真实 Chrome 验收（默认调用既有 `scripts/m5-f03-f04-acceptance-browser.ts`，可用 `QUALITY_GATE_BROWSER_SCRIPT`/`QUALITY_GATE_WEB_OUT`/`QUALITY_GATE_ADMIN_OUT`/`QUALITY_GATE_PGLITE_DIR`/`CHROME_PATH` 覆盖）；逐项 PASS/FAIL + 耗时，日志与 `summary.json` 写 `artifacts/quality-gate/`，任一项失败退出非 0。
+- 文档：新增 `docs/M5_OPS01_QUALITY_GATE.md`；`docs/API_SPEC.md` 更新 DSH 响应字段白名单表与慢查询日志说明；`docs/DEPLOYMENT.md` 新增 §3.1；`docs/DECISIONS.md` 追加 D-79 / D-80；`docs/TASKS.md` 增加 M5-B12 / M5-OPS01 行。
+- 测试：`tests/m5-dsh-v11.test.ts`（7 项：401/403 语义不变、无数据全 0 与字段类型、真实数据与独立 SQL 对账 + active 窗口外不计、零敏感字段白名单、只读、`timedQuery` 单元 + pino 集成慢查询日志）。
+
+### Changed
+- `apps/api/src/config.ts`：新增 `slowQueryLogMs`（环境变量 `SLOW_QUERY_LOG_MS`，默认 200）。
+- `apps/api/src/routes/dsh.ts`：只读查询接入 `timedQuery`（逻辑名 + 阈值），响应追加 `v11`；其余鉴权/门禁/限流/降级逻辑不变。
+- `package.json`：新增 `quality-gate` 脚本入口。
+
+### Verification
+- 定向 `tests/m5-dsh-v11.test.ts` + `tests/v10-dsh.test.ts` → 2 文件 **12 passed**（7 + 5，既有 `v10-dsh` 未改动）；`pnpm --filter @hash-play/api typecheck`、`pnpm --filter @hash-play/shared-types typecheck`、根 `tsc --noEmit -p tsconfig.json` 均退出 0。
+- 质量门禁全流程实跑 `node scripts/quality-gate.mjs` → **6/6 PASS，总耗时 244.1s，退出码 0**：typecheck PASS 47.5s；test PASS 174.2s（全量 **88 文件 845 passed / 0 failed / 0 skipped**，含并行 Agent 02 已提交的 `tests/web/*` 与本批 7 项）；build PASS 1.3s（web/admin 仅写 `/tmp/hash-m5f3-{web,admin}-dist`，线上 `apps/*/dist` 哈希未变）；banned PASS 0.0s（0 违规；1 处 `apps/api/src/services/team-challenges.ts:45` 内部敏感词黑名单定义行豁免，沿用 M4_A04/A07 口径）；migrate PASS 3.4s（23 个迁移 `0000_init.sql`..`0022_v11_factory_template.sql` 首跑应用 23 / 同连接重复 0 / 重开目录重复 0）；browser PASS 17.7s（隔离 4010 + `artifacts/tmp-pglite-m5f3` + `/tmp` 构建，`scripts/m5-f03-f04-acceptance-browser.ts` 退出 0，116 项断言 PASS，390×844 浅/深色）。
+- 未触碰线上 4000 / `.env` / `.pglite` / `dist` / bot / 隧道 / 线上开关；未新增迁移与 `v11.*` flag；门禁重写的 `docs/evidence/m5-f03-f04/` 3 张截图已还原为 HEAD；未部署、未 push。
+
 ## [Unreleased] — 2027-01-01 · M5 / V1.1 第三批前端 + 收尾：收藏页 / 通知分类开关 / ErrorBoundary 与 a11y（M5-F05 / M5-F06 / M5-F08，未部署，flag 默认关闭）
 
 ### Added

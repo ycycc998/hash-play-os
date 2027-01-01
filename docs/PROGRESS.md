@@ -2,6 +2,16 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-01 21:02 · M5-B12 DSH 只读指标扩展 + M5-OPS01 质量门禁一键脚本（未部署）
+
+- DSH 只读指标扩展（M5-B12，`apps/api/src/lib/dsh.ts` + `routes/dsh.ts` + `config.ts`，`packages/shared-types` 追加 `DshV11Metrics`/`v11`）：`GET /api/dsh/status` 新增 `v11` 嵌套对象（JSON 字段 `v11.seasonsActive` = 当前生效 active 赛季数 `status='active' AND starts_at <= now < ends_at`；`v11.seasonClaims24h` = 近 24h 赛季任务领取数；`v11.streakActiveUsers24h` = `current_streak>0 AND last_claim_date >= 昨日(UTC+7 自然日)` 的有效连签用户数；`v11.leaderboardOptInCount` = `leaderboard_opt_in=true` 用户数），全部真实表匿名聚合、无数据为 0、不随 `v11.*` flag 变化、只读不写库；401/403/200/503/429 语义与既有 `tests/v10-dsh.test.ts` 不变；响应字段白名单更新 `docs/API_SPEC.md`（含白名单表）。
+- 慢查询日志（复用现有 Fastify pino `request.log.warn`，无新依赖）：阈值 `SLOW_QUERY_LOG_MS`（默认 200，0–60000，0 表示全部记录），逻辑查询名 `dsh.flag_gate`/`dsh.schema_version`/`dsh.feature_flags`/`dsh.activity24h`/`dsh.v11_metrics`，仅记 `{ event:'slow_query', query, durationMs, thresholdMs }`，不记 SQL 文本/参数/URL/IP/token/PII。
+- 质量门禁（M5-OPS01）：新增 `scripts/quality-gate.mjs`（根 `package.json` 增加 `quality-gate` 入口）+ `scripts/quality-gate-migrations.ts`；单命令依次 typecheck → test → `/tmp` 构建（校验线上 `apps/*/dist` 哈希未变）→ 禁词扫描（web/admin/api src）→ 独立 PGlite 迁移幂等（`0000..最新` 重复执行）→ 隔离 4010 + 独立库 + `/tmp` 构建的真实 Chrome 390×844 浅/深色验收（默认调用既有 `scripts/m5-f03-f04-acceptance-browser.ts`，可用 `QUALITY_GATE_BROWSER_SCRIPT`/`QUALITY_GATE_WEB_OUT`/`QUALITY_GATE_ADMIN_OUT` 切换）；逐项 PASS/FAIL 与耗时，日志/摘要写 `artifacts/quality-gate/`，任一项失败退出非 0。
+- 测试：新增 `tests/m5-dsh-v11.test.ts` 7 项（401/403 语义不变、无数据全 0、真实数据与独立 SQL 对账 + active 窗口外不计、零敏感字段白名单、只读、`timedQuery` 单元 + pino 集成慢查询日志）；定向 `tests/m5-dsh-v11.test.ts` + `tests/v10-dsh.test.ts` → 2 文件 **12 passed**（7 + 5，既有 v10-dsh 未改动）。
+- 门禁实跑（2027-01-01，`node scripts/quality-gate.mjs`）：**6/6 PASS，总耗时 244.1s，退出码 0** — typecheck PASS 47.5s；test PASS 174.2s（全量 **88 文件 845 passed / 0 failed / 0 skipped**，含并行 Agent 02 已提交的 `tests/web/*` 与本批 7 项）；build PASS 1.3s（web/admin 仅写 `/tmp/hash-m5f3-{web,admin}-dist`，线上 `apps/*/dist` 哈希未变）；banned PASS 0.0s（0 违规；1 处 `apps/api/src/services/team-challenges.ts:45` 内部敏感词黑名单定义行豁免，沿用 M4_A04/A07 口径）；migrate PASS 3.4s（23 迁移 `0000_init.sql`..`0022_v11_factory_template.sql` 首跑应用 23 / 同连接重复 0 / 重开目录重复 0）；browser PASS 17.7s（隔离 4010 + `artifacts/tmp-pglite-m5f3` + `/tmp` 构建，`scripts/m5-f03-f04-acceptance-browser.ts` 退出 0，116 项断言 PASS）。
+- 文档：新增 `docs/M5_OPS01_QUALITY_GATE.md`（用法/步骤/环境变量/黑名单豁免口径/失败处理/实跑记录）；`docs/API_SPEC.md` 更新 DSH 字段白名单与慢查询日志；`docs/DEPLOYMENT.md` 新增 §3.1；`docs/DECISIONS.md` 追加 D-79（M5-B12）/ D-80（M5-OPS01）；`docs/TASKS.md` 增加 M5-B12 / M5-OPS01 行。
+- 隔离：未触碰线上 4000 / `.env` / `.pglite` / `dist` / bot / 隧道 / 线上开关；未新增迁移与 `v11.*` flag；门禁重写的 `docs/evidence/m5-f03-f04/` 3 张截图已还原为 HEAD；未部署、未 push。
+
 ## 2027-01-01 21:05 · M5 / V1.1 第三批前端 + 收尾完成：收藏页 `/collection`、通知分类开关、全局 ErrorBoundary 与 a11y（M5-F05 / M5-F06 / M5-F08，未部署，flag 默认关闭）
 
 - 收藏/徽章墙页（`apps/web/src/pages/CollectionPage.tsx`，`React.lazy` 路由 `/collection`，受 `v11.collection`）：flag 关直链「该功能暂未开放」且零业务请求；「我的」更多功能 `me-link-collection` 按 flag 显隐；flag 开 `GET /api/collection` 渲染成就/装饰/闯关/赛季四组卡片与收集度（`已解锁 unlocked/total`、`已拥有 owned/total`、`已通关 cleared/total`、`已领赛季任务 count`），成就三态（已解锁含 UTC+7 时间 / 已解锁未记录时间 / 未解锁）且 `nameKey` 走 i18n，装饰复用 `CosmeticIcon` 内置 SVG，空目录/空数据显示 0 不编造；主内容仅「刷新」1 个按钮，只读无交易/赠送/领取入口；读取失败复用 `InlineError` + 重试。

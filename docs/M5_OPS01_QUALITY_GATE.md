@@ -93,4 +93,4 @@ pnpm_config_verify_deps_before_run=false pnpm quality-gate
 - 总耗时 244.1s，6/6 PASS；摘要 `artifacts/quality-gate/summary.json`（运行时生成，已忽略）。
 - 隔离确认：未触碰线上 4000 / `.env` / `.pglite` / `apps/*/dist` / bot / 隧道 / 线上开关；未新增迁移与 flag；未部署、未 push。
 - 说明：默认浏览器验收脚本会重写 `docs/evidence/m5-f03-f04/` 下 3 张截图（内容随构建产物变化），本次实跑后已还原为 HEAD 版本（未纳入本批提交）；如需归档新证据由执行者另行提交。
-- 本次同时段并行 Agent 02 正在改动 `docs/TASKS.md` / `docs/PROGRESS.md` / `docs/CHANGELOG.md`（其 F05/F06/F08 未提交改动），为避免混入他人改动，本批未修改这三个文件，M5-B12 / M5-OPS01 的任务行与进度/变更记录留待合并时补入（内容见交付回复）。
+- M5-B12 / M5-OPS01 的任务行与进度/变更记录已补入 `docs/TASKS.md`、`docs/PROGRESS.md`、`docs/CHANGELOG.md`（在并行 Agent 02 的 F05/F06/F08 提交 `d167b33` 之后单独提交，未混入他人改动）。
