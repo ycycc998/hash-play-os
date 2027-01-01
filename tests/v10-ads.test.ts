@@ -144,13 +144,18 @@ describe('M4-B20 广告管理骨架（v10.ads）', () => {
       '<b>x</b>', 'http://a.example', 'HTTPS://A.EXAMPLE', 'www.a.example', 'tg://resolve?domain=a', 'tg:resolve?domain=a',
       't.me/some_channel', '详情见t.me/abc', 'bet365.com', 'ｂｅｔ３６５．ｃｏｍ', 'bet365。com', 'bet365\u200b.com', '例子.中国',
       '//a.example/x.js', '\\\\a\\share', 'javascript:alert(1)', 'JavaScript : alert(1)', 'java\u200bscript:alert(1)',
-      'data:text/html,hi', 'mailto:a@b', 'a@example.com', '192.168.1.1', '[点此](a.example)', '[点此](/path)', '[点此][1]',
+      'data:text/html,hi', 'mailto:a@b',
+      // 不可见字符拆开域名或 //（N1）
+      'bet365\uFE0F.com', 'bet365.\uFE0Fcom', 'bet365\u034F.com', 't\u034F.me/abc', 'bet365.\u3164com', '/\uFE0F/evil',
+      // 「。」按点处理、非拉丁顶级域（N2、N3）
+      '192。168。1。1', '例子。中国', '例子｡中国', '例子。在线', 'пример。рф', '例子.在线', 'пример.рф', '例子.コム', 'उदाहरण.भारत', 'a@example.com', '192.168.1.1', '[点此](a.example)', '[点此](/path)', '[点此][1]',
     ]) {
       expect((await patch('home_banner', { config: { disclaimer } })).statusCode, disclaimer).toBe(400);
     }
     for (const disclaimer of [
       '站内推广', '本内容为站内推广，仅供展示。不发放积分！', '说明：APP：v1.0，每日 12:00 更新（UTC+7）', '[广告] 站内活动',
       'For display only. Note: no rewards, e.g. HP or XP.',
+      '本内容仅供展示。游戏内不发放积分。健康娱乐。公司保留解释权。', 'For display only. No rewards are given.', '站内推广❤\uFE0F',
     ]) {
       expect((await patch('home_banner', { config: { disclaimer } })).statusCode, disclaimer).toBe(200);
     }

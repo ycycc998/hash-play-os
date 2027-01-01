@@ -2427,22 +2427,41 @@ export const AD_LANGUAGES = ['zh', 'en'] as const;
 export type AdLanguage = (typeof AD_LANGUAGES)[number];
 export const AD_LIMITS = { maxDailyCap: 100, maxDisclaimerLength: 200, maxStatsDays: 90 } as const;
 
+/** IANA 根区中的汉字/假名/谚文顶级域（版本 2026123101），仅用于判断「。」之后是否为域名 */
+const CJK_TLDS = (
+  '中国|中國|公司|网络|在线|中文网|中信|网站|网店|网址|商城|商店|商标|手机|移动|联通|信息|企业|集团|公益|慈善|机构|组织机构|政府|政务|'
+  + '新闻|娱乐|游戏|购物|时尚|健康|招聘|食品|餐厅|書籍|世界|大拿|点看|八卦|微博|谷歌|亚马逊|飞利浦|淡马锡|嘉里|嘉里大酒店|香格里拉|'
+  + '天主教|我爱你|家電|通販|佛山|广东|香港|電訊盈科|台湾|台灣|澳門|新加坡|'
+  + 'みんな|コム|セール|ストア|ポイント|クラウド|ファッション|アマゾン|グーグル|한국|삼성|닷컴|닷넷'
+);
+/** 「。」同时是中文句号：其后须是一个到此为止的顶级域，才按域名看待（「展示。游戏内…」放行） */
+const IDEOGRAPHIC_STOP_DOMAIN = new RegExp(
+  String.raw`[\p{L}\p{M}\p{N}-]。(?:[a-z]{2,}|xn--[a-z0-9-]+|${CJK_TLDS}`
+  + String.raw`|(?:(?![\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}a-z])\p{L}[\p{L}\p{M}]+))`
+  + String.raw`(?![\p{L}\p{M}\p{N}-])`,
+  'iu',
+);
+
 /**
  * 广告声明必须是不含链接与标签的纯文本（API 与后台共用本规则）。
  * 只拦链接：@用户名与营销/赌博用语不在此过滤。
  */
 export function isPlainTextAdDisclaimer(value: string): boolean {
-  const raw = value.replace(/\p{Cf}/gu, ''); // 零宽字符不能用来拆开链接
-  // 全角字母/点号归一；ASCII 之间的「。」按域名分隔符看待
-  const folded = raw.normalize('NFKC').replace(/(?<=[a-z0-9-])。(?=[a-z])/gi, '.');
+  // 零宽、变体选择符、填充符等不可见字符不能用来拆开链接（须在 NFKC 之前剔除）
+  const raw = value.replace(/[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu, '');
+  const folded = raw.normalize('NFKC'); // 全角字母/点号归一，「｡」归一为「。」
+  const dotted = folded.replace(/。/g, '.');
   return !(
     /[<>]/.test(raw) // 标签与尖括号自动链接
     || /\]\(|\]\[|\]:/.test(raw) // Markdown 行内、引用式链接
     || /[\\/]{2}/.test(folded) // 含 :// 与协议相对地址
     || /(?:javascript|vbscript)\s*:/i.test(raw)
     || /[a-z][a-z0-9+.-]*:(?=\S)/i.test(raw) // 其他协议（data:、tg:、mailto: 等）
-    || /[\p{L}\p{N}-]\.(?:[a-z]{2,}|xn--[a-z0-9-]+|中国|公司|网络)/iu.test(folded) // 裸域名（含 t.me/、邮箱）
-    || /(?:\d{1,3}\.){3}\d{1,3}/.test(folded) // IPv4
+    // 裸域名（含 t.me/、邮箱）：半角点后接拉丁或任意文字的顶级域
+    || /[\p{L}\p{M}\p{N}-]\.(?:[a-z]{2,}|xn--[a-z0-9-]+|(?![a-z])\p{L}[\p{L}\p{M}]+)/iu.test(folded)
+    || /[a-z0-9-]。[a-z]{2,}/i.test(folded)
+    || IDEOGRAPHIC_STOP_DOMAIN.test(folded)
+    || /(?:\d{1,3}\.){3}\d{1,3}/.test(dotted) // IPv4
   );
 }
 export interface AdPlacementConfig { languages?: AdLanguage[]; disclaimer?: string }
