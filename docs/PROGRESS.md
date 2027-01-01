@@ -2,6 +2,15 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-01 16:12 · M5 / V1.1 第三批后端完成：收藏聚合 + 通知分类偏好（M5-B08/B09，未部署，flag 默认关闭）
+
+- 收藏聚合（`services/collection.ts`、`routes/collection.ts`，受 `v11.collection`）：`GET /api/collection` 只读返回 `{ achievements: { unlockedCount, totalCount, items }, cosmetics: { ownedCount, totalCount, items }, stages: { clearedCount, totalCount }, seasons: { claimedTaskCount } }`；成就取 `achievement_definitions(enabled)` ∩ `user_achievements.unlocked_at`；装饰取 `cosmetic_items(enabled)` ∩ `user_cosmetics`；闯关按启用关卡与本人 `cleared_at` 计数；赛季为本人 `user_season_claims` 计数；禁用目录项不计入，目录全禁用返回 0/`[]`；无写入口（POST/PATCH 404）、不写库不发奖励；响应零 `telegramId`/`username`/`userId`；未登录 401、flag 关 403、管理员/viewer token 401。
+- 通知分类偏好（`services/notification-prefs.ts`、`routes/notification-prefs.ts`，受 `v11.notify_prefs`）：`GET/PATCH /api/me/notification-prefs`；无记录默认全 `true`（GET 不写库）；PATCH `.strict()` 仅 `taskEnabled/socialEnabled/seasonEnabled` 且至少 1 字段，空 body / 多余字段 / 携带 `systemEnabled` / 非布尔 → 400 `VALIDATION_ERROR`；`systemEnabled` 恒 `true`（DB CHECK `system_enabled = true` 兜底）；写 `notification_prefs_updated` 审计（meta 仅 4 布尔）；`meNotificationPrefs` 限流 30/min。
+- 通知过滤生效点：`isNotificationAllowed(db, userId, type)` 接入 `duels.ts`（`duel_invite`→social）、`invite.ts`（`friend_joined`→social）、`achievements.ts`（`achievement_unlocked`→task）、`rewards.ts`（`reward_redeemed`→task）；`system`/`support_reply`/`campaign_notice`/`risk_notice` 归 system 固定放行；`season*`/`featured*` 前缀预留归入 season；flag 关闭时不过滤（既有通知行为不变）；既有总开关 `notify_opt_in` 语义与豁免不变；不新增通知 `type` 与 Bot 私信。
+- 测试：新增 `tests/m5-collection.test.ts`（5 项：flag 关 403/401/管理员与 viewer 401/无写入口、空数据真实目录总数与只读零敏感字段、有数据逐项聚合与用户隔离/SQL 对账、禁用目录项与全禁用 0/`[]`、再次关 flag）与 `tests/m5-notify-prefs.test.ts`（9 项：flag 关 403/401/既有行为不变、GET 默认全开不写库、PATCH 严格校验 + system 不可关 + DB CHECK + 审计、类型→分类映射覆盖、social 过滤 friend_joined/duel_invite、task 过滤 achievement_unlocked、season 谓词与 system 固定放行 + 解封 system 通知、notify_opt_in 语义不变、再次关 flag）。未新增迁移与 `shared-types` 改动。
+- 回归：定向 2 文件 **14 passed**；相关回归 15 文件 **134 passed**；全量 `pnpm_config_verify_deps_before_run=false pnpm test` → **83 文件 813 passed / 0 failed / 0 skipped**（基线 776 + 本批 14 + 并行 Agent 02 未提交的前端 `tests/web/v11-*` 测试 23；本批首次全量 81 文件 790 passed）；`pnpm --filter @hash-play/api typecheck` 与根 `tsc --noEmit -p tsconfig.json` 退出 0，完整 `pnpm_config_verify_deps_before_run=false pnpm typecheck` 最终退出 0（首次运行时 `apps/web` 因并行 Agent 02 未提交 WIP 暂缺 `FeaturedTodayCard` 失败，其补齐后复跑通过）。
+- 未触碰线上 `127.0.0.1:4000` / `.env` / `.pglite` / `dist` / bot / Cloudflare 隧道 / 线上开关（23/23 保持）；未改/未提交 Agent 02 的 `apps/web`、`apps/admin`、`tests/web`、`tests/admin`、`scripts` 改动；未部署、未 push。
+
 ## 2027-01-01 15:01 · M5 / V1.1 第一批前端完成：免费赛季页 `/season` + 后台赛季管理 `/admin/seasons` + 7 日连签日历（M5-F01 / M5-F02，未部署，flag 默认关闭）
 
 - 开关与入口：`apps/web/src/lib/features.ts` `FEATURE_KEYS` 增加 6 个 `v11.*`（与 `V11_FEATURE_FLAGS` 对齐）；`App.tsx` 懒加载路由 `/season`；`HomePage`（`home-season-link`）与 `MePage`（`me-link-season`）按 `v11.seasons` 显隐；`HomePage` 成长卡下方 `StreakCapsule` 按 `v11.streak` 显隐；flag 关不渲染入口、不发业务请求，直接访问 `/season` 显示「该功能暂未开放」。

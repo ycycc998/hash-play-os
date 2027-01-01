@@ -1181,3 +1181,54 @@ RBAC：全部管理员（含 viewer）可读；写操作仅 `super_admin`/`opera
 3. 今日精选（`v11.featured`）：`GET /api/featured/today` 返回 `{ date, gameCode, bonusHp, bonusXp, completedToday }`；`gameCode === null` 时整卡不渲染（无假入口）；`completedToday === true` 显示已完成勾；卡片点击进入 `/games/:code`，玩法页逻辑不变；完成后刷新 `GET /api/featured/today` 或监听 `POINTS_CHANGED_EVENT`（精选奖励 +1 HP / +2 XP 已计入积分，`play` 响应无新增字段）。奖励展示用 `bonusHp/bonusXp`（固定 1 / 2）。
 4. 所有响应零 `telegramId` / 完整 `username`；i18n 复用 `leaderboard.*` / `featured.*` 既有 key（zh/en 已对齐），新增 key 须避开禁词表。
 
+## V1.1 / M5 第三批后端（M5-B08/B09：收藏聚合 + 通知分类偏好，未部署，flag 默认关闭）
+
+> 规格：`docs/M5_SPEC.md` §4.5–§4.6；实现：`apps/api/src/services/collection.ts`、`routes/collection.ts`、`services/notification-prefs.ts`、`routes/notification-prefs.ts`；通知过滤接入点：`services/duels.ts`、`services/invite.ts`、`services/achievements.ts`、`services/rewards.ts`。
+> 本批实现 **M5-B08 / M5-B09**（M5-B10 管理端赛季管理已在 M5.1 落地；M5-B11 P2 可选工厂模板本轮跳过）；**无新增迁移**（复用 `0021_v11_retention.sql` 的 `user_notification_prefs`），**`packages/shared-types` 无改动**（`CollectionResponse` / `NotificationPrefsResponse` / `UpdateNotificationPrefsRequest` / `API_PATHS.collection` / `API_PATHS.meNotificationPrefs` 已在 M5-B02 就绪），**无新增错误码**（通知偏好校验复用 `400 VALIDATION_ERROR`）。
+> 全部受对应 `v11.*` flag 门禁（默认 `enabled=false`）；鉴权先于 flag 守卫：未登录 `401 UNAUTHORIZED`，flag 关 `403 FEATURE_DISABLED`；管理员 / viewer token 访问用户接口一律 `401`。
+
+### 收藏聚合接口（`v11.collection`）
+
+| 方法与路径 | 请求 / 响应 | 说明 |
+| --- | --- | --- |
+| `GET /api/collection` | `CollectionResponse = { achievements: { unlockedCount, totalCount, items: CollectionAchievementItem[] }, cosmetics: { ownedCount, totalCount, items: CollectionCosmeticItem[] }, stages: { clearedCount, totalCount }, seasons: { claimedTaskCount } }`；`cache-control: no-store` | 需用户 token + flag；只读聚合本人真实事实表；无写入口（`POST`/`PATCH /api/collection` 为 404）；无新增限流档位（沿用全局限流） |
+
+聚合口径（只读、不写库、不发奖励、不新增可交易物/赠送入口）：
+- **成就** `items: { code, nameKey, unlocked, unlockedAt }`：目录 = `achievement_definitions` 中 `enabled = true`，按 `sort_order ASC, code ASC`；`unlocked = user_achievements 存在该 (user, code) 且 unlocked_at IS NOT NULL`（持久化的已解锁事实，不重算指标、不虚构）；`unlockedAt` 为 ISO 字符串或 `null`；`unlockedCount` = items 中 unlocked 数，`totalCount` = 目录数。
+- **装饰** `items: { code, type, nameKey, assetKey, owned }`：目录 = `cosmetic_items` 中 `enabled = true`，按 `sort_order ASC, code ASC`（仅 `avatar`/`frame`/`badge` 三类）；`owned = user_cosmetics 存在该 (user, code)`；`ownedCount` = 目录内已拥有数（已禁用/不在目录的拥有记录不计），`totalCount` = 目录数。
+- **闯关** `stages: { clearedCount, totalCount }`：`totalCount` = `stage_definitions` 中 `enabled = true` 数量；`clearedCount` = `user_stage_progress` 中 `cleared_at IS NOT NULL` 且 `stage_no ∈ 启用关卡` 的数量。
+- **赛季** `seasons: { claimedTaskCount }`：`user_season_claims` 中本人记录数（历史已领赛季任务计数，只计数不列举）。
+- **空数据**：无任何用户事实数据时计数全为 0、`items` 列出目录且 `unlocked/owned=false`；目录全部禁用时返回 `{ unlockedCount: 0, totalCount: 0, items: [] }` / `{ ownedCount: 0, totalCount: 0, items: [] }` / `{ clearedCount: 0, totalCount: 0 }` / `{ claimedTaskCount: 0 }`（零值/空数组，无占位假数据）。
+- **隐私**：响应零 `telegramId` / `username` / `userId` / `firstName` / `lastName` / `nickname` 等敏感字段。
+
+### 通知分类偏好接口（`v11.notify_prefs`）
+
+| 方法与路径 | 请求 / 响应 | 说明 |
+| --- | --- | --- |
+| `GET /api/me/notification-prefs` | `NotificationPrefsResponse = { taskEnabled, socialEnabled, seasonEnabled, systemEnabled }`；`no-store` | 需用户 token + flag；无记录默认全 `true`（不写库） |
+| `PATCH /api/me/notification-prefs` | body 严格 `{ taskEnabled?, socialEnabled?, seasonEnabled? }`（至少 1 字段）→ `NotificationPrefsResponse`；`no-store` | zod `.strict()`：空 body、非布尔、多余字段、携带 `systemEnabled`（true/false）一律 `400 VALIDATION_ERROR`。部分更新（未提供字段保留现值为默认 `true`）；Upsert `user_notification_prefs` 与 `audit_logs`（`actorType='user'`、`actorId=<userId>`、`action='notification_prefs_updated'`、`targetType='user_notification_prefs'`、`meta={ taskEnabled, socialEnabled, seasonEnabled, systemEnabled: true }`，不含敏感信息）同事务；响应 `systemEnabled` 恒为 `true`（`system` 固定开启不可关闭，DB `CHECK (system_enabled = true)` 兜底） |
+
+限流：`meNotificationPrefs` 30 次/分钟（`GET/PATCH /api/me/notification-prefs`，按已认证用户）。
+
+通知创建过滤（`services/notification-prefs.ts` `isNotificationAllowed(db, userId, type)`，各 `insert(notifications)` 调用点在写库前调用）：
+
+| 分类 | 对应通知 `type` | 过滤条件 |
+| --- | --- | --- |
+| `task`（任务/奖励） | `achievement_unlocked`、`reward_redeemed` | `v11.notify_prefs` 开且 `taskEnabled = false` → 不写库 |
+| `social`（好友/对战/团队） | `friend_joined`、`duel_invite` | `v11.notify_prefs` 开且 `socialEnabled = false` → 不写库 |
+| `season`（赛季/精选） | 当前无既有真实通知类型创建；预留前缀 `season*` / `featured*` 自动归入 | `seasonEnabled = false` → 不写库（对未来的 season/featured 通知自动生效） |
+| `system`（系统/客服/安全） | `system`、`support_reply`、`campaign_notice`、`risk_notice`（及未知类型兜底） | 固定放行，不受偏好影响、不查偏好库 |
+
+- 生效点（本批接入的真实创建点）：`duels.ts`（`duel_invite`）、`invite.ts`（`friend_joined`）、`achievements.ts`（`achievement_unlocked`）、`rewards.ts`（`reward_redeemed`）；`support`/`feedback`/`campaigns`/`admin` 的 system 类通知语义不变。
+- `v11.notify_prefs` 关闭：`isNotificationAllowed` 直接返回 `true`（不查库、不过滤），既有通知行为与 V1.0 完全一致。
+- 用户无偏好记录：默认全开（返回 `true`）。
+- 既有总开关 `notify_opt_in` 语义不变：关闭时仍在原有位置拦截站内通知（`support_reply` / `campaign_notice` 的原有豁免保持不变）；关闭 `notify_opt_in` 不影响偏好接口读写。
+- 不新增任何 Bot 私信；不新增通知 `type`（`notifications_type_chk` 不变）。
+
+### Agent 02 交接要点（M5-F05 收藏页 / M5-F06 通知设置 UI）
+
+1. 开关：`v11.collection` / `v11.notify_prefs` 关闭时不渲染入口、不发业务请求（后端统一 `403 FEATURE_DISABLED`）。
+2. 收藏页 `/collection`（`v11.collection`）：`GET /api/collection` 返回 `{ achievements, cosmetics, stages, seasons }`；成就分组用 `items`（`unlocked` 三态展示已解锁/未解锁，`nameKey` 走 i18n），装饰复用既有 `CosmeticIcon`（`type` + `assetKey`，`owned` 决定拥有/未拥有，不展示任何外链/头像 URL）；收集度直接使用 `unlockedCount/totalCount`、`ownedCount/totalCount`；闯关与赛季只展示计数（`clearedCount/totalCount`、`claimedTaskCount`）；空数据时计数为 0、列表按目录展示未解锁/未拥有，不编造；页面只读，无交易/赠送/领取按钮。
+3. 通知设置（`v11.notify_prefs`，入口「我的 → 通知设置」）：保留既有总开关（`PATCH /api/me/settings { notifyOptIn }`）；下方 4 个分类开关数据来自 `GET /api/me/notification-prefs`，保存调用 `PATCH /api/me/notification-prefs`，body 只传变化的 `taskEnabled` / `socialEnabled` / `seasonEnabled`（**不要传 `systemEnabled`**，否则 400 `VALIDATION_ERROR`）；`systemEnabled` 恒为 `true`，UI 置灰并提示 `notifyPrefs.systemLocked`；保存失败回滚本地状态并 toast `errors.VALIDATION_ERROR` 或通用错误；开关防连点；成功可提示 `notifyPrefs.saved`。
+4. 所有响应零 `telegramId` / `username`；禁词表继续 0 命中。
+

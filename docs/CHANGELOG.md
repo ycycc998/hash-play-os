@@ -2,6 +2,26 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [Unreleased] — 2027-01-01 · M5 / V1.1 第三批后端：收藏聚合 + 通知分类偏好（M5-B08/B09，未部署，flag 默认关闭）
+
+### Added
+- 收藏聚合 API（受 `v11.collection`）：`GET /api/collection`（`apps/api/src/services/collection.ts`、`routes/collection.ts`）。只读聚合本人真实事实：成就 `achievement_definitions(enabled)` ∩ `user_achievements.unlocked_at`（按 `sort_order, code`）；装饰 `cosmetic_items(enabled)`（`avatar/frame/badge`）∩ `user_cosmetics`；闯关 `stage_definitions(enabled)` 数与 `user_stage_progress.cleared_at`；赛季 `user_season_claims` 计数。空数据计数 0 / 空目录 `[]`；无写入口、不写库不发奖励；响应零 `telegramId`/`username`/`userId`；未登录 401、flag 关 403 `FEATURE_DISABLED`、管理员/viewer token 401。
+- 通知分类偏好 API（受 `v11.notify_prefs`）：`GET/PATCH /api/me/notification-prefs`（`apps/api/src/services/notification-prefs.ts`、`routes/notification-prefs.ts`）。默认全 `true`；PATCH zod `.strict()` 仅 `taskEnabled/socialEnabled/seasonEnabled` 且至少 1 字段，空 body / 多余字段 / 携带 `systemEnabled` / 非布尔 → 400 `VALIDATION_ERROR`；`systemEnabled` 恒 `true` 不可关（DB `CHECK (system_enabled = true)` 兜底）；同事务写 `user_notification_prefs` 与 `audit_logs`（`notification_prefs_updated`，meta 仅 4 布尔）；`meNotificationPrefs` 限流 30/min（按用户）。
+- 站内通知分类过滤：`isNotificationAllowed(db, userId, type)` 接入 `duels.ts`（`duel_invite`→social）、`invite.ts`（`friend_joined`→social）、`achievements.ts`（`achievement_unlocked`→task）、`rewards.ts`（`reward_redeemed`→task）；`system`/`support_reply`/`campaign_notice`/`risk_notice` 归 system 固定放行；`season*`/`featured*` 前缀预留归 season；flag 关时不过滤；既有 `notify_opt_in` 语义与豁免不变；不新增通知 `type` 与 Bot 私信。
+- 测试：`tests/m5-collection.test.ts`（5 项）、`tests/m5-notify-prefs.test.ts`（9 项）。
+
+### Changed
+- `apps/api/src/app.ts`：注册 `registerCollectionRoutes`、`registerNotificationPrefsRoutes`。
+- `apps/api/src/lib/route-rate-limits.ts`：新增 `meNotificationPrefs`（30/min）。
+- `apps/api/src/services/{duels,invite,achievements,rewards}.ts`：通知创建前按分类偏好过滤（flag 默认关闭，既有行为不变）。
+- 无新增迁移（复用 `0021_v11_retention.sql` 的 `user_notification_prefs`）、无 `packages/shared-types` 改动、无新增错误码。
+- 文档：`docs/API_SPEC.md`（M5 第三批接口/口径/Agent 02 交接）、`docs/TASKS.md`（M5-B08/B09 行）、`docs/DECISIONS.md`（D-76/D-77）、`docs/PROGRESS.md`。
+
+### Verification
+- 定向 `tests/m5-collection.test.ts` + `tests/m5-notify-prefs.test.ts` → 2 文件 **14 passed**（5 + 9）；相关回归 15 文件 **134 passed**。
+- 全量 `pnpm_config_verify_deps_before_run=false pnpm test`：**83 文件 813 passed / 0 failed / 0 skipped**（基线 776 + 本批 14 + 并行 Agent 02 未提交的前端测试 23；本批首次全量 81 文件 790 passed）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 最终退出 0（含 apps/api、packages、apps/web、apps/admin、根 tsconfig）。
+- 仅内存 PGlite 验证；未触碰线上 4000 / `.env` / `.pglite` / `dist` / bot / 隧道 / 线上开关（23/23 保持）；未部署、未 push。
+
 ## [Unreleased] — 2027-01-01 · M5 / V1.1 第一批前端：免费赛季页 + 后台赛季管理 + 7 日连签日历（M5-F01 / M5-F02，未部署，flag 默认关闭）
 
 ### Added
