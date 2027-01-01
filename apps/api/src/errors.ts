@@ -60,6 +60,12 @@ export function mapDbError(error: unknown): AppError | null {
     if (message.includes('user_stage_plays_idempotency_uq')) {
       return new AppError(409, ERROR_CODES.IDEMPOTENCY_CONFLICT, 'Duplicate stage idempotency key');
     }
+    if (message.includes('third_party_rounds_app_idem_uq')) {
+      return new AppError(409, ERROR_CODES.IDEMPOTENCY_CONFLICT, 'Duplicate third-party idempotency key');
+    }
+    if (message.includes('third_party_rounds_app_nonce_uq')) {
+      return new AppError(409, ERROR_CODES.IDEMPOTENCY_CONFLICT, 'Duplicate third-party callback nonce');
+    }
     if (message.includes('seasons_single_active_uq')) {
       return new AppError(409, ERROR_CODES.SEASON_OVERLAP, 'Season overlaps an active season');
     }

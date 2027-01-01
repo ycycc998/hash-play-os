@@ -2,7 +2,7 @@ import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import {
   MIGRATIONS_DIR,
   admins,
@@ -904,7 +904,7 @@ describe('M4-B21 第三方游戏接入 API + 大厅合并（隔离内存 PGlite�
       payload: body,
       headers: signCallback(secret, body),
     });
-    expect(callback.statusCode).toBe(403);
+    expect(callback.statusCode).toBe(401);
     expect((await call('POST', '/api/third-party/apps/demo_game/ticket', { token: user.token })).statusCode).toBe(403);
     expect(await rewardRows(user.userId)).toHaveLength(0);
 
@@ -921,6 +921,102 @@ describe('M4-B21 第三方游戏接入 API + 大厅合并（隔离内存 PGlite�
       call('POST', '/api/third-party/apps/demo_game/callback', { payload: fresh, headers: signCallback(key, fresh) });
     expect((await report(secret)).statusCode).toBe(401);
     expect((await report(newSecret)).json()).toMatchObject({ accepted: true, status: 'granted' });
+  });
+
+  const report = (code: string, body: ThirdPartyCallbackFields, headers: Record<string, string>) =>
+    call('POST', `/api/third-party/apps/${code}/callback`, { payload: body, headers });
+  const roundsFor = (userId: string) =>
+    ctx.bundle.db.select().from(thirdPartyRounds).where(eq(thirdPartyRounds.userId, userId));
+  const ticketRowFor = async (ticket: string) =>
+    (await ctx.bundle.db.select().from(thirdPartyTickets).where(eq(thirdPartyTickets.nonce, sha256Hex(ticket))))[0]!;
+
+  it('S1：封禁前签发的票据在有效期内回调 → 403 USER_BANNED，零账本、零记录、票据不消费', async () => {
+    const secret = await freshSecret();
+    const user = await loginTelegram(ctx, { id: 960012, username: 'niaj_tp' });
+    const ticket = await ticketFor(user);
+    const body = roundBody(ticket, 'banned');
+    const banned = await call('PATCH', `/api/admin/users/${user.userId}/status`, {
+      token: superAdminToken,
+      payload: { status: 'banned', reason: 'S1 regression' },
+    });
+    expect(banned.statusCode, banned.body).toBe(200);
+    expect((await ticketRowFor(ticket)).expiresAt.getTime()).toBeGreaterThan(Date.now());
+
+    const res = await report('demo_game', body, signCallback(secret, body));
+    expect(res.statusCode, res.body).toBe(403);
+    expect(res.json().code).toBe('USER_BANNED');
+    expect(await rewardRows(user.userId)).toHaveLength(0);
+    expect(await roundsFor(user.userId)).toHaveLength(0);
+    expect((await ticketRowFor(ticket)).usedAt).toBeNull();
+  });
+
+  it('S2：未认证请求对不存在 / 停用 / 未批准 / 可用的应用得到同样的响应；认证后才返回状态类错误', async () => {
+    const secret = await freshSecret();
+    const create = async (code: string) =>
+      (
+        await call('POST', '/api/admin/third-party-apps', {
+          token: superAdminToken,
+          payload: { code, name: code, originUrl: ALLOWED_ORIGIN },
+        })
+      ).json().secret as string;
+    const unapproved = await create('probe_unapproved');
+    const disabled = await create('probe_disabled');
+    await call('POST', '/api/admin/third-party-apps/probe_disabled/approve', { token: superAdminToken, payload: {} });
+
+    const body = roundBody('x'.repeat(43), 'probe');
+    const codes = ['no_such_app', 'probe_unapproved', 'probe_disabled', 'demo_game'];
+    for (const headers of [{}, signCallback('c'.repeat(64), body)]) {
+      for (const code of codes) {
+        const res = await report(code, body, headers);
+        expect(res.statusCode, code).toBe(401);
+        expect(res.json()).toMatchObject({ code: 'THIRD_PARTY_SIGNATURE_INVALID', message: 'Invalid third-party signature' });
+      }
+    }
+    // 持有正确密钥但签名错误，同样不泄露状态
+    for (const [code, key] of [['probe_unapproved', unapproved], ['probe_disabled', disabled]] as const) {
+      const badSig = await report(code, body, signCallback(key, body, { signatureOverride: 'a'.repeat(64) }));
+      expect(badSig.statusCode, code).toBe(401);
+      const authed = await report(code, body, signCallback(key, body));
+      expect(authed.statusCode, code).toBe(403);
+      expect(authed.json().code).toBe('THIRD_PARTY_NOT_ALLOWED');
+    }
+    expect(secret).toMatch(/^[a-f0-9]{64}$/);
+  });
+
+  it.each([
+    ['idempotencyKey', 'third_party_rounds_app_idem_uq', "NEW.idempotency_key, 'rival_' || NEW.nonce", 960013],
+    ['nonce', 'third_party_rounds_app_nonce_uq', "'rival_' || NEW.idempotency_key, NEW.nonce", 960014],
+  ])('S3：并发写入撞 %s 唯一约束 → 409 而非 500，事务整体回滚', async (_label, constraint, keys, telegramId) => {
+    const secret = await freshSecret();
+    const user = await loginTelegram(ctx, { id: telegramId, username: `s3_${telegramId}` });
+    const ticket = await ticketFor(user);
+    const body = roundBody(ticket, `race${telegramId}`);
+    // PGlite 单连接无法真正交错两个事务：用触发器在服务层查重之后、插入之前写入“并发胜者”
+    await ctx.bundle.db.execute(sql.raw(`
+      CREATE OR REPLACE FUNCTION test_rival_round() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        IF pg_trigger_depth() = 1 THEN
+          INSERT INTO third_party_rounds(app_code, user_id, ticket_id, game_round_external_id, idempotency_key, nonce, status)
+          VALUES (NEW.app_code, NEW.user_id, NEW.ticket_id, NEW.game_round_external_id, ${keys}, 'capped');
+        END IF;
+        RETURN NEW;
+      END;
+      $$`));
+    await ctx.bundle.db.execute(
+      sql.raw('CREATE TRIGGER test_rival_round BEFORE INSERT ON third_party_rounds FOR EACH ROW EXECUTE FUNCTION test_rival_round()'),
+    );
+    try {
+      const res = await report('demo_game', body, signCallback(secret, body));
+      expect(res.statusCode, res.body).toBe(409);
+      expect(res.json().code).toBe('IDEMPOTENCY_CONFLICT');
+      expect(res.json().message).toContain(constraint.endsWith('idem_uq') ? 'idempotency key' : 'nonce');
+    } finally {
+      await ctx.bundle.db.execute(sql.raw('DROP TRIGGER test_rival_round ON third_party_rounds'));
+      await ctx.bundle.db.execute(sql.raw('DROP FUNCTION test_rival_round()'));
+    }
+    expect(await roundsFor(user.userId)).toHaveLength(0);
+    expect(await rewardRows(user.userId)).toHaveLength(0);
+    expect((await ticketRowFor(ticket)).usedAt).toBeNull();
   });
 
   it('ticket 与 launch 均按用户限流 30 次/分钟，超限 429', async () => {

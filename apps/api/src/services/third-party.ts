@@ -33,7 +33,7 @@ import {
   type UpdateThirdPartyAppResponse,
   type ApproveThirdPartyAppResponse,
 } from '@hash-play/shared-types';
-import { AppError, parseOrThrow } from '../errors';
+import { AppError, mapDbError, parseOrThrow } from '../errors';
 import { writeAudit } from '../lib/audit';
 import { z } from 'zod';
 import { assertFeatureEnabled, isFlagOn } from './features';
@@ -123,10 +123,8 @@ export async function listLobbyThirdPartyModules(db: Db, allowlist?: string[]): 
     .map(thirdPartyGameModule);
 }
 
-/** 用户端/回调共用门禁：flag 生效 → 应用存在且 enabled + 已审批 → origin 仍在白名单内。 */
-async function requireLaunchableApp(db: Db, allowlist: string[], code: string): Promise<ThirdPartyAppRow> {
-  await assertFeatureEnabled(db, THIRD_PARTY_FLAG);
-  const [app] = await db.select().from(thirdPartyApps).where(eq(thirdPartyApps.code, code));
+/** 用户端/回调共用门禁：应用存在且 enabled + 已审批 → origin 仍在白名单内。 */
+function assertLaunchableApp(app: ThirdPartyAppRow | undefined, allowlist: string[]): ThirdPartyAppRow {
   if (!app || !app.enabled || !isAppApproved(app)) {
     throw new AppError(403, ERROR_CODES.THIRD_PARTY_NOT_ALLOWED, 'Third-party app is not available');
   }
@@ -137,8 +135,14 @@ async function requireLaunchableApp(db: Db, allowlist: string[], code: string): 
   return app;
 }
 
+async function findApp(db: Db, code: string): Promise<ThirdPartyAppRow | undefined> {
+  const [app] = await db.select().from(thirdPartyApps).where(eq(thirdPartyApps.code, code));
+  return app;
+}
+
 async function issueTicket(db: Db, allowlist: string[], code: string, userId: string) {
-  const app = await requireLaunchableApp(db, allowlist, code);
+  await assertFeatureEnabled(db, THIRD_PARTY_FLAG);
+  const app = assertLaunchableApp(await findApp(db, code), allowlist);
   const ticket = randomBytes(32).toString('base64url');
   const now = new Date();
   const expiresAt = new Date(now.getTime() + THIRD_PARTY_TICKET_TTL_SECONDS * 1000);
@@ -214,6 +218,8 @@ export interface ThirdPartyCallbackHeaderValues {
 
 /**
  * POST /api/third-party/apps/:code/callback
+ * - 先验密钥与签名，再判定应用状态：应用不存在与密钥错误同为 401，未认证请求无法分辨应用编码是否可用
+ * - 用户行锁内复核 status='active'：被封禁 → 403 USER_BANNED，不记录、不发放、不消费票据
  * - HMAC 签名校验：sha256(secret) 与库内 secret_hash 恒定时间比较；timestamp 窗口 ±300s；nonce 防重放；
  *   signature = HMAC_SHA256(secret, `${timestamp}.${nonce}.${event}.${ticket}.${gameRoundExternalId}.${idempotencyKey}`)
  * - 仅允许 event='session_completed'（strict schema；任何扣分/转账/充值字段 → 400）
@@ -228,11 +234,8 @@ export async function handleThirdPartyCallback(
   headers: ThirdPartyCallbackHeaderValues,
   rawBody: unknown,
 ): Promise<ThirdPartyCallbackResponse> {
-  const app = await requireLaunchableApp(db, allowlist, code);
+  await assertFeatureEnabled(db, THIRD_PARTY_FLAG);
   const body = parseOrThrow(callbackBodySchema, rawBody) as ThirdPartyCallbackFields;
-  if (!app.allowedScopes.includes('session_completed')) {
-    throw new AppError(403, ERROR_CODES.THIRD_PARTY_NOT_ALLOWED, 'Third-party app is not allowed to report this event');
-  }
 
   const secret = headers.secret ?? '';
   const timestampRaw = headers.timestamp ?? '';
@@ -256,12 +259,19 @@ export async function handleThirdPartyCallback(
     throw invalid('Third-party callback timestamp is outside the allowed window');
   }
   // 恒定时间比较 sha256(secret) 与库内 secret_hash（库内不存明文）
-  if (!hexEqual(sha256Hex(secret), app.secretHash)) throw invalid('Invalid third-party signature');
+  const found = await findApp(db, code);
+  if (!found || !hexEqual(sha256Hex(secret), found.secretHash)) throw invalid('Invalid third-party signature');
   const expected = createHmac('sha256', secret).update(thirdPartySignaturePayload(timestampRaw, nonce, body), 'utf8').digest('hex');
   if (!hexEqual(expected, signature)) throw invalid('Invalid third-party signature');
 
+  // 认证通过后才返回应用状态类错误
+  const app = assertLaunchableApp(found, allowlist);
+  if (!app.allowedScopes.includes('session_completed')) {
+    throw new AppError(403, ERROR_CODES.THIRD_PARTY_NOT_ALLOWED, 'Third-party app is not allowed to report this event');
+  }
+
   const ticketHash = hashThirdPartyTicket(body.ticket);
-  return db.transaction(async (tx) => {
+  const settle = db.transaction(async (tx) => {
     const txDb = tx as unknown as Db;
     // 锁定票据行：同一票据的并发回调串行化，保证一次性与幂等判定稳定
     const [ticket] = await txDb.select().from(thirdPartyTickets).where(eq(thirdPartyTickets.nonce, ticketHash)).for('update');
@@ -299,7 +309,9 @@ export async function handleThirdPartyCallback(
     if (nonceReplay) throw invalid('Third-party callback nonce has already been used');
 
     // 用户行锁：与既有账本/日限串行化一致
-    await txDb.select({ id: users.id }).from(users).where(eq(users.id, ticket.userId)).for('update');
+    const [user] = await txDb.select({ status: users.status }).from(users).where(eq(users.id, ticket.userId)).for('update');
+    // 票据可能签发于封禁之前：锁内复核状态
+    if (user?.status !== 'active') throw new AppError(403, ERROR_CODES.USER_BANNED, 'User is banned');
     const dayStart = getDayStartUtc(now);
     const hpGrantedToday = await sumGrantedHpTx(txDb, app.code, ticket.userId, dayStart);
     const canGrant =
@@ -359,6 +371,10 @@ export async function handleThirdPartyCallback(
       dailyHpCap: app.dailyHpCap,
       hpGrantedToday: hpGrantedToday + grantedHp,
     };
+  });
+  // 不同票据并发使用同一 idempotencyKey / nonce 时，后到者撞唯一约束（事务已回滚）
+  return settle.catch((error: unknown) => {
+    throw mapDbError(error) ?? error;
   });
 }
 
