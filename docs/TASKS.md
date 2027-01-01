@@ -407,6 +407,8 @@ M5-A01..A05 独立验收实跑（2027-01-01）：`docs/M5_ACCEPTANCE.md`（逐�
 
 M4-B21 验证实跑（2027-01-01）：定向 `tests/v10-third-party.test.ts`（**13 项**）+ 契约回归 `tests/features-api.test.ts`、`tests/games-api.test.ts`、`tests/games-engine.test.ts` → 4 文件 **56 passed**；全量 `pnpm_config_verify_deps_before_run=false pnpm test` → **89 文件 858 passed / 0 failed / 0 skipped**（110.13s 测试耗时，159.36s 总耗时）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0。契约测试同步（仅计数/名单）：`tests/features-api.test.ts`、`tests/v10-duel.test.ts`、`tests/m5-seasons.test.ts` 迁移数 23→24、flag 数 29→30 并追加 `v10.third_party`；`tests/v10-dsh.test.ts` pendingApproval 1→2。未触碰线上 4000 / `.env` / `.pglite` / `dist` / bot / 隧道 / 线上开关（**未对 `.pglite` 跑迁移 0023、未开 `v10.third_party`**）；未部署、未 push。前端大厅第三方卡片/iframe 与后台占位页由 Agent 02（M4-F11）后续接入（接入前不要开启 `v10.third_party`）。
 
+覆盖复核补测（2027-01-01）：`tests/v10-third-party.test.ts` 由 13 项增至 18 项（super_admin 写审计、跨用户归属、篡改请求体/未来时间戳、并发日限、总开关关闭后下架与拒绝）；全量 **89 文件 863 passed / 0 failed / 0 skipped**，typecheck 退出 0。
+
 ## M4 / V1.0 剩余任务（未开始，迁自 docs/M4_TASKS.md）
 
 > 规格见 `docs/M4_SPEC.md` 第 6 节；任务拆分与依赖见 `docs/M4_TASKS.md`。商业化/第三方/正式发布项需创始人书面批准 + 法务/平台政策审核，默认关闭。

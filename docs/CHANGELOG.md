@@ -23,6 +23,7 @@
 
 ### Verification
 - 定向 `tests/v10-third-party.test.ts` + `tests/features-api.test.ts` + `tests/games-api.test.ts` + `tests/games-engine.test.ts` → 4 文件 **56 passed**；全量 `pnpm_config_verify_deps_before_run=false pnpm test` → **89 文件 858 passed / 0 failed / 0 skipped**；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0。
+- 覆盖复核补测（2027-01-01）：`tests/v10-third-party.test.ts` 由 13 项增至 18 项（super_admin 写审计、跨用户归属、篡改请求体/未来时间戳、并发日限、总开关关闭后下架与拒绝）；全量 **89 文件 863 passed / 0 failed / 0 skipped**，typecheck 退出 0。
 
 ## [1.1.0] — 2027-01-01 · M5 / V1.1 版本号收尾（V1.1 已上内测站）
 

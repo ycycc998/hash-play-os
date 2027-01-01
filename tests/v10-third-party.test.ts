@@ -733,4 +733,113 @@ describe('M4-B21 第三方游戏接入 API + 大厅合并（隔离内存 PGlite�
     expect(res0.statusCode).toBe(200);
     expect(res0.json()).toMatchObject({ accepted: true, status: 'capped', grantedHp: 0, grantedXp: 0, dailyHpCap: 0 });
   });
+
+  const ticketFor = async (user: AuthedUser) =>
+    (await call('POST', '/api/third-party/apps/demo_game/ticket', { token: user.token })).json().ticket as string;
+  const roundBody = (ticket: string, tag: string): ThirdPartyCallbackFields => ({
+    event: 'session_completed',
+    ticket,
+    gameRoundExternalId: `${tag}-round`,
+    idempotencyKey: `${tag}_idem_0001`,
+  });
+  const rewardRows = async (userId: string) =>
+    (await ctx.bundle.db.select().from(pointLedger).where(eq(pointLedger.userId, userId))).filter(
+      (r) => r.reason === 'third_party_complete',
+    );
+  /** 轮换密钥，使本用例不依赖前面用例留下的密钥 */
+  const freshSecret = async () =>
+    (await call('POST', '/api/admin/third-party-apps/demo_game/rotate-secret', { token: superAdminToken, payload: {} }))
+      .json().secret as string;
+
+  it('super_admin 的创建/审批/修改/轮换均写审计，且记录操作人', async () => {
+    await freshSecret();
+    const logs = await ctx.bundle.db.select().from(auditLogs).where(eq(auditLogs.targetId, 'demo_game'));
+    for (const action of ['created', 'approved', 'updated', 'secret_rotated']) {
+      const hit = logs.find((l) => l.action === `admin.third_party.${action}`);
+      expect(hit, action).toMatchObject({ actorType: 'admin', actorLabel: TEST_ADMIN_USERNAME });
+    }
+  });
+
+  it('跨用户：奖励只记给票据持有人；他人的票据不能复用同一 idempotencyKey', async () => {
+    const secret = await freshSecret();
+    const owner = await loginTelegram(ctx, { id: 960004, username: 'dave_tp' });
+    const other = await loginTelegram(ctx, { id: 960005, username: 'erin_tp' });
+    const body = roundBody(await ticketFor(owner), 'owner');
+    const ok = await call('POST', '/api/third-party/apps/demo_game/callback', {
+      payload: body,
+      headers: signCallback(secret, body),
+    });
+    expect(ok.statusCode, ok.body).toBe(200);
+    expect(await rewardRows(owner.userId)).toHaveLength(2);
+    expect(await rewardRows(other.userId)).toHaveLength(0);
+
+    const stolen = { ...body, ticket: await ticketFor(other) };
+    const res = await call('POST', '/api/third-party/apps/demo_game/callback', {
+      payload: stolen,
+      headers: signCallback(secret, stolen),
+    });
+    expect(res.statusCode).toBe(409);
+    expect(await rewardRows(other.userId)).toHaveLength(0);
+  });
+
+  it('签名后篡改请求体、未来时间戳均 401，且不消费票据', async () => {
+    const secret = await freshSecret();
+    const user = await loginTelegram(ctx, { id: 960006, username: 'frank_tp' });
+    const body = roundBody(await ticketFor(user), 'tamper');
+    const tampered = await call('POST', '/api/third-party/apps/demo_game/callback', {
+      payload: { ...body, gameRoundExternalId: 'tampered-round' },
+      headers: signCallback(secret, body),
+    });
+    expect(tampered.statusCode).toBe(401);
+    const future = await call('POST', '/api/third-party/apps/demo_game/callback', {
+      payload: body,
+      headers: signCallback(secret, body, { timestamp: Math.floor(Date.now() / 1000) + 600 }),
+    });
+    expect(future.statusCode).toBe(401);
+    const ok = await call('POST', '/api/third-party/apps/demo_game/callback', {
+      payload: body,
+      headers: signCallback(secret, body),
+    });
+    expect(ok.json()).toMatchObject({ duplicate: false, status: 'granted' });
+  });
+
+  it('并发的不同票据也不能突破 daily_hp_cap', async () => {
+    const secret = await freshSecret();
+    const user = await loginTelegram(ctx, { id: 960007, username: 'grace_tp' });
+    const bodies: ThirdPartyCallbackFields[] = [];
+    for (let i = 0; i < 4; i++) bodies.push(roundBody(await ticketFor(user), `burst${i}`));
+    const results = await Promise.all(
+      bodies.map((body) =>
+        call('POST', '/api/third-party/apps/demo_game/callback', { payload: body, headers: signCallback(secret, body) }),
+      ),
+    );
+    expect(results.map((r) => r.json().status).sort()).toEqual(['capped', 'capped', 'granted', 'granted']);
+    const hp = (await rewardRows(user.userId)).filter((r) => r.currency === 'HP');
+    expect(hp.reduce((sum, r) => sum + r.delta, 0)).toBe(2);
+  });
+
+  it('已启用应用在总开关关闭后从大厅消失，已签发票据也无法领奖', async () => {
+    const secret = await freshSecret();
+    const user = await loginTelegram(ctx, { id: 960008, username: 'heidi_tp' });
+    const body = roundBody(await ticketFor(user), 'flagoff');
+    const codes = async () =>
+      (await call('GET', '/api/games', { token: user.token })).json().items.map((g: { code: string }) => g.code);
+    expect(await codes()).toContain('demo_game');
+
+    const off = await call('PATCH', `/api/admin/features/${THIRD_PARTY_FLAG}`, {
+      token: superAdminToken,
+      payload: { enabled: false },
+    });
+    expect(off.statusCode).toBe(200);
+    expect(await codes()).toHaveLength(GAME_CODES.length);
+    for (const res of [
+      await call('POST', '/api/third-party/apps/demo_game/ticket', { token: user.token }),
+      await call('GET', '/api/third-party/apps/demo_game/launch', { token: user.token }),
+      await call('POST', '/api/third-party/apps/demo_game/callback', { payload: body, headers: signCallback(secret, body) }),
+    ]) {
+      expect(res.statusCode).toBe(403);
+      expect(res.json().code).toBe('FEATURE_DISABLED');
+    }
+    expect(await rewardRows(user.userId)).toHaveLength(0);
+  });
 });
