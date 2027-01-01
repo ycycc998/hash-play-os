@@ -1,0 +1,107 @@
+--- v10.ads 默认关闭 / 开启未审批
+PASS 默认关：用户 403  403 AD_PLACEMENT_DISABLED
+PASS 未审批不能开启  403
+PASS 审批后开启  
+--- N1–N3 应 400
+PASS 400 "bet365\u{fe0f}.com"  400
+PASS 400 "bet365.\u{fe0f}com"  400
+PASS 400 "bet365\u{34f}.com"  400
+PASS 400 "t\u{34f}.me/abc"  400
+PASS 400 "bet365.\u{3164}com"  400
+PASS 400 "/\u{fe0f}/evil"  400
+PASS 400 "bet365\u{180e}.com"  400
+PASS 400 "bet365\u{200b}.com"  400
+PASS 400 "bet365\u{200c}.com"  400
+PASS 400 "bet365\u{200d}.com"  400
+PASS 400 "bet365\u{200e}.com"  400
+PASS 400 "bet365\u{200f}.com"  400
+PASS 400 "bet365\u{2060}.com"  400
+PASS 400 "bet365\u{feff}.com"  400
+PASS 400 "bet365\u{ad}.com"  400
+PASS 400 "bet365\u{115f}.com"  400
+PASS 400 "bet365\u{1160}.com"  400
+PASS 400 "bet365\u{ffa0}.com"  400
+PASS 400 "bet365\u{e0000}.com"  400
+PASS 400 "bet365\u{e0020}.com"  400
+PASS 400 "bet365\u{e007f}.com"  400
+PASS 400 "bet365\u{e0100}.com"  400
+PASS 400 "192。168。1。1"  400
+PASS 400 "例子。中国"  400
+PASS 400 "例子｡中国"  400
+PASS 400 "例子。在线"  400
+PASS 400 "例子.在线"  400
+PASS 400 "пример.рф"  400
+PASS 400 "пример。рф"  400
+PASS 400 "bet365。com"  400
+PASS 400 "javascript:alert(1)"  400
+PASS 400 "tg:resolve?domain=a"  400
+PASS 400 "//a.example"  400
+PASS 400 "[x](y)"  400
+PASS 400 "<b>x</b>"  400
+--- 正常文本应 200
+PASS 200 "站内推广"  200
+PASS 200 "本内容为站内推广，仅供展示。不发放积分！"  200
+PASS 200 "本内容仅供展示。游戏内不发放积分。健康娱乐。公司保留解释权。"  200
+PASS 200 "说明：APP：v1.0，每日 12:00 更新（UTC+7）"  200
+PASS 200 "[广告] 站内活动"  200
+PASS 200 "版本 v1.0，第1.5期。"  200
+PASS 200 "For display only. No rewards are given."  200
+PASS 200 "For display only. Note: no rewards, e.g. HP or XP."  200
+PASS 200 "站内推广❤\u{fe0f}"  200
+PASS 200 "👨\u{200d}👩\u{200d}👧 家庭活动"  200
+PASS 200 "Реклама. Только для показа."  200
+--- 口径记录（不判 PASS/FAIL）
+INFO 200 "例子。在线看"
+INFO 400 "展示。游戏！"
+INFO 400 "抵制沉迷。健康，快乐。"
+INFO 400 "详见说明。政府。"
+INFO 400 "活动。APP 内"
+INFO 200 "活动。APP内"
+INFO 400 "v2。APP内"
+INFO 400 "仅供展示.不发放"
+INFO 200 "bet365\t.com"
+INFO 200 "bet365\n.com"
+INFO 200 "\u{200b}"
+INFO 200 "站内\u{202e}推广"
+--- adFree
+PASS 开启 v10.membership  
+PASS 建套餐 noads  
+PASS 建套餐 other  
+PASS 建套餐 bare  
+PASS 授予 A noads  201
+PASS adFree 会员 空列表  []
+PASS 权益不含 adFree 照常  home_banner
+PASS 空权益照常  home_banner
+PASS 无会员照常  home_banner
+PASS adFree 用户直接上报仍记录（D-87）  {"accepted":true,"reason":null}
+PASS 统计含 adFree 上报  {"code":"home_banner","impressions":2,"completes":0,"skips":0,"uniqueUsers":2}
+PASS 后台列表不受影响  200
+PASS upsert 不受影响  
+PASS 停用广告位  
+PASS 重新启用  
+PASS 一键关停  {"disabled":["home_banner"]}
+PASS 停用套餐不收回权益  
+PASS 关闭 v10.membership  
+PASS membership 关：adFree 不生效  home_banner
+PASS membership 重开：恢复生效  
+PASS 取消会员后恢复下发  home_banner
+--- 自然到期（订阅回调授予几秒后过期的周期）
+PASS 开启 v10.subscription  
+PASS 回调受理  {"accepted":true,"duplicate":false,"status":"active"}
+PASS 有效期内 空列表  []
+PASS 到期后恢复下发  home_banner
+--- RBAC / 审计 / v10.ads 关闭
+PASS 匿名 401  401
+PASS 用户 token 不能访问后台  
+PASS 审计含广告与会员动作  200
+PASS 关闭 v10.ads  
+PASS ads 关：adFree 会员 403  403 AD_PLACEMENT_DISABLED
+PASS ads 关：adFree 会员 上报 403  403
+PASS ads 关：普通会员 403  403 AD_PLACEMENT_DISABLED
+PASS ads 关：普通会员 上报 403  403
+PASS ads 关：无会员 403  403 AD_PLACEMENT_DISABLED
+PASS ads 关：无会员 上报 403  403
+PASS ads 关：后台广告接口 403  
+
+合计 PASS 85 FAIL 0
+stopped pid 44988

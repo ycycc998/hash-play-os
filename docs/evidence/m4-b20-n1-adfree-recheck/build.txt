@@ -1,0 +1,130 @@
+vite v8.4.6 building client environment for production...
+transforming...
+✓ 2424 modules transformed.
+rendering chunks...
+computing gzip size...
+../../../../../../../../../tmp/hp-recheck-admin/index.html                               0.53 kB │ gzip:   0.34 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/index-CD1cNIeM.css               42.85 kB │ gzip:   8.07 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/plus-5dKctbpm.js                  0.18 kB │ gzip:   0.16 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/x-DKF8n2G3.js                     0.18 kB │ gzip:   0.17 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/reply-BAMKj-ad.js                 0.20 kB │ gzip:   0.18 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/ban-B5I8i7Ka.js                   0.21 kB │ gzip:   0.18 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/rotate-ccw-DRYwSIiE.js            0.23 kB │ gzip:   0.20 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/lock-BVeuIsAj.js                  0.23 kB │ gzip:   0.21 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/activity-DE0K8GLx.js              0.26 kB │ gzip:   0.22 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/user-check-C6-VLVtF.js            0.27 kB │ gzip:   0.22 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/link-horizontal-B3QWDnI_.js       0.30 kB │ gzip:   0.24 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/funnel-DJ07qfF8.js                0.30 kB │ gzip:   0.24 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/pencil-DsbcpavR.js                0.30 kB │ gzip:   0.24 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/trash-BUeh4waS.js                 0.37 kB │ gzip:   0.24 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/calendar-clock-DQc0S7pU.js        0.41 kB │ gzip:   0.28 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/rocket-Ciy08ZHO.js                0.48 kB │ gzip:   0.32 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/textarea-CbcPpPZU.js              0.49 kB │ gzip:   0.32 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/PageHeader-CQTJmkUR.js            0.56 kB │ gzip:   0.32 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/FeatureGate-DKTxMJ29.js           1.04 kB │ gzip:   0.63 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/Pagination-CDVg08GY.js            1.23 kB │ gzip:   0.66 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/v05-Dqo0IWU7.js                   1.89 kB │ gzip:   1.04 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/v10-5uKgu-B6.js                   1.92 kB │ gzip:   1.04 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/States-Z5LA8Sas.js                2.62 kB │ gzip:   1.25 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/GamesPage-DgQQUcHr.js             5.20 kB │ gzip:   2.31 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/ChannelsPage-DMVrOdxG.js          5.37 kB │ gzip:   1.93 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/AchievementsPage-ClYHucr2.js      5.60 kB │ gzip:   2.22 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/TagsPage-Dv3utV0F.js              6.80 kB │ gzip:   3.02 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/AuditLogsPage-C5K3Iku9.js         7.04 kB │ gzip:   2.53 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/MembershipPage-NFc43fbO.js        8.18 kB │ gzip:   3.45 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/PointsPage-D3ltMEUi.js            8.51 kB │ gzip:   3.46 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/DashboardPage-Bt7Zmzlj.js         8.84 kB │ gzip:   3.28 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/UsersPage--mzPVuzJ.js             9.01 kB │ gzip:   3.48 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/FeedbackPage-DKC0K1_C.js         10.14 kB │ gzip:   3.81 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/GrowthPage-B5-whkRh.js           10.31 kB │ gzip:   3.68 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/AdsPage-BI3qpPxy.js              10.87 kB │ gzip:   4.39 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/CosmeticsPage-BwKEyr5-.js        10.91 kB │ gzip:   3.70 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/ThirdPartyAppsPage-BSKtULkH.js   12.01 kB │ gzip:   4.80 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/RiskPage-BimlS7_B.js             13.22 kB │ gzip:   4.45 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/FeaturesPage-DYvlhRf_.js         13.68 kB │ gzip:   5.00 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/FactoryPage-LsTpZdJt.js          13.85 kB │ gzip:   4.70 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/CampaignsPage-DLbKSOMU.js        14.09 kB │ gzip:   4.88 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/SupportPage-DaJj6lnZ.js          14.47 kB │ gzip:   4.86 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/AnalyticsPage-nrMEw4Ht.js        14.77 kB │ gzip:   4.26 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/RewardsPage-PXxHZFdo.js          14.85 kB │ gzip:   4.51 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/MessagesPage-BS06uQmA.js         16.65 kB │ gzip:   5.50 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/SeasonsPage-DcaqTZar.js          18.31 kB │ gzip:   6.39 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/UserDetailPage-ByiOpWAT.js       18.52 kB │ gzip:   6.37 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/ConfirmDialog-BkIfEvGj.js        55.87 kB │ gzip:  18.74 kB
+../../../../../../../../../tmp/hp-recheck-admin/assets/index-DtP5pWNe.js               358.17 kB │ gzip: 115.02 kB
+
+✓ built in 293ms
+vite v8.4.6 building client environment for production...
+transforming...
+✓ 2471 modules transformed.
+rendering chunks...
+computing gzip size...
+../../../../../../../../../tmp/hp-recheck-web/index.html                              1.26 kB │ gzip:   0.76 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/index-F3UD0a5u.css              72.62 kB │ gzip:  12.50 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/check-DXXhtz-R.js                0.15 kB │ gzip:   0.15 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/chevron-right-Bsh1SD2B.js        0.16 kB │ gzip:   0.15 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/points-Cj4CaW6N.js               0.16 kB │ gzip:   0.13 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/clock-BOGCV45M.js                0.19 kB │ gzip:   0.18 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/skeleton-Be_2Ce2F.js             0.22 kB │ gzip:   0.18 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/lock-nc-yDM0F.js                 0.23 kB │ gzip:   0.21 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/target-CPTPoV9_.js               0.25 kB │ gzip:   0.18 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/log-out-CC567McD.js              0.26 kB │ gzip:   0.21 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/message-square-BtnPLnjx.js       0.26 kB │ gzip:   0.22 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/flag-22VqEW1U.js                 0.28 kB │ gzip:   0.23 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/chart-column-BnO5E555.js         0.30 kB │ gzip:   0.23 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/list-checks-CoW4xxhj.js          0.30 kB │ gzip:   0.21 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/coins-Dyhe9HZe.js                0.31 kB │ gzip:   0.24 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/user-plus-DaZHasyW.js            0.34 kB │ gzip:   0.25 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/shield-check-BvrtpKyI.js         0.35 kB │ gzip:   0.26 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/megaphone-DvbRIJIL.js            0.37 kB │ gzip:   0.26 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/gift-m1_rsdim.js                 0.37 kB │ gzip:   0.27 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/v05-DAHoGsva.js                  0.39 kB │ gzip:   0.27 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/calendar-range-C6s-HLV5.js       0.44 kB │ gzip:   0.27 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/Avatar-DCTTJCfR.js               0.44 kB │ gzip:   0.31 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/star-BlzltjRU.js                 0.49 kB │ gzip:   0.30 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/textarea-D5CFwmNy.js             0.52 kB │ gzip:   0.35 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/trophy-ByBkellW.js               0.53 kB │ gzip:   0.30 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/sparkles-By6RsZIo.js             0.54 kB │ gzip:   0.31 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/swords-CP2o3aJH.js               0.57 kB │ gzip:   0.32 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/puzzle-CG6k5KAi.js               0.60 kB │ gzip:   0.29 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/PageHeader-BAr1Czkf.js           0.62 kB │ gzip:   0.38 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/badge-CoyE7bds.js                0.90 kB │ gzip:   0.44 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/animated-number-p-bAnJBM.js      1.16 kB │ gzip:   0.67 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/CopyButton-DBSUm_sd.js           1.28 kB │ gzip:   0.75 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/v11-BasnJ2f4.js                  1.49 kB │ gzip:   0.81 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/QrImage-B0WP9q5h.js              2.01 kB │ gzip:   1.03 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/dialog-CNgMpyGv.js               2.02 kB │ gzip:   0.91 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/ComingSoonPage-CMwQQDU-.js       2.13 kB │ gzip:   0.94 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/CosmeticIcon-CyteDe37.js         2.60 kB │ gzip:   1.02 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/SharePage-DJs7NWDT.js            2.82 kB │ gzip:   1.10 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/FeaturedTodayCard-CZrfVEBR.js    4.25 kB │ gzip:   1.85 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/AchievementsPage-CIzrxIFU.js     4.47 kB │ gzip:   1.79 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/FriendsPage-CCX5axEd.js          4.92 kB │ gzip:   2.02 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/FeedbackPage-pFcXHnaQ.js         5.66 kB │ gzip:   2.11 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/NotificationsPage-CL9KYJn7.js    5.98 kB │ gzip:   2.37 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/CampaignsPage-DfjGD90L.js        6.09 kB │ gzip:   2.29 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/PuzzlesPage-3GI5lJK_.js          6.51 kB │ gzip:   2.22 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/switch-BjH_UBnm.js               6.98 kB │ gzip:   2.85 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/dist-ezFcqklu.js                 9.06 kB │ gzip:   3.54 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/RewardsPage-D0zwGnd3.js          9.32 kB │ gzip:   3.29 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/CollectionPage-BpIDDXVP.js       9.34 kB │ gzip:   2.54 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/ChestPage-BmT5fUJ4.js            9.78 kB │ gzip:   3.30 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/LeaderboardPage--ktOa7M8.js     10.40 kB │ gzip:   3.14 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/TeamPage-asOe-FY9.js            11.16 kB │ gzip:   3.40 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/SeasonPage-BjRQds-V.js          11.70 kB │ gzip:   3.64 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/SupportPage-6fS_qjRK.js         12.23 kB │ gzip:   3.68 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/PointsPage-CHHWmex6.js          13.81 kB │ gzip:   4.26 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/DuelPage-CmYUclvb.js            15.56 kB │ gzip:   4.10 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/StagesPage-BdbjB7yc.js          16.71 kB │ gzip:   4.26 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/HomePage-BxW8_DYd.js            19.63 kB │ gzip:   5.63 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/MePage-DcOirOXs.js              21.58 kB │ gzip:   5.96 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/GamesPage-DSD5I1S1.js           27.00 kB │ gzip:   7.84 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/dist-pKhaBpGu.js                44.81 kB │ gzip:  15.13 kB
+../../../../../../../../../tmp/hp-recheck-web/assets/index-BcKeiEDY.js              507.20 kB │ gzip: 164.82 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 177ms

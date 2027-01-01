@@ -1,0 +1,116 @@
+== 穷举：解析器认作目标地址而过滤器放行（每模板 0..10FFFF）
+label{c}.com         3 U+0009 U+000A U+000D
+label.{c}com         3 U+0009 U+000A U+000D
+in-label             0 
+in-tld               0 
+dot-replaced         0 
+o-replaced           0 
+t{c}.me              3 U+0009 U+000A U+000D
+ipv4                 3 U+0009 U+000A U+000D
+/{c}/evil            3 U+0009 U+000A U+000D
+{c}{c}evil(slash)    0 
+
+== 指定不可见字符：各位置插入，期望全部被拒
+U+180E 400 400 400 400 400 400
+U+200B 400 400 400 400 400 400
+U+200C 400 400 400 400 400 400
+U+200D 400 400 400 400 400 400
+U+200E 400 400 400 400 400 400
+U+200F 400 400 400 400 400 400
+U+2060 400 400 400 400 400 400
+U+FEFF 400 400 400 400 400 400
+U+00AD 400 400 400 400 400 400
+U+034F 400 400 400 400 400 400
+U+115F 400 400 400 400 400 400
+U+1160 400 400 400 400 400 400
+U+3164 400 400 400 400 400 400
+U+FFA0 400 400 400 400 400 400
+U+FE00 400 400 400 400 400 400
+U+FE0F 400 400 400 400 400 400
+U+E0000 400 400 400 400 400 400
+U+E0001 400 400 400 400 400 400
+U+E0020 400 400 400 400 400 400
+U+E007F 400 400 400 400 400 400
+U+E0100 400 400 400 400 400 400
+U+202E 400 400 400 400 400 400
+U+2066 400 400 400 400 400 400
+U+17B4 400 400 400 400 400 400
+U+180B 400 400 400 400 400 400
+U+2800 PASS200 PASS200 400 PASS200 PASS200 PASS200
+U+0301 400 PASS200 400 400 PASS200 400
+U+20DD 400 PASS200 400 400 PASS200 400
+U+0001 PASS200 PASS200 400 PASS200 PASS200 PASS200
+U+007F PASS200 PASS200 400 PASS200 PASS200 PASS200
+U+0085 PASS200 PASS200 400 PASS200 PASS200 PASS200
+U+0009 PASS200 PASS200 400 PASS200 PASS200 PASS200
+U+000A PASS200 PASS200 400 PASS200 PASS200 PASS200
+U+000D PASS200 PASS200 400 PASS200 PASS200 PASS200
+U+0020 PASS200 PASS200 400 PASS200 PASS200 PASS200
+U+3000 PASS200 PASS200 400 PASS200 PASS200 PASS200
+U+00A0 PASS200 PASS200 400 PASS200 PASS200 PASS200
+
+== IANA TLD 覆盖（版本见清单首行）
+总数 1435 IDN 151 其中中日韩 72
+IDN 半角点 例子.T 放行: 无
+全部 TLD 半角点 放行: 无
+IDN 例子。T 放行: vermögensberater vermögensberatung
+IDN abc。T 放行: 无
+xn-- 例子。T 放行: 无
+
+== 样例（true=放行200）
+"bet365\u{fe0f}.com" false bet365.com
+"bet365.\u{fe0f}com" false bet365.com
+"bet365\u{34f}.com" false bet365.com
+"t\u{34f}.me/abc" false t.me
+"bet365.\u{3164}com" false bet365.com
+"/\u{fe0f}/evil" false -
+"192。168。1。1" false 192.168.1.1
+"例子。中国" false xn--fsqu00a.xn--fiqs8s
+"例子｡中国" false xn--fsqu00a.xn--fiqs8s
+"例子︒中国" false -
+"例子．在线" false xn--fsqu00a.xn--3ds443g
+"例子。在线" false xn--fsqu00a.xn--3ds443g
+"пример.рф" false xn--e1afmkfd.xn--p1ai
+"例子.在线" false xn--fsqu00a.xn--3ds443g
+"例子。com" false xn--fsqu00a.com
+"abc。рф" false abc.xn--p1ai
+"例子。在线看" true xn--fsqu00a.xn--3dsy55e9if
+"例子。在线。" false xn--fsqu00a.xn--3ds443g.
+"例子。在线，" false xn--fsqu00a.xn--,-xh0b492j
+"例子。中国移动网" true xn--fsqu00a.xn--fiq02ib9d179bguf
+"例子。com看" true xn--fsqu00a.xn--com-ld3h
+"abc。com看" false abc.xn--com-ld3h
+"例子。рф看" false xn--fsqu00a.xn--p1ai3629f
+"展示。游戏！" false xn--ygt658d.xn--!-f14b427a
+"展示。游戏内不发放积分" true xn--ygt658d.xn--ihq67fdlg3d1y5a2leq1sw8v
+"抵制沉迷。健康，快乐。" false xn--xcry51bymhu20b.xn--,-ls6an0e820abnb.
+"活动。APP 内" false xn--6fr513d.app
+"活动。APP内" true xn--6fr513d.xn--app-rz1e
+"v2。APP内" false v2.xn--app-rz1e
+"仅供展示.不发放" false xn--rmq3to91an72a.xn--ihq73ln4q
+"详见说明。政府。" false xn--2hvp80fbpbwb.xn--mxtq1m.
+"活动结束。招聘！" false xn--6fry59bsie18u.xn--!-2d5b148f
+"本内容仅供展示。游戏内不发放积分。健康娱乐。公司保留解释权。" true xn--rmq3t29bs6tmwau98btz3a.xn--ihq67fdlg3d1y5a2leq1sw8v.xn--fjqp4c86olue.xn--ruqu1b57cru6ae9pnf2avtl.
+"For display only. No rewards are given." true for
+"站内推广❤\u{fe0f}" true xn--qei305l0ei78edx7a
+"本内容为站内推广，仅供展示。不发放积分！" true xn--,-br6a8qt1a53eba693p29am8jorpzmj8q0d6ne.xn--!-qo6a10kp5bk32bcm2a
+"说明：APP：v1.0，每日 12:00 更新（UTC+7）" true -
+"[广告] 站内活动" true -
+"For display only. Note: no rewards, e.g. HP or XP." true for
+"版本 2.0 上线。" true xn--8pv30w
+"Node.js" false node.js
+"Note:x" false -
+"data: text/html,hi" true data
+"ｔｇ:resolve" true -
+"ｊａｖａｓｃｒｉｐｔ:x" true -
+"☃.net" true xn--n3h.net
+"i❤.ws" true xn--i-7iq.ws
+"abc_.com" true abc_.com
+"%62et365%2Ecom" true bet365.com
+"bet365 .com" true bet365
+"＜b＞x" true -
+"@some_channel" true some_channel
+"\u202emoc.563teb" 200
+"abc。vermögensberater" 400
+"例子。vermögensberater" 200
+"例子.vermögensberater" 400

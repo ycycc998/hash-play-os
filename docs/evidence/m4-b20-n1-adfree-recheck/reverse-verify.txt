@@ -1,0 +1,43 @@
+=== 撤 d660987 整个过滤函数
+     × 声明只接受不含链接的纯文本 594ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: bet365️.com: expected 200 to be 400 // Object.is equality
+      Tests  1 failed | 8 passed (9)
+2451c2451
+<   const raw = value.replace(/[\p{Cf}]/gu, '');
+---
+=== 仅撤 N1 (Default_Ignorable)
+     × 声明只接受不含链接的纯文本 586ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: bet365.️com: expected 200 to be 400 // Object.is equality
+      Tests  1 failed | 8 passed (9)
+2453c2453
+<   const dotted = folded;
+---
+>   const dotted = folded.replace(/。/g, '.');
+2461a2462,2463
+>     || /[a-z0-9-]。[a-z]{2,}/i.test(folded)
+>     || IDEOGRAPHIC_STOP_DOMAIN.test(folded)
+=== 仅撤 N2 (。按点)
+     × 声明只接受不含链接的纯文本 578ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: bet365。com: expected 200 to be 400 // Object.is equality
+      Tests  1 failed | 8 passed (9)
+2461c2461
+<     || /[\p{L}\p{M}\p{N}-]\.(?:[a-z]{2,}|xn--[a-z0-9-]+)/iu.test(folded)
+---
+>     || /[\p{L}\p{M}\p{N}-]\.(?:[a-z]{2,}|xn--[a-z0-9-]+|(?![a-z])\p{L}[\p{L}\p{M}]+)/iu.test(folded)
+=== 仅撤 N3 半角点非拉丁分支
+     × 声明只接受不含链接的纯文本 573ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: 例子.中国: expected 200 to be 400 // Object.is equality
+      Tests  1 failed | 8 passed (9)
+61a62
+>   if ((await usersWithPerk(db, [userId], 'adFree')).has(userId)) return { items: [] };
+=== 撤 adFree 接线
+     × adFree 会员不下发广告位；过期、取消、停用会员总开关后恢复；后台与统计不受影响 603ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected [ 'home_banner' ] to deeply equal []
+      Tests  1 failed | 8 passed (9)
+=== 还原后
+      Tests  9 passed (9)

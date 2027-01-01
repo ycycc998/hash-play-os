@@ -1,0 +1,111 @@
+// 目标 http://127.0.0.1:4010（独立 PGLITE_DIR）。用法：tsx blackbox.mts <shared-types/src/index.ts>
+import { createHmac } from 'node:crypto';
+const { subscriptionSignaturePayload, SUBSCRIPTION_WEBHOOK_HEADERS: H } = await import(process.argv[2]!);
+const B = 'http://127.0.0.1:4010', BOT = process.env.PROBE_BOT_TOKEN!, PW = process.env.PROBE_ADMIN_PASSWORD!, SEC = process.env.PROBE_SUB_SECRET!;
+let pass = 0, fail = 0, n = 0;
+const check = (name: string, ok: boolean, extra: unknown = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}  ${typeof extra === 'string' ? extra : JSON.stringify(extra)}`); };
+async function call(method: string, url: string, token?: string, body?: unknown, extra: Record<string, string> = {}) {
+  const headers: Record<string, string> = { 'x-forwarded-for': `10.0.${(++n >> 8) & 255}.${n & 255}`, ...extra };
+  if (token) headers.authorization = `Bearer ${token}`;
+  if (body !== undefined) headers['content-type'] = 'application/json';
+  const r = await fetch(B + url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const text = await r.text(); let json: any; try { json = JSON.parse(text); } catch {}
+  return { s: r.status, json };
+}
+async function login(id: number) {
+  const p: Record<string, string> = { auth_date: String(Math.floor(Date.now() / 1000)), query_id: 'q' + id, user: JSON.stringify({ id, first_name: 'P' + id }) };
+  const dcs = Object.keys(p).sort().map((k) => `${k}=${p[k]}`).join('\n');
+  p.hash = createHmac('sha256', createHmac('sha256', 'WebAppData').update(BOT).digest()).update(dcs).digest('hex');
+  const r = await call('POST', '/api/auth/telegram', undefined, { initData: new URLSearchParams(p).toString() });
+  if (!r.json?.token) throw new Error('login ' + r.s + JSON.stringify(r.json));
+  return { token: r.json.token as string, id: (r.json.user.id ?? r.json.user.userId) as string };
+}
+const admin = (await call('POST', '/api/admin/login', undefined, { username: 'admin', password: PW })).json.token as string;
+const flag = async (key: string, enabled: boolean) => (await call('PATCH', `/api/admin/features/${key}`, admin, { enabled })).s;
+const approve = (key: string) => call('POST', `/api/admin/features/${key}/approve`, admin, {});
+const A = await login(990001), Bn = await login(990002), C = await login(990003), D = await login(990004);
+const pl = (t: string) => call('GET', '/api/ads/placements', t);
+const codes = async (t: string) => { const r = await pl(t); return r.s === 200 ? r.json.items.map((i: any) => i.code).join(',') || '[]' : `${r.s} ${r.json.code}`; };
+const ev = (t: string, eventType = 'impression') => call('POST', '/api/ads/events', t, { placementCode: 'home_banner', eventType });
+const patch = (body: unknown) => call('PATCH', '/api/admin/ads/placements/home_banner', admin, body);
+
+console.log('--- v10.ads 默认关闭 / 开启未审批');
+for (const [who, t] of [['用户', A.token]] as const) check(`默认关：${who} 403`, (await pl(t)).s === 403, await codes(t));
+const unapproved = await flag('v10.ads', true);
+check('未审批不能开启', unapproved === 403, String(unapproved));
+await approve('v10.ads'); check('审批后开启', (await flag('v10.ads', true)) === 200);
+await patch({ enabled: true, dailyCap: 5 });
+
+console.log('--- N1–N3 应 400');
+const bad = ['bet365\uFE0F.com', 'bet365.\uFE0Fcom', 'bet365\u034F.com', 't\u034F.me/abc', 'bet365.\u3164com', '/\uFE0F/evil',
+  ...[0x180e, 0x200b, 0x200c, 0x200d, 0x200e, 0x200f, 0x2060, 0xfeff, 0xad, 0x115f, 0x1160, 0xffa0, 0xe0000, 0xe0020, 0xe007f, 0xe0100].map((c) => `bet365${String.fromCodePoint(c)}.com`),
+  '192。168。1。1', '例子。中国', '例子｡中国', '例子。在线', '例子.在线', 'пример.рф', 'пример。рф', 'bet365。com',
+  'javascript:alert(1)', 'tg:resolve?domain=a', '//a.example', '[x](y)', '<b>x</b>'];
+const esc = (v: string) => JSON.stringify(v).replace(/[\p{Default_Ignorable_Code_Point}]/gu, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`);
+for (const v of bad) { const r = await patch({ config: { disclaimer: v } }); check(`400 ${esc(v)}`, r.s === 400, String(r.s)); }
+console.log('--- 正常文本应 200');
+for (const v of ['站内推广', '本内容为站内推广，仅供展示。不发放积分！', '本内容仅供展示。游戏内不发放积分。健康娱乐。公司保留解释权。', '说明：APP：v1.0，每日 12:00 更新（UTC+7）', '[广告] 站内活动', '版本 v1.0，第1.5期。', 'For display only. No rewards are given.', 'For display only. Note: no rewards, e.g. HP or XP.', '站内推广❤\uFE0F', '👨\u200D👩\u200D👧 家庭活动', 'Реклама. Только для показа.']) {
+  const r = await patch({ config: { disclaimer: v } }); check(`200 ${esc(v)}`, r.s === 200, String(r.s));
+}
+console.log('--- 口径记录（不判 PASS/FAIL）');
+for (const v of ['例子。在线看', '展示。游戏！', '抵制沉迷。健康，快乐。', '详见说明。政府。', '活动。APP 内', '活动。APP内', 'v2。APP内', '仅供展示.不发放', 'bet365\t.com', 'bet365\n.com', '\u200b', '站内\u202E推广'])
+  console.log(`INFO ${(await patch({ config: { disclaimer: v } })).s} ${esc(v)}`);
+await patch({ config: { disclaimer: '站内推广' } });
+
+console.log('--- adFree');
+await approve('v10.membership'); check('开启 v10.membership', (await flag('v10.membership', true)) === 200);
+const plan = async (code: string, perks: object) => {
+  check(`建套餐 ${code}`, (await call('POST', '/api/admin/membership/plans', admin, { code, name: code, tier: 1, perks })).s === 201);
+  await call('PATCH', `/api/admin/membership/plans/${code}`, admin, { enabled: true });
+};
+await plan('noads', { adFree: true }); await plan('other', { adFree: false, prioritySupport: true }); await plan('bare', {});
+const grant = async (userId: string, planCode: string) => (await call('POST', '/api/admin/membership/grants', admin, { userId, planCode, days: 30 }));
+const g = await grant(A.id, 'noads'); check('授予 A noads', g.s === 201, String(g.s)); await grant(Bn.id, 'other'); await grant(D.id, 'bare');
+check('adFree 会员 空列表', (await codes(A.token)) === '[]', await codes(A.token));
+check('权益不含 adFree 照常', (await codes(Bn.token)) === 'home_banner', await codes(Bn.token));
+check('空权益照常', (await codes(D.token)) === 'home_banner', await codes(D.token));
+check('无会员照常', (await codes(C.token)) === 'home_banner', await codes(C.token));
+const e1 = await ev(A.token); check('adFree 用户直接上报仍记录（D-87）', e1.s === 200 && e1.json.accepted === true, e1.json);
+await ev(C.token);
+const st = (await call('GET', '/api/admin/ads/stats?days=1', admin)).json.items.find((i: any) => i.code === 'home_banner');
+check('统计含 adFree 上报', st.impressions === 2 && st.uniqueUsers === 2, st);
+const list = await call('GET', '/api/admin/ads/placements', admin); check('后台列表不受影响', list.s === 200 && list.json.items.length === 3, String(list.s));
+check('upsert 不受影响', (await patch({ dailyCap: 6 })).s === 200);
+check('停用广告位', (await patch({ enabled: false })).s === 200 && (await codes(C.token)) === '[]');
+check('重新启用', (await patch({ enabled: true })).s === 200 && (await codes(C.token)) === 'home_banner' && (await codes(A.token)) === '[]');
+const ks = await call('POST', '/api/admin/ads/kill-switch', admin, {}); check('一键关停', ks.s === 200 && ks.json.disabled.includes('home_banner') && (await codes(C.token)) === '[]', ks.json);
+await patch({ enabled: true });
+await call('PATCH', '/api/admin/membership/plans/noads', admin, { enabled: false });
+check('停用套餐不收回权益', (await codes(A.token)) === '[]');
+await call('PATCH', '/api/admin/membership/plans/noads', admin, { enabled: true });
+check('关闭 v10.membership', (await flag('v10.membership', false)) === 200);
+check('membership 关：adFree 不生效', (await codes(A.token)) === 'home_banner', await codes(A.token));
+await flag('v10.membership', true);
+check('membership 重开：恢复生效', (await codes(A.token)) === '[]');
+await call('POST', `/api/admin/membership/grants/${g.json.membership.id}/cancel`, admin, {});
+check('取消会员后恢复下发', (await codes(A.token)) === 'home_banner', await codes(A.token));
+
+console.log('--- 自然到期（订阅回调授予几秒后过期的周期）');
+await approve('v10.subscription'); check('开启 v10.subscription', (await flag('v10.subscription', true)) === 200);
+const body = { event: 'activated', providerRef: 'probe-exp-1', userId: C.id, planCode: 'noads', periodStart: new Date(Date.now() - 60000).toISOString(), periodEnd: new Date(Date.now() + 6000).toISOString(), idempotencyKey: 'probe-exp-0001' };
+const ts = String(Math.floor(Date.now() / 1000));
+const sig = createHmac('sha256', SEC).update(subscriptionSignaturePayload(ts, 'probe', body), 'utf8').digest('hex');
+const w = await call('POST', '/api/subscriptions/webhook/probe', undefined, body, { [H.timestamp]: ts, [H.signature]: sig });
+check('回调受理', w.s === 200, w.json);
+check('有效期内 空列表', (await codes(C.token)) === '[]', await codes(C.token));
+await new Promise((r) => setTimeout(r, 7000));
+check('到期后恢复下发', (await codes(C.token)) === 'home_banner', await codes(C.token));
+
+console.log('--- RBAC / 审计 / v10.ads 关闭');
+const anon = await call('GET', '/api/ads/placements'); check('匿名 401', anon.s === 401, String(anon.s));
+check('用户 token 不能访问后台', [401, 403].includes((await call('GET', '/api/admin/ads/placements', A.token)).s));
+const au = await call('GET', '/api/admin/audit-logs?limit=100', admin);
+const actions = JSON.stringify(au.json); check('审计含广告与会员动作', au.s === 200 && /admin\.ads\./.test(actions) && /admin\.membership\./.test(actions), String(au.s));
+await grant(A.id, 'noads');
+check('关闭 v10.ads', (await flag('v10.ads', false)) === 200);
+for (const [who, t] of [['adFree 会员', A.token], ['普通会员', Bn.token], ['无会员', D.token]] as const) {
+  const r = await pl(t); check(`ads 关：${who} 403`, r.s === 403 && r.json.code === 'AD_PLACEMENT_DISABLED', await codes(t));
+  const e = await ev(t); check(`ads 关：${who} 上报 403`, e.s === 403, String(e.s));
+}
+check('ads 关：后台广告接口 403', (await call('GET', '/api/admin/ads/placements', admin)).s === 403 && (await patch({ enabled: true })).s === 403);
+console.log(`\n合计 PASS ${pass} FAIL ${fail}`);

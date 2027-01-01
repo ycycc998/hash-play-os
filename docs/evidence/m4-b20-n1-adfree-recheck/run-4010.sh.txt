@@ -1,0 +1,12 @@
+S=<临时目录>   # copy/ 为仓库独立副本（无 .env、无 .pglite、无 dist）
+export PROBE_ADMIN_PASSWORD="probe-$(openssl rand -hex 12)" PROBE_BOT_TOKEN="1:probe$(openssl rand -hex 12)" PROBE_SUB_SECRET="$(openssl rand -hex 24)"
+cd $S/copy/apps/api
+env -i PATH="$PATH" HOME="$HOME" NODE_ENV=development HOST=127.0.0.1 PORT=4010 LOG_LEVEL=warn DATABASE_URL= \
+  PGLITE_DIR="$S/copy/artifacts/tmp-pglite-recheck" ADMIN_USERNAME=admin ADMIN_PASSWORD="$PROBE_ADMIN_PASSWORD" BOT_TOKEN="$PROBE_BOT_TOKEN" \
+  SUBSCRIPTION_WEBHOOK_SECRET="$PROBE_SUB_SECRET" TRUST_PROXY=true RATE_LIMIT_ENABLED=true \
+  WEB_DIST_DIR="$S/copy/nodist-web" ADMIN_DIST_DIR="$S/copy/nodist-admin" ../../node_modules/.bin/tsx src/index.ts > $S/probe/api.log 2>&1 &
+PID=$!
+for i in $(seq 1 60); do curl -sf http://127.0.0.1:4010/api/health >/dev/null && break; sleep 0.5; done
+$S/copy/node_modules/.bin/tsx $S/probe/blackbox.mts $S/copy/packages/shared-types/src/index.ts
+kill $PID; wait $PID 2>/dev/null
+echo "stopped pid $PID"

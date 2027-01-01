@@ -1,0 +1,56 @@
+import { readFileSync } from 'node:fs';
+import { domainToUnicode } from 'node:url';
+const { isPlainTextAdDisclaimer: ok } = await import(process.argv[2]!);
+const u = (s: string) => { try { return new URL(s, 'https://base.invalid/x'); } catch { return null; } };
+const T: [string, (c: string) => string, (c: string) => boolean][] = [];
+const host = (name: string, f: (c: string) => string, want: string) =>
+  T.push([name, f, (c) => u('http://' + f(c))?.hostname === want]);
+host('label{c}.com', (c) => `bet365${c}.com`, 'bet365.com');
+host('label.{c}com', (c) => `bet365.${c}com`, 'bet365.com');
+host('in-label', (c) => `bet3${c}65.com`, 'bet365.com');
+host('in-tld', (c) => `bet365.co${c}m`, 'bet365.com');
+host('dot-replaced', (c) => `bet365${c}com`, 'bet365.com');
+host('o-replaced', (c) => `bet365.c${c}m`, 'bet365.com');
+host('t{c}.me', (c) => `t${c}.me/abc`, 't.me');
+host('ipv4', (c) => `192.168${c}.1.1`, '192.168.1.1');
+T.push(['/{c}/evil', (c) => `/${c}/evil`, (c) => u(`/${c}/evil`)?.hostname === 'evil']);
+T.push(['{c}{c}evil(slash)', (c) => `${c}${c}evil`, (c) => u(`${c}${c}evil`)?.hostname === 'evil']);
+const res: Record<string, string[]> = {};
+for (let cp = 0; cp <= 0x10ffff; cp++) {
+  if (cp >= 0xd800 && cp <= 0xdfff) continue;
+  const c = String.fromCodePoint(cp);
+  for (const [name, f, resolves] of T) {
+    const s = f(c).trim();
+    if (ok(s) && resolves(c)) (res[name] ??= []).push('U+' + cp.toString(16).toUpperCase().padStart(4, '0'));
+  }
+}
+console.log('== 穷举：解析器认作目标地址而过滤器放行（每模板 0..10FFFF）');
+for (const [name] of T) console.log(name.padEnd(20), res[name]?.length ?? 0, (res[name] ?? []).slice(0, 40).join(' '));
+
+console.log('\n== 指定不可见字符：各位置插入，期望全部被拒');
+const inv = [0x180e,0x200b,0x200c,0x200d,0x200e,0x200f,0x2060,0xfeff,0xad,0x34f,0x115f,0x1160,0x3164,0xffa0,0xfe00,0xfe0f,0xe0000,0xe0001,0xe0020,0xe007f,0xe0100,0x202e,0x2066,0x17b4,0x180b,0x2800,0x0301,0x20dd,0x0001,0x007f,0x0085,0x09,0x0a,0x0d,0x20,0x3000,0xa0];
+for (const cp of inv) {
+  const c = String.fromCodePoint(cp);
+  const list = [`bet365${c}.com`, `bet365.${c}com`, `bet3${c}65.com`, `t${c}.me/abc`, `/${c}/evil`, `例子${c}。中国`];
+  console.log('U+' + cp.toString(16).toUpperCase().padStart(4, '0'), list.map((s) => (ok(s) ? 'PASS200' : '400')).join(' '));
+}
+
+console.log('\n== IANA TLD 覆盖（版本见清单首行）');
+const tlds = readFileSync(process.argv[3]!, 'utf8').split('\n').filter((l) => l && !l.startsWith('#')).map((l) => l.toLowerCase());
+const idn = tlds.filter((t) => t.startsWith('xn--')).map((t) => domainToUnicode(t));
+const cjk = idn.filter((t) => /^[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}ー・]+$/u.test(t));
+const miss = (list: string[], f: (t: string) => string) => list.filter((t) => ok(f(t)));
+console.log('总数', tlds.length, 'IDN', idn.length, '其中中日韩', cjk.length);
+for (const [n, l] of [['IDN 半角点 例子.T', idn], ['全部 TLD 半角点', tlds]] as const) console.log(n, '放行:', miss([...l], (t) => `例子.${t}`).join(' ') || '无');
+console.log('IDN 例子。T 放行:', miss(idn, (t) => `例子。${t}`).join(' ') || '无');
+console.log('IDN abc。T 放行:', miss(idn, (t) => `abc。${t}`).join(' ') || '无');
+console.log('xn-- 例子。T 放行:', miss(tlds.filter((t) => t.startsWith('xn--')), (t) => `例子。${t}`).join(' ') || '无');
+
+console.log('\n== 样例（true=放行200）');
+for (const s of ['bet365\uFE0F.com','bet365.\uFE0Fcom','bet365\u034F.com','t\u034F.me/abc','bet365.\u3164com','/\uFE0F/evil',
+ '192。168。1。1','例子。中国','例子｡中国','例子︒中国','例子．在线','例子。在线','пример.рф','例子.在线','例子。com','abc。рф',
+ '例子。在线看','例子。在线。','例子。在线，','例子。中国移动网','例子。com看','abc。com看','例子。рф看',
+ '展示。游戏！','展示。游戏内不发放积分','抵制沉迷。健康，快乐。','活动。APP 内','活动。APP内','v2。APP内','仅供展示.不发放','详见说明。政府。','活动结束。招聘！',
+ '本内容仅供展示。游戏内不发放积分。健康娱乐。公司保留解释权。','For display only. No rewards are given.','站内推广❤\uFE0F','本内容为站内推广，仅供展示。不发放积分！','说明：APP：v1.0，每日 12:00 更新（UTC+7）','[广告] 站内活动','For display only. Note: no rewards, e.g. HP or XP.','版本 2.0 上线。','Node.js','Note:x',
+ 'data: text/html,hi','ｔｇ:resolve','ｊａｖａｓｃｒｉｐｔ:x','☃.net','i❤.ws','abc_.com','%62et365%2Ecom','bet365 .com','＜b＞x','@some_channel'])
+  console.log(JSON.stringify(s).replace(/[\p{Default_Ignorable_Code_Point}]/gu, (c) => '\\u{' + c.codePointAt(0)!.toString(16) + '}'), ok(s), u('http://' + s.replace(/\s.*$/, ''))?.hostname ?? '-');
