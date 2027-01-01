@@ -2,6 +2,11 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [Unreleased] — 2027-01-02 · M4-B20 会员与订阅骨架（未部署，默认关闭且需审批）
+
+### Added
+- 会员套餐、手动授予/取消、订阅回调状态机（HMAC + 幂等）、后台 `/admin/membership`；flag `v10.membership`、`v10.subscription`。
+
 ## [Unreleased] — 2027-01-02 · M4-B21 回调安全修复（未部署）
 
 ### Security

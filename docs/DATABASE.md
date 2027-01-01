@@ -1,5 +1,7 @@
 # DATABASE · 表结构与约束
 
+> `0024_v10_membership.sql`（M4-B20，幂等）：`membership_plans`、`user_memberships`、`subscription_orders`（`(provider, provider_ref)` 与 `(provider, idempotency_key)` 唯一）；种子 flag `v10.membership`、`v10.subscription`（默认关闭、需审批）。
+
 - 生产：PostgreSQL 17（`DATABASE_URL`，docker-compose 用 `postgres:17-alpine`）。
 - 本地/测试：PGlite（`@electric-sql/pglite`），与生产**同一份迁移 SQL**（PostgreSQL 方言）。
 - 迁移文件：`database/migrations/0000_init.sql`（幂等，`IF NOT EXISTS`）；`database/src/migrate.ts` 按文件名顺序执行并记录到 `_migrations`。

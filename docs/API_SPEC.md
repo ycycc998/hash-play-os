@@ -1318,6 +1318,22 @@ RBAC：全部管理员（含 viewer）可读；写操作仅 `super_admin`/`opera
 
 新增错误码：`THIRD_PARTY_NOT_ALLOWED`（403）、`THIRD_PARTY_SIGNATURE_INVALID`（401），已同步 web zh/en 与 admin 错误字典。CSP `frame-src` 仅包含 `'self'` 与 `THIRD_PARTY_ORIGIN_ALLOWLIST`（默认空 = 仅同源）。
 
+### M4-B20 会员权益与合规订阅骨架（`v10.membership` / `v10.subscription`，默认关闭且需审批，未部署）
+
+迁移 `0024_v10_membership.sql`。无价格字段、无支付网关、无购买入口；权益只做声明，尚未接到外观、客服或广告逻辑上。
+
+| 接口 | 权限 | 说明 |
+| --- | --- | --- |
+| `GET /api/membership/me` | 用户 | `{ membership, plan }`，无会员时均为 `null` |
+| `GET/POST /api/admin/membership/plans`、`PATCH .../plans/:code` | 读全部管理员；写 `super_admin` | 新套餐默认停用；`perks` 仅允许 `exclusiveCosmetics` / `extraCosmeticSlots`(0–5) / `prioritySupport` / `adFree` |
+| `GET/POST /api/admin/membership/grants`、`POST .../grants/:id/cancel` | 读全部管理员；写 `super_admin` | 手动授予 1–366 天；同款生效中 409 `MEMBERSHIP_ALREADY_ACTIVE`；取消非生效记录 403 `MEMBERSHIP_NOT_ACTIVE` |
+| `GET /api/subscriptions/plans`、`GET /api/subscriptions/me`、`GET /api/admin/subscriptions/orders` | 用户 / 管理员 | 关闭或未批准统一 403 `SUBSCRIPTION_DISABLED` |
+| `POST /api/subscriptions/webhook/:provider` | HMAC | 头 `x-subscription-timestamp`（±300s）、`x-subscription-signature`；密钥 `SUBSCRIPTION_WEBHOOK_SECRET`（默认空=全部 401） |
+
+回调体：`{ event: pending|activated|cancelled|refunded|expired, providerRef, userId, planCode, periodStart, periodEnd, idempotencyKey }`，签名规范串见 `subscriptionSignaturePayload()`。状态机：pending→active/cancelled/expired；active→cancelled/refunded/expired；cancelled→refunded。同状态重放 `duplicate: true`；非法迁移 409 `SUBSCRIPTION_INVALID_STATE`。
+
+两点口径须法务评审时确认：`cancelled` 与 `refunded` 均**立即**终止会员（不是到期后终止）；`v10.subscription` 关闭期间退款回调也会被 403 拒收，需由渠道方重试。
+
 ### Agent 02 交接要点（大厅第三方卡片 + 沙盒 iframe + 后台占位页 M4-F11）
 
 1. **大厅卡片渲染**：`GET /api/games` 按 `entry` 与 `provider` 分发，不再硬编码游戏名单；`provider === 'third_party'` 时展示角标 `t(item.badgeKey)`（「第三方」/「Third-party」）和图标 `item.iconKey`，文案优先 `t(item.nameKey)`，缺 key 回退 `item.name`。
