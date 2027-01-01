@@ -2,6 +2,15 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-01 22:54 · M5 / V1.1 版本号收尾重新构建部署（`/api/status` 生效 `1.1.0` / `M5 / V1.1`）
+
+- 部署前：`main @ ebdc522`，工作区干净；仅按 4000 端口定位旧 API（listener 90541）`kill` 并确认 4000 释放；bot（33894）与 cloudflared（63838/63841）未停未重启；未改 `.env` / `WEBAPP_URL` / `.pglite` 内容 / 开关。
+- 备份：`.runtime/backups/pglite-pre-v11-ver-20270101-2252.tar.gz`（6.4M，顶层 `.pglite/`，`tar -tzf` 校验通过）+ 同名 `.info`（记录 HEAD `ebdc522`）。
+- 构建：`pnpm_config_verify_deps_before_run=false pnpm build` 成功。web 因 `APP_VERSION` 改为 `1.1.0` 哈希变化：`assets/index-DSdK6soJ.js` + `assets/index-BDKuxAJd.css`（原 `index-Bl2iUvsE.js`）；admin 未变：`assets/index-DBhOTfCl.js` + `assets/index-Cf5a--I7.js`；`apps/web/dist/assets/index-*.js` 含 `1.1.0` 与 `M5 / V1.1` 字面量。
+- 起 API：`(nohup env pnpm_config_verify_deps_before_run=false pnpm start:api >> .runtime/api.log 2>&1 &)` → `Server listening at http://127.0.0.1:4000` / `HASH PLAY API ready`（新 listener PID 16172）；启动无新迁移（`_migrations` 仍至 `0022`）。
+- 验证（本地）：`/api/status` → `version=1.1.0`、`stage=M5 / V1.1`、`schemaVersion=0022_v11_factory_template.sql`、`featureFlagsEnabled=29`、`tests=845/845`、`telegram=true`、`database=true`；`/api/health` `status=ok` / `version=1.1.0` / `database=ok`；`/api/seasons/current`、`/api/streak`、`/api/leaderboard?scope=friends`、`/api/featured/today`、`/api/collection`、`/api/me/notification-prefs` 未登录均 401；`/api/dsh/status` 未授权 401；`/` 引用 `assets/index-DSdK6soJ.js` + `assets/index-BDKuxAJd.css`，JS 200；新 API 进程启动后日志 32 行、`level>=50` 0 条。
+- 验证（公网 `https://www.hashtoy.shop`）：`/api/status` → `version=1.1.0`、`stage=M5 / V1.1`、`schemaVersion=0022_v11_factory_template.sql`、`featureFlagsEnabled=29`、`tests=845/845`；`/` 引用 `assets/index-DSdK6soJ.js`（资产 200）；`/admin/` 200；`/api/seasons/current` 未登录 401。bot 与 cloudflared 进程仍在；未 push。
+
 ## 2027-01-01 22:50 · M5 / V1.1 版本号收尾（校准到 1.1.0 / M5 / V1.1，未部署）
 
 - 问题：V1.1 已部署内测站（迁移 `0022`、29/29 flag、赛季 S1 `active`），但 `packages/shared-types/src/index.ts` 中 `APP_VERSION='1.0.0'`、`CURRENT_STAGE='M4 / V1.0'`，`/api/status` 与前端「我的」页/登录页仍显示 V1.0 口径。

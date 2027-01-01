@@ -12,8 +12,9 @@ V1.1（M5：连签 streak、免费赛季 S1 + 赛季任务、好友/全服榜单
 - 测试断言同步：`tests/v10-dsh.test.ts`（`/api/dsh/status` 与 `/api/status` 的 version）、`tests/admin-system.test.ts`（`/api/status` version）、`tests/web/web-app.test.tsx`（`STATUS_RESPONSE` fixture 与「我的」页 `v1.1.0` / `M5 / V1.1` 断言）。
 - 文档：`docs/TASKS.md` 顶部「当前状态快照」更新为 V1.1 / 0022 / 29 flag / 845 测试口径；`docs/PROGRESS.md` 追加本条记录。
 
-### Notes
-- 内测站当前运行的 API 构建于本次收尾之前，`/api/status` 仍返回 `1.0.0` / `M4 / V1.0`；需主对话重新构建部署后生效。本次未重启 4000 API、未改 `.env`/`.pglite`/`dist`/开关、未 push。
+### Deployed
+- 内测站 `https://www.hashtoy.shop` 已重新构建部署（2027-01-01 22:54）：按 4000 端口停旧 API（listener 90541）→ 备份 `.pglite`（`.runtime/backups/pglite-pre-v11-ver-20270101-2252.tar.gz`，6.4M）→ `pnpm build`（web 新哈希 `assets/index-DSdK6soJ.js` + `assets/index-BDKuxAJd.css`；admin 未变 `assets/index-DBhOTfCl.js` + `assets/index-Cf5a--I7.js`）→ 起新 API（listener PID 16172，无新迁移）。
+- `/api/status`（本地与公网）：`version=1.1.0`、`stage=M5 / V1.1`、`schemaVersion=0022_v11_factory_template.sql`、`featureFlagsEnabled=29`、`tests=845/845`、`telegram=true`、`database=true`；`/api/health` `version=1.1.0`；公网 `/` 200（引用 `index-DSdK6soJ.js`，资产 200）、`/admin/` 200、`/api/seasons/current` 未登录 401；新 API 日志 0 条 error；bot 与 cloudflared 未停；未改 `.env` / 开关，未 push。
 
 ### Verification
 - `pnpm_config_verify_deps_before_run=false pnpm test` → **88 文件 845 passed / 0 failed / 0 skipped**（110.89s，退出 0）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0。
