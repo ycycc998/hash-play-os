@@ -78,3 +78,19 @@
 - **未做**：M5-OPS02 受控部署/发布前置（需批准）；Telegram 真机端到端（R-23 仍 BLOCKED）；正式域名/生产 PostgreSQL/Bot Token 重置（需批准）；M4-B20/B21/F11/A05 商业化（需批准 + 法务审核，不进入 M5）。
 
 > 本申请不代表已上线；当前结论为「V1.1 独立验收通过，待创始人批准部署与开关策略」。
+
+---
+
+## 八、创始人审批记录
+
+- **2027-01-02 01:07（Asia/Phnom_Penh）**：创始人在对话中书面回复「批准上线」。
+- **批准范围**：第五节第 1、2 项 —— 将 V1.1（M5）部署到内测站 `https://www.hashtoy.shop`（本机 `127.0.0.1:4000`），并按默认顺序开启 6 个 `v11.*` 开关（`v11.streak`、`v11.seasons`、`v11.leaderboard`、`v11.featured`、`v11.collection`、`v11.notify_prefs`），发布免费赛季 S1 供真机自测；接受已知观察项 R-26 / R-27 / R-28。未批准时默认关闭的原则不变，任一开关可单独关闭回退。
+- **执行与复核（2027-01-01 22:41–22:54 已按 `docs/V11_ROLLOUT.md` 完成部署，2027-01-02 01:10 复核）**：
+  - 备份：`.runtime/backups/pglite-pre-v11-20270101-2241.tar.gz` + 同时间戳 `.info`；`.runtime/backups/pglite-pre-v11-ver-20270101-2252.tar.gz`（版本号收尾重建前）。
+  - 迁移：`0021_v11_retention.sql` + `0022_v11_factory_template.sql` 已随 API 启动应用，`/api/status` → `schemaVersion=0022_v11_factory_template.sql`。
+  - 开关：`/api/admin/features` **29/29 `enabled=true`**，其中 6 个 `v11.*` 全部开启（原有 23 个未动）。
+  - 赛季：`v11_s1_free`（免费赛季 S1）状态 `active`，窗口 2027-01-01 00:00 → 2027-01-15 00:00（UTC+7），7 条任务，合计 25 HP / 50 XP。
+  - 版本：`/api/status` → `version=1.1.0`、`stage=M5 / V1.1`、`featureFlagsEnabled=29`；web 产物 `assets/index-DSdK6soJ.js` / `assets/index-BDKuxAJd.css`、admin `assets/index-DBhOTfCl.js` / `assets/index-Cf5a--I7.css`。
+  - 公网/本地核验：`/api/health` 200；`/api/seasons/current`、`/api/streak`、`/api/leaderboard?scope=friends`、`/api/featured/today`、`/api/collection`、`/api/me/notification-prefs` 未登录均 401（路由存在）；`/season`、`/leaderboard`、`/collection`、`/admin/seasons` 带 HTML Accept 200；bot（@hashtoy_bot 长轮询）与 cloudflared 命名隧道未停未改；当前 API 进程（PID 16172）无 5xx、无 error 日志。
+- **本次批准不包含（仍需另行书面批准）**：正式域名/对外长期开放（R-13/R-17/R-18）、生产 PostgreSQL、Bot Token 重置（R-04）、Telegram 真机端到端门禁（R-23，BLOCKED 待设备通道）、商业化/付费模型（M4-B20/F11/A05）、M5-OPS02 的 V1.0 门禁项、M4-B21 第三方接入部署与 `v10.third_party` 开启（迁移 `0023` 未对运行库应用，开关默认关闭）。
+- **真机自测**：按 `docs/V11_FOUNDER_CHECKLIST.md` 在 @hashtoy_bot 小程序逐节核对（每次后台开关变动后需完全关闭重开小程序）。

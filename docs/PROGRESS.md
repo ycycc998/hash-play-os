@@ -2,6 +2,13 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-02 01:15 · 创始人批准 V1.1 内测上线（审批记录 + 上线状态复核；无新部署动作）
+
+- 审批：创始人 2027-01-02 01:07 回复「批准上线」→ 批准范围：V1.1（M5）部署内测站 + 开启 6 个 `v11.*` 开关（`docs/V11_LAUNCH_APPLICATION.md` 新增「八、创始人审批记录」、`docs/DECISIONS.md` D-82）。正式域名/生产 PostgreSQL/Bot Token 重置/R-23 真机门禁/商业化/M5-OPS02 的 V1.0 门禁项/M4-B21 第三方接入部署均未在本次批准内。
+- 复核（未重启、未改配置、未改开关、未 push；仅只读检查 + 管理员 API 查询）：V1.1 已于 2027-01-01 22:41–22:54 按 `docs/V11_ROLLOUT.md` 部署到内测站，本次无需重复部署。`/api/status` → `version=1.1.0`、`stage=M5 / V1.1`、`schemaVersion=0022_v11_factory_template.sql`、`featureFlagsEnabled=29`；`/api/admin/features` **29/29 enabled=true**（6 个 `v11.*` 全部开启，原有 23 个未动）；`/api/admin/seasons` → `v11_s1_free`（免费赛季 S1）`active`，窗口 2027-01-01 00:00 → 2027-01-15 00:00（UTC+7），7 条任务；`/api/health` 200；公网 `https://www.hashtoy.shop` `/`、`/admin/`、`/api/health`、`/api/status` 200；新路由 `/api/seasons/current`、`/api/leaderboard?scope=friends`、`/api/featured/today`、`/api/collection`、`/api/me/notification-prefs` 未登录 401；`/season`、`/leaderboard`、`/collection`、`/admin/seasons` 带 HTML Accept 200；线上静态产物 web `index-DSdK6soJ.js` / `index-BDKuxAJd.css`、admin `index-DBhOTfCl.js` / `index-Cf5a--I7.js` 与磁盘一致。
+- 运行状态：API 仍为 PID 16172（2027-01-01 22:54 起，监听 127.0.0.1:4000），当前进程日志无 5xx、无 error；bot `@hashtoy_bot` 长轮询在线；cloudflared 命名隧道进程在；`.env` / `.pglite` / 开关均未改动；`git status` 干净（本次仅提交文档）。
+- 下一步：创始人按 `docs/V11_FOUNDER_CHECKLIST.md` 真机自测；未部署的 M4-B21（`0023_v10_third_party.sql`、`v10.third_party` 默认关闭需审批）仍待另行批准。
+
 ## 2027-01-01 23:20 · M4-B21 游戏大厅插件接口 + 第三方游戏接入骨架（未部署，默认关闭且需审批）
 
 - 目标：游戏大厅可插拔（新增内置玩法或第三方小游戏不改大厅前端），落地 M4_SPEC 6.14 第三方接入规范骨架；仅后端 + 共享类型 + 规范文档 + 测试，前端大厅第三方卡片/iframe 与后台占位页由 Agent 02（M4-F11）后续接入。

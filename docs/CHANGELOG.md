@@ -2,6 +2,14 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [1.1.0] — 2027-01-02 · 创始人批准 V1.1 内测上线（审批记录，无代码变更）
+
+### Notes
+- 创始人 2027-01-02 01:07 回复「批准上线」：批准 V1.1（M5）部署到内测站 `https://www.hashtoy.shop` 并开启 6 个 `v11.*` 开关（`v11.streak`、`v11.seasons`、`v11.leaderboard`、`v11.featured`、`v11.collection`、`v11.notify_prefs`），接受观察项 R-26/R-27/R-28（`docs/DECISIONS.md` D-82、`docs/V11_LAUNCH_APPLICATION.md` 第八节）。
+- 上线状态复核：V1.1 已于 2027-01-01 22:41–22:54 按 `docs/V11_ROLLOUT.md` 完成内测站部署；本次只读复核 `/api/status` → `version=1.1.0` / `stage=M5 / V1.1` / `schemaVersion=0022_v11_factory_template.sql` / `featureFlagsEnabled=29`；29/29 flag 开启；免费赛季 S1 `active`（2027-01-01 00:00 → 2027-01-15 00:00 UTC+7，7 任务）；公网 `/`、`/admin/`、`/api/status` 200，新路由未登录 401；API 进程日志无 5xx/error；bot 与隧道在线。本次未重启 API、未改 `.env`/`.pglite`/开关/`dist`、未部署、未 push。
+- 未包含在本次批准内（需另行书面批准）：正式域名/生产 PostgreSQL/Bot Token 重置/Telegram 真机端到端（R-23）/商业化/M5-OPS02 的 V1.0 门禁项/M4-B21 第三方接入部署与 `v10.third_party` 开启。
+- 回滚：关闭全部 6 个 `v11.*` 开关即回到 V1.0 行为，无需回滚数据库（迁移 `0021` 只加表不改旧表）。
+
 ## [Unreleased] — 2027-01-01 · M4-B21 游戏大厅插件接口 + 第三方游戏接入骨架（未部署，默认关闭且需审批）
 
 ### Added
