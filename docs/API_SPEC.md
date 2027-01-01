@@ -1309,7 +1309,7 @@ RBAC：全部管理员（含 viewer）可读；写操作仅 `super_admin`/`opera
 | --- | --- | --- |
 | `POST /api/third-party/apps/:code/ticket` | 用户 token | 返回 `{ appCode, ticket, expiresAt }`（`no-store`，300s 有效，一次使用，零身份/会话字段） |
 | `GET /api/third-party/apps/:code/launch` | 用户 token | 返回 `{ appCode, name, nameKey, originUrl, ticket, expiresAt }`（`no-store`，供 iframe 打开）；与 `ticket` 同档限流：各自按用户 30/min，超限 429 `RATE_LIMITED` |
-| `POST /api/third-party/apps/:code/callback` | HMAC 签名 | 请求头 `x-third-party-secret/timestamp/nonce/signature`；strict body 仅允许 `{ event: 'session_completed', ticket, gameRoundExternalId, idempotencyKey }`；固定 `+1 HP / +2 XP`，受 `daily_hp_cap` 约束（超限 200 `status: 'capped'`）；幂等重试 `duplicate: true`；冲突 409 `IDEMPOTENCY_CONFLICT` |
+| `POST /api/third-party/apps/:code/callback` | HMAC 签名 | 请求头 `x-third-party-secret/timestamp/nonce/signature`；strict body 仅允许 `{ event: 'session_completed', ticket, gameRoundExternalId, idempotencyKey }`；固定 `+1 HP / +2 XP`，受 `daily_hp_cap` 约束（超限 200 `status: 'capped'`）；幂等重试 `duplicate: true`；冲突（含并发撞 `idempotencyKey` / nonce）409 `IDEMPOTENCY_CONFLICT`；先验密钥与签名，应用不存在与密钥错误同为 401，认证后才返回应用状态类 403；用户已封禁 403 `USER_BANNED` |
 | `GET /api/admin/third-party-apps` | 全部管理员 | 返回 `{ items: ThirdPartyApp[] }`（绝不含 `secret` / `secretHash`） |
 | `POST /api/admin/third-party-apps` | `super_admin` | 创建应用（默认 `enabled=false` 未审批；校验 `https://` 且在白名单）；`201 { app, secret }`（明文仅返回一次） |
 | `PATCH /api/admin/third-party-apps/:code` | `super_admin` | 修改元数据/启停；`originUrl` 变化即清除批准、停用并轮换密钥（新域名须在白名单内，须重新 `approve` 后启用；此时响应为 `{ app, secret }`，明文仅返回一次、`no-store`，后台页须一次性展示）；未审批应用设 `enabled=true` 返回 `403 THIRD_PARTY_NOT_ALLOWED` + 审计 |

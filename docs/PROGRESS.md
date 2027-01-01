@@ -2,6 +2,11 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-02 · M4-B21 安全遗留 S1–S3 修复（未部署）
+
+- `5ee0e3b`：封禁用户回调 403 `USER_BANNED`；回调先验密钥再判应用状态；唯一约束冲突 409。
+- 全量 91 文件 893 passed、typecheck 0。线上 4000 未重启、`.env`/`.pglite`/开关未动；S3 未在独立 PostgreSQL 复现。
+
 ## 2027-01-02 · M4-B21 / M4-F11（第三方部分）安全审核与 Agent 03 验收：有条件通过
 
 - 报告 `docs/M4_B21_ACCEPTANCE.md`；889 passed、typecheck 0、隔离浏览器验收通过。

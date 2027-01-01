@@ -2,6 +2,15 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [Unreleased] — 2027-01-02 · M4-B21 回调安全修复（未部署）
+
+### Security
+- 被封禁用户此前签发的票据经回调返回 403 `USER_BANNED`，不发放、不记账。
+- 回调先验密钥与签名：应用不存在与密钥错误统一 401；停用/未批准的 403 仅返回给认证通过的请求。改域名后旧密钥的回调由 403 变为 401。
+
+### Fixed
+- 并发撞 `idempotencyKey` / nonce 唯一约束由 500 改为 409 `IDEMPOTENCY_CONFLICT`。
+
 ## [Deployed] — 2027-01-02 · M4-B21 / M4-F11（第三方部分）部署内测站
 
 ### Notes

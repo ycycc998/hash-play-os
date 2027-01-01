@@ -24,7 +24,7 @@
    - 审批应用：`POST /api/admin/third-party-apps/:code/approve`（记录 `approvedBy/approvedAt`，**不自动启用**）。
    - 更换域名：`PATCH` 修改 `originUrl` 会清除批准并停用应用，须重新审批后再启用。平台同时自动轮换密钥，旧密钥立即失效；新密钥只在该次 `PATCH` 响应的 `secret` 字段返回一次，须交给新域名一方保存。
    - 启用应用：`PATCH /api/admin/third-party-apps/:code` `{ "enabled": true }`。
-3. 熔断方式：任意时刻可 `PATCH` 将应用 `enabled=false` 或关闭 `v10.third_party`，或从 `THIRD_PARTY_ORIGIN_ALLOWLIST` 移除 origin，大厅立即隐藏且票据/回调立即返回 `403`。
+3. 熔断方式：任意时刻可 `PATCH` 将应用 `enabled=false` 或关闭 `v10.third_party`，或从 `THIRD_PARTY_ORIGIN_ALLOWLIST` 移除 origin，大厅立即隐藏且票据与已通过认证的回调立即返回 `403`（认证失败的回调一律 `401`）。
 4. 密钥轮换：`POST /api/admin/third-party-apps/:code/rotate-secret` 立即生成新 `secret`（仅返回一次），旧密钥立刻失效（回调 `401`）。
 
 ---
@@ -111,12 +111,13 @@ const signature = createHmac('sha256', secret).update(payload, 'utf8').digest('h
 | HTTP | 错误码 | 说明 |
 | --- | --- | --- |
 | 400 | `VALIDATION_ERROR` | 字段缺失/格式非法/出现资金、扣分、`userId` 等未授权字段 |
-| 401 | `THIRD_PARTY_SIGNATURE_INVALID` | 缺头/密钥错/签名错/时间戳超窗/nonce 重放/票据无效、过期、已用或跨应用 |
+| 401 | `THIRD_PARTY_SIGNATURE_INVALID` | 应用不存在/缺头/密钥错/签名错/时间戳超窗/nonce 重放/票据无效、过期、已用或跨应用 |
 | 403 | `FEATURE_DISABLED` | `v10.third_party` 开关关闭 |
 | 403 | `FEATURE_APPROVAL_REQUIRED` | `v10.third_party` 未经审批 |
-| 403 | `THIRD_PARTY_NOT_ALLOWED` | 应用不存在、未审批、未启用、origin 不在白名单或 scope 不允许 |
+| 403 | `THIRD_PARTY_NOT_ALLOWED` | 应用未审批、未启用、origin 不在白名单或 scope 不允许（回调须先通过认证；用户端票据接口的应用不存在也返回此码） |
+| 403 | `USER_BANNED` | 回调时票据所属用户已被封禁；不发放、不记录 |
 | 403 | `ADMIN_FORBIDDEN` | 非 `super_admin` 尝试写第三方应用配置 |
-| 409 | `IDEMPOTENCY_CONFLICT` | 同一 `idempotencyKey` 对应了不同的 `ticket` 或 `gameRoundExternalId` |
+| 409 | `IDEMPOTENCY_CONFLICT` | 同一 `idempotencyKey` 对应了不同的 `ticket` 或 `gameRoundExternalId`；或并发请求撞同一 `idempotencyKey` / nonce |
 
 ---
 
