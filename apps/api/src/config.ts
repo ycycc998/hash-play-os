@@ -43,6 +43,8 @@ export interface AppConfig {
   releaseTag: string | null;
   /** V1.0 M4-B19：DSH 只读监控独立凭据；为空时 /api/dsh/status 全部 401 */
   dshReadonlyToken: string;
+  /** V1.1 M5-B12：慢查询日志阈值（毫秒，默认 200；0 表示全部记录） */
+  slowQueryLogMs: number;
   releasePublishedAt: string | null;
 }
 
@@ -151,5 +153,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     releaseTag: str(env, 'RELEASE_TAG', '') || null,
     releasePublishedAt: str(env, 'RELEASE_PUBLISHED_AT', '') || null,
     dshReadonlyToken: str(env, 'DSH_READONLY_TOKEN', ''),
+    slowQueryLogMs: int(env, 'SLOW_QUERY_LOG_MS', 200, 0, 60000),
   };
 }

@@ -12,7 +12,7 @@ import {
 import type { FastifyInstance } from 'fastify';
 import type { AppContext } from '../context';
 import { AppError } from '../errors';
-import { getActivity24h, getFeatureFlagStats, getSchemaVersion } from '../lib/dsh';
+import { getActivity24h, getFeatureFlagStats, getSchemaVersion, getV11Metrics, timedQuery } from '../lib/dsh';
 import { extractBearerToken } from '../lib/session';
 import { isFeatureEnabled } from '../services/features';
 
@@ -42,7 +42,15 @@ export function registerDshRoutes(app: FastifyInstance, ctx: AppContext): void {
       throw new AppError(401, ERROR_CODES.DSH_UNAUTHORIZED, 'DSH read-only credential is invalid');
     }
 
-    const [flag] = await ctx.db.select().from(featureFlags).where(eq(featureFlags.key, DSH_FLAG));
+    // 慢查询日志（M5-B12）：按 SLOW_QUERY_LOG_MS 阈值记录只读查询耗时，仅 query/durationMs/thresholdMs，无 PII/密钥
+    const slowLog = request.log;
+    const slowMs = ctx.config.slowQueryLogMs;
+    const [flag] = await timedQuery(
+      'dsh.flag_gate',
+      () => ctx.db.select().from(featureFlags).where(eq(featureFlags.key, DSH_FLAG)),
+      slowLog,
+      slowMs,
+    );
     if (!flag || !isFeatureEnabled(flag)) {
       throw new AppError(403, ERROR_CODES.DSH_DISABLED, 'DSH status is disabled');
     }
@@ -78,10 +86,11 @@ export function registerDshRoutes(app: FastifyInstance, ctx: AppContext): void {
         : configured
           ? 'standby'
           : 'disabled';
-      const [schemaVersion, flagStats, activity] = await Promise.all([
-        getSchemaVersion(ctx.db),
-        getFeatureFlagStats(ctx.db),
-        getActivity24h(ctx.db),
+      const [schemaVersion, flagStats, activity, v11] = await Promise.all([
+        timedQuery('dsh.schema_version', () => getSchemaVersion(ctx.db), slowLog, slowMs),
+        timedQuery('dsh.feature_flags', () => getFeatureFlagStats(ctx.db), slowLog, slowMs),
+        timedQuery('dsh.activity24h', () => getActivity24h(ctx.db), slowLog, slowMs),
+        timedQuery('dsh.v11_metrics', () => getV11Metrics(ctx.db), slowLog, slowMs),
       ]);
       const body: DshStatusResponse = {
         status: 'ok',
@@ -97,6 +106,7 @@ export function registerDshRoutes(app: FastifyInstance, ctx: AppContext): void {
         metrics: ctx.metrics.snapshot(),
         featureFlags: flagStats,
         activity24h: activity,
+        v11,
         telegram: { mode, connected, botUsername: config.botUsername },
         generatedAt,
       };

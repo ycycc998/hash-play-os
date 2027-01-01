@@ -444,6 +444,13 @@ export interface DshStatusMetrics {
   p95LatencyMs: number;
   error5xxCount: number;
 }
+/** V1.1 M5-B12：DSH 只读指标扩展（匿名聚合计数，字段白名单见 docs/API_SPEC.md） */
+export interface DshV11Metrics {
+  seasonsActive: number;
+  seasonClaims24h: number;
+  streakActiveUsers24h: number;
+  leaderboardOptInCount: number;
+}
 export interface DshStatusResponse {
   status: 'ok';
   version: string;
@@ -458,6 +465,7 @@ export interface DshStatusResponse {
   metrics: DshStatusMetrics;
   featureFlags: { total: number; enabled: number; pendingApproval: number };
   activity24h: { activeUsers: number; newUsers: number; gameRounds: number; openRiskAlerts: number };
+  v11: DshV11Metrics;
   telegram: { mode: string; connected: boolean; botUsername: string };
   generatedAt: string;
 }
