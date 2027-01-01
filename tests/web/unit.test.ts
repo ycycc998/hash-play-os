@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ERROR_CODES } from '@hash-play/shared-types';
-import i18n, { resources } from '@web/i18n';
+import i18n, { SUPPORTED_LANGUAGES } from '@web/i18n';
 import en from '@web/i18n/locales/en';
 import zh from '@web/i18n/locales/zh';
 import {
@@ -106,8 +106,11 @@ describe('i18n：中英双语 key 完整对齐', () => {
     }
   });
 
-  it('resources 只导出 zh 与 en 两种语言', () => {
-    expect(Object.keys(resources).sort()).toEqual(['en', 'zh']);
+  it('只支持 zh 与 en；en 语言包切换时按需加载', async () => {
+    expect([...SUPPORTED_LANGUAGES].sort()).toEqual(['en', 'zh']);
+    await i18n.changeLanguage('en');
+    expect(i18n.getResourceBundle('en', 'translation')).toEqual(en);
+    await i18n.changeLanguage('zh');
   });
 });
 

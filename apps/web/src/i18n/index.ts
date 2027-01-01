@@ -1,15 +1,23 @@
 import type { LanguageCode } from '@hash-play/shared-types';
-import i18n from 'i18next';
+import i18n, { type BackendModule } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { getTelegramUser } from '@web/lib/telegram';
-import en from './locales/en';
 import zh from './locales/zh';
 
 export const SUPPORTED_LANGUAGES: readonly LanguageCode[] = ['zh', 'en'];
-export const resources = {
-  zh: { translation: zh },
-  en: { translation: en },
-} as const;
+
+// M4-F12：zh 是默认语言兼 fallback，随主包下发；其它语言按需动态加载。
+const lazyLocales: BackendModule = {
+  type: 'backend',
+  init: () => {},
+  read: (lng, _namespace, callback) => {
+    if (lng !== 'en') return callback(null, {});
+    import('./locales/en').then(
+      (m) => callback(null, m.default),
+      (error: Error) => callback(error, false),
+    );
+  },
+};
 
 function languageFromCode(code: string | null | undefined): LanguageCode | null {
   if (!code) return null;
@@ -42,15 +50,20 @@ export function applyLanguage(code: LanguageCode): void {
   if (typeof document !== 'undefined') document.documentElement.lang = code === 'zh' ? 'zh-CN' : 'en';
 }
 
-if (!i18n.isInitialized) {
-  void i18n.use(initReactI18next).init({
-    resources,
-    lng: detectInitialLanguage(),
-    fallbackLng: 'zh',
-    supportedLngs: ['zh', 'en'],
-    interpolation: { escapeValue: false },
-    returnNull: false,
-  });
-}
+/** 首屏语言包就绪后 resolve；加载失败时回退 zh，不阻塞渲染。 */
+export const i18nReady: Promise<unknown> = i18n.isInitialized
+  ? Promise.resolve()
+  : i18n
+      .use(lazyLocales)
+      .use(initReactI18next)
+      .init({
+        resources: { zh: { translation: zh } },
+        partialBundledLanguages: true,
+        lng: detectInitialLanguage(),
+        fallbackLng: 'zh',
+        supportedLngs: [...SUPPORTED_LANGUAGES],
+        interpolation: { escapeValue: false },
+        returnNull: false,
+      });
 
 export default i18n;
