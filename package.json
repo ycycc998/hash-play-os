@@ -25,7 +25,8 @@
     "dev:sign": "node scripts/dev-sign.mjs",
     "screenshots": "node scripts/screenshots.mjs",
     "sessions:cleanup": "pnpm --filter @hash-play/api sessions:cleanup",
-    "perf:check": "tsx scripts/b22-load-check.ts"
+    "perf:check": "tsx scripts/b22-load-check.ts",
+    "quality-gate": "node scripts/quality-gate.mjs"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",
