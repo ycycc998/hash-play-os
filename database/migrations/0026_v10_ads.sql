@@ -15,6 +15,8 @@ CREATE TABLE IF NOT EXISTS ad_placements (
   CONSTRAINT ad_placements_daily_cap_chk CHECK (daily_cap BETWEEN 0 AND 100)
 );
 
+ALTER TABLE ad_placements ADD COLUMN IF NOT EXISTS updated_by uuid REFERENCES admins(id);
+
 CREATE TABLE IF NOT EXISTS ad_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES users(id),

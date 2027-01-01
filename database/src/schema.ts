@@ -302,6 +302,7 @@ export const adPlacements = pgTable('ad_placements', {
   enabled: boolean('enabled').notNull().default(false),
   config: jsonb('config_json').notNull().default(sql`'{}'::jsonb`),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
+  updatedBy: uuid('updated_by').references(() => admins.id),
 });
 export const adEvents = pgTable('ad_events', {
   id: uuid('id').primaryKey().defaultRandom(),

@@ -1064,6 +1064,7 @@ const en = {
     MEMBERSHIP_PLAN_UNAVAILABLE: 'This membership plan is not available',
     SUBSCRIPTION_DISABLED: 'Subscriptions are not available',
     AD_PLACEMENT_DISABLED: 'Ads are not available',
+    AD_DAILY_CAP_REACHED: 'Daily display limit reached',
     SUBSCRIPTION_SIGNATURE_INVALID: 'Invalid subscription signature',
     SUBSCRIPTION_INVALID_STATE: 'This subscription cannot change to that state',
     DSH_UNAUTHORIZED: 'DSH read-only credential is missing or invalid.',

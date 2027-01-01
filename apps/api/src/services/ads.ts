@@ -1,5 +1,5 @@
 import { and, asc, eq, sql } from 'drizzle-orm';
-import { adEvents, adPlacements, type Db } from '@hash-play/database';
+import { adEvents, adPlacements, admins, type Db } from '@hash-play/database';
 import {
   AD_FLAG,
   ERROR_CODES,
@@ -24,7 +24,7 @@ const disabled = () => new AppError(403, ERROR_CODES.AD_PLACEMENT_DISABLED, 'Ad 
 /** 当日零点（UTC+7 自然日），与任务/连签口径一致 */
 const dayStart = sql`(date_trunc('day', now() AT TIME ZONE 'Asia/Phnom_Penh') AT TIME ZONE 'Asia/Phnom_Penh')`;
 
-function placementView(row: Row): AdPlacement {
+function placementView(row: Row, updatedBy: string | null): AdPlacement {
   return {
     code: row.code,
     slotType: row.slotType as AdSlotType,
@@ -33,8 +33,12 @@ function placementView(row: Row): AdPlacement {
     enabled: row.enabled,
     config: row.config as AdPlacementConfig,
     updatedAt: row.updatedAt.toISOString(),
+    updatedBy,
   };
 }
+
+const withUpdater = (db: Db) =>
+  db.select({ row: adPlacements, updatedBy: admins.username }).from(adPlacements).leftJoin(admins, eq(admins.id, adPlacements.updatedBy));
 
 /** 用户端门禁：开关关闭或未审批统一 403 AD_PLACEMENT_DISABLED。 */
 export async function assertAdsEnabled(db: Db): Promise<void> {
@@ -84,45 +88,47 @@ export async function recordAdEvent(db: Db, userId: string, code: string, eventT
     await assertFeatureEnabled(scoped, AD_FLAG, true).catch(() => { throw disabled(); });
     if (!placement?.enabled) throw disabled();
     const { impressions, outcomes } = await todayCounts(scoped, userId, code);
-    const reason = eventType === 'impression'
-      ? impressions >= placement.dailyCap ? 'daily_cap' as const : null
-      : outcomes >= impressions ? 'no_impression' as const : null;
-    if (reason) return { accepted: false, reason };
+    if (eventType === 'impression' && impressions >= placement.dailyCap) {
+      throw new AppError(429, ERROR_CODES.AD_DAILY_CAP_REACHED, 'Daily cap reached for this placement');
+    }
+    if (eventType !== 'impression' && outcomes >= impressions) return { accepted: false, reason: 'no_impression' };
     await tx.insert(adEvents).values({ userId, placementCode: code, eventType });
     return { accepted: true, reason: null };
   });
 }
 
 export async function listPlacements(db: Db): Promise<AdminAdPlacementsResponse> {
-  const rows = await db.select().from(adPlacements).orderBy(asc(adPlacements.code));
-  return { items: rows.map(placementView) };
+  const rows = await withUpdater(db).orderBy(asc(adPlacements.code));
+  return { items: rows.map((r) => placementView(r.row, r.updatedBy)) };
 }
 
 const notFound = () => new AppError(404, ERROR_CODES.NOT_FOUND, 'Ad placement not found');
 
 export async function getPlacement(db: Db, code: string): Promise<{ placement: AdPlacement }> {
-  const [row] = await db.select().from(adPlacements).where(eq(adPlacements.code, code));
-  if (!row) throw notFound();
-  return { placement: placementView(row) };
+  const [found] = await withUpdater(db).where(eq(adPlacements.code, code));
+  if (!found) throw notFound();
+  return { placement: placementView(found.row, found.updatedBy) };
 }
 
 export async function updatePlacement(db: Db, admin: Actor, code: string, patch: UpdateAdPlacementRequest): Promise<{ placement: AdPlacement }> {
   return db.transaction(async (tx) => {
     const [before] = await tx.select().from(adPlacements).where(eq(adPlacements.code, code)).for('update');
     if (!before) throw notFound();
-    const [after] = await tx.update(adPlacements).set({ ...patch, updatedAt: new Date() }).where(eq(adPlacements.code, code)).returning();
+    const previous = await getPlacement(tx as unknown as Db, code);
+    await tx.update(adPlacements).set({ ...patch, updatedAt: new Date(), updatedBy: admin.id }).where(eq(adPlacements.code, code));
+    const next = await getPlacement(tx as unknown as Db, code);
     await writeAudit(tx, {
       actorType: 'admin', actorId: admin.id, actorLabel: admin.username, action: 'admin.ads.placement_updated',
-      targetType: 'ad_placement', targetId: code, meta: { before: placementView(before), after: placementView(after!) },
+      targetType: 'ad_placement', targetId: code, meta: { before: previous.placement, after: next.placement },
     });
-    return { placement: placementView(after!) };
+    return next;
   });
 }
 
-/** 一键关停：只会关闭，不会开启；不受 v10.ads 开关影响。 */
+/** 一键关停：只会关闭，不会开启。 */
 export async function disableAllPlacements(db: Db, admin: Actor): Promise<{ disabled: string[] }> {
   return db.transaction(async (tx) => {
-    const rows = await tx.update(adPlacements).set({ enabled: false, updatedAt: new Date() })
+    const rows = await tx.update(adPlacements).set({ enabled: false, updatedAt: new Date(), updatedBy: admin.id })
       .where(eq(adPlacements.enabled, true)).returning({ code: adPlacements.code });
     const codes = rows.map((r) => r.code).sort();
     await writeAudit(tx, {

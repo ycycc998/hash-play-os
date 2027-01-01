@@ -42,7 +42,7 @@ const updateBody = z
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, { message: 'At least one field is required' });
-const disableAllBody = z.object({ enabled: z.literal(false) }).strict();
+const killSwitchBody = z.object({}).strict();
 const eventBody = z.object({ placementCode: code, eventType: z.enum(AD_EVENT_TYPES) }).strict();
 const statsQuery = z.object({ days: z.coerce.number().int().min(1).max(AD_LIMITS.maxStatsDays).default(7) }).strict();
 
@@ -84,9 +84,8 @@ export function registerAdRoutes(
     const params = parseOrThrow(codeParams, req.params);
     return updatePlacement(db, getAuthAdmin(req).admin, params.code, parseOrThrow(updateBody, req.body));
   });
-  // 一键关停不挂开关门禁：只能关闭，开关关闭期间也应可清场
-  app.patch(API_PATHS.adminAdPlacements, { preHandler: [requireAdmin, superAdmin] }, async (req) => {
-    parseOrThrow(disableAllBody, req.body);
+  app.post(API_PATHS.adminAdKillSwitch, { preHandler: [requireAdmin, adsOn, superAdmin] }, async (req) => {
+    parseOrThrow(killSwitchBody, req.body ?? {});
     return disableAllPlacements(db, getAuthAdmin(req).admin);
   });
   app.get(API_PATHS.adminAdStats, read, async (req) => adStats(db, parseOrThrow(statsQuery, req.query).days));

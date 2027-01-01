@@ -87,6 +87,7 @@ export const ERROR_CODES = {
   MEMBERSHIP_PLAN_UNAVAILABLE: 'MEMBERSHIP_PLAN_UNAVAILABLE',
   SUBSCRIPTION_DISABLED: 'SUBSCRIPTION_DISABLED',
   AD_PLACEMENT_DISABLED: 'AD_PLACEMENT_DISABLED',
+  AD_DAILY_CAP_REACHED: 'AD_DAILY_CAP_REACHED',
   SUBSCRIPTION_SIGNATURE_INVALID: 'SUBSCRIPTION_SIGNATURE_INVALID',
   SUBSCRIPTION_INVALID_STATE: 'SUBSCRIPTION_INVALID_STATE',
   DSH_UNAUTHORIZED: 'DSH_UNAUTHORIZED',
@@ -287,6 +288,7 @@ export const API_PATHS = {
   adminAdPlacements: '/api/admin/ads/placements',
   adminAdPlacement: '/api/admin/ads/placements/:code',
   adminAdStats: '/api/admin/ads/stats',
+  adminAdKillSwitch: '/api/admin/ads/kill-switch',
   membershipMe: '/api/membership/me',
   adminMembershipPlans: '/api/admin/membership/plans',
   adminMembershipPlan: '/api/admin/membership/plans/:code',
@@ -2428,6 +2430,8 @@ export interface AdPlacementConfig { languages?: AdLanguage[]; disclaimer?: stri
 export interface AdPlacement {
   code: string; slotType: AdSlotType; provider: string; dailyCap: number; enabled: boolean;
   config: AdPlacementConfig; updatedAt: string;
+  /** 最后修改人的后台用户名；迁移种子未改过时为 null */
+  updatedBy: string | null;
 }
 export interface PublicAdPlacement {
   code: string; slotType: AdSlotType; dailyCap: number; remainingToday: number;
@@ -2436,11 +2440,10 @@ export interface PublicAdPlacement {
 }
 export interface AdsPlacementsResponse { items: PublicAdPlacement[] }
 export interface AdsEventRequest { placementCode: string; eventType: AdEventType }
-export interface AdsEventResponse { accepted: boolean; reason: 'daily_cap' | 'no_impression' | null }
+export interface AdsEventResponse { accepted: boolean; reason: 'no_impression' | null }
 export interface AdminAdPlacementsResponse { items: AdPlacement[] }
 export interface AdminAdPlacementResponse { placement: AdPlacement }
 export interface UpdateAdPlacementRequest { enabled?: boolean; dailyCap?: number; provider?: AdProvider; config?: AdPlacementConfig }
-export interface DisableAllAdPlacementsRequest { enabled: false }
 export interface DisableAllAdPlacementsResponse { disabled: string[] }
 export interface AdPlacementStats { code: string; impressions: number; completes: number; skips: number; uniqueUsers: number }
 export interface AdminAdStatsResponse { days: number; items: AdPlacementStats[] }

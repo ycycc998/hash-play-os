@@ -1064,6 +1064,7 @@ const zh = {
     MEMBERSHIP_PLAN_UNAVAILABLE: '该会员套餐不可用',
     SUBSCRIPTION_DISABLED: '订阅功能暂未开放',
     AD_PLACEMENT_DISABLED: '广告功能暂未开放',
+    AD_DAILY_CAP_REACHED: '已达到今日展示上限',
     SUBSCRIPTION_SIGNATURE_INVALID: '订阅回调签名无效',
     SUBSCRIPTION_INVALID_STATE: '订阅当前状态不允许该操作',
     DSH_UNAUTHORIZED: 'DSH 只读凭据无效或缺失',

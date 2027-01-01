@@ -71,7 +71,8 @@ describe('M4-B20 广告管理骨架（v10.ads）', () => {
 
     const burst = await Promise.all(Array.from({ length: 5 }, () => send('impression')));
     expect(burst.filter((r) => r.json().accepted)).toHaveLength(2);
-    expect((await send('impression')).json()).toEqual({ accepted: false, reason: 'daily_cap' });
+    const over = await send('impression');
+    expect([over.statusCode, over.json().code]).toEqual([429, 'AD_DAILY_CAP_REACHED']);
     expect((await placements())[0].remainingToday).toBe(0);
 
     expect((await send('complete')).json().accepted).toBe(true);
@@ -98,18 +99,18 @@ describe('M4-B20 广告管理骨架（v10.ads）', () => {
       expect((await call('GET', '/api/admin/ads/placements', admin)).statusCode).toBe(200);
       expect((await call('GET', '/api/admin/ads/stats', admin)).statusCode).toBe(200);
       expect((await patch('home_banner', { enabled: true })).json().code).toBe('ADMIN_FORBIDDEN');
-      expect((await call('PATCH', '/api/admin/ads/placements', admin, { enabled: false })).json().code).toBe('ADMIN_FORBIDDEN');
+      expect((await call('POST', '/api/admin/ads/kill-switch', admin)).json().code).toBe('ADMIN_FORBIDDEN');
     }
     expect(await audits('admin.ads.write_denied')).toHaveLength(4);
     expect(await audits('admin.ads.placement_updated')).toHaveLength(0);
   });
 
-  it('一键关停全部广告位并留审计；开关关闭期间也可执行', async () => {
+  it('一键关停全部广告位并留审计；开关关闭期间同样 403', async () => {
     await enableFlag();
     await patch('home_banner', { enabled: true, dailyCap: 5 });
     await patch('rewarded_slot', { enabled: true, dailyCap: 5 });
     expect(await audits('admin.ads.placement_updated')).toHaveLength(2);
-    const off = await call('PATCH', '/api/admin/ads/placements', admin, { enabled: false });
+    const off = await call('POST', '/api/admin/ads/kill-switch', admin);
     expect(off.json()).toEqual({ disabled: ['home_banner', 'rewarded_slot'] });
     expect(await placements()).toEqual([]);
     expect((await send('impression')).json().code).toBe('AD_PLACEMENT_DISABLED');
@@ -119,7 +120,7 @@ describe('M4-B20 广告管理骨架（v10.ads）', () => {
     await patch('home_banner', { enabled: true });
     expect((await call('PATCH', '/api/admin/features/v10.ads', admin, { enabled: false })).statusCode).toBe(200);
     expect((await call('GET', '/api/ads/placements', user.token)).statusCode).toBe(403);
-    expect((await call('PATCH', '/api/admin/ads/placements', admin, { enabled: false })).json()).toEqual({ disabled: ['home_banner'] });
+    expect((await call('POST', '/api/admin/ads/kill-switch', admin)).json().code).toBe('FEATURE_DISABLED');
   });
 
   it('参数校验：拒绝第三方 provider、链接/标签、越界值与多余字段', async () => {
@@ -130,7 +131,7 @@ describe('M4-B20 广告管理骨架（v10.ads）', () => {
     ]) {
       expect((await patch('home_banner', body)).statusCode, JSON.stringify(body)).toBe(400);
     }
-    expect((await call('PATCH', '/api/admin/ads/placements', admin, { enabled: true })).statusCode).toBe(400);
+    expect((await call('POST', '/api/admin/ads/kill-switch', admin, { enabled: true })).statusCode).toBe(400);
     expect((await patch('missing', { enabled: false })).statusCode).toBe(404);
     expect((await call('GET', '/api/admin/ads/placements/home_banner', admin)).json().placement).toMatchObject({ enabled: false, dailyCap: 0 });
     expect((await send('click')).statusCode).toBe(400);
