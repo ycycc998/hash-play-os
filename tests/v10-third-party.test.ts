@@ -904,4 +904,50 @@ describe('M4-B21 第三方游戏接入 API + 大厅合并（隔离内存 PGlite�
     expect(approved.statusCode).toBe(200);
     expect((await patch({ enabled: true })).json().app).toMatchObject({ enabled: true, originUrl: SECOND_ALLOWED_ORIGIN });
   });
+
+  it('ticket 与 launch 均按用户限流 30 次/分钟，超限 429', async () => {
+    const limited = await createTestApp({
+      THIRD_PARTY_ORIGIN_ALLOWLIST: ALLOWED_ORIGIN,
+      RATE_LIMIT_ENABLED: 'true',
+      RATE_LIMIT_MAX: '1000',
+      RATE_LIMIT_WINDOW_SECONDS: '60',
+    });
+    try {
+      const first = await loginTelegram(limited, { id: 960010, username: 'judy_tp' });
+      const second = await loginTelegram(limited, { id: 960011, username: 'mallory_tp' });
+      const [root] = await limited.bundle.db.select().from(admins);
+      await limited.bundle.db
+        .update(featureFlags)
+        .set({ enabled: true, approvedBy: root!.id, approvedAt: new Date(), updatedAt: new Date() })
+        .where(eq(featureFlags.key, THIRD_PARTY_FLAG));
+      await limited.bundle.db.insert(thirdPartyApps).values({
+        code: 'demo_game',
+        name: 'Demo',
+        nameKey: 'thirdParty.demo_game.name',
+        originUrl: ALLOWED_ORIGIN,
+        secretHash: sha256Hex('unused'),
+        enabled: true,
+        approvedBy: root!.id,
+        approvedAt: new Date(),
+      });
+      // 两个用户来自同一 IP：各自独立计数，说明键是用户而非 IP
+      for (const [method, action] of [
+        ['POST', 'ticket'],
+        ['GET', 'launch'],
+      ] as const) {
+        const hit = (token: string) =>
+          limited.bundle.app.inject({ method, url: `/api/third-party/apps/demo_game/${action}`, headers: authHeader(token) });
+        for (let i = 0; i < 30; i++) {
+          const res = await hit(first.token);
+          expect(res.statusCode, `${action} ${i + 1} ${res.body}`).toBe(200);
+        }
+        const over = await hit(first.token);
+        expect(over.statusCode, action).toBe(429);
+        expect(over.json().code).toBe('RATE_LIMITED');
+        expect((await hit(second.token)).statusCode, action).toBe(200);
+      }
+    } finally {
+      await limited.close();
+    }
+  });
 });

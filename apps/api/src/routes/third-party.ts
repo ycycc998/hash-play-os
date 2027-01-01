@@ -109,9 +109,12 @@ export function registerThirdPartyRoutes(
   };
 
   // ---------- 用户端 ----------
+  // 限流须在 requireUser 之后执行（默认 onRequest 阶段拿不到用户身份，会退化为按 IP）
+  const ticketRateLimit = { ...routeRateLimit('thirdPartyTicket', { byUser: true }), hook: 'preHandler' as const };
+
   app.post(
     API_PATHS.thirdPartyTicket,
-    { preHandler: [requireUser, requireThirdPartyFlag], config: { rateLimit: routeRateLimit('thirdPartyTicket', { byUser: true }) } },
+    { preHandler: [requireUser, requireThirdPartyFlag], config: { rateLimit: ticketRateLimit } },
     async (req, reply): Promise<ThirdPartyTicketResponse> => {
       reply.header('cache-control', 'no-store');
       const { code } = parseOrThrow(codeParams, req.params);
@@ -121,7 +124,7 @@ export function registerThirdPartyRoutes(
 
   app.get(
     API_PATHS.thirdPartyLaunch,
-    { preHandler: [requireUser, requireThirdPartyFlag] },
+    { preHandler: [requireUser, requireThirdPartyFlag], config: { rateLimit: ticketRateLimit } },
     async (req, reply): Promise<ThirdPartyLaunchResponse> => {
       reply.header('cache-control', 'no-store');
       const { code } = parseOrThrow(codeParams, req.params);
