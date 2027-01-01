@@ -1121,3 +1121,63 @@ RBAC：全部管理员（含 viewer）可读；写操作仅 `super_admin`/`opera
 4. 领取动作复用既有 `POST /api/tasks/daily_signin/claim`：开启 `v11.streak` 时响应新增 `streak: { currentStreak, cycleDay, bonusGranted, bonusHp, bonusXp }`（`granted` 仍只有基础 2/10；额外奖励已包含在 `points` 中）；`bonusGranted=true` 时在既有 toast 后补充展示额外奖励；断签后 `currentStreak` 回到 1 可提示「连签已重置」（如 `streak.reset`）。关闭 flag 时响应无 `streak` 字段，保持 V1.0 UI 不变。
 5. i18n 底座已加入 `seasons.*` / `streak.*` / `leaderboard.*` / `featured.*` / `collection.*` / `notifyPrefs.*`（zh/en 已对齐）与 11 个新错误码文案；可按需扩展 key，但需保持 zh/en 全量对齐并避开禁词表（提现/兑换现金/充值/下注/押注/赔率/奖金/返现/返佣/投注）。
 6. 后台（`/admin/seasons`，`v11.seasons`）：管理端接口已就绪（见上表），`AdminSeasonItem.tasks` 与 `stats` 为真实值；错误码 `SEASON_*` 已映射 admin `ERROR_MESSAGES`；`AUDIT_ACTION_LABELS` 已加入赛季审计动作。
+
+## V1.1 / M5 第二批后端（M5-B05–B07：真实榜单 + 隐私设置 + 今日精选，未部署，flag 默认关闭）
+
+> 规格：`docs/M5_SPEC.md` §4.3–§4.4；实现：`apps/api/src/services/leaderboard.ts`、`routes/leaderboard.ts`、`services/featured.ts`、`routes/featured.ts`、`services/games.ts`（`play` 内后置精选加分）。
+> 本批实现 **M5-B05 / M5-B06 / M5-B07**；无新增迁移（复用 `0021_v11_retention.sql` 的 `user_privacy_settings` 与索引 `point_ledger_user_currency_created_idx (user_id, currency, created_at)`），`packages/shared-types` 无改动（DTO / `API_PATHS` / 错误码已在 M5-B02 就绪）。
+> 全部受对应 `v11.*` flag 门禁（默认 `enabled=false`）；鉴权先于 flag 守卫：未登录 `401 UNAUTHORIZED`，flag 关 `403 FEATURE_DISABLED`。
+
+### 隐私设置接口（`v11.leaderboard`）
+
+| 方法与路径 | 请求 / 响应 | 说明 |
+| --- | --- | --- |
+| `GET /api/me/privacy` | `PrivacySettingsResponse = { leaderboardOptIn: boolean }`；`cache-control: no-store` | 无记录默认 `false`（不写入数据库） |
+| `PATCH /api/me/privacy` | body 严格 `{ leaderboardOptIn: boolean }` → `{ leaderboardOptIn }`；`no-store` | zod `.strict()`：缺失/非布尔/多余字段一律 `400 PRIVACY_UPDATE_INVALID`（非 `VALIDATION_ERROR`）。Upsert `user_privacy_settings` 与 `audit_logs` 同事务：`actorType='user'`、`actorId=<userId>`、`action='privacy_updated'`、`targetType='user_privacy'`、`targetId=<userId>`、`meta={ leaderboardOptIn }`（不含 telegramId/username 等敏感信息）。保存后清空榜单进程内缓存 → 即时生效 |
+
+### 榜单聚合接口（`v11.leaderboard`）
+
+| 方法与路径 | 请求 / 响应 | 说明 |
+| --- | --- | --- |
+| `GET /api/leaderboard?scope=friends\|team` | `LeaderboardResponse = { scope, periodStart, periodEnd, timezone: 'Asia/Phnom_Penh', items: LeaderboardItem[], me: { rank, score, optIn }, total }`；`no-store` | 需用户 token + flag；query `.strict()` 仅 `scope`；未知/缺失/重复/多余参数 → `400 LEADERBOARD_SCOPE_INVALID`。`LeaderboardItem = { rank, userId, displayName, score, isMe }`（`userId` 为内部 UUID，不含 telegramId / username） |
+
+口径：
+- **周期**：周榜，`Asia/Phnom_Penh`（UTC+7，无夏令时）周一 00:00 至下周一 00:00，半开区间 `[periodStart, periodEnd)`；`periodStart/periodEnd` 为 UTC ISO 8601（例：`2026-12-27T17:00:00.000Z` ~ `2027-01-03T17:00:00.000Z`）。
+- **分数**：本周内 `point_ledger` 中 `currency = 'XP' AND delta > 0 AND reason <> 'admin_adjust'` 的 `SUM(delta)`（无入账为 0）。
+- **范围**：`friends` = `invite_bindings.inviter_id = 我` 的受邀好友 + 我；`team` = 与我在同一 `team_members.team_id` 的成员 + 我（未入队时仅我本人，`items` 仅自己）。
+- **可见集合**：范围内 `user_privacy_settings.leaderboard_opt_in = true` 的用户 + 我本人（本人始终可见自己，未 opt-in 时 `me.optIn=false` 且仅出现在自己的结果中；未 opt-in 用户不进入排序集合，不影响他人名次）。
+- **排序 / 并列**：`score DESC` → 本周计入该分数的最早入账时间（`MIN(created_at)`）升序 → `userId`（uuid）升序；零分用户排在最后（同分按 `userId` 升序）。
+- **返回**：`items` 取排序后前 50 名（`rank` 1..N 连续）；`me = { rank, score, optIn }`，`me.rank` 即使在 50 名之外也给出真实名次；`total` 为可见集合真实人数（含本人）。
+- **展示名**：`nickname` 优先，否则 `firstName + lastName`（trim 连接），均无则固定 `玩家`；**不回退 username**。
+- **无奖励**：只读聚合，不发放/扣除任何 HP/XP/装饰，不写任何用户数据。
+- **缓存**：60s 进程内短缓存（key = `viewerId:scope:periodStart`），只缓存已计算结果；隐私 PATCH 成功时清空全部榜单缓存。
+
+### 今日精选接口（`v11.featured`）
+
+| 方法与路径 | 请求 / 响应 | 说明 |
+| --- | --- | --- |
+| `GET /api/featured/today` | `FeaturedTodayResponse = { date, gameCode: string \| null, bonusHp: 1, bonusXp: 2, completedToday: boolean }`；`no-store` | 需用户 token + flag。`date` 为 `Asia/Phnom_Penh` 自然日 `YYYY-MM-DD`。无可用玩法时 200 返回 `gameCode: null, completedToday: false`（不返回 `FEATURED_UNAVAILABLE`，前端整卡不渲染） |
+
+口径：
+- **确定性轮换**：`sha256("featured:<date>")` 取摘要首字节对可玩玩法数取模（`index = digest[0] % n`）。可玩玩法列表 = `GAME_CODES` 引擎白名单 ∩ `game_modules.enabled = true` ∩ 对应玩法开关生效（`hash-color`→`v04.hash_color`、`lucky-wheel`→`v04.lucky_wheel`、`hash-flip`→`v04.hash_flip`、`hash-racing`→`v10.games.racing`；旧三款只看模块开关，与大厅 `isGamePlayable` 一致），按 `game_modules.sort_order ASC, code ASC` 排序。同日所有实例一致，跨日自动切换。
+- **额外奖励**：当日首次完成精选玩法并结算的轮次，后置固定发放 `+1 HP / +2 XP`（`FEATURED_BONUS`）。在既有 `POST /api/games/:code/play` 事务内 `handleGameRoundCompletedTx` 之后调用 `applyFeaturedBonusTx`（`v11.featured` 开启且今日精选玩法 === 本次玩法）；幂等账本键 `featured:<date>:<uid>:HP|XP`（`reason='featured_bonus'`、`refType='featured'`、`refId=<date>`），依赖 `(user_id, idempotency_key)` 唯一约束 + 用户行锁，重复/并发仅发 1 次。
+- **不改既有语义**：不触碰 `game-engine`、roll/命中/承诺-揭示/复算、`game_complete` 奖励与每日 5 次上限（日限已满仍发精选后置奖励）；`play` 响应仍为 `{ round, nextCommitment }`（无新增字段）。
+- **`completedToday`**：以当前用户是否存在 `point_ledger.idempotency_key = featured:<date>:<uid>:HP` 判定；`gameCode: null` 时恒为 `false`。
+
+### 新增限流档位（`ROUTE_RATE_LIMITS`，`RATE_LIMIT_ENABLED=true` 时生效）
+
+- `leaderboard`：60 次/分钟（`GET /api/leaderboard`，按已认证用户）。
+- `mePrivacy`：30 次/分钟（`GET/PATCH /api/me/privacy`，按已认证用户）。
+- `GET /api/featured/today` 不新增档位（沿用全局限流）。
+
+### 新增审计动作
+
+- `privacy_updated`（actorType=`user`，meta 仅 `{ leaderboardOptIn }`）；无管理端动作。
+
+### Agent 02 交接要点（M5-F03 榜单页 / M5-F04 今日精选卡片）
+
+1. 开关：`useFeatureFlags()` 读取 `v11.leaderboard` / `v11.featured`；关闭时不渲染入口、不发业务请求（后端统一 `403 FEATURE_DISABLED`）。`GET /api/me/privacy` 同受 `v11.leaderboard` 门禁。
+2. 榜单页（`v11.leaderboard`）：`GET /api/leaderboard?scope=friends|team` 返回 `{ scope, periodStart, periodEnd, timezone, items, me, total }`；`items` 每项 `{ rank, userId, displayName, score, isMe }`（`displayName` 已按「昵称→姓名→玩家」脱敏，直接展示，不自行拼接 username/telegramId）。`items` 仅自己且 `me.optIn === false` 时展示隐私引导卡 + 开关（`PATCH /api/me/privacy` body 严格 `{ leaderboardOptIn: boolean }`，成功后重新拉取榜单，后端缓存已即时清空）；团队榜未入队时 `items` 仅自己、`total: 1`，展示「去团队挑战」引导。周期说明用 `periodStart/periodEnd`（UTC+7 展示）与「仅统计真实获得的 XP，不含管理员调整，不发放任何奖励」。错误码 `LEADERBOARD_SCOPE_INVALID` / `PRIVACY_UPDATE_INVALID`。
+3. 今日精选（`v11.featured`）：`GET /api/featured/today` 返回 `{ date, gameCode, bonusHp, bonusXp, completedToday }`；`gameCode === null` 时整卡不渲染（无假入口）；`completedToday === true` 显示已完成勾；卡片点击进入 `/games/:code`，玩法页逻辑不变；完成后刷新 `GET /api/featured/today` 或监听 `POINTS_CHANGED_EVENT`（精选奖励 +1 HP / +2 XP 已计入积分，`play` 响应无新增字段）。奖励展示用 `bonusHp/bonusXp`（固定 1 / 2）。
+4. 所有响应零 `telegramId` / 完整 `username`；i18n 复用 `leaderboard.*` / `featured.*` 既有 key（zh/en 已对齐），新增 key 须避开禁词表。
+

@@ -2,6 +2,26 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [Unreleased] — 2027-01-01 · M5 / V1.1 第二批后端：真实榜单 + 隐私设置 + 今日精选（M5-B05..B07，未部署，flag 默认关闭）
+
+### Added
+- 榜单聚合 API（受 `v11.leaderboard`）：`GET /api/leaderboard?scope=friends|team`（`apps/api/src/services/leaderboard.ts`、`routes/leaderboard.ts`）。周榜（`Asia/Phnom_Penh` 周一 00:00 切周）；分数 = 本周 `point_ledger` 中 `currency='XP' AND delta>0 AND reason<>'admin_adjust'` 的 `SUM(delta)`；`friends` = `invite_bindings.inviter_id=我` 的好友 + 我，`team` = 同队成员 + 我（未入队仅我）；可见集合 = 范围 ∩ opt-in ∪ 我（未 opt-in 用户不出现在他人结果，本人始终可见自己）；Top50 + `me.rank`（50 名外仍给名次）+ `total`；并列按本周计入分数的最早入账时间（`MIN(created_at)`）、再按 `userId` 升序；展示名 `nickname` → 名+姓 → `玩家`；响应零 `telegramId`/`username`；只读无任何奖励；未知/缺失/多余参数 400 `LEADERBOARD_SCOPE_INVALID`；60s 进程内短缓存（隐私变更整体清空）；`leaderboard` 限流 60/min（按用户）。
+- 隐私设置 API（受 `v11.leaderboard`）：`GET/PATCH /api/me/privacy`，`leaderboard_opt_in` 默认 `false`；PATCH body zod `.strict()` 仅 `{ leaderboardOptIn: boolean }`，非法/多余/缺失字段 400 `PRIVACY_UPDATE_INVALID`；同事务写 `user_privacy_settings` 与 `audit_logs`（`privacy_updated`，meta 仅 `{ leaderboardOptIn }`）；未登录 401；`mePrivacy` 限流 30/min（按用户）。
+- 今日精选 API（受 `v11.featured`）：`GET /api/featured/today` 返回 `{ date, gameCode, bonusHp: 1, bonusXp: 2, completedToday }`（`apps/api/src/services/featured.ts`、`routes/featured.ts`）。`sha256("featured:<date>")` 首字节对可玩玩法数取模确定性轮换（`GAME_CODES` ∩ `game_modules.enabled` ∩ 玩法 flag，按 `sort_order, code` 排序）；无可用玩法 200 `{ gameCode: null, completedToday: false }`；在 `games.play` 既有结算事务内、`handleGameRoundCompletedTx` 之后调用 `applyFeaturedBonusTx`，当日首次结算精选玩法后置固定 `+1 HP / +2 XP`（幂等键 `featured:<date>:<uid>:HP|XP`，reason `featured_bonus`，refType `featured`，refId date），重复/并发仅 1 次；不改 `game-engine`、`game_complete` 日限与 `play` 响应字段 `{ round, nextCommitment }`。
+- 测试：`tests/m5-leaderboard.test.ts`（10 项）、`tests/m5-featured.test.ts`（6 项）。
+
+### Changed
+- `apps/api/src/app.ts`：注册 `registerLeaderboardRoutes`、`registerFeaturedRoutes`。
+- `apps/api/src/lib/route-rate-limits.ts`：新增 `leaderboard`（60/min）、`mePrivacy`（30/min）。
+- `apps/api/src/services/games.ts`：`play` 结算事务内追加 `applyFeaturedBonusTx`（flag 默认关闭，不影响既有行为）。
+- 无新增迁移（复用 `0021_v11_retention.sql` 的 `user_privacy_settings` 与 `point_ledger_user_currency_created_idx`）、无 `packages/shared-types` 改动（M5-B02 已提供 DTO / `API_PATHS` / 错误码）。
+- 文档：`docs/TASKS.md`（M5-B05..B07 行）、`docs/API_SPEC.md`（M5 第二批接口/口径/Agent 02 交接）、`docs/DECISIONS.md`（D-73..D-75）、`docs/PROGRESS.md`。
+
+### Verification
+- 定向 `tests/m5-leaderboard.test.ts` + `tests/m5-featured.test.ts` → 2 文件 **16 passed**（10 + 6）；相关回归 9 文件 **90 passed**。
+- 全量 `pnpm_config_verify_deps_before_run=false pnpm test`：**77 文件 759 passed / 0 failed / 0 skipped**（含本批 16 项与另一 chat 并行未提交的前端测试）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0。
+- 仅内存 PGlite 验证；未触碰线上 4000 / `.env` / `.pglite` / `dist` / bot / 隧道 / 线上开关（23/23 保持）；未部署、未 push。
+
 ## [Unreleased] — 2027-01-01 · M5 / V1.1 第一批后端：免费赛季 + 7 日连签共用基础（M5-B01..B04，未部署，flag 默认关闭）
 
 ### Added
