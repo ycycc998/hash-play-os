@@ -2,6 +2,12 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [Deployed] — 2027-01-02 · M4-B21 / M4-F11（第三方部分）部署内测站
+
+### Notes
+- 经创始人批准部署到 `https://www.hashtoy.shop`：应用迁移 `0023_v10_third_party.sql`，重建 web/admin，`v10.third_party` 已批准并开启（30/30）。
+- `THIRD_PARTY_ORIGIN_ALLOWLIST` 未配置，暂无可接入的第三方应用。下方条目中的「未部署」为开发时状态。
+
 ## [1.1.0] — 2027-01-02 · 创始人批准 V1.1 内测上线（审批记录，无代码变更）
 
 ### Notes

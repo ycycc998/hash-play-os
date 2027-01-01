@@ -2,6 +2,18 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-02 02:01 · M4-B21 / M4-F11（第三方部分）部署内测站，开启 `v10.third_party`
+
+- 依据：创始人批准部署内测站 `https://www.hashtoy.shop` 并开启 `v10.third_party`。部署代码 `cb6af40`。
+- 备份：`.runtime/backups/pglite-pre-b21-20270102-0200.tar.gz`（6.4 MB，停 API 后打包）、`.runtime/backups/dist-pre-b21-20270102-0200.tar.gz`。
+- 构建：web `index-HOicCtvQ.js` / `index-Cg1w_XA5.css`；admin `index-Bv-anYuB.js` / `index-6Mz8d5W7.css`。
+- 迁移：API 启动自动应用 `0023_v10_third_party.sql`，`schemaVersion=0023_v10_third_party.sql`。
+- 开关：先 `approve`（200，复核已批准且仍关闭）再 `PATCH enabled=true`（200）；30/30 开启。
+- 验证：`/api/health` 200；`/api/status` telegram connected、database healthy、tests 889/889（读取既有测试摘要，本次未重跑）；公网 `/`、`/admin/` 200 且引用新哈希；`/api/admin/third-party-apps` 与 `/api/third-party/apps/:code/launch` 未登录 401；管理员列表 200（空）；本次启动后的 API 日志无 error；bot 与 cloudflared 未动。
+- 现状限制：`.env` 未配置 `THIRD_PARTY_ORIGIN_ALLOWLIST`（默认空=拒绝一切第三方 origin），目前无法创建第三方应用，大厅不会出现第三方卡片。
+- 未做：真机 / 浏览器人工走查；供应商安全/合规审核；Agent 03 独立验收；未 push。
+- 回滚注意：`.runtime/pre-b21-head.txt` 记录的 `cb6af40` 已含 B21 代码；回到 B21 之前的代码应使用 `329233a`，并配合上述数据库备份。
+
 ## 2027-01-02 · M4-F11（第三方部分）大厅第三方卡片、沙盒 iframe 与后台接入页（未部署）
 
 - 大厅：按 `provider` 分发（缺省视为 `builtin`，线上旧服务进程启动早于 B21 提交、不返回该字段，内置卡片照旧）；第三方卡片仅在 `v10.third_party` 开启时渲染；点击调 `launch` 后以 `sandbox="allow-scripts allow-same-origin"` + `referrerpolicy="no-referrer"` 打开；关闭后广播积分刷新，不上报结果。前端另外拒绝非 https 或与本站同源的 `originUrl`（同源会使该 sandbox 组合失效）。
