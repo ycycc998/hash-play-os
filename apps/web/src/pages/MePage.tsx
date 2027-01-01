@@ -11,6 +11,7 @@ import {
 } from '@hash-play/shared-types';
 import {
   Bell,
+  CalendarRange,
   Check,
   ChevronRight,
   Coins,
@@ -121,6 +122,7 @@ export function MePage() {
   const feedbackEnabled = flags.enabled('v05.feedback');
   const puzzlesEnabled = flags.enabled('v10.games.puzzle');
   const supportEnabled = flags.enabled('v10.support');
+  const seasonsEnabled = flags.enabled('v11.seasons');
 
   const [nickname, setNickname] = React.useState(user?.nickname ?? '');
   const [savingNickname, setSavingNickname] = React.useState(false);
@@ -452,6 +454,16 @@ export function MePage() {
             title={t('me.tasks')}
             desc={t('me.tasksDesc')}
           />
+          {seasonsEnabled && (
+            <MoreRow
+              to="/season"
+              testId="me-link-season"
+              tone="bg-grad-warm"
+              icon={<CalendarRange className="size-[18px]" aria-hidden="true" />}
+              title={t('seasons.title')}
+              desc={t('seasons.subtitle')}
+            />
+          )}
           {campaignsEnabled && (
             <MoreRow
               to="/campaigns"
