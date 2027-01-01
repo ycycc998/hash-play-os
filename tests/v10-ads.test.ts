@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { eq, sql } from 'drizzle-orm';
-import { adEvents, adPlacements, admins, auditLogs, featureFlags } from '@hash-play/database';
+import { adEvents, adPlacements, admins, auditLogs, featureFlags, userMemberships } from '@hash-play/database';
 import { authHeader, createTestApp, loginTelegram, TEST_ADMIN_PASSWORD, TEST_ADMIN_USERNAME, type TestContext } from './helpers';
 
 let ctx: TestContext;
@@ -184,5 +184,55 @@ describe('M4-B20 广告管理骨架（v10.ads）', () => {
     const over = await from('10.0.0.3', 'bogus');
     expect([over.statusCode, over.json().code]).toEqual([429, 'RATE_LIMITED']);
     expect(over.headers['retry-after']).toBeDefined();
+  });
+
+  it('adFree 会员不下发广告位；过期、取消、停用会员总开关后恢复；后台与统计不受影响', async () => {
+    await enableFlag();
+    await patch('home_banner', { enabled: true, dailyCap: 5 });
+    const plain = await loginTelegram(ctx, { id: 780021 });
+    const grant = async (code: string, perks: object, userId: string) => {
+      expect((await call('POST', '/api/admin/membership/plans', admin, { code, name: code, tier: 1, perks })).statusCode).toBe(201);
+      await call('PATCH', `/api/admin/membership/plans/${code}`, admin, { enabled: true });
+      const res = await call('POST', '/api/admin/membership/grants', admin, { userId, planCode: code, days: 30 });
+      expect(res.statusCode).toBe(201);
+      return res.json().membership.id as string;
+    };
+    const codes = async (token = user.token) => (await placements(token)).map((p: { code: string }) => p.code);
+    await call('POST', '/api/admin/features/v10.membership/approve', admin, {});
+    expect((await call('PATCH', '/api/admin/features/v10.membership', admin, { enabled: true })).statusCode).toBe(200);
+
+    const id = await grant('noads', { adFree: true }, user.userId);
+    await grant('other', { adFree: false, prioritySupport: true }, plain.userId);
+    expect(await codes()).toEqual([]);
+    expect(await codes(plain.token)).toEqual(['home_banner']);
+
+    // 套餐停用只阻止新授予，已授予的会员仍生效
+    await call('PATCH', '/api/admin/membership/plans/noads', admin, { enabled: false });
+    expect(await codes()).toEqual([]);
+    // 持有多个套餐时任一声明 adFree 即生效
+    await call('POST', '/api/admin/membership/grants', admin, { userId: user.userId, planCode: 'other', days: 30 });
+    expect(await codes()).toEqual([]);
+
+    expect((await call('GET', '/api/admin/ads/placements', admin)).json().items).toHaveLength(3);
+    expect((await patch('home_banner', { dailyCap: 6 })).statusCode).toBe(200);
+    expect((await stats()).impressions).toBe(0);
+
+    await ctx.bundle.db.update(userMemberships).set({ startsAt: sql`now() - interval '2 days'`, endsAt: sql`now() - interval '1 day'` }).where(eq(userMemberships.id, id));
+    expect(await codes()).toEqual(['home_banner']);
+    await ctx.bundle.db.update(userMemberships).set({ endsAt: sql`now() + interval '1 day'` }).where(eq(userMemberships.id, id));
+    expect(await codes()).toEqual([]);
+
+    await call('PATCH', '/api/admin/features/v10.membership', admin, { enabled: false });
+    expect(await codes()).toEqual(['home_banner']);
+    await call('PATCH', '/api/admin/features/v10.membership', admin, { enabled: true });
+    await call('POST', `/api/admin/membership/grants/${id}/cancel`, admin, {});
+    expect(await codes()).toEqual(['home_banner']);
+
+    // v10.ads 关闭时会员与非会员一律 403
+    await grant('noads2', { adFree: true }, user.userId);
+    await call('PATCH', '/api/admin/features/v10.ads', admin, { enabled: false });
+    for (const token of [user.token, plain.token]) {
+      expect((await call('GET', '/api/ads/placements', token)).json().code).toBe('AD_PLACEMENT_DISABLED');
+    }
   });
 });

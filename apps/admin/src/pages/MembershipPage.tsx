@@ -215,7 +215,7 @@ function MembershipInner({ subscriptionOn }: { subscriptionOn: boolean }) {
               {text('plan-slots', '额外外观槽位（尚未生效）', plan.slots, (slots) => setPlan({ ...plan, slots }))}
               {check('cosmetics', '专属头像框/徽章（在装饰管理中标记会员专属）')}
               {check('support', '客服优先（新工单标为高优先级）')}
-              {check('adFree', '无广告体验（当前没有广告，尚未生效）')}
+              {check('adFree', '无广告体验（不下发广告位）')}
               <Button type="submit" className="sm:col-span-2">创建套餐</Button>
             </form>
           )}

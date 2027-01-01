@@ -99,7 +99,7 @@ export async function membershipMe(db: Db, userId: string, now = new Date()): Pr
 export async function usersWithPerk(
   db: Db,
   userIds: string[],
-  perk: 'exclusiveCosmetics' | 'prioritySupport',
+  perk: 'exclusiveCosmetics' | 'prioritySupport' | 'adFree',
   now = new Date(),
 ): Promise<Set<string>> {
   if (userIds.length === 0 || !(await isFlagOn(db, MEMBERSHIP_FLAG))) return new Set();

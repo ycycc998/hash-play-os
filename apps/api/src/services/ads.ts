@@ -16,6 +16,7 @@ import {
 import { AppError } from '../errors';
 import { writeAudit } from '../lib/audit';
 import { assertFeatureEnabled, isFlagOn } from './features';
+import { usersWithPerk } from './membership';
 
 type Row = typeof adPlacements.$inferSelect;
 type Actor = { id: string; username: string };
@@ -56,8 +57,9 @@ async function todayCounts(db: Db, userId: string, code: string) {
   return row!;
 }
 
-/** 只下发已启用广告位的必要字段（不含 provider 等管理信息）。 */
+/** 只下发已启用广告位的必要字段（不含 provider 等管理信息）；有效 adFree 权益的会员不下发。 */
 export async function publicPlacements(db: Db, userId: string): Promise<AdsPlacementsResponse> {
+  if ((await usersWithPerk(db, [userId], 'adFree')).has(userId)) return { items: [] };
   const rows = await db.select().from(adPlacements).where(eq(adPlacements.enabled, true)).orderBy(asc(adPlacements.code));
   const items: AdsPlacementsResponse['items'] = [];
   for (const row of rows) {
