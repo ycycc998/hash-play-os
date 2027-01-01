@@ -30,6 +30,7 @@ import {
   type AdminPointsOverviewResponse,
   type AdminTaskDefinition,
   type ClaimTaskResponse,
+  type DailySigninStreakInfo,
   type Paginated,
   type PointCurrency,
   type PointLedgerItem,
@@ -40,6 +41,8 @@ import {
 } from '@hash-play/shared-types';
 import { AppError, mapDbError } from '../errors';
 import { writeAudit } from '../lib/audit';
+import { isFlagOn } from './features';
+import { STREAK_FLAG, advanceStreakOnDailySigninTx } from './streak';
 
 export interface AdminActor {
   id: string;
@@ -56,7 +59,7 @@ async function lockUser(tx: Db, userId: string): Promise<{ id: string; invitedBy
   return row ?? null;
 }
 
-async function ensurePointAccountTx(tx: Db, userId: string) {
+export async function ensurePointAccountTx(tx: Db, userId: string) {
   await tx.insert(pointAccounts).values({ userId, hpBalance: 0, xp: 0, level: 1 }).onConflictDoNothing();
   const [account] = await tx.select().from(pointAccounts).where(eq(pointAccounts.userId, userId));
   return account!;
@@ -154,7 +157,7 @@ export async function recordLedgerEntryTx(tx: Db, input: RecordLedgerInput) {
   return { inserted: true as const, entry: inserted[0]!, account: updated! };
 }
 
-async function getTodayEarned(db: Db, userId: string, now: Date) {
+export async function getTodayEarned(db: Db, userId: string, now: Date) {
   const dayStart = getDayStartUtc(now);
   const rows = await db
     .select({
@@ -174,7 +177,7 @@ async function getTodayEarned(db: Db, userId: string, now: Date) {
   return { hp, xp };
 }
 
-function buildPointsMe(hp: number, xp: number, todayEarned: { hp: number; xp: number }): PointsMeResponse {
+export function buildPointsMe(hp: number, xp: number, todayEarned: { hp: number; xp: number }): PointsMeResponse {
   const levelInfo = computeLevel(xp);
   return {
     hp,
@@ -429,6 +432,15 @@ export async function claimTask(
       account = res.account;
     }
 
+    // V1.1 M5-B04：v11.streak 开启时，在同事务内推进 7 日连签并在第 7 日额外发放固定奖励。
+    // 关闭时完全不写 user_streaks，响应与 V1.0 一致（不追加 streak 字段）。
+    let streakInfo: DailySigninStreakInfo | undefined;
+    if (def.code === 'daily_signin' && (await isFlagOn(txDb, STREAK_FLAG))) {
+      const advanced = await advanceStreakOnDailySigninTx(txDb, userId, now);
+      account = advanced.account;
+      streakInfo = advanced.streak;
+    }
+
     const todayEarned = await getTodayEarned(txDb, userId, now);
     const claimedCountToday = periodKey === todayKey ? 1 : Number(todayClaimCount ?? 0);
 
@@ -436,6 +448,7 @@ export async function claimTask(
       task: toTaskItem(def, periodKey, currentProgress, now, claimedCountToday),
       points: buildPointsMe(account.hpBalance, account.xp, todayEarned),
       granted: { hp: def.rewardHp, xp: def.rewardXp },
+      ...(streakInfo ? { streak: streakInfo } : {}),
     };
   });
 }

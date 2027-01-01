@@ -60,6 +60,12 @@ export function mapDbError(error: unknown): AppError | null {
     if (message.includes('user_stage_plays_idempotency_uq')) {
       return new AppError(409, ERROR_CODES.IDEMPOTENCY_CONFLICT, 'Duplicate stage idempotency key');
     }
+    if (message.includes('seasons_single_active_uq')) {
+      return new AppError(409, ERROR_CODES.SEASON_OVERLAP, 'Season overlaps an active season');
+    }
+    if (message.includes('seasons_code_uq')) {
+      return new AppError(409, ERROR_CODES.SEASON_ALREADY_EXISTS, 'Season code already exists');
+    }
   }
   if (message.includes('invite_self_not_allowed')) {
     return new AppError(409, ERROR_CODES.INVITE_SELF_NOT_ALLOWED, 'You cannot invite yourself');
@@ -102,6 +108,9 @@ export function mapDbError(error: unknown): AppError | null {
   }
   if (message.includes('user_stage_plays_immutable')) {
     return new AppError(409, ERROR_CODES.BAD_REQUEST, 'Stage plays are append-only');
+  }
+  if (message.includes('user_season_claims_immutable')) {
+    return new AppError(409, ERROR_CODES.BAD_REQUEST, 'Season claims are append-only');
   }
   if (message.includes('chest_loot_table_invalid')) {
     return new AppError(400, ERROR_CODES.VALIDATION_ERROR, 'Loot table probabilities must sum to exactly 100');

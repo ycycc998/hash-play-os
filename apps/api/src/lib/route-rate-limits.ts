@@ -14,6 +14,8 @@ export const ROUTE_RATE_LIMITS = {
   chestOpen: { max: 120, timeWindow: 60_000 },
   duelCreate: { max: 60, timeWindow: 60_000 },
   teamCreate: { max: 30, timeWindow: 60_000 },
+  /** V1.1 M5：赛季领取 60/min（按已认证用户） */
+  seasonClaim: { max: 60, timeWindow: 60_000 },
 } as const;
 
 export type RouteRateLimitTier = keyof typeof ROUTE_RATE_LIMITS;
