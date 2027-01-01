@@ -1,0 +1,447 @@
+{
+  "item": "A04",
+  "generatedAt": "2027-01-01T15:31:38.572Z",
+  "checks": [
+    {
+      "item": "shared",
+      "name": "健康检查 200",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关首页无赛季入口",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关首页无榜单入口",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关首页无连签胶囊",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关首页无精选卡片",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关首页零 M5 业务请求",
+      "pass": true,
+      "detail": "/,/telegram-web-app.js,/assets/index-Bl2iUvsE.js,/assets/index-BDKuxAJd.css,/api/auth/dev,/api/auth/telegram,/api/me,/assets/HomePage-C1o4dyy5.js,/assets/PointsPage-D-1f_JaW.js,/assets/animated-number-C3SE5GCm.js,/assets/chevron-right-CdYXO5en.js,/assets/coins-BWcp4AXi.js,/assets/list-checks-BXIwDQyn.js,/assets/sparkles-C6qVLGLP.js,/assets/user-plus-URO3nVAs.js,/assets/PageHeader-CukuWCFG.js,/assets/badge-BTtIKC_T.js,/assets/points-Cj4CaW6N.js,/assets/chart-column-67Vnqpkg.js,/assets/CopyButton-D061F6f1.js,/assets/trophy-GETDwXVU.js,/assets/Avatar-CBeVxdAg.js,/assets/FeaturedTodayCard-C4WbNwrX.js,/assets/flag-ATdcgzvt.js,/assets/gift-HfKYGZUr.js,/assets/dialog-DGMyrzR_.js,/assets/dist-BDHUbcjP.js,/assets/QrImage-DF_LGIWU.js,/assets/skeleton-DI-dUWRn.js,/assets/check-BXw2KIdG.js,/assets/clock-m8fbScUu.js,/assets/v11-DWiHjeRL.js,/api/notifications,/api/features,/api/points/me,/api/invite/qr.png,/api/me"
+    },
+    {
+      "item": "shared",
+      "name": "flag 关「我的」无赛季/榜单/收藏入口与通知分类开关",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关大厅无精选卡片",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关直链 /season 显示未开放说明",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关直链 /leaderboard 显示未开放说明",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关直链 /collection 显示未开放说明",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关直链全程零 M5 业务请求",
+      "pass": true,
+      "detail": "/,/telegram-web-app.js,/assets/index-Bl2iUvsE.js,/assets/index-BDKuxAJd.css,/api/auth/dev,/api/auth/telegram,/api/me,/assets/HomePage-C1o4dyy5.js,/assets/PointsPage-D-1f_JaW.js,/assets/animated-number-C3SE5GCm.js,/assets/chevron-right-CdYXO5en.js,/assets/coins-BWcp4AXi.js,/assets/list-checks-BXIwDQyn.js,/assets/sparkles-C6qVLGLP.js,/assets/user-plus-URO3nVAs.js,/assets/PageHeader-CukuWCFG.js,/assets/badge-BTtIKC_T.js,/assets/points-Cj4CaW6N.js,/assets/chart-column-67Vnqpkg.js,/assets/CopyButton-D061F6f1.js,/assets/trophy-GETDwXVU.js,/assets/Avatar-CBeVxdAg.js,/assets/FeaturedTodayCard-C4WbNwrX.js,/assets/flag-ATdcgzvt.js,/assets/gift-HfKYGZUr.js,/assets/dialog-DGMyrzR_.js,/assets/dist-BDHUbcjP.js,/assets/QrImage-DF_LGIWU.js,/assets/skeleton-DI-dUWRn.js,/assets/check-BXw2KIdG.js,/assets/clock-m8fbScUu.js,/assets/v11-DWiHjeRL.js,/api/notifications,/api/features,/api/points/me,/api/invite/qr.png,/api/me,/me,/telegram-web-app.js,/assets/index-Bl2iUvsE.js,/assets/index-BDKuxAJd.css,/api/auth/dev,/api/me,/assets/MePage-mbZG61G_.js,/assets/chart-column-67Vnqpkg.js,/assets/calendar-range-BBy7QsEv.js,/assets/check-BXw2KIdG.js,/assets/chevron-right-CdYXO5en.js,/assets/coins-BWcp4AXi.js,/assets/gift-HfKYGZUr.js,/assets/list-checks-BXIwDQyn.js,/assets/log-out-BluoMVBB.js,/assets/megaphone-BLKFw-yA.js,/assets/message-square-CfpOXi0p.js,/assets/puzzle-Qj-80J0U.js,/assets/trophy-GETDwXVU.js,/assets/Avatar-CBeVxdAg.js,/assets/CosmeticIcon-Bgx5p6yJ.js,/assets/skeleton-DI-dUWRn.js,/assets/switch-DPruLRsn.js,/assets/dist-BDHUbcjP.js,/assets/PageHeader-CukuWCFG.js,/assets/dialog-DGMyrzR_.js,/api/notifications,/api/features,/games,/telegram-web-app.js,/assets/index-Bl2iUvsE.js,/assets/index-BDKuxAJd.css,/api/auth/dev,/api/me,/assets/GamesPage--oLFYJ6j.js,/assets/chevron-right-CdYXO5en.js,/assets/gift-HfKYGZUr.js,/assets/lock-DkXEFC6d.js,/assets/swords-D5zHZXRI.js,/assets/badge-BTtIKC_T.js,/assets/CopyButton-D061F6f1.js,/assets/FeaturedTodayCard-C4WbNwrX.js,/assets/sparkles-C6qVLGLP.js,/assets/coins-BWcp4AXi.js,/assets/flag-ATdcgzvt.js,/assets/points-Cj4CaW6N.js,/api/notifications,/api/features,/api/games,/season,/telegram-web-app.js,/assets/index-Bl2iUvsE.js,/assets/index-BDKuxAJd.css,/api/auth/dev,/api/me,/assets/SeasonPage-Cn_w5bCU.js,/assets/animated-number-C3SE5GCm.js,/assets/calendar-range-BBy7QsEv.js,/assets/gift-HfKYGZUr.js,/assets/puzzle-Qj-80J0U.js,/assets/swords-D5zHZXRI.js,/assets/trophy-GETDwXVU.js,/assets/PageHeader-CukuWCFG.js,/assets/badge-BTtIKC_T.js,/assets/skeleton-DI-dUWRn.js,/assets/points-Cj4CaW6N.js,/assets/v11-DWiHjeRL.js,/api/notifications,/api/features,/leaderboard,/telegram-web-app.js,/assets/index-Bl2iUvsE.js,/assets/index-BDKuxAJd.css,/api/auth/dev,/api/me,/assets/LeaderboardPage-BCUHSD0Y.js,/assets/chart-column-67Vnqpkg.js,/assets/calendar-range-BBy7QsEv.js,/assets/trophy-GETDwXVU.js,/assets/user-plus-URO3nVAs.js,/assets/PageHeader-CukuWCFG.js,/assets/badge-BTtIKC_T.js,/assets/skeleton-DI-dUWRn.js,/assets/switch-DPruLRsn.js,/assets/dist-BDHUbcjP.js,/assets/v11-DWiHjeRL.js,/api/notifications,/api/features,/collection,/telegram-web-app.js,/assets/index-Bl2iUvsE.js,/assets/index-BDKuxAJd.css,/api/auth/dev,/api/me,/assets/CollectionPage-Bg7tj4bg.js,/assets/calendar-range-BBy7QsEv.js,/assets/flag-ATdcgzvt.js,/assets/sparkles-C6qVLGLP.js,/assets/trophy-GETDwXVU.js,/assets/CosmeticIcon-Bgx5p6yJ.js,/assets/PageHeader-CukuWCFG.js,/assets/badge-BTtIKC_T.js,/assets/skeleton-DI-dUWRn.js,/assets/v11-DWiHjeRL.js,/api/notifications,/api/features"
+    },
+    {
+      "item": "shared",
+      "name": "flag 关 /collection：无横向溢出（delta=0）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关 /collection：可见文本无中文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关 /collection：可见文本无英文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关 /collection：正文对比度 ≥4.5（16.63）",
+      "pass": true,
+      "detail": "rgb(18, 20, 43) on rgb(244, 245, 251)"
+    },
+    {
+      "item": "shared",
+      "name": "flag 关 /collection：辅助文案对比度 ≥4.5（6.2）",
+      "pass": true,
+      "detail": "rgb(90, 96, 122) on rgb(255, 255, 255)"
+    },
+    {
+      "item": "shared",
+      "name": "flag 关 web：console error 0（）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关 web：无意外失败请求（404 /api/auth/dev | 404 /api/auth/dev | 404 /api/auth/dev | 404 /api/auth/dev | 404 /api/auth/dev | 404 /api/auth/dev）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "准备：alice 默认未开启榜单展示",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "隐私即时生效前置：alice 未 opt-in 时，队友 bob 的团队榜不含 alice（仅 bob）",
+      "pass": true,
+      "detail": "[\"141fed5b-e9cf-46fe-94ef-b80b9732252a\"]"
+    },
+    {
+      "item": "A04",
+      "name": "通知设置渲染 4 个分类开关",
+      "pass": true,
+      "detail": "actual=4"
+    },
+    {
+      "item": "A04",
+      "name": "系统类开关置灰不可关且显示锁定说明",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "我的页面收藏入口 → /collection",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "关闭任务分类 → PATCH 持久化 taskEnabled=false（systemEnabled 仍 true）",
+      "pass": true,
+      "detail": "{\"taskEnabled\":false,\"socialEnabled\":true,\"seasonEnabled\":true,\"systemEnabled\":true}"
+    },
+    {
+      "item": "A04",
+      "name": "浅色 /me 通知设置：无横向溢出（delta=0）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "浅色 /me 通知设置：可见文本无中文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "浅色 /me 通知设置：可见文本无英文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "浅色 /me 通知设置：正文对比度 ≥4.5（16.63）",
+      "pass": true,
+      "detail": "rgb(18, 20, 43) on rgb(244, 245, 251)"
+    },
+    {
+      "item": "A04",
+      "name": "浅色 /me 通知设置：辅助文案对比度 ≥4.5（5.7）",
+      "pass": true,
+      "detail": "rgb(90, 96, 122) on rgb(245, 245, 246)"
+    },
+    {
+      "item": "A04",
+      "name": "收藏页四组计数与 API 真实值一致（成就/装饰/闯关/赛季）",
+      "pass": true,
+      "detail": "{\"a\":{\"unlockedCount\":1,\"totalCount\":7,\"items\":[{\"code\":\"first_round\",\"nameKey\":\"achievements.first_round.name\",\"unlocked\":true,\"unlockedAt\":\"2027-01-01T15:31:11.732Z\"},{\"code\":\"rounds_10\",\"nameKey\":\"achievements.rounds_10.name\",\"unlocked\":false,\"unlockedAt\":null},{\"code\":\"rounds_50\",\"nameKey\":\"achievements.rounds_50.name\",\"unlocked\":false,\"unlockedAt\":null},{\"code\":\"invite_1\",\"nameKey\":\"achievements.invite_1.name\",\"unlocked\":false,\"unlockedAt\":null},{\"code\":\"level_2\",\"nameKey\":\"achievements.level_2.name\",\"unlocked\":false,\"unlockedAt\":null},{\"code\":\"hp_100\",\"nameKey\":\"achievements.hp_100.name\",\"unlocked\":false,\"unlockedAt\":null},{\"code\":\"explorer_3\",\"nameKey\":\"achievements.explorer_3.name\",\"unlocked\":false,\"unlockedAt\":null}]},\"c\":{\"ownedCount\":1,\"totalCount\":14,\"items\":[{\"code\":\"avatar_default\",\"type\":\"avatar\",\"nameKey\":\"cosmetics.avatar_default.name\",\"assetKey\":\"avatar_default\",\"owned\":false},{\"code\":\"avatar_nova\",\"type\":\"avatar\",\"nameKey\":\"cosmetics.avatar_nova.name\",\"assetKey\":\"avatar_nova\",\"owned\":false},{\"code\":\"avatar_pixel\",\"type\":\"avatar\",\"nameKey\":\"cosmetics.avatar_pixel.name\",\"assetKey\":\"avatar_pixel\",\"owned\":false},{\"code\":\"avatar_leaf\",\"type\":\"avatar\",\"nameKey\":\"cosmetics.avatar_leaf.name\",\"assetKey\":\"avatar_leaf\",\"owned\":false},{\"code\":\"frame_bronze\",\"type\":\"frame\",\"nameKey\":\"cosmetics.frame_bronze.name\",\"assetKey\":\"frame_bronze\",\"owned\":false},{\"code\":\"frame_silver\",\"type\":\"frame\",\"nameKey\":\"cosmetics.frame_silver.name\",\"assetKey\":\"frame_silver\",\"owned\":false},{\"code\":\"frame_gold\",\"type\":\"frame\",\"nameKey\":\"cosmetics.frame_gold.name\",\"assetKey\":\"frame_gold\",\"owned\":false},{\"code\":\"frame_neon\",\"type\":\"frame\",\"nameKey\":\"cosmetics.frame_neon.name\",\"assetKey\":\"frame_neon\",\"owned\":false},{\"code\":\"badge_first_challenge\",\"type\":\"badge\",\"nameKey\":\"cosmetics.badge_first_challenge.name\",\"assetKey\":\"badge_first_challenge\",\"owned\":true},{\"code\":\"badge_veteran\",\"type\":\"badge\",\"nameKey\":\"cosmetics.badge_veteran.name\",\"assetKey\":\"badge_veteran\",\"owned\":false},{\"code\":\"badge_inviter\",\"type\":\"badge\",\"nameKey\":\"cosmetics.badge_inviter.name\",\"assetKey\":\"badge_inviter\",\"owned\":false},{\"code\":\"badge_level2\",\"type\":\"badge\",\"nameKey\":\"cosmetics.badge_level2.name\",\"assetKey\":\"badge_level2\",\"owned\":false},{\"code\":\"badge_hp100\",\"type\":\"badge\",\"nameKey\":\"cosmetics.badge_hp100.name\",\"assetKey\":\"badge_hp100\",\"owned\":false},{\"code\":\"badge_collector\",\"type\":\"badge\",\"nameKey\":\"cosmetics.badge_collector.name\",\"assetKey\":\"badge_collector\",\"owned\":false}]},\"s\":{\"clearedCount\":0,\"totalCount\":5},\"se\":{\"claimedTaskCount\":1}}"
+    },
+    {
+      "item": "A04",
+      "name": "收藏页只读说明且无交易/赠送/领取入口",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "浅色 /collection：无横向溢出（delta=0）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "浅色 /collection：可见文本无中文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "浅色 /collection：可见文本无英文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "浅色 /collection：正文对比度 ≥4.5（16.63）",
+      "pass": true,
+      "detail": "rgb(18, 20, 43) on rgb(244, 245, 251)"
+    },
+    {
+      "item": "A04",
+      "name": "浅色 /collection：辅助文案对比度 ≥4.5（5.7）",
+      "pass": true,
+      "detail": "rgb(90, 96, 122) on rgb(244, 245, 251)"
+    },
+    {
+      "item": "A04",
+      "name": "alice 浅色全流程：console error 0（）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "alice 浅色全流程：无意外失败请求（404 /api/auth/dev | 404 /api/auth/dev | 404 /api/auth/dev | 404 /api/auth/dev | 404 /api/auth/dev | 404 /api/auth/dev）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "深色上下文 html.dark 生效",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "英文 /collection：My collection / 只读无交易入口",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "深色英文 /collection：无横向溢出（delta=0）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "深色英文 /collection：可见文本无中文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "深色英文 /collection：可见文本无英文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "深色英文 /collection：正文对比度 ≥4.5（18.2）",
+      "pass": true,
+      "detail": "rgb(242, 244, 255) on rgb(7, 8, 18)"
+    },
+    {
+      "item": "A04",
+      "name": "深色英文 /collection：辅助文案对比度 ≥4.5（8.6）",
+      "pass": true,
+      "detail": "rgb(164, 169, 196) on rgb(7, 8, 18)"
+    },
+    {
+      "item": "A04",
+      "name": "英文 /me：Notification settings / 4 开关 / 系统不可关说明",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "深色英文 /me：无横向溢出（delta=0）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "深色英文 /me：可见文本无中文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "深色英文 /me：可见文本无英文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "深色英文 /me：正文对比度 ≥4.5（18.2）",
+      "pass": true,
+      "detail": "rgb(242, 244, 255) on rgb(7, 8, 18)"
+    },
+    {
+      "item": "A04",
+      "name": "深色英文 /me：辅助文案对比度 ≥4.5（7）",
+      "pass": true,
+      "detail": "rgb(164, 169, 196) on rgb(30, 32, 42)"
+    },
+    {
+      "item": "A04",
+      "name": "english 深色全路由：console error 0（）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "english 深色全路由：无意外失败请求（404 /api/auth/dev | 404 /api/auth/dev | 404 /api/auth/dev | 404 /api/auth/dev | 404 /api/auth/dev | 404 /api/auth/dev）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "后台 /admin/seasons light 行展示真实赛季与统计",
+      "pass": true,
+      "detail": "免费赛季 S1 v11_s1_free \t进行中\t 2027-01-01 21:31 2027-01-15 21:31 \t7\t 参与 1 人 · 领取 1 次 +3 HP · +6 XP \t 结束赛季"
+    },
+    {
+      "item": "A04",
+      "name": "后台 /admin/seasons light 1440 无溢出（delta=0）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "后台 /admin/seasons light 无中文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "后台 /admin/factory light 1440 无溢出（delta=0）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "后台 /admin/factory light 无中文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "admin light：console error 0（）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "admin light：无意外失败请求（）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "后台 /admin/seasons dark 行展示真实赛季与统计",
+      "pass": true,
+      "detail": "免费赛季 S1 v11_s1_free \t进行中\t 2027-01-01 21:31 2027-01-15 21:31 \t7\t 参与 1 人 · 领取 1 次 +3 HP · +6 XP \t 结束赛季"
+    },
+    {
+      "item": "A04",
+      "name": "后台 /admin/seasons dark 1440 无溢出（delta=0）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "后台 /admin/seasons dark 无中文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "后台 /admin/factory dark 1440 无溢出（delta=0）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "后台 /admin/factory dark 无中文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "admin dark：console error 0（）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "admin dark：无意外失败请求（）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "后台赛季名 XSS：纯文本显示、无注入 img/script 执行",
+      "pass": true,
+      "detail": "{\"flag\":null,\"imgs\":0,\"text\":true}"
+    },
+    {
+      "item": "A04",
+      "name": "admin XSS 页：console error 0（）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "admin XSS 页：无意外失败请求（）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A04",
+      "name": "榜单昵称 XSS：React 纯文本转义、无 img[src=x]/脚本执行",
+      "pass": true,
+      "detail": "{\"flag\":null,\"imgs\":0,\"text\":true}"
+    },
+    {
+      "item": "A04",
+      "name": "XSS 页面无 alert 弹窗",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "passed": 73,
+  "failed": 0,
+  "ok": true
+}

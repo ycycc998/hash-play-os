@@ -2,6 +2,24 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [Unreleased] — 2027-01-01 · M5-A01..A05 独立验收报告、V1.1 上线申请书与验收证据（未部署）
+
+### Fixed
+- `apps/web/src/components/NotificationPrefsSection.tsx`（独立提交 `704da6c`，1 行）：加载骨架态 `data-testid` 由 `notify-prefs` 改为 `notify-prefs-loading`（数据/错误态保持 `notify-prefs`），消除 `tests/web/v11-notify-prefs.test.tsx` 在高 CPU 争用下“先命中加载态再断言 5 个开关”的竞态；用户可见文案/布局/交互/接口不变；未修改任何测试。修复后全量 `pnpm test` 845/845、质量门禁 6/6 PASS。
+
+### Added
+- `docs/M5_ACCEPTANCE.md`：M5-A01..A05 逐项独立验收结论（A01–A05 全部 PASS，附 1 项环境性观察 R-27）、隔离/红线、真实命令与数字、证据索引、缺陷/观察项与收尾核对。
+- `docs/V11_LAUNCH_APPLICATION.md`：呈创始人的 V1.1 一页上线申请书（做了什么、测试数字、开启方式：6 个 `v11.*` flag + 迁移 `0021`/`0022`、已知风险、待批准事项、回滚方案：关闭全部 `v11.*` 即回 V1.0 行为、迁移只加表不改旧表）。
+- `docs/evidence/m5-a01/`～`docs/evidence/m5-a05/`：独立验收证据（双库迁移幂等 JSON、隔离 4010 HTTP 结果、真实 Chrome 390×844 浅/深色与后台 1440 截图、禁词/隐私扫描、DSH v11 复核与各 `verification.md`）。
+- `docs/TASKS.md` 新增 Agent 03 × M5-A01..A05 行（状态 PASS + 真实数字与证据）；`docs/RISKS.md` 追加 M5 观察项 R-26/R-27/R-28 与 R-25 的 V1.1 flag 说明。
+
+### Verification
+- 全量 `pnpm_config_verify_deps_before_run=false pnpm test` → **88 文件 845 passed / 0 failed / 0 skipped**（171.90s，退出 0）；`pnpm typecheck` 退出 0；web/admin 临时构建到 `/tmp/hash-m5a-{web,admin}-dist` 退出 0。
+- 独立验收（均隔离 4010 + 独立 PGlite + `/tmp` 构建；PG17 用 `/tmp` 原生 17.12 实例）：M5-A01 PGlite **18/18** + PG17 **18/18** + HTTP **45/45**；M5-A02 HTTP **83/83** + 浏览器视图 **67/67**；M5-A03 HTTP **47/47** + 浏览器视图 **68/68**；M5-A04 HTTP **68/68** + 浏览器视图 **73/73**；浏览器汇总 **166/166**；M5-B12 DSH **10/10**。
+- 质量门禁 `node scripts/quality-gate.mjs`：修复前 3 次实跑 **5/6 PASS**（typecheck/build 线上 dist 哈希未变/banned/migrate/browser 全 PASS；`test` 暴露 `v11-notify-prefs.test.tsx:178` 竞态并偶发 `web-app.test.tsx:455` 1s findBy / `static-hosting` 30s hook 超时）→ 最小修复 `704da6c` 后 **6/6 PASS（138.2s，退出 0；test 88 文件 845 passed / 0 failed / 0 skipped，106.7s）**；修复后全量 `pnpm test` 845 passed（108.44s）、`pnpm typecheck` 退出 0、独立浏览器最终 HEAD 重跑 **166/166 PASS**；剩余极端负载观察 R-27。
+- 禁词/隐私扫描：`apps/web/src`、`apps/admin/src` 中文 10 禁词 0 命中；`apps/api/src` 仅 `team-challenges.ts:45` 内部黑名单常量行；M5 响应零 `telegramId/username/serverSeed`。
+- 未触碰线上 4000 / `.env` / `.pglite` / `dist` / bot / 隧道 / 线上开关；未部署、未开启任何 `v11.*`、未执行 M5-OPS02、未 push。
+
 ## [Unreleased] — 2027-01-01 · M5-B12 DSH 只读指标扩展 + M5-OPS01 质量门禁一键脚本（未部署）
 
 ### Added

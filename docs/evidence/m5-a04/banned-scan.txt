@@ -1,0 +1,28 @@
+=== M5-A02/A04 banned-word scan (2027-01-01, 独立重跑) ===
+pattern: 提现|兑换现金|充值|下注|押注|赔率|奖金|返现|返佣|投注
+
+--- apps/web/src (期望 0 命中) ---
+0 matches
+
+--- apps/admin/src (期望 0 命中) ---
+0 matches
+
+--- apps/api/src (仅内部敏感词黑名单常量定义行) ---
+apps/api/src/services/team-challenges.ts:45:  '赌', '博彩', '下注', '赔率', '返佣', '提现', '充值', '现金', '代充',
+
+--- 英文禁词 (web/admin src, 词边界 odds|bet|betting|wager|stake|deposit|withdraw|prize|jackpot|bonus) ---
+apps/web/src/components/StreakCapsule.tsx:274:            data-testid="streak-bonus-note"
+apps/web/src/components/StreakCapsule.tsx:278:            {t('streak.bonus', { hp: STREAK_BONUS.hp, xp: STREAK_BONUS.xp })}
+apps/web/src/i18n/locales/en.ts:1146:    bonus: 'Day 7 extra +{{hp}} HP · +{{xp}} XP',
+apps/web/src/i18n/locales/zh.ts:1146:    bonus: '第 7 日额外 +{{hp}} HP · +{{xp}} XP',
+
+--- M5 后端服务/路由敏感字段扫描 (telegramId|telegram_id|username 返回面) ---
+apps/api/src/services/seasons.ts:598:        actorLabel: input.admin.username,
+apps/api/src/services/seasons.ts:669:      actorLabel: input.admin.username,
+apps/api/src/services/seasons.ts:741:        actorLabel: input.admin.username,
+apps/api/src/services/seasons.ts:785:      actorLabel: input.admin.username,
+apps/api/src/services/leaderboard.ts:15: * 未 opt-in 用户不出现在他人结果中（本人始终可见自己）；响应不含 telegramId / username。
+apps/api/src/services/leaderboard.ts:50: * 故意不回退 username：响应零 telegramId / 完整 username。
+apps/api/src/services/leaderboard.ts:98:    // 审计仅记录开关值，不含任何敏感信息（无 telegramId / username / IP 之外的 PII）
+apps/api/src/services/collection.ts:24: * 不写库、不发奖励、不新增可交易物；响应零 telegramId / username / userId 等敏感字段。
+apps/api/src/services/notification-prefs.ts:110:    // 审计仅记录四个分类开关值，不含 telegramId / username 等敏感信息

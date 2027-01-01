@@ -1,0 +1,58 @@
+{
+  "generatedAt": "2027-01-01T14:49:58.177Z",
+  "checks": [
+    {
+      "name": "无 token → 401 DSH_UNAUTHORIZED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "错 token → 401 DSH_UNAUTHORIZED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "用户/管理员会话 token → 401 DSH_UNAUTHORIZED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "正确只读 token 但 v10.dsh_status=false → 403 DSH_DISABLED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "正确 token + flag 开 → 200",
+      "pass": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "响应 v11 恰好 4 键且值与独立 SQL 对账一致（seasonsActive/seasonClaims24h/streakActiveUsers24h/leaderboardOptInCount）",
+      "pass": true,
+      "detail": "api={\"seasonsActive\":1,\"seasonClaims24h\":2,\"streakActiveUsers24h\":2,\"leaderboardOptInCount\":1} expected={\"seasonsActive\":1,\"seasonClaims24h\":2,\"streakActiveUsers24h\":2,\"leaderboardOptInCount\":1}"
+    },
+    {
+      "name": "响应字段零 PII/密钥（递归键名白名单检查）",
+      "pass": true,
+      "detail": "keys=33"
+    },
+    {
+      "name": "慢查询日志（SLOW_QUERY_LOG_MS=0）：记录 dsh.flag_gate / v11_metrics 等 5 个逻辑查询名",
+      "pass": true,
+      "detail": "dsh.flag_gate,dsh.schema_version,dsh.feature_flags,dsh.activity24h,dsh.v11_metrics"
+    },
+    {
+      "name": "慢查询日志仅含 {event,query,durationMs,thresholdMs}，无 SQL/参数/URL/IP/token/PII",
+      "pass": true,
+      "detail": "lines=5 first={\"level\":40,\"time\":1798814998106,\"pid\":27933,\"hostname\":\"herrydeMacBook-Air.local\",\"reqId\":\"bc156e17-2929-4c8a-8aaf-f90dcd1dc425\",\"event\":\"slow_query\",\"query\":\"dsh.flag_gate\",\"durationMs\":0,\"thresholdMs\":0,\"msg\":\"slow query detected\"}"
+    },
+    {
+      "name": "DSH 只读不写库（flags 行数不变）",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "passed": 10,
+  "failed": 0,
+  "ok": true
+}

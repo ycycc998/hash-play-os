@@ -1,0 +1,59 @@
+{
+  "generatedAt": "2027-01-01T15:29:12.098Z",
+  "totalDurationMs": 138180,
+  "passed": 6,
+  "failed": 0,
+  "isolated": {
+    "onlinePort": 4000,
+    "browserPort": 4010,
+    "pgliteDirForMigrations": "artifacts/tmp-quality-gate-migrate",
+    "webOut": "/tmp/hash-m5f3-web-dist",
+    "adminOut": "/tmp/hash-m5f3-admin-dist",
+    "browserScript": "scripts/m5-f03-f04-acceptance-browser.ts",
+    "touchesEnvPgliteDistFlags": false
+  },
+  "results": [
+    {
+      "name": "typecheck",
+      "title": "pnpm typecheck",
+      "status": "PASS",
+      "durationSeconds": 11.22,
+      "detail": "exit 0"
+    },
+    {
+      "name": "test",
+      "title": "pnpm test（全量 vitest）",
+      "status": "PASS",
+      "durationSeconds": 106.74,
+      "detail": "PASS — 845 passed, 0 failed, 0 skipped in 88 files"
+    },
+    {
+      "name": "build",
+      "title": "前端构建到 /tmp（web + admin）",
+      "status": "PASS",
+      "durationSeconds": 1.16,
+      "detail": "web/admin 构建成功；线上 dist 未变（web 已校验）"
+    },
+    {
+      "name": "banned",
+      "title": "禁词扫描（web/admin/api src；12 个禁词）",
+      "status": "PASS",
+      "durationSeconds": 0.03,
+      "detail": "0 处违规；1 处内部敏感词黑名单定义行豁免（apps/api/src/services/team-challenges.ts）"
+    },
+    {
+      "name": "migrate",
+      "title": "迁移幂等（独立 PGlite 目录 0000..最新 重复执行）",
+      "status": "PASS",
+      "durationSeconds": 1.9,
+      "detail": "23 个迁移（0000_init.sql..0022_v11_factory_template.sql）首跑应用 23；重复 0；重开库重复 0"
+    },
+    {
+      "name": "browser",
+      "title": "隔离 4010 真实浏览器验收（scripts/m5-f03-f04-acceptance-browser.ts）",
+      "status": "PASS",
+      "durationSeconds": 17.13,
+      "detail": "exit 0，116 项断言 PASS（4010 + 独立库 + /tmp 构建）"
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+=== M5-A05 全量回归真实输出摘要（2027-01-01） ===
+--- pnpm test（修复前基线）---
+ Test Files  88 passed (88)
+      Tests  845 passed (845)
+   Duration  171.90s (transform 2.74s, setup 2.77s, import 33.73s, tests 113.40s, environment 13.19s)
+EXIT=0
+--- pnpm test（最小修复 704da6c 后复跑）---
+ Test Files  88 passed (88)
+      Tests  845 passed (845)
+   Duration  108.44s (transform 1.60s, setup 1.77s, import 22.59s, tests 69.38s, environment 8.75s)
+[test-summary] PASS — 845 passed, 0 failed, 0 skipped in 88 files
+[test-summary] Wrote artifacts/test-summary.md
+EXIT=0
+--- pnpm typecheck（修复前）---
+packages/achievement-engine typecheck: Done
+packages/point-engine typecheck: Done
+packages/game-engine typecheck: Done
+packages/shared-types typecheck: Done
+database typecheck: Done
+apps/bot typecheck: Done
+apps/admin typecheck: Done
+apps/web typecheck: Done
+apps/api typecheck: Done
+EXIT=0
+--- pnpm typecheck（修复后）---
+packages/achievement-engine typecheck: Done
+packages/point-engine typecheck: Done
+packages/game-engine typecheck: Done
+packages/shared-types typecheck: Done
+database typecheck: Done
+apps/bot typecheck: Done
+apps/admin typecheck: Done
+apps/web typecheck: Done
+apps/api typecheck: Done
+EXIT=0
+--- web build to /tmp ---
+✓ built in 544ms
+WEB_EXIT=0
+✓ built in 263ms
+--- admin build to /tmp ---
+✓ built in 805ms
+ADMIN_EXIT=0
+✓ built in 173ms
+--- independent HTTP / browser / DB results ---
+docs/evidence/m5-a01/pglite-db.json: 18/18 ok=true
+docs/evidence/m5-a01/pg17-db.json: 18/18 ok=true
+docs/evidence/m5-a01/http-flags-defaults.json: 45/45 ok=true
+docs/evidence/m5-a02/http-results.json: 83/83 ok=true
+docs/evidence/m5-a03/http-results.json: 47/47 ok=true
+docs/evidence/m5-a04/http-results.json: 68/68 ok=true
+docs/evidence/m5-a05/dsh-v11.json: 10/10 ok=true
+docs/evidence/m5-a02/browser-all.json: 166/166 ok=true
+browser-after-fix: 166/166 (rerun on final HEAD)
+--- quality gate run1（修复前）---
+=== 质量门禁摘要（M5-OPS01）===
+PASS  typecheck   21.9s  pnpm typecheck
+FAIL  test       337.1s  pnpm test（全量 vitest）
+PASS  build        9.6s  前端构建到 /tmp（web + admin）
+PASS  banned       0.1s  禁词扫描（web/admin/api src；12 个禁词）
+PASS  migrate     15.3s  迁移幂等（独立 PGlite 目录 0000..最新 重复执行）
+PASS  browser     22.0s  隔离 4010 真实浏览器验收（scripts/m5-f03-f04-acceptance-browser.ts）
+结果：5/6 PASS，总耗时 406.0s；摘要 artifacts/quality-gate/summary.json
+隔离说明：未触碰线上 4000 / .env / .pglite / apps/<app>/dist / 线上开关；浏览器验收脚本会按其约定写入 evidence 截图目录（不自动提交）。
+--- quality gate run2（修复前）---
+=== 质量门禁摘要（M5-OPS01）===
+PASS  typecheck   11.9s  pnpm typecheck
+FAIL  test       230.3s  pnpm test（全量 vitest）
+PASS  build        1.5s  前端构建到 /tmp（web + admin）
+PASS  banned       0.0s  禁词扫描（web/admin/api src；12 个禁词）
+PASS  migrate      5.3s  迁移幂等（独立 PGlite 目录 0000..最新 重复执行）
+PASS  browser     20.9s  隔离 4010 真实浏览器验收（scripts/m5-f03-f04-acceptance-browser.ts）
+结果：5/6 PASS，总耗时 270.1s；摘要 artifacts/quality-gate/summary.json
+隔离说明：未触碰线上 4000 / .env / .pglite / apps/<app>/dist / 线上开关；浏览器验收脚本会按其约定写入 evidence 截图目录（不自动提交）。
+--- quality gate run3（修复前）---
+=== 质量门禁摘要（M5-OPS01）===
+PASS  typecheck   41.0s  pnpm typecheck
+FAIL  test       215.3s  pnpm test（全量 vitest）
+PASS  build        1.4s  前端构建到 /tmp（web + admin）
+PASS  banned       0.0s  禁词扫描（web/admin/api src；12 个禁词）
+PASS  migrate      2.7s  迁移幂等（独立 PGlite 目录 0000..最新 重复执行）
+PASS  browser     19.0s  隔离 4010 真实浏览器验收（scripts/m5-f03-f04-acceptance-browser.ts）
+结果：5/6 PASS，总耗时 279.5s；摘要 artifacts/quality-gate/summary.json
+隔离说明：未触碰线上 4000 / .env / .pglite / apps/<app>/dist / 线上开关；浏览器验收脚本会按其约定写入 evidence 截图目录（不自动提交）。
+--- quality gate run4（最小修复 704da6c 后：6/6 PASS）---
+=== 质量门禁摘要（M5-OPS01）===
+PASS  typecheck   11.2s  pnpm typecheck
+PASS  test       106.7s  pnpm test（全量 vitest）
+PASS  build        1.2s  前端构建到 /tmp（web + admin）
+PASS  banned       0.0s  禁词扫描（web/admin/api src；12 个禁词）
+PASS  migrate      1.9s  迁移幂等（独立 PGlite 目录 0000..最新 重复执行）
+PASS  browser     17.1s  隔离 4010 真实浏览器验收（scripts/m5-f03-f04-acceptance-browser.ts）
+结果：6/6 PASS，总耗时 138.2s；摘要 artifacts/quality-gate/summary.json
+隔离说明：未触碰线上 4000 / .env / .pglite / apps/<app>/dist / 线上开关；浏览器验收脚本会按其约定写入 evidence 截图目录（不自动提交）。

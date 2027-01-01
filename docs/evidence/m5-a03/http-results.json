@@ -1,0 +1,291 @@
+{
+  "generatedAt": "2027-01-01T14:47:26.819Z",
+  "todayKey": "2027-01-01",
+  "checks": [
+    {
+      "group": "general",
+      "name": "健康检查 200",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "FLAG_OFF",
+      "name": "flag 关 GET /api/leaderboard → 403 FEATURE_DISABLED",
+      "pass": true,
+      "detail": "actual=[403,\"FEATURE_DISABLED\"]"
+    },
+    {
+      "group": "FLAG_OFF",
+      "name": "flag 关 GET /api/featured/today → 403 FEATURE_DISABLED",
+      "pass": true,
+      "detail": "actual=[403,\"FEATURE_DISABLED\"]"
+    },
+    {
+      "group": "FLAG_OFF",
+      "name": "flag 关：普通对局 200，响应仅 {round,nextCommitment}（无新增字段）",
+      "pass": true,
+      "detail": "round,nextCommitment"
+    },
+    {
+      "group": "FLAG_OFF",
+      "name": "flag 关：既有结算 +1 HP / +2 XP，无 featured_bonus 入账",
+      "pass": true,
+      "detail": "{\"HP\":1,\"XP\":2}"
+    },
+    {
+      "group": "LEADERBOARD",
+      "name": "数据库 CHECK 拒绝负 XP 账本（point_ledger_xp_positive_chk）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "LEADERBOARD",
+      "name": "alice friends 榜单 200",
+      "pass": true,
+      "detail": "{\"scope\":\"friends\",\"periodStart\":\"2026-12-27T17:00:00.000Z\",\"periodEnd\":\"2027-01-03T17:00:00.000Z\",\"timezone\":\"Asia/Phnom_Penh\",\"items\":[{\"rank\":1,\"us"
+    },
+    {
+      "group": "LEADERBOARD",
+      "name": "周榜周期与独立计算一致（UTC+7 周一 00:00 起，Asia/Phnom_Penh）",
+      "pass": true,
+      "detail": "2026-12-27T17:00:00.000Z ~ 2027-01-03T17:00:00.000Z"
+    },
+    {
+      "group": "LEADERBOARD",
+      "name": "榜单与独立 SQL 对账误差 0（排名/分数/userId 完全一致）",
+      "pass": true,
+      "detail": "api=1:30,2:30,3:25,4:25,5:15,6:5"
+    },
+    {
+      "group": "LEADERBOARD",
+      "name": "未 opt-in 的 carol 不出现在 alice 结果中；非好友 dave 不出现；admin_adjust/负数/周外/HP 均不计入（bob=30）",
+      "pass": true,
+      "detail": "f4a4797e,9d7b27cb,81da20ca,a3d5c0aa,54db3c90,0e21d63a"
+    },
+    {
+      "group": "LEADERBOARD",
+      "name": "并列规则：同分按最早入账时间升序（bob 30 早于 frank 30），同时间按 userId 升序",
+      "pass": true,
+      "detail": "george=3 henry=4"
+    },
+    {
+      "group": "LEADERBOARD",
+      "name": "展示名规则：nickname 优先（Bobby）/ 名+姓（Franklin Stone）/ 均无则「玩家」/ 不回退 username",
+      "pass": true,
+      "detail": "Bobby|Franklin Stone|玩家"
+    },
+    {
+      "group": "LEADERBOARD",
+      "name": "me 为本人的真实排名与分数（optIn=false），total 为可见真实人数",
+      "pass": true,
+      "detail": "{\"rank\":5,\"score\":15,\"optIn\":false}"
+    },
+    {
+      "group": "LEADERBOARD",
+      "name": "alice 未 opt-in 时本人仍可见自己（isMe=true）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "LEADERBOARD",
+      "name": "alice 榜单响应：响应零 telegramId/username/serverSeed 等敏感键、无禁词、不含测试用户名",
+      "pass": true,
+      "detail": "clean"
+    },
+    {
+      "group": "LEADERBOARD",
+      "name": "榜单响应未泄露测试用户名（m5a03_*）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "LEADERBOARD",
+      "name": "榜单非法查询（未知 scope）→ 400 LEADERBOARD_SCOPE_INVALID",
+      "pass": true,
+      "detail": "actual=[400,\"LEADERBOARD_SCOPE_INVALID\"]"
+    },
+    {
+      "group": "LEADERBOARD",
+      "name": "榜单非法查询（缺失 scope）→ 400 LEADERBOARD_SCOPE_INVALID",
+      "pass": true,
+      "detail": "actual=[400,\"LEADERBOARD_SCOPE_INVALID\"]"
+    },
+    {
+      "group": "LEADERBOARD",
+      "name": "榜单非法查询（多余参数）→ 400 LEADERBOARD_SCOPE_INVALID",
+      "pass": true,
+      "detail": "actual=[400,\"LEADERBOARD_SCOPE_INVALID\"]"
+    },
+    {
+      "group": "LEADERBOARD",
+      "name": "未入队：团队榜仅自己（total=1）",
+      "pass": true,
+      "detail": "items=1 total=1"
+    },
+    {
+      "group": "LEADERBOARD",
+      "name": "团队榜（alice 视角，eren opt-in）：erin 20 第 1、alice 15 第 2（自己未 opt-in 仍可见自己）",
+      "pass": true,
+      "detail": "[[1,20],[2,15]]"
+    },
+    {
+      "group": "LEADERBOARD",
+      "name": "缓存建立：erin 团队榜（alice 未 opt-in）仅 erin 1 行",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "LEADERBOARD",
+      "name": "隐私开关即时生效：alice 开启展示后 60s 缓存被清空，erin 团队榜立即可见 alice（2 行）",
+      "pass": true,
+      "detail": "total=2"
+    },
+    {
+      "group": "LEADERBOARD",
+      "name": "alice 关闭展示后立即从 erin 团队榜消失（即时生效）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "LEADERBOARD",
+      "name": "关闭展示即时生效：erin 团队榜回到仅 erin 1 行",
+      "pass": true,
+      "detail": "total=1"
+    },
+    {
+      "group": "LEADERBOARD",
+      "name": "榜单无任何奖励/写库（point_ledger 行数与积分不变）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "LEADERBOARD",
+      "name": "Top50 截断：55 名好友 + 自己 → items=50、total=56、me.rank=56（50 名外仍给出真实名次）、rank 连续 1..50",
+      "pass": true,
+      "detail": "items=50 total=56 meRank=56 top=55 last=6"
+    },
+    {
+      "group": "LEADERBOARD",
+      "name": "Top50 total 与独立 SQL 可见人数一致",
+      "pass": true,
+      "detail": "expected=56"
+    },
+    {
+      "group": "FEATURED",
+      "name": "GET /api/featured/today：date=UTC+7 今日、gameCode=独立 sha256 计算值、bonusHp=1/bonusXp=2、completedToday=false",
+      "pass": true,
+      "detail": "{\"date\":\"2027-01-01\",\"gameCode\":\"parity\",\"bonusHp\":1,\"bonusXp\":2,\"completedToday\":false}"
+    },
+    {
+      "group": "FEATURED",
+      "name": "featured 响应恰好 5 键（无额外/敏感字段）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "FEATURED",
+      "name": "同日确定性：不同用户/多次请求 gameCode 一致",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "FEATURED",
+      "name": "跨日切换：2027-01-03 gameCode=lucky-number（独立 sha256 期望 lucky-number，与今日 parity 不同）且 date=2027-01-03",
+      "pass": true,
+      "detail": "{\"date\":\"2027-01-03\",\"gameCode\":\"lucky-number\",\"bonusHp\":1,\"bonusXp\":2,\"completedToday\":false}"
+    },
+    {
+      "group": "FEATURED",
+      "name": "找到跨日不同精选日期并验证",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "FEATURED",
+      "name": "pickFeaturedGameCode 纯函数对 14 个日期均与独立 sha256 一致",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "FEATURED",
+      "name": "非精选玩法：200，响应仍仅 {round,nextCommitment}",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "FEATURED",
+      "name": "非精选玩法：仅既有 game_complete 结算 +1 HP / +2 XP，无 featured_bonus",
+      "pass": true,
+      "detail": "{\"HP\":1,\"XP\":2}"
+    },
+    {
+      "group": "FEATURED",
+      "name": "精选玩法首次完成：200 且响应字段不变（不改既有结算响应）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "FEATURED",
+      "name": "精选首次完成：既有 +1/+2 外加 featured +1 HP / +2 XP（本局 +2 HP / +4 XP，累计 3 HP / 6 XP）",
+      "pass": true,
+      "detail": "{\"HP\":3,\"XP\":6}"
+    },
+    {
+      "group": "FEATURED",
+      "name": "featured_bonus 账本恰好 2 条（+1 HP/+2 XP），幂等键 featured:<date>:<uid>:HP|XP，refType=featured",
+      "pass": true,
+      "detail": "[{\"currency\":\"HP\",\"delta\":1,\"idempotency_key\":\"featured:2027-01-01:5e59aafa-d564-4840-bc34-096e5d921b43:HP\",\"reason\":\"featured_bonus\",\"ref_type\":\"featured\",\"ref_id\":\"2027-01-01\"},{\"currency\":\"XP\",\"delta\":2,\"idempotency_key\":\"featured:2027-01-01:5e59aafa-d564-4840-bc34-096e5d921b43:XP\",\"reason\":\"featured_bonus\",\"ref_type\":\"featured\",\"ref_id\":\"2027-01-01\"}]"
+    },
+    {
+      "group": "FEATURED",
+      "name": "同一日再次完成精选玩法：不再发 featured_bonus（本局仅基础 +1/+2，累计 4 HP / 8 XP = 3 局基础 + 1 次精选）",
+      "pass": true,
+      "detail": "{\"HP\":4,\"XP\":8}"
+    },
+    {
+      "group": "FEATURED",
+      "name": "完成后 GET /api/featured/today completedToday=true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "FEATURED",
+      "name": "既有局复算不受影响：verify valid=true",
+      "pass": true,
+      "detail": "{\"status\":200,\"valid\":true}"
+    },
+    {
+      "group": "FEATURED",
+      "name": "并发 6 次同一日精选加奖：恰好 1 次 granted=true，账本仅 2 条 +1 HP / +2 XP",
+      "pass": true,
+      "detail": "granted=1 rows=2 delta=1/2"
+    },
+    {
+      "group": "FEATURED",
+      "name": "无可用玩法：200 { gameCode:null, completedToday:false, bonusHp:1, bonusXp:2 }",
+      "pass": true,
+      "detail": "{\"date\":\"2027-01-01\",\"gameCode\":null,\"bonusHp\":1,\"bonusXp\":2,\"completedToday\":false}"
+    },
+    {
+      "group": "FEATURED",
+      "name": "可玩玩法白名单来源正常（引擎 GAME_CODES 含 3 款）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "FEATURED",
+      "name": "恢复模块后 gameCode 回到今日精选",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "FEATURED",
+      "name": "featured 响应：响应零 telegramId/username/serverSeed 等敏感键、无禁词、不含测试用户名",
+      "pass": true,
+      "detail": "clean"
+    }
+  ],
+  "passed": 47,
+  "failed": 0,
+  "ok": true
+}

@@ -1,0 +1,416 @@
+{
+  "generatedAt": "2027-01-01T14:48:47.538Z",
+  "checks": [
+    {
+      "group": "general",
+      "name": "健康检查 200",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "RBAC_AUDIT",
+      "name": "viewer 可读 GET /api/admin/seasons → 200",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "RBAC_AUDIT",
+      "name": "viewer 创建赛季 → 403 ADMIN_FORBIDDEN",
+      "pass": true,
+      "detail": "actual=[403,\"ADMIN_FORBIDDEN\"]"
+    },
+    {
+      "group": "RBAC_AUDIT",
+      "name": "viewer 编辑草稿 → 403",
+      "pass": true,
+      "detail": "actual=[403,\"ADMIN_FORBIDDEN\"]"
+    },
+    {
+      "group": "RBAC_AUDIT",
+      "name": "viewer 发布 → 403",
+      "pass": true,
+      "detail": "actual=[403,\"ADMIN_FORBIDDEN\"]"
+    },
+    {
+      "group": "RBAC_AUDIT",
+      "name": "viewer 结束 → 403",
+      "pass": true,
+      "detail": "actual=[403,\"ADMIN_FORBIDDEN\"]"
+    },
+    {
+      "group": "RBAC_AUDIT",
+      "name": "viewer 零写且每次拒绝持久化 admin.season.write_denied 审计（actorId=viewer，meta.role=viewer）",
+      "pass": true,
+      "detail": "rows=4"
+    },
+    {
+      "group": "RBAC_AUDIT",
+      "name": "viewer 写入未产生任何数据（无 v11_a04_viewer 赛季）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "RBAC_AUDIT",
+      "name": "operator 创建草稿 → 201（status=draft）",
+      "pass": true,
+      "detail": "201 {\"season\":{\"id\":\"fa116070-b9cd-4195-b8ba-e924675e1441\",\"code\":\"v11_a04_main\",\"name\":\"A04 测试赛季\",\"stat"
+    },
+    {
+      "group": "RBAC_AUDIT",
+      "name": "创建写 admin.season.created 审计（meta 仅结构化字段，无用户 PII）",
+      "pass": true,
+      "detail": "{\"code\":\"v11_a04_main\",\"name\":\"A04 测试赛季\",\"tasks\":[{\"code\":\"t_play_5\",\"metric\":\"game_rounds\",\"target\":5,\"rewardHp\":3,\"rew"
+    },
+    {
+      "group": "RBAC_AUDIT",
+      "name": "operator 编辑草稿 → 200",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "RBAC_AUDIT",
+      "name": "编辑写 admin.season.updated 审计（before/after）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "RBAC_AUDIT",
+      "name": "operator 发布 → 200 active",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "RBAC_AUDIT",
+      "name": "发布写 admin.season.published 审计",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "RBAC_AUDIT",
+      "name": "重复发布 → 409 SEASON_INVALID_STATE",
+      "pass": true,
+      "detail": "actual=[409,\"SEASON_INVALID_STATE\"]"
+    },
+    {
+      "group": "RBAC_AUDIT",
+      "name": "编辑 active 赛季 → 409 SEASON_INVALID_STATE",
+      "pass": true,
+      "detail": "actual=[409,\"SEASON_INVALID_STATE\"]"
+    },
+    {
+      "group": "RBAC_AUDIT",
+      "name": "已存在 active 时发布另一赛季 → 409 SEASON_OVERLAP",
+      "pass": true,
+      "detail": "actual=[409,\"SEASON_OVERLAP\"]"
+    },
+    {
+      "group": "RBAC_AUDIT",
+      "name": "数据库始终最多 1 个 active 赛季（active=1）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "RBAC_AUDIT",
+      "name": "后台赛季上限/校验全部 400 VALIDATION_ERROR（任务 1–10、目标 1–100、HP 1–20、XP 1–40、时长 3–60 天、.strict）",
+      "pass": true,
+      "detail": "17/17"
+    },
+    {
+      "group": "RBAC_AUDIT",
+      "name": "PATCH 空 body → 400",
+      "pass": true,
+      "detail": "actual=[400,\"VALIDATION_ERROR\"]"
+    },
+    {
+      "group": "RBAC_AUDIT",
+      "name": "PATCH 未知 id → 404 SEASON_NOT_FOUND",
+      "pass": true,
+      "detail": "actual=[404,\"SEASON_NOT_FOUND\"]"
+    },
+    {
+      "group": "RBAC_AUDIT",
+      "name": "POST 未知赛季结束 → 404 SEASON_NOT_FOUND",
+      "pass": true,
+      "detail": "actual=[404]"
+    },
+    {
+      "group": "RBAC_AUDIT",
+      "name": "operator 结束 active → 200 ended",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "RBAC_AUDIT",
+      "name": "结束写 admin.season.ended 审计",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "RBAC_AUDIT",
+      "name": "重复结束 → 409 SEASON_INVALID_STATE",
+      "pass": true,
+      "detail": "actual=[409,\"SEASON_INVALID_STATE\"]"
+    },
+    {
+      "group": "RBAC_AUDIT",
+      "name": "后台赛季管理全程未触碰任何用户积分/账本（point_ledger 行数不变）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "RBAC_AUDIT",
+      "name": "不存在后台修改积分/单局结果的 M5 端点（探测 /points → 404）",
+      "pass": true,
+      "detail": "status=404"
+    },
+    {
+      "group": "RBAC_AUDIT",
+      "name": "前一个结束后可发布第二个赛季 → 200 active",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "FACTORY_TEMPLATE",
+      "name": "viewer 创建工厂草稿 → 403 ADMIN_FORBIDDEN",
+      "pass": true,
+      "detail": "actual=[403,\"ADMIN_FORBIDDEN\"]"
+    },
+    {
+      "group": "FACTORY_TEMPLATE",
+      "name": "viewer 工厂拒绝写 admin.factory.write_denied 审计",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "FACTORY_TEMPLATE",
+      "name": "operator 创建 range_split_multi 草稿 → 201",
+      "pass": true,
+      "detail": "201 {\"draft\":{\"id\":\"3580a803-ce66-4ca4-a450-af8114db3a8f\",\"gameCode\":\"m5a04_f_ok\",\"templateType\":\"range_"
+    },
+    {
+      "group": "FACTORY_TEMPLATE",
+      "name": "operator 校验草稿 → 200 validated",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "group": "FACTORY_TEMPLATE",
+      "name": "operator 发布工厂草稿 → 403 ADMIN_FORBIDDEN（仅 super_admin）",
+      "pass": true,
+      "detail": "actual=[403,\"ADMIN_FORBIDDEN\"]"
+    },
+    {
+      "group": "FACTORY_TEMPLATE",
+      "name": "operator 发布拒绝写 admin.factory.write_denied 审计",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "FACTORY_TEMPLATE",
+      "name": "super_admin 发布 → 200，模块默认 enabled=false",
+      "pass": true,
+      "detail": "{\"status\":200,\"enabled\":false}"
+    },
+    {
+      "group": "FACTORY_TEMPLATE",
+      "name": "发布的新模块不出现在大厅 GAME_CODES 白名单（无 m5a04_f_ok）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "FACTORY_TEMPLATE",
+      "name": "工厂模板非法参数全部 400 FACTORY_CONFIG_INVALID（.strict/区间/可达性/脚本）",
+      "pass": true,
+      "detail": "16/16"
+    },
+    {
+      "group": "FACTORY_TEMPLATE",
+      "name": "工厂响应无权重/概率/赔率/押注/脚本字段与禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "COLLECTION",
+      "name": "alice 领取赛季任务（真实事实）→ 200",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "group": "COLLECTION",
+      "name": "alice 领取成就 first_round → 200（产生 user_achievements / 装饰事实）",
+      "pass": true,
+      "detail": "200 {\"achievement\":{\"code\":\"first_round\",\"name\":\"首次挑战\",\"nameKey\":\"achievements.first_round.name\",\"descri"
+    },
+    {
+      "group": "COLLECTION",
+      "name": "GET /api/collection 200 + no-store",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "COLLECTION",
+      "name": "收藏各分组计数与独立 SQL 对账误差 0",
+      "pass": true,
+      "detail": "{\"achTotal\":7,\"achUnlocked\":1,\"cosTotal\":14,\"cosOwned\":1,\"stageTotal\":5,\"stageCleared\":0,\"seasonClaims\":1}"
+    },
+    {
+      "group": "COLLECTION",
+      "name": "收藏响应结构完整且零敏感字段（无 telegramId/username/userId/nickname）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "COLLECTION",
+      "name": "收藏空数据用户：unlockedCount=0 / ownedCount=0 / clearedCount=0 / claimedTaskCount=0（items 仅目录且全 false）",
+      "pass": true,
+      "detail": "{\"a\":0,\"c\":0,\"s\":0,\"se\":0}"
+    },
+    {
+      "group": "COLLECTION",
+      "name": "收藏只读无写入口（POST/PATCH/DELETE /api/collection 均 404）",
+      "pass": true,
+      "detail": "404,404,404"
+    },
+    {
+      "group": "COLLECTION",
+      "name": "收藏 GET 只读不写库（achievements/cosmetics/ledger/claims 行数不变）",
+      "pass": true,
+      "detail": "{\"a\":1,\"c\":1,\"l\":14,\"s\":1}"
+    },
+    {
+      "group": "COLLECTION",
+      "name": "收藏无交易/赠送入口字段（响应无 trade/gift/transfer/price 键）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "NOTIFY_FILTER",
+      "name": "flag 关：即使 prefs.social_enabled=false，friend_joined 仍按 V1.0 行为创建",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "NOTIFY_FILTER",
+      "name": "PATCH systemEnabled=false → 400 VALIDATION_ERROR",
+      "pass": true,
+      "detail": "actual=[400,\"VALIDATION_ERROR\"]"
+    },
+    {
+      "group": "NOTIFY_FILTER",
+      "name": "关闭 social 分类 → 200 socialEnabled=false 且 systemEnabled=true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "NOTIFY_FILTER",
+      "name": "social 关闭：新好友绑定后不创建 friend_joined 通知（不写库）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "NOTIFY_FILTER",
+      "name": "重新开启 social → 200",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "NOTIFY_FILTER",
+      "name": "social 开启：好友绑定创建 friend_joined 通知（1 条）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "NOTIFY_FILTER",
+      "name": "既有总开关 notify_opt_in=false 保存成功",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "NOTIFY_FILTER",
+      "name": "总开关关闭时即使 social 开启也不创建通知（语义不变）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "NOTIFY_FILTER",
+      "name": "task 关闭：领取成就 200 且不创建 achievement_unlocked 通知",
+      "pass": true,
+      "detail": "claim=200 notif=0"
+    },
+    {
+      "group": "NOTIFY_FILTER",
+      "name": "task 开启（默认）：领取成就创建 achievement_unlocked 通知（1 条）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "NOTIFY_FILTER",
+      "name": "创建客服工单 → 201",
+      "pass": true,
+      "detail": "201 {\"ticket\":{\"id\":\"15e0b6e3-77ee-46dc-99ef-e24cc6d19cdf\",\"body\":\"M5-A04 系统通知测试（纯文本）\",\"status\":\"open\",\"category\":\"general\","
+    },
+    {
+      "group": "NOTIFY_FILTER",
+      "name": "管理员回复工单 → 200",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "group": "NOTIFY_FILTER",
+      "name": "system 类固定放行：task/social/season 全关 + 总开关关时仍创建 support_reply 通知，systemEnabled 恒 true",
+      "pass": true,
+      "detail": "support_reply=1"
+    },
+    {
+      "group": "NOTIFY_FILTER",
+      "name": "通知偏好更新写审计且不含敏感 PII",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "XSS_PLAINTEXT",
+      "name": "赛季名称含 XSS 载荷：原样存为纯文本（201 返回字面值，不解析/不剥离）",
+      "pass": true,
+      "detail": "201 name=\"<img src=x onerror=alert(1)>\""
+    },
+    {
+      "group": "XSS_PLAINTEXT",
+      "name": "后台列表返回纯文本字面值（JSON 字符串）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "XSS_PLAINTEXT",
+      "name": "昵称含 XSS 载荷：原样存为纯文本（200 字面值）",
+      "pass": true,
+      "detail": "200 \"<img src=x onerror=alert(1)>\""
+    },
+    {
+      "group": "XSS_PLAINTEXT",
+      "name": "alice 开启榜单展示",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "XSS_PLAINTEXT",
+      "name": "榜单 displayName 原样返回纯文本昵称（不拼接/不解析 HTML）",
+      "pass": true,
+      "detail": "{\"rank\":1,\"userId\":\"81192cdc-5a8b-4a6d-b60a-9ff3e278bbd2\",\"displayName\":\"<img src=x onerror=alert(1)>\",\"score\":26,\"isMe\":true}"
+    },
+    {
+      "group": "XSS_PLAINTEXT",
+      "name": "M5 响应无中文禁词；文本未被 HTML 解析（JSON 中保留字面 <img）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "XSS_PLAINTEXT",
+      "name": "feature flag 表仍可读且 v11.notify_prefs 已启用（隔离库）",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "passed": 68,
+  "failed": 0,
+  "ok": true
+}

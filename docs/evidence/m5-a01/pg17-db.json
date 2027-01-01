@@ -1,0 +1,125 @@
+{
+  "driver": "postgres",
+  "mode": "postgres",
+  "migrations": [
+    "0000_init.sql",
+    "0001_games.sql",
+    "0002_points.sql",
+    "0003_feature_flags.sql",
+    "0004_v04_games.sql",
+    "0005_v05_growth.sql",
+    "0006_v05_growth_events.sql",
+    "0007_v05_growth_rewards.sql",
+    "0008_v05_growth_funnel.sql",
+    "0009_v04_achievements.sql",
+    "0010_v04_cosmetics.sql",
+    "0011_v04_rewards.sql",
+    "0012_v05_crm_ops.sql",
+    "0013_v10_social_factory.sql",
+    "0014_v10_duel.sql",
+    "0015_v10_team_stages_chest.sql",
+    "0016_v10_support_tickets.sql",
+    "0017_v10_risk_audit.sql",
+    "0018_v10_dsh_status.sql",
+    "0019_perf_indexes.sql",
+    "0020_v10_game_factory.sql",
+    "0021_v11_retention.sql",
+    "0022_v11_factory_template.sql"
+  ],
+  "migrationCount": 23,
+  "checks": [
+    {
+      "name": "首次迁移按序应用 0000..最新（含 0021；0022 亦已应用）",
+      "pass": true,
+      "detail": "23 个：0000_init.sql..0022_v11_factory_template.sql"
+    },
+    {
+      "name": "迁移文件数 23 且含 0021/0022",
+      "pass": true,
+      "detail": "files=23"
+    },
+    {
+      "name": "同连接重复迁移（第二次）：0 新增、不报错",
+      "pass": true,
+      "detail": "applied=0"
+    },
+    {
+      "name": "重开连接重复迁移（第三次）：0 新增、不报错",
+      "pass": true,
+      "detail": "applied=0"
+    },
+    {
+      "name": "_migrations 记录与迁移文件一致（含 0021）",
+      "pass": true,
+      "detail": "23 行"
+    },
+    {
+      "name": "6 个 v11.* flag 种子存在且默认 enabled=false / requires_approval=false / 未批准",
+      "pass": true,
+      "detail": "v11.collection=false, v11.featured=false, v11.leaderboard=false, v11.notify_prefs=false, v11.seasons=false, v11.streak=false"
+    },
+    {
+      "name": "feature_flags 总数 29",
+      "pass": true,
+      "detail": "total=29"
+    },
+    {
+      "name": "示例赛季 v11_s1_free draft + 7 任务合计 25 HP / 50 XP",
+      "pass": true,
+      "detail": "status=draft, tasks=7, hp=25, xp=50"
+    },
+    {
+      "name": "迁移不写任何用户数据（claims/streaks/privacy/prefs 均 0 行）",
+      "pass": true,
+      "detail": "{\"claims\":0,\"streaks\":0,\"privacy\":0,\"prefs\":0}"
+    },
+    {
+      "name": "0021 SQL 直接重复执行两次无报错；flag 仍 6 个且已有 enabled 状态保留；种子不重复",
+      "pass": true,
+      "detail": "err=\"\" flags=6 seedSeasons=1 tasks=7 flagPreserved=true"
+    },
+    {
+      "name": "新增索引存在：point_ledger_user_currency_created_idx / user_season_claims_season_idx / seasons_single_active_uq",
+      "pass": true,
+      "detail": "point_ledger_user_currency_created_idx, seasons_single_active_uq, user_season_claims_season_idx"
+    },
+    {
+      "name": "CHECK：seasons ends_at > starts_at 与 status 枚举",
+      "pass": true,
+      "detail": "window=true status=true"
+    },
+    {
+      "name": "CHECK：season_tasks target 1–100 / reward_hp 1–20 / reward_xp 1–40 / metric 枚举 / 唯一(season,code)",
+      "pass": true,
+      "detail": "all rejected"
+    },
+    {
+      "name": "CHECK：user_streaks current>=0 且 longest>=current",
+      "pass": true,
+      "detail": "longest=true neg=true"
+    },
+    {
+      "name": "唯一约束：同时最多 1 个 active 赛季 与 code 唯一",
+      "pass": true,
+      "detail": "active=true code=true"
+    },
+    {
+      "name": "隐私默认 leaderboard_opt_in=false（可显式 upsert 为 true）",
+      "pass": true,
+      "detail": "default=false"
+    },
+    {
+      "name": "通知偏好默认全开（task/social/season/system=true）；system_enabled=false 被 CHECK 拒绝",
+      "pass": true,
+      "detail": "defaults={\"t\":true,\"s\":true,\"se\":true,\"sy\":true} updateRejected=true"
+    },
+    {
+      "name": "user_season_claims 只追加：UPDATE / DELETE 被触发器拒绝（user_season_claims_immutable）",
+      "pass": true,
+      "detail": "update=true delete=true"
+    }
+  ],
+  "passed": 18,
+  "failed": 0,
+  "ok": true
+}

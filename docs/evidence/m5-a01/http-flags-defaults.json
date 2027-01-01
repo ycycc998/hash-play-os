@@ -1,0 +1,232 @@
+{
+  "checks": [
+    {
+      "name": "健康检查 200",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "GET /api/features 200",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "6 个 v11.* flag 默认 enabled=false（/api/features）",
+      "pass": true,
+      "detail": "v11.collection=false,v11.featured=false,v11.leaderboard=false,v11.notify_prefs=false,v11.seasons=false,v11.streak=false"
+    },
+    {
+      "name": "未登录 GET /api/seasons/current → 401 UNAUTHORIZED",
+      "pass": true,
+      "detail": "status=401 code=UNAUTHORIZED"
+    },
+    {
+      "name": "flag 关 GET /api/seasons/current → 403 FEATURE_DISABLED",
+      "pass": true,
+      "detail": "status=403 code=FEATURE_DISABLED"
+    },
+    {
+      "name": "未登录 GET /api/seasons/me → 401 UNAUTHORIZED",
+      "pass": true,
+      "detail": "status=401 code=UNAUTHORIZED"
+    },
+    {
+      "name": "flag 关 GET /api/seasons/me → 403 FEATURE_DISABLED",
+      "pass": true,
+      "detail": "status=403 code=FEATURE_DISABLED"
+    },
+    {
+      "name": "未登录 POST /api/seasons/v11_s1_free/claim → 401 UNAUTHORIZED",
+      "pass": true,
+      "detail": "status=401 code=UNAUTHORIZED"
+    },
+    {
+      "name": "flag 关 POST /api/seasons/v11_s1_free/claim → 403 FEATURE_DISABLED",
+      "pass": true,
+      "detail": "status=403 code=FEATURE_DISABLED"
+    },
+    {
+      "name": "未登录 GET /api/streak → 401 UNAUTHORIZED",
+      "pass": true,
+      "detail": "status=401 code=UNAUTHORIZED"
+    },
+    {
+      "name": "flag 关 GET /api/streak → 403 FEATURE_DISABLED",
+      "pass": true,
+      "detail": "status=403 code=FEATURE_DISABLED"
+    },
+    {
+      "name": "未登录 GET /api/leaderboard?scope=friends → 401 UNAUTHORIZED",
+      "pass": true,
+      "detail": "status=401 code=UNAUTHORIZED"
+    },
+    {
+      "name": "flag 关 GET /api/leaderboard?scope=friends → 403 FEATURE_DISABLED",
+      "pass": true,
+      "detail": "status=403 code=FEATURE_DISABLED"
+    },
+    {
+      "name": "未登录 GET /api/me/privacy → 401 UNAUTHORIZED",
+      "pass": true,
+      "detail": "status=401 code=UNAUTHORIZED"
+    },
+    {
+      "name": "flag 关 GET /api/me/privacy → 403 FEATURE_DISABLED",
+      "pass": true,
+      "detail": "status=403 code=FEATURE_DISABLED"
+    },
+    {
+      "name": "未登录 PATCH /api/me/privacy → 401 UNAUTHORIZED",
+      "pass": true,
+      "detail": "status=401 code=UNAUTHORIZED"
+    },
+    {
+      "name": "flag 关 PATCH /api/me/privacy → 403 FEATURE_DISABLED",
+      "pass": true,
+      "detail": "status=403 code=FEATURE_DISABLED"
+    },
+    {
+      "name": "未登录 GET /api/featured/today → 401 UNAUTHORIZED",
+      "pass": true,
+      "detail": "status=401 code=UNAUTHORIZED"
+    },
+    {
+      "name": "flag 关 GET /api/featured/today → 403 FEATURE_DISABLED",
+      "pass": true,
+      "detail": "status=403 code=FEATURE_DISABLED"
+    },
+    {
+      "name": "未登录 GET /api/collection → 401 UNAUTHORIZED",
+      "pass": true,
+      "detail": "status=401 code=UNAUTHORIZED"
+    },
+    {
+      "name": "flag 关 GET /api/collection → 403 FEATURE_DISABLED",
+      "pass": true,
+      "detail": "status=403 code=FEATURE_DISABLED"
+    },
+    {
+      "name": "未登录 GET /api/me/notification-prefs → 401 UNAUTHORIZED",
+      "pass": true,
+      "detail": "status=401 code=UNAUTHORIZED"
+    },
+    {
+      "name": "flag 关 GET /api/me/notification-prefs → 403 FEATURE_DISABLED",
+      "pass": true,
+      "detail": "status=403 code=FEATURE_DISABLED"
+    },
+    {
+      "name": "未登录 PATCH /api/me/notification-prefs → 401 UNAUTHORIZED",
+      "pass": true,
+      "detail": "status=401 code=UNAUTHORIZED"
+    },
+    {
+      "name": "flag 关 PATCH /api/me/notification-prefs → 403 FEATURE_DISABLED",
+      "pass": true,
+      "detail": "status=403 code=FEATURE_DISABLED"
+    },
+    {
+      "name": "flag 关 GET /api/admin/seasons → 403 FEATURE_DISABLED",
+      "pass": true,
+      "detail": "status=403 code=FEATURE_DISABLED"
+    },
+    {
+      "name": "未登录 GET /api/admin/seasons → 401 UNAUTHORIZED",
+      "pass": true,
+      "detail": "status=401 code=UNAUTHORIZED"
+    },
+    {
+      "name": "隐私默认 GET /api/me/privacy = {leaderboardOptIn:false}",
+      "pass": true,
+      "detail": "{\"leaderboardOptIn\":false}"
+    },
+    {
+      "name": "GET 隐私默认不写库（user_privacy_settings 0 行）",
+      "pass": true,
+      "detail": "rows=0"
+    },
+    {
+      "name": "隐私 PATCH 非法（多余字段） → 400 PRIVACY_UPDATE_INVALID",
+      "pass": true,
+      "detail": "status=400 code=PRIVACY_UPDATE_INVALID"
+    },
+    {
+      "name": "隐私 PATCH 非法（缺失字段） → 400 PRIVACY_UPDATE_INVALID",
+      "pass": true,
+      "detail": "status=400 code=PRIVACY_UPDATE_INVALID"
+    },
+    {
+      "name": "隐私 PATCH 非法（非布尔） → 400 PRIVACY_UPDATE_INVALID",
+      "pass": true,
+      "detail": "status=400 code=PRIVACY_UPDATE_INVALID"
+    },
+    {
+      "name": "隐私 PATCH 开启 → 200 {leaderboardOptIn:true}",
+      "pass": true,
+      "detail": "{\"leaderboardOptIn\":true}"
+    },
+    {
+      "name": "隐私回读 true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "隐私切换写 privacy_updated 审计（actorType=user；meta 仅 leaderboardOptIn，无敏感字段）",
+      "pass": true,
+      "detail": "{\"leaderboardOptIn\":true}"
+    },
+    {
+      "name": "通知偏好默认全开 {task:true,social:true,season:true,system:true}（无记录不写库）",
+      "pass": true,
+      "detail": "{\"taskEnabled\":true,\"socialEnabled\":true,\"seasonEnabled\":true,\"systemEnabled\":true}"
+    },
+    {
+      "name": "通知偏好 PATCH 非法（systemEnabled=false） → 400 VALIDATION_ERROR",
+      "pass": true,
+      "detail": "status=400 code=VALIDATION_ERROR"
+    },
+    {
+      "name": "通知偏好 PATCH 非法（systemEnabled=true） → 400 VALIDATION_ERROR",
+      "pass": true,
+      "detail": "status=400 code=VALIDATION_ERROR"
+    },
+    {
+      "name": "通知偏好 PATCH 非法（空 body） → 400 VALIDATION_ERROR",
+      "pass": true,
+      "detail": "status=400 code=VALIDATION_ERROR"
+    },
+    {
+      "name": "通知偏好 PATCH 非法（多余字段） → 400 VALIDATION_ERROR",
+      "pass": true,
+      "detail": "status=400 code=VALIDATION_ERROR"
+    },
+    {
+      "name": "通知偏好 PATCH 非法（非布尔） → 400 VALIDATION_ERROR",
+      "pass": true,
+      "detail": "status=400 code=VALIDATION_ERROR"
+    },
+    {
+      "name": "通知偏好 PATCH {taskEnabled:false} → 200 且 systemEnabled 保持 true",
+      "pass": true,
+      "detail": "{\"taskEnabled\":false,\"socialEnabled\":true,\"seasonEnabled\":true,\"systemEnabled\":true}"
+    },
+    {
+      "name": "通知偏好切换写 notification_prefs_updated 审计（无敏感 PII）",
+      "pass": true,
+      "detail": "{\"taskEnabled\":false,\"seasonEnabled\":true,\"socialEnabled\":true,\"systemEnabled\":true}"
+    },
+    {
+      "name": "通知偏好回读 taskEnabled=false",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "管理员 token 访问 /api/me/notification-prefs → 401",
+      "pass": true,
+      "detail": "status=401"
+    }
+  ],
+  "passed": 45,
+  "failed": 0,
+  "ok": true
+}

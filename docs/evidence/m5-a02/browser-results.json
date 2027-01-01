@@ -1,0 +1,411 @@
+{
+  "item": "A02",
+  "generatedAt": "2027-01-01T15:31:38.572Z",
+  "checks": [
+    {
+      "item": "shared",
+      "name": "健康检查 200",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关首页无赛季入口",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关首页无榜单入口",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关首页无连签胶囊",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关首页无精选卡片",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关首页零 M5 业务请求",
+      "pass": true,
+      "detail": "/,/telegram-web-app.js,/assets/index-Bl2iUvsE.js,/assets/index-BDKuxAJd.css,/api/auth/dev,/api/auth/telegram,/api/me,/assets/HomePage-C1o4dyy5.js,/assets/PointsPage-D-1f_JaW.js,/assets/animated-number-C3SE5GCm.js,/assets/chevron-right-CdYXO5en.js,/assets/coins-BWcp4AXi.js,/assets/list-checks-BXIwDQyn.js,/assets/sparkles-C6qVLGLP.js,/assets/user-plus-URO3nVAs.js,/assets/PageHeader-CukuWCFG.js,/assets/badge-BTtIKC_T.js,/assets/points-Cj4CaW6N.js,/assets/chart-column-67Vnqpkg.js,/assets/CopyButton-D061F6f1.js,/assets/trophy-GETDwXVU.js,/assets/Avatar-CBeVxdAg.js,/assets/FeaturedTodayCard-C4WbNwrX.js,/assets/flag-ATdcgzvt.js,/assets/gift-HfKYGZUr.js,/assets/dialog-DGMyrzR_.js,/assets/dist-BDHUbcjP.js,/assets/QrImage-DF_LGIWU.js,/assets/skeleton-DI-dUWRn.js,/assets/check-BXw2KIdG.js,/assets/clock-m8fbScUu.js,/assets/v11-DWiHjeRL.js,/api/notifications,/api/features,/api/points/me,/api/invite/qr.png,/api/me"
+    },
+    {
+      "item": "shared",
+      "name": "flag 关「我的」无赛季/榜单/收藏入口与通知分类开关",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关大厅无精选卡片",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关直链 /season 显示未开放说明",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关直链 /leaderboard 显示未开放说明",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关直链 /collection 显示未开放说明",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关直链全程零 M5 业务请求",
+      "pass": true,
+      "detail": "/,/telegram-web-app.js,/assets/index-Bl2iUvsE.js,/assets/index-BDKuxAJd.css,/api/auth/dev,/api/auth/telegram,/api/me,/assets/HomePage-C1o4dyy5.js,/assets/PointsPage-D-1f_JaW.js,/assets/animated-number-C3SE5GCm.js,/assets/chevron-right-CdYXO5en.js,/assets/coins-BWcp4AXi.js,/assets/list-checks-BXIwDQyn.js,/assets/sparkles-C6qVLGLP.js,/assets/user-plus-URO3nVAs.js,/assets/PageHeader-CukuWCFG.js,/assets/badge-BTtIKC_T.js,/assets/points-Cj4CaW6N.js,/assets/chart-column-67Vnqpkg.js,/assets/CopyButton-D061F6f1.js,/assets/trophy-GETDwXVU.js,/assets/Avatar-CBeVxdAg.js,/assets/FeaturedTodayCard-C4WbNwrX.js,/assets/flag-ATdcgzvt.js,/assets/gift-HfKYGZUr.js,/assets/dialog-DGMyrzR_.js,/assets/dist-BDHUbcjP.js,/assets/QrImage-DF_LGIWU.js,/assets/skeleton-DI-dUWRn.js,/assets/check-BXw2KIdG.js,/assets/clock-m8fbScUu.js,/assets/v11-DWiHjeRL.js,/api/notifications,/api/features,/api/points/me,/api/invite/qr.png,/api/me,/me,/telegram-web-app.js,/assets/index-Bl2iUvsE.js,/assets/index-BDKuxAJd.css,/api/auth/dev,/api/me,/assets/MePage-mbZG61G_.js,/assets/chart-column-67Vnqpkg.js,/assets/calendar-range-BBy7QsEv.js,/assets/check-BXw2KIdG.js,/assets/chevron-right-CdYXO5en.js,/assets/coins-BWcp4AXi.js,/assets/gift-HfKYGZUr.js,/assets/list-checks-BXIwDQyn.js,/assets/log-out-BluoMVBB.js,/assets/megaphone-BLKFw-yA.js,/assets/message-square-CfpOXi0p.js,/assets/puzzle-Qj-80J0U.js,/assets/trophy-GETDwXVU.js,/assets/Avatar-CBeVxdAg.js,/assets/CosmeticIcon-Bgx5p6yJ.js,/assets/skeleton-DI-dUWRn.js,/assets/switch-DPruLRsn.js,/assets/dist-BDHUbcjP.js,/assets/PageHeader-CukuWCFG.js,/assets/dialog-DGMyrzR_.js,/api/notifications,/api/features,/games,/telegram-web-app.js,/assets/index-Bl2iUvsE.js,/assets/index-BDKuxAJd.css,/api/auth/dev,/api/me,/assets/GamesPage--oLFYJ6j.js,/assets/chevron-right-CdYXO5en.js,/assets/gift-HfKYGZUr.js,/assets/lock-DkXEFC6d.js,/assets/swords-D5zHZXRI.js,/assets/badge-BTtIKC_T.js,/assets/CopyButton-D061F6f1.js,/assets/FeaturedTodayCard-C4WbNwrX.js,/assets/sparkles-C6qVLGLP.js,/assets/coins-BWcp4AXi.js,/assets/flag-ATdcgzvt.js,/assets/points-Cj4CaW6N.js,/api/notifications,/api/features,/api/games,/season,/telegram-web-app.js,/assets/index-Bl2iUvsE.js,/assets/index-BDKuxAJd.css,/api/auth/dev,/api/me,/assets/SeasonPage-Cn_w5bCU.js,/assets/animated-number-C3SE5GCm.js,/assets/calendar-range-BBy7QsEv.js,/assets/gift-HfKYGZUr.js,/assets/puzzle-Qj-80J0U.js,/assets/swords-D5zHZXRI.js,/assets/trophy-GETDwXVU.js,/assets/PageHeader-CukuWCFG.js,/assets/badge-BTtIKC_T.js,/assets/skeleton-DI-dUWRn.js,/assets/points-Cj4CaW6N.js,/assets/v11-DWiHjeRL.js,/api/notifications,/api/features,/leaderboard,/telegram-web-app.js,/assets/index-Bl2iUvsE.js,/assets/index-BDKuxAJd.css,/api/auth/dev,/api/me,/assets/LeaderboardPage-BCUHSD0Y.js,/assets/chart-column-67Vnqpkg.js,/assets/calendar-range-BBy7QsEv.js,/assets/trophy-GETDwXVU.js,/assets/user-plus-URO3nVAs.js,/assets/PageHeader-CukuWCFG.js,/assets/badge-BTtIKC_T.js,/assets/skeleton-DI-dUWRn.js,/assets/switch-DPruLRsn.js,/assets/dist-BDHUbcjP.js,/assets/v11-DWiHjeRL.js,/api/notifications,/api/features,/collection,/telegram-web-app.js,/assets/index-Bl2iUvsE.js,/assets/index-BDKuxAJd.css,/api/auth/dev,/api/me,/assets/CollectionPage-Bg7tj4bg.js,/assets/calendar-range-BBy7QsEv.js,/assets/flag-ATdcgzvt.js,/assets/sparkles-C6qVLGLP.js,/assets/trophy-GETDwXVU.js,/assets/CosmeticIcon-Bgx5p6yJ.js,/assets/PageHeader-CukuWCFG.js,/assets/badge-BTtIKC_T.js,/assets/skeleton-DI-dUWRn.js,/assets/v11-DWiHjeRL.js,/api/notifications,/api/features"
+    },
+    {
+      "item": "shared",
+      "name": "flag 关 /collection：无横向溢出（delta=0）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关 /collection：可见文本无中文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关 /collection：可见文本无英文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关 /collection：正文对比度 ≥4.5（16.63）",
+      "pass": true,
+      "detail": "rgb(18, 20, 43) on rgb(244, 245, 251)"
+    },
+    {
+      "item": "shared",
+      "name": "flag 关 /collection：辅助文案对比度 ≥4.5（6.2）",
+      "pass": true,
+      "detail": "rgb(90, 96, 122) on rgb(255, 255, 255)"
+    },
+    {
+      "item": "shared",
+      "name": "flag 关 web：console error 0（）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "flag 关 web：无意外失败请求（404 /api/auth/dev | 404 /api/auth/dev | 404 /api/auth/dev | 404 /api/auth/dev | 404 /api/auth/dev | 404 /api/auth/dev）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "准备：alice 默认未开启榜单展示",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "shared",
+      "name": "隐私即时生效前置：alice 未 opt-in 时，队友 bob 的团队榜不含 alice（仅 bob）",
+      "pass": true,
+      "detail": "[\"141fed5b-e9cf-46fe-94ef-b80b9732252a\"]"
+    },
+    {
+      "item": "A02",
+      "name": "首页渲染赛季入口 → /season",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "首页渲染榜单入口 → /leaderboard",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "首页连签胶囊初始「已连续签到 0 天」",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "赛季页头部：名称 / 进行中 / 倒计时 / UTC+7",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "赛季页渲染 7 条任务",
+      "pass": true,
+      "detail": "actual=7"
+    },
+    {
+      "item": "A02",
+      "name": "s_play_5 真实进度 5/5 且可领（+3 HP · +6 XP）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "浅色 /season：无横向溢出（delta=0）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "浅色 /season：可见文本无中文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "浅色 /season：可见文本无英文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "浅色 /season：正文对比度 ≥4.5（16.63）",
+      "pass": true,
+      "detail": "rgb(18, 20, 43) on rgb(244, 245, 251)"
+    },
+    {
+      "item": "A02",
+      "name": "浅色 /season：辅助文案对比度 ≥4.5（5.7）",
+      "pass": true,
+      "detail": "rgb(90, 96, 122) on rgb(244, 245, 251)"
+    },
+    {
+      "item": "A02",
+      "name": "赛季领取成功：HP +3 / XP +6 仅一次（防双击）",
+      "pass": true,
+      "detail": "hpDelta=3"
+    },
+    {
+      "item": "A02",
+      "name": "领取后按钮消失并显示已领取 / 进度卡刷新",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "浅色 /season 领取后：无横向溢出（delta=0）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "浅色 /season 领取后：可见文本无中文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "浅色 /season 领取后：可见文本无英文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "浅色 /season 领取后：正文对比度 ≥4.5（16.63）",
+      "pass": true,
+      "detail": "rgb(18, 20, 43) on rgb(244, 245, 251)"
+    },
+    {
+      "item": "A02",
+      "name": "浅色 /season 领取后：辅助文案对比度 ≥4.5（5.7）",
+      "pass": true,
+      "detail": "rgb(90, 96, 122) on rgb(244, 245, 251)"
+    },
+    {
+      "item": "A02",
+      "name": "连签日历 7 格",
+      "pass": true,
+      "detail": "actual=7"
+    },
+    {
+      "item": "A02",
+      "name": "新用户第 1 日今日可领、第 2 日未来",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "第 7 日标注额外奖励 +3 HP / +6 XP",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "浅色连签 Sheet：无横向溢出（delta=0）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "浅色连签 Sheet：可见文本无中文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "浅色连签 Sheet：可见文本无英文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "浅色连签 Sheet：正文对比度 ≥4.5（16.63）",
+      "pass": true,
+      "detail": "rgb(18, 20, 43) on rgb(244, 245, 251)"
+    },
+    {
+      "item": "A02",
+      "name": "浅色连签 Sheet：辅助文案对比度 ≥4.5（6.2）",
+      "pass": true,
+      "detail": "rgb(90, 96, 122) on rgb(255, 255, 255)"
+    },
+    {
+      "item": "A02",
+      "name": "连签领取成功：后端 currentStreak=1、HP +2 / XP +10 仅一次",
+      "pass": true,
+      "detail": "{\"streak\":1,\"hpDelta\":2}"
+    },
+    {
+      "item": "A02",
+      "name": "领取后日历数字刷新为「已连续签到 1 天」",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "浅色连签 Sheet 领取后：无横向溢出（delta=0）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "浅色连签 Sheet 领取后：可见文本无中文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "浅色连签 Sheet 领取后：可见文本无英文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "浅色连签 Sheet 领取后：正文对比度 ≥4.5（16.63）",
+      "pass": true,
+      "detail": "rgb(18, 20, 43) on rgb(244, 245, 251)"
+    },
+    {
+      "item": "A02",
+      "name": "浅色连签 Sheet 领取后：辅助文案对比度 ≥4.5（6.2）",
+      "pass": true,
+      "detail": "rgb(90, 96, 122) on rgb(255, 255, 255)"
+    },
+    {
+      "item": "A02",
+      "name": "英文 /season：Free season（页头）/ In progress / Ends in 倒计时",
+      "pass": true,
+      "detail": "In progress Free 免费赛季 S1  2027-01-01 21:31 to 2027-01-15 21:31 (UTC+7)  Ends in 13d 22:59:47  My points 0 HP 0 XP"
+    },
+    {
+      "item": "A02",
+      "name": "英文 /season 任务名来自 i18n 且真实进度 0/5",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "深色英文 /season：无横向溢出（delta=0）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "深色英文 /season：可见文本无中文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "深色英文 /season：可见文本无英文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "深色英文 /season：正文对比度 ≥4.5（18.2）",
+      "pass": true,
+      "detail": "rgb(242, 244, 255) on rgb(7, 8, 18)"
+    },
+    {
+      "item": "A02",
+      "name": "深色英文 /season：辅助文案对比度 ≥4.5（8.6）",
+      "pass": true,
+      "detail": "rgb(164, 169, 196) on rgb(7, 8, 18)"
+    },
+    {
+      "item": "A02",
+      "name": "英文连签 Sheet：Day 1 Today / Day 7 extra +3 HP · +6 XP",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "深色英文连签 Sheet：无横向溢出（delta=0）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "深色英文连签 Sheet：可见文本无中文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "深色英文连签 Sheet：可见文本无英文禁词",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "item": "A02",
+      "name": "深色英文连签 Sheet：正文对比度 ≥4.5（18.2）",
+      "pass": true,
+      "detail": "rgb(242, 244, 255) on rgb(7, 8, 18)"
+    },
+    {
+      "item": "A02",
+      "name": "深色英文连签 Sheet：辅助文案对比度 ≥4.5（7.9）",
+      "pass": true,
+      "detail": "rgb(164, 169, 196) on rgb(18, 20, 31)"
+    }
+  ],
+  "passed": 67,
+  "failed": 0,
+  "ok": true
+}

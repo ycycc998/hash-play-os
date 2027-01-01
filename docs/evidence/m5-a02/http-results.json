@@ -1,0 +1,509 @@
+{
+  "generatedAt": "2027-01-01T14:45:00.810Z",
+  "todayKey": "2027-01-01",
+  "yesterdayKey": "2026-12-31",
+  "cycleStartKey": "2026-12-26",
+  "checks": [
+    {
+      "group": "general",
+      "name": "健康检查 200",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "FLAG_OFF",
+      "name": "flag 关：daily_signin 领取 200，granted {hp:2,xp:10}，响应无 streak 键（与 V1.0 一致）",
+      "pass": true,
+      "detail": "keys=task,points,granted"
+    },
+    {
+      "group": "FLAG_OFF",
+      "name": "flag 关：不写 user_streaks（0 行）",
+      "pass": true,
+      "detail": "rows=0"
+    },
+    {
+      "group": "FLAG_OFF",
+      "name": "flag 关：同日重复签到仍 409 TASK_ALREADY_CLAIMED",
+      "pass": true,
+      "detail": "409 TASK_ALREADY_CLAIMED"
+    },
+    {
+      "group": "FLAG_OFF",
+      "name": "flag 关：账本 +2 HP / +10 XP 仅一次",
+      "pass": true,
+      "detail": "{\"HP\":2,\"XP\":10}"
+    },
+    {
+      "group": "FLAG_OFF",
+      "name": "flag 关：GET /api/streak 403 FEATURE_DISABLED",
+      "pass": true,
+      "detail": "actual=[403,\"FEATURE_DISABLED\"]"
+    },
+    {
+      "group": "FLAG_OFF",
+      "name": "flag 关：GET /api/seasons/current 403 FEATURE_DISABLED",
+      "pass": true,
+      "detail": "actual=[403,\"FEATURE_DISABLED\"]"
+    },
+    {
+      "group": "FLAG_OFF",
+      "name": "隔离库开启 v11.seasons",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "group": "FLAG_OFF",
+      "name": "隔离库开启 v11.streak",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "group": "SEASON_SETUP_PROGRESS",
+      "name": "无已发布赛季：GET /api/seasons/current → 200 {season:null,tasks:[]}（种子 draft 对用户不可见）",
+      "pass": true,
+      "detail": "{\"season\":null,\"tasks\":[],\"serverTime\":\"2027-01-01T14:44:59.998Z\"}"
+    },
+    {
+      "group": "SEASON_SETUP_PROGRESS",
+      "name": "种子赛季 v11_s1_free 存在且为 draft",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "SEASON_SETUP_PROGRESS",
+      "name": "管理员调整种子赛季窗口（draft）",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "group": "SEASON_SETUP_PROGRESS",
+      "name": "管理员发布赛季 → active",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "group": "SEASON_SETUP_PROGRESS",
+      "name": "赛季 7 任务奖励合计 ≤25 HP / 50 XP（真实响应 25 HP / 50 XP）",
+      "pass": true,
+      "detail": "hp=25 xp=50"
+    },
+    {
+      "group": "SEASON_SETUP_PROGRESS",
+      "name": "赛季 effectiveStatus=active 且 timezone=Asia/Phnom_Penh",
+      "pass": true,
+      "detail": "actual=[\"active\",\"Asia/Phnom_Penh\"]"
+    },
+    {
+      "group": "SEASON_SETUP_PROGRESS",
+      "name": "alice 完成 5 局：s_play_5 progress=5 completed/claimable=true",
+      "pass": true,
+      "detail": "{\"code\":\"s_play_5\",\"metric\":\"game_rounds\",\"target\":5,\"rewardHp\":3,\"rewardXp\":6,\"sortOrder\":10,\"progress\":5,\"completed\":true,\"claimable\":true,\"claimed\":false,\"claimedAt\":null}"
+    },
+    {
+      "group": "SEASON_SETUP_PROGRESS",
+      "name": "alice 7 项进度与独立 SQL 对账误差 0",
+      "pass": true,
+      "detail": "{\"game_rounds\":5,\"daily_signin\":0,\"puzzle_solved\":0,\"duel_revealed\":0,\"explore_activity\":0}"
+    },
+    {
+      "group": "SEASON_CLAIM",
+      "name": "8 并发领取同一任务：恰好 1 次 200、7 次 409 SEASON_ALREADY_CLAIMED",
+      "pass": true,
+      "detail": "200=1 409=7 other="
+    },
+    {
+      "group": "SEASON_CLAIM",
+      "name": "领取响应 granted {hp:3,xp:6} 且 task.claimed=true",
+      "pass": true,
+      "detail": "{\"hp\":3,\"xp\":6}"
+    },
+    {
+      "group": "SEASON_CLAIM",
+      "name": "重复领取 → 409 SEASON_ALREADY_CLAIMED",
+      "pass": true,
+      "detail": "actual=[409,\"SEASON_ALREADY_CLAIMED\"]"
+    },
+    {
+      "group": "SEASON_CLAIM",
+      "name": "并发+重复后积分仅增加一次 +3 HP / +6 XP",
+      "pass": true,
+      "detail": "hpDelta=3 xpDelta=6"
+    },
+    {
+      "group": "SEASON_CLAIM",
+      "name": "user_season_claims 仅 1 行（只追加事实）",
+      "pass": true,
+      "detail": "actual=1"
+    },
+    {
+      "group": "SEASON_CLAIM",
+      "name": "账本入账 2 条（+3 HP / +6 XP），幂等键 season:v11_s1_free:s_play_5:<uid>:HP|XP",
+      "pass": true,
+      "detail": "[{\"currency\":\"HP\",\"delta\":3,\"idempotency_key\":\"season:v11_s1_free:s_play_5:23856c68-3fd6-4b6f-9b70-5bb5219d00c0:HP\",\"reason\":\"season_reward\"},{\"currency\":\"XP\",\"delta\":6,\"idempotency_key\":\"season:v11_s1_free:s_play_5:23856c68-3fd6-4b6f-9b70-5bb5219d00c0:XP\",\"reason\":\"season_reward\"}]"
+    },
+    {
+      "group": "SEASON_CLAIM",
+      "name": "领取后账本全额对账：API /api/points/me == point_accounts == SUM(point_ledger)",
+      "pass": true,
+      "detail": "api=8/16 account=8/16 ledger=8/16"
+    },
+    {
+      "group": "SEASON_CLAIM",
+      "name": "未达标领取 s_play_15 → 409 SEASON_TASK_NOT_COMPLETED",
+      "pass": true,
+      "detail": "actual=[409,\"SEASON_TASK_NOT_COMPLETED\"]"
+    },
+    {
+      "group": "SEASON_CLAIM",
+      "name": "未知任务 → 404 SEASON_TASK_NOT_FOUND",
+      "pass": true,
+      "detail": "actual=[404,\"SEASON_TASK_NOT_FOUND\"]"
+    },
+    {
+      "group": "SEASON_CLAIM",
+      "name": "未知赛季 → 404 SEASON_NOT_FOUND",
+      "pass": true,
+      "detail": "actual=[404,\"SEASON_NOT_FOUND\"]"
+    },
+    {
+      "group": "SEASON_CLAIM",
+      "name": "多余字段 body → 400 VALIDATION_ERROR（.strict）",
+      "pass": true,
+      "detail": "actual=[400,\"VALIDATION_ERROR\"]"
+    },
+    {
+      "group": "SEASON_CLAIM",
+      "name": "未登录领取 → 401 UNAUTHORIZED",
+      "pass": true,
+      "detail": "actual=[401,\"UNAUTHORIZED\"]"
+    },
+    {
+      "group": "SEASON_FULL_CAP",
+      "name": "carol 7 项事实进度与独立 SQL 对账误差 0",
+      "pass": true,
+      "detail": "{\"game_rounds\":25,\"daily_signin\":3,\"puzzle_solved\":1,\"duel_revealed\":1,\"explore_activity\":1}"
+    },
+    {
+      "group": "SEASON_FULL_CAP",
+      "name": "carol 7 任务全部达标可领",
+      "pass": true,
+      "detail": "s_play_5:5/5,s_play_15:15/15,s_signin_3:3/3,s_puzzle_1:1/1,s_duel_1:1/1,s_explore_1:1/1,s_play_25:25/25"
+    },
+    {
+      "group": "SEASON_FULL_CAP",
+      "name": "carol 领取 s_play_5 → 200 granted {3,6}",
+      "pass": true,
+      "detail": "200 {\"hp\":3,\"xp\":6}"
+    },
+    {
+      "group": "SEASON_FULL_CAP",
+      "name": "carol 领取 s_play_15 → 200 granted {5,10}",
+      "pass": true,
+      "detail": "200 {\"hp\":5,\"xp\":10}"
+    },
+    {
+      "group": "SEASON_FULL_CAP",
+      "name": "carol 领取 s_signin_3 → 200 granted {2,4}",
+      "pass": true,
+      "detail": "200 {\"hp\":2,\"xp\":4}"
+    },
+    {
+      "group": "SEASON_FULL_CAP",
+      "name": "carol 领取 s_puzzle_1 → 200 granted {3,6}",
+      "pass": true,
+      "detail": "200 {\"hp\":3,\"xp\":6}"
+    },
+    {
+      "group": "SEASON_FULL_CAP",
+      "name": "carol 领取 s_duel_1 → 200 granted {3,6}",
+      "pass": true,
+      "detail": "200 {\"hp\":3,\"xp\":6}"
+    },
+    {
+      "group": "SEASON_FULL_CAP",
+      "name": "carol 领取 s_explore_1 → 200 granted {3,6}",
+      "pass": true,
+      "detail": "200 {\"hp\":3,\"xp\":6}"
+    },
+    {
+      "group": "SEASON_FULL_CAP",
+      "name": "carol 领取 s_play_25 → 200 granted {6,12}",
+      "pass": true,
+      "detail": "200 {\"hp\":6,\"xp\":12}"
+    },
+    {
+      "group": "SEASON_FULL_CAP",
+      "name": "全任务领取合计 = 25 HP / 50 XP（≤ 赛季上限 25/50）",
+      "pass": true,
+      "detail": "{\"hp\":25,\"xp\":50}"
+    },
+    {
+      "group": "SEASON_FULL_CAP",
+      "name": "账本 season_reward 合计 25 HP / 50 XP（14 条幂等键唯一）",
+      "pass": true,
+      "detail": "{\"HP\":25,\"XP\":50}"
+    },
+    {
+      "group": "SEASON_FULL_CAP",
+      "name": "carol 全量对账：API=account=SUM(ledger)（含种子 duel 事实 +1 HP）",
+      "pass": true,
+      "detail": "api=26/50 ledger=26/50"
+    },
+    {
+      "group": "SEASON_FULL_CAP",
+      "name": "GET /api/seasons/me：totals {claimedCount:7,claimedHp:25,claimedXp:50} 且包含赛季摘要",
+      "pass": true,
+      "detail": "{\"claimedCount\":7,\"claimedHp\":25,\"claimedXp\":50}"
+    },
+    {
+      "group": "SEASON_WINDOW",
+      "name": "管理员创建未来赛季 draft → 201",
+      "pass": true,
+      "detail": "201 {\"season\":{\"id\":\"60246919-94c6-4f56-933f-59c8f2941bb0\",\"code\":\"v11_a02_future\",\"name\":\"A02 未来赛季\",\"status\":\"draft\",\"effec"
+    },
+    {
+      "group": "SEASON_WINDOW",
+      "name": "draft 赛季领取 → 403 SEASON_ENDED",
+      "pass": true,
+      "detail": "actual=[403,\"SEASON_ENDED\"]"
+    },
+    {
+      "group": "SEASON_WINDOW",
+      "name": "已存在 active 时发布另一赛季 → 409 SEASON_OVERLAP",
+      "pass": true,
+      "detail": "actual=[409,\"SEASON_OVERLAP\"]"
+    },
+    {
+      "group": "SEASON_WINDOW",
+      "name": "管理员结束主赛季 → ended",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "SEASON_WINDOW",
+      "name": "已结束赛季领取 → 403 SEASON_ENDED",
+      "pass": true,
+      "detail": "actual=[403,\"SEASON_ENDED\"]"
+    },
+    {
+      "group": "SEASON_WINDOW",
+      "name": "无 active 时 current 返回最近 ended 赛季且无 claimable",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "SEASON_WINDOW",
+      "name": "发布新赛季（起点晚于 dave 旧 5 局）→ active",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "SEASON_WINDOW",
+      "name": "窗口起点之前的 5 局不计入（progress=0）",
+      "pass": true,
+      "detail": "{\"code\":\"t_play_5\",\"metric\":\"game_rounds\",\"target\":5,\"rewardHp\":3,\"rewardXp\":6,\"sortOrder\":10,\"progress\":0,\"completed\":false,\"claimable\":false,\"claimed\":false,\"claimedAt\":null}"
+    },
+    {
+      "group": "SEASON_WINDOW",
+      "name": "未达标（窗口外旧局不计）→ 409 SEASON_TASK_NOT_COMPLETED",
+      "pass": true,
+      "detail": "actual=[409,\"SEASON_TASK_NOT_COMPLETED\"]"
+    },
+    {
+      "group": "SEASON_WINDOW",
+      "name": "窗口内 5 局计入：progress=5 且与独立 SQL 一致（旧 5 局排除）",
+      "pass": true,
+      "detail": "{\"game_rounds\":5,\"daily_signin\":0,\"puzzle_solved\":0,\"duel_revealed\":0,\"explore_activity\":0}"
+    },
+    {
+      "group": "SEASON_WINDOW",
+      "name": "窗口内达标领取 200",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "SEASON_WINDOW",
+      "name": "发布未来赛季（active 但 now < startsAt）→ 200",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "SEASON_WINDOW",
+      "name": "current 对未开始 active 赛季返回 effectiveStatus=upcoming 且不可领",
+      "pass": true,
+      "detail": "upcoming"
+    },
+    {
+      "group": "SEASON_WINDOW",
+      "name": "未开始赛季领取 → 403 SEASON_ENDED",
+      "pass": true,
+      "detail": "actual=[403,\"SEASON_ENDED\"]"
+    },
+    {
+      "group": "STREAK",
+      "name": "GET /api/streak 初始 {currentStreak:0,longestStreak:0,cycleDay:1,claimedToday:false,lastClaimDate:null,nextBonusDay:7}",
+      "pass": true,
+      "detail": "{\"currentStreak\":0,\"longestStreak\":0,\"cycleDay\":1,\"claimedToday\":false,\"lastClaimDate\":null,\"nextBonusDay\":7}"
+    },
+    {
+      "group": "STREAK",
+      "name": "6 并发同日签到：1 次 200、5 次 409 TASK_ALREADY_CLAIMED",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "STREAK",
+      "name": "首次签到响应：granted {2,10}；streak {currentStreak:1,cycleDay:1,bonusGranted:false,bonusHp:0,bonusXp:0}",
+      "pass": true,
+      "detail": "{\"currentStreak\":1,\"cycleDay\":1,\"bonusGranted\":false,\"bonusHp\":0,\"bonusXp\":0}"
+    },
+    {
+      "group": "STREAK",
+      "name": "同日并发签到账本仅 +2 HP / +10 XP 一次；无 streak_bonus",
+      "pass": true,
+      "detail": "{\"dHp\":2,\"dXp\":10}"
+    },
+    {
+      "group": "STREAK",
+      "name": "user_streaks：current=1 longest=1 last_claim_date=今日(UTC+7)",
+      "pass": true,
+      "detail": "{\"userId\":\"f48fa650-66bc-4919-83d7-9249aba571ee\",\"currentStreak\":1,\"longestStreak\":1,\"lastClaimDate\":\"2027-01-01\",\"updatedAt\":\"2027-01-01T14:45:00.666Z\"}"
+    },
+    {
+      "group": "STREAK",
+      "name": "GET /api/streak 领取后 claimedToday=true currentStreak=1",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "STREAK",
+      "name": "跨日：GET /api/streak 返回 currentStreak=2 cycleDay=2 claimedToday=false",
+      "pass": true,
+      "detail": "{\"currentStreak\":2,\"longestStreak\":2,\"cycleDay\":2,\"claimedToday\":false,\"lastClaimDate\":\"2026-12-31\",\"nextBonusDay\":7}"
+    },
+    {
+      "group": "STREAK",
+      "name": "跨日签到推进至 currentStreak=3 cycleDay=3 无额外奖励",
+      "pass": true,
+      "detail": "{\"currentStreak\":3,\"cycleDay\":3,\"bonusGranted\":false,\"bonusHp\":0,\"bonusXp\":0}"
+    },
+    {
+      "group": "STREAK",
+      "name": "user_streaks 落库 current=3 longest=3 last=today",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "STREAK",
+      "name": "断签：GET /api/streak currentStreak=0 longestStreak=8 cycleDay=1 claimedToday=false 且保留 lastClaimDate",
+      "pass": true,
+      "detail": "{\"currentStreak\":0,\"longestStreak\":8,\"cycleDay\":1,\"claimedToday\":false,\"lastClaimDate\":\"2026-12-29\",\"nextBonusDay\":7}"
+    },
+    {
+      "group": "STREAK",
+      "name": "GET /api/streak 只读不写库（断签不提前落库重置）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "STREAK",
+      "name": "断签后签到重置为 1，longestStreak 保持 8，无额外奖励",
+      "pass": true,
+      "detail": "{\"currentStreak\":1,\"cycleDay\":1,\"bonusGranted\":false,\"bonusHp\":0,\"bonusXp\":0}"
+    },
+    {
+      "group": "STREAK",
+      "name": "断签重置落库 current=1 longest=8",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "STREAK",
+      "name": "断签重置无 streak_bonus 入账",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "STREAK",
+      "name": "第 7 日 6 并发签到：1 次 200、5 次 409",
+      "pass": true,
+      "detail": "200=1 409=5"
+    },
+    {
+      "group": "STREAK",
+      "name": "第 7 日响应：granted {2,10}；streak {currentStreak:7,cycleDay:7,bonusGranted:true,bonusHp:3,bonusXp:6}",
+      "pass": true,
+      "detail": "{\"currentStreak\":7,\"cycleDay\":7,\"bonusGranted\":true,\"bonusHp\":3,\"bonusXp\":6}"
+    },
+    {
+      "group": "STREAK",
+      "name": "第 7 日积分合计 +5 HP / +16 XP（基础 2/10 + 额外 3/6），≤ 额外上限 3 HP / 6 XP",
+      "pass": true,
+      "detail": "{\"dHp\":5,\"dXp\":16}"
+    },
+    {
+      "group": "STREAK",
+      "name": "额外奖励账本恰好 2 条：+3 HP / +6 XP，幂等键 streak7:<cycle_start=today-6>:<uid>:HP|XP",
+      "pass": true,
+      "detail": "[{\"currency\":\"HP\",\"delta\":3,\"idempotency_key\":\"streak7:2026-12-26:718cf2a1-2229-4257-bc92-cacc789b4a6c:HP\",\"reason\":\"streak_bonus\"},{\"currency\":\"XP\",\"delta\":6,\"idempotency_key\":\"streak7:2026-12-26:718cf2a1-2229-4257-bc92-cacc789b4a6c:XP\",\"reason\":\"streak_bonus\"}]"
+    },
+    {
+      "group": "STREAK",
+      "name": "第 7 日同日重复签到 → 409 TASK_ALREADY_CLAIMED 且不再发奖",
+      "pass": true,
+      "detail": "actual=[409,\"TASK_ALREADY_CLAIMED\"]"
+    },
+    {
+      "group": "STREAK",
+      "name": "重复签到后积分不变（额外奖励只发一次）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "STREAK",
+      "name": "第 7 日账本对账：API=account=SUM(ledger)",
+      "pass": true,
+      "detail": "api=5/16 ledger=5/16"
+    },
+    {
+      "group": "STREAK",
+      "name": "user_streaks：current=7 longest=7 last=today",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "STREAK",
+      "name": "GET /api/streak 第 7 日后：currentStreak=7 cycleDay=7 claimedToday=true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "group": "STREAK",
+      "name": "第 8 天：currentStreak=8 cycleDay=1 无额外奖励",
+      "pass": true,
+      "detail": "{\"currentStreak\":8,\"cycleDay\":1,\"bonusGranted\":false,\"bonusHp\":0,\"bonusXp\":0}"
+    },
+    {
+      "group": "STREAK",
+      "name": "第 14 天：currentStreak=14 cycleDay=7 bonusGranted=true +3/+6（新循环幂等键 cycle_start=today-6）",
+      "pass": true,
+      "detail": "{\"currentStreak\":14,\"cycleDay\":7,\"bonusGranted\":true,\"bonusHp\":3,\"bonusXp\":6}"
+    },
+    {
+      "group": "STREAK",
+      "name": "14 日连签额外奖励合计 6 HP / 12 XP（每 7 天 ≤3 HP / 6 XP）",
+      "pass": true,
+      "detail": "{\"HP\":6,\"XP\":12}"
+    },
+    {
+      "group": "PRIVACY_BANNED",
+      "name": "M5 赛季/连签响应零 telegramId/username/serverSeed 且无禁词",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "passed": 83,
+  "failed": 0,
+  "ok": true
+}
