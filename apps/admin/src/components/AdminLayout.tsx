@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   AlertTriangle,
   BarChart3,
+  CalendarRange,
   ChevronRight,
   Gift,
   Headset,
@@ -50,6 +51,7 @@ const NAV_ITEMS = [
   { to: '/support', label: '客服中心', icon: Headset, end: false, flag: 'v10.support' },
   { to: '/risk', label: '风控审计', icon: AlertTriangle, end: false, flag: 'v10.risk' },
   { to: '/factory', label: '游戏工厂', icon: Wrench, end: false, flag: 'v10.factory' },
+  { to: '/seasons', label: '赛季管理', icon: CalendarRange, end: false, flag: 'v11.seasons' },
   { to: '/audit-logs', label: '审计日志', icon: ScrollText, end: false },
 ] as const;
 
@@ -73,6 +75,7 @@ function currentTitle(pathname: string): string {
   if (pathname.startsWith('/support')) return '客服中心';
   if (pathname.startsWith('/risk')) return '风控审计';
   if (pathname.startsWith('/factory')) return '游戏工厂';
+  if (pathname.startsWith('/seasons')) return '赛季管理';
   if (pathname.startsWith('/audit-logs')) return '审计日志';
   return '仪表盘';
 }
