@@ -1,0 +1,8 @@
+light web: /me overflow=0, /campaigns overflow=0, /feedback overflow=0, xss_flag=null, injectedImg=0
+screenshot docs/evidence/m4-a03/web-feedback-xss-390.png
+dark web: /me overflow=0, /campaigns overflow=0, /feedback overflow=0, xss_flag=null, injectedImg=0
+screenshot docs/evidence/m4-a03/admin-analytics-1440.png
+screenshot docs/evidence/m4-a03/admin-feedback-xss-1440.png
+admin1440: tagsRows=2, analytics newUsers=5, feedbackTotal=4, templateRows=1, overflow={analytics:0,feedback:0,user:0}
+admin390 overflow: {"tags":0,"analytics":0,"campaigns":0,"messages":0,"feedback":0,"userDetail":0}
+viewer read-only: apiRequests=15, nonGet=0, methods=["GET"]

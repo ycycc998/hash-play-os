@@ -1,0 +1,4 @@
+apps/api/src/services/team-challenges.ts:45:  '赌', '博彩', '下注', '赔率', '返佣', '提现', '充值', '现金', '代充',
+apps/api/src/services/third-party.ts:219: * - 仅允许 event='session_completed'（strict schema；任何扣分/转账/充值字段 → 400）
+packages/game-engine/src/index.ts:6:/** 哈希赛车道次（4–6 条虚拟赛道；纯娱乐预测，无投注/赔率/奖池）。 */
+packages/point-engine/src/index.ts:6: * - HP 仅用于平台内部非现金娱乐权益，不可提现、不可交易、不可兑换真实货币。

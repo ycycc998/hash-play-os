@@ -1,0 +1,219 @@
+{
+  "generatedAt": "2027-01-01T16:00:34.786Z",
+  "base": "http://127.0.0.1:4010",
+  "chrome": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "webDist": "/tmp/hash-m4a03-web",
+  "adminDist": "/tmp/hash-m4a03-admin",
+  "viewports": {
+    "web": "390x844",
+    "adminDesktop": "1440x900",
+    "adminMobile": "390x844"
+  },
+  "checks": [
+    {
+      "name": "web light 390x844：/me、/campaigns、/feedback 真实数据、无溢出、console error 0",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "name": "web dark 390x844：/me、/campaigns、/feedback 真实数据、无溢出、console error 0",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "name": "admin operator 1440：CRM/统计/活动/消息/反馈/用户详情真实数据 + 截图 + console error 0",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "name": "admin operator 390x844：V0.5 六个后台页无横向溢出、console error 0",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "name": "admin viewer 只读：V0.5 页面可读、无写入口、零写请求（全部 GET）、无 403 写拒绝",
+      "pass": true,
+      "detail": "ok"
+    }
+  ],
+  "assertions": 142,
+  "passed": 5,
+  "failed": 0,
+  "report": [
+    "light web: /me overflow=0, /campaigns overflow=0, /feedback overflow=0, xss_flag=null, injectedImg=0",
+    "screenshot docs/evidence/m4-a03/web-feedback-xss-390.png",
+    "dark web: /me overflow=0, /campaigns overflow=0, /feedback overflow=0, xss_flag=null, injectedImg=0",
+    "screenshot docs/evidence/m4-a03/admin-analytics-1440.png",
+    "screenshot docs/evidence/m4-a03/admin-feedback-xss-1440.png",
+    "admin1440: tagsRows=2, analytics newUsers=5, feedbackTotal=4, templateRows=1, overflow={analytics:0,feedback:0,user:0}",
+    "admin390 overflow: {\"tags\":0,\"analytics\":0,\"campaigns\":0,\"messages\":0,\"feedback\":0,\"userDetail\":0}",
+    "viewer read-only: apiRequests=15, nonGet=0, methods=[\"GET\"]"
+  ],
+  "data": {
+    "operator": {
+      "admin": {
+        "id": "4a7ca872-c7e1-46cb-8d50-448f9e4bd64e",
+        "username": "a03web_operator",
+        "role": "operator"
+      }
+    },
+    "viewer": {
+      "admin": {
+        "id": "0d29cd74-fbcd-45a7-9db1-f68fbeca3ec2",
+        "username": "a03web_viewer",
+        "role": "viewer"
+      }
+    },
+    "dispatch": {
+      "id": "17549deb-0ae0-4f3a-8fc0-2fc2131ffc44",
+      "templateCode": "a03web_tpl",
+      "adminId": "4a7ca872-c7e1-46cb-8d50-448f9e4bd64e",
+      "idempotencyKey": "a03web-dispatch-1",
+      "total": 4,
+      "enqueuedCount": 4,
+      "skippedCount": 0,
+      "createdAt": "2027-01-01T16:00:13.030Z"
+    },
+    "web": {
+      "userId": "ae7aa481-3145-4f32-a671-5c4296a8b2b0",
+      "cnCode": "tag_f6a4329a",
+      "xssTicketId": "df4b3356-742c-4618-b667-f8544b3af332"
+    },
+    "feedback": {
+      "xssTicketId": "df4b3356-742c-4618-b667-f8544b3af332"
+    },
+    "analytics": {
+      "overview": {
+        "from": "2026-12-26",
+        "to": "2027-01-01",
+        "days": 7,
+        "timezone": "Asia/Phnom_Penh",
+        "utcOffsetMinutes": 420,
+        "newUsers": 5,
+        "bindings": 2,
+        "activeUsers": 5,
+        "dauAverage": 0.71,
+        "wau": 5,
+        "dauSeries": [
+          {
+            "date": "2026-12-26",
+            "activeUsers": 0
+          },
+          {
+            "date": "2026-12-27",
+            "activeUsers": 0
+          },
+          {
+            "date": "2026-12-28",
+            "activeUsers": 0
+          },
+          {
+            "date": "2026-12-29",
+            "activeUsers": 0
+          },
+          {
+            "date": "2026-12-30",
+            "activeUsers": 0
+          },
+          {
+            "date": "2026-12-31",
+            "activeUsers": 0
+          },
+          {
+            "date": "2027-01-01",
+            "activeUsers": 5
+          }
+        ],
+        "retention": {
+          "day1": {
+            "cohortUsers": 5,
+            "retainedUsers": 0,
+            "rate": 0
+          },
+          "day7": {
+            "cohortUsers": 5,
+            "retainedUsers": 0,
+            "rate": 0
+          }
+        },
+        "gameRounds": 2,
+        "gamePlayers": 2,
+        "gamesByCode": [
+          {
+            "gameCode": "parity",
+            "rounds": 2
+          }
+        ],
+        "hp": {
+          "grantedTotal": 5,
+          "grantedInRange": 5,
+          "spentInRange": 0,
+          "netInRange": 5,
+          "circulatingBalance": 5,
+          "activeUsers": 5,
+          "inflationRatio": 1,
+          "balancePerActive": 1
+        },
+        "taskClaimsInRange": 0,
+        "generatedAt": "2027-01-01T16:00:19.481Z"
+      },
+      "channels": {
+        "totals": {
+          "newUsers": 5,
+          "bindings": 2,
+          "activations": 2,
+          "conversionRate": 100
+        },
+        "funnel": [
+          {
+            "channel": "telegram",
+            "newUsers": 1,
+            "bindings": 1,
+            "activations": 1,
+            "conversionRate": 100
+          },
+          {
+            "channel": "share_link",
+            "newUsers": 1,
+            "bindings": 1,
+            "activations": 1,
+            "conversionRate": 100
+          },
+          {
+            "channel": "direct",
+            "newUsers": 0,
+            "bindings": 0,
+            "activations": 0,
+            "conversionRate": 0
+          },
+          {
+            "channel": "unknown",
+            "newUsers": 0,
+            "bindings": 0,
+            "activations": 0,
+            "conversionRate": 0
+          },
+          {
+            "channel": "unattributed",
+            "newUsers": 3,
+            "bindings": 0,
+            "activations": 0,
+            "conversionRate": 0
+          }
+        ]
+      }
+    },
+    "admin390Overflow": {
+      "tags": 0,
+      "analytics": 0,
+      "campaigns": 0,
+      "messages": 0,
+      "feedback": 0,
+      "userDetail": 0
+    },
+    "viewerRequests": {
+      "total": 15,
+      "nonGet": 0
+    }
+  }
+}

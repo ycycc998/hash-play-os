@@ -1,0 +1,348 @@
+{
+  "generatedAt": "2027-01-01T15:55:59.536Z",
+  "base": "http://127.0.0.1:4010",
+  "database": "artifacts/tmp-pglite-m4a03",
+  "total": 18,
+  "passed": 18,
+  "failed": 0,
+  "checks": [
+    {
+      "id": "A03-FLAGS-OFF",
+      "name": "V0.5 七个开关默认关闭；flag 关时全部 V0.5 接口 403 FEATURE_DISABLED；未登录/跨身份 401",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "A03-ANALYTICS-EMPTY",
+      "name": "空库：channels/overview/funnel 全 0 / 空数组（不造假数据）",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "A03-GROWTH-G01",
+      "name": "startapp 解析/拼装纯函数：合法渠道、旧链接、非法码、非法渠道落 other、反向一致",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "A03-GROWTH-G02-G08",
+      "name": "归因：--渠道/旧链接/非法渠道/start_param/chat_type 优先与退回/开关关闭不生效/inviterPreview 无 ID",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "A03-GROWTH-G03",
+      "name": "埋点：前端白名单事件 202 落库、严格 schema 拒 PII/服务端事件名、60/分钟/用户限流",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "A03-GROWTH-G04",
+      "name": "激励：未激活不发、首局固定 +5HP/+10XP、同被邀请人幂等、并发只一份、1h≥6 待审、日上限 10、封禁冲正、只追加",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "A03-GROWTH-G06",
+      "name": "增长漏斗：窗口/渠道/激励四态与库内 SQL 对账；>90 天/倒置/格式 400；viewer 可读；匿名/用户 401",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "A03-CRM-RBAC",
+      "name": "标签/备注 RBAC：viewer 可读、4 类写均 403 并写 admin.crm.write_denied 且不落库；未登录/用户 token 401",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "A03-CRM-TAGS",
+      "name": "operator 标签写：创建/重名 409/中文回退 tag_<hex>/冲突后缀/审计/删除清理关联+removedLinks/用户分配与筛选",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "A03-CAMPAIGNS-RBAC",
+      "name": "活动/消息：viewer 可读、写 403 + admin.campaign/notification.write_denied 审计；用户 token 跨身份 401",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "A03-CAMPAIGNS-CONFIG",
+      "name": "活动配置校验与生命期：固定 HP/XP/装饰、strict 拒多余字段、重复 code 409、PATCH 审计、upcoming/ended/disabled 拒领",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "A03-CAMPAIGNS-JOIN",
+      "name": "参与活动：固定 HP/XP/装饰入账、幂等账本、重复 409、8 并发仅 1 成功、零奖励活动 claimedAt=null",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "A03-MESSAGES-TEMPLATES",
+      "name": "模板：创建纯文本原样保存、strict 受众筛选校验、重复 409、审计；viewer 可读",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "A03-MESSAGES-DISPATCH",
+      "name": "派发：遵循 notify_opt_in、等级受众合并/矛盾 400、幂等 key 409 不重复写、审计不复制正文、0 误发 banned/免打扰",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "A03-MESSAGES-CAP",
+      "name": "单批上限 5000：5005 个匹配活跃 opt-in 用户 → total=5005、enqueuedCount=5000、skippedCount=5",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "A03-FEEDBACK-USER",
+      "name": "用户反馈：XSS 纯文本原样保存、strict/控制字符校验、仅本人可见、跨用户隔离、5 条/小时限流与滑窗恢复",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "A03-FEEDBACK-ADMIN",
+      "name": "后台反馈：列表真实数据无 telegramId/状态筛选/分页、回复写 support_reply（豁免免打扰）、关闭边界、审计不复制正文、viewer 403 审计",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "A03-ANALYTICS-RECONCILE",
+      "name": "channels/overview 与独立 SQL 聚合逐字段一致（误差 0）；UTC+7 跨日边界；90 天/倒置/格式 400；viewer 只读",
+      "pass": true,
+      "detail": "ok"
+    }
+  ],
+  "metrics": {
+    "v05FlagsDefault": [
+      "v05.analytics=false",
+      "v05.campaigns=false",
+      "v05.crm=false",
+      "v05.feedback=false",
+      "v05.growth_attribution=false",
+      "v05.growth_funnel=false",
+      "v05.growth_rewards=false"
+    ],
+    "v05FlagsEnabled": [
+      "v05.analytics=true",
+      "v05.campaigns=true",
+      "v05.crm=true",
+      "v05.feedback=true",
+      "v05.growth_attribution=true",
+      "v05.growth_funnel=true",
+      "v05.growth_rewards=true"
+    ],
+    "growthFunnelToday": {
+      "windows": [
+        {
+          "name": "landing_view",
+          "count": 1
+        },
+        {
+          "name": "auth_success",
+          "count": 42
+        },
+        {
+          "name": "invite_bound",
+          "count": 23
+        },
+        {
+          "name": "activation_first",
+          "count": 19
+        },
+        {
+          "name": "share_click",
+          "count": 1
+        }
+      ],
+      "rewards": {
+        "granted": 17,
+        "pendingReview": 1,
+        "reversed": 1,
+        "denied": 2
+      },
+      "byChannel": [
+        {
+          "shareChannel": "dm",
+          "opens": 0,
+          "signups": 22,
+          "activations": 19,
+          "activationRate": 86.36
+        },
+        {
+          "shareChannel": "group",
+          "opens": 1,
+          "signups": 4,
+          "activations": 0,
+          "activationRate": 0
+        },
+        {
+          "shareChannel": "channel",
+          "opens": 0,
+          "signups": 1,
+          "activations": 0,
+          "activationRate": 0
+        },
+        {
+          "shareChannel": "story",
+          "opens": 0,
+          "signups": 3,
+          "activations": 0,
+          "activationRate": 0
+        },
+        {
+          "shareChannel": "qr",
+          "opens": 0,
+          "signups": 1,
+          "activations": 0,
+          "activationRate": 0
+        },
+        {
+          "shareChannel": "inl",
+          "opens": 0,
+          "signups": 0,
+          "activations": 0,
+          "activationRate": 0
+        },
+        {
+          "shareChannel": "other",
+          "opens": 0,
+          "signups": 1,
+          "activations": 0,
+          "activationRate": 0
+        }
+      ]
+    },
+    "campaignLifecycle": {
+      "active": "active",
+      "upcoming": "upcoming",
+      "ended": "ended",
+      "disabledHidden": true
+    },
+    "campaignDispatch": {
+      "first": {
+        "total": 4,
+        "enqueued": 3,
+        "skipped": 1
+      },
+      "merged": {
+        "id": "cb3fe62f-34c9-43c3-bfed-38cf7e4e2d7e",
+        "templateCode": "a03_tpl_lvl",
+        "adminId": "1aa3b7c0-acdb-44fa-a7bd-a8ea62b0ed7f",
+        "idempotencyKey": "a03-dispatch-2",
+        "total": 2,
+        "enqueuedCount": 1,
+        "skippedCount": 1,
+        "createdAt": "2027-01-01T15:55:58.854Z"
+      },
+      "raceStatuses": [
+        200,
+        409,
+        409,
+        409,
+        409,
+        409
+      ]
+    },
+    "bulkCap": {
+      "total": 5005,
+      "enqueuedCount": 5000,
+      "skippedCount": 5,
+      "notificationRows": 5000,
+      "dispatchMs": 177
+    },
+    "feedbackTicketColumns": [
+      "id",
+      "user_id",
+      "body",
+      "status",
+      "created_at",
+      "updated_at",
+      "assigned_admin_id",
+      "priority",
+      "category",
+      "rating"
+    ],
+    "feedbackClosedTicketReply": {
+      "status": "replied",
+      "replies": 1
+    },
+    "analyticsReconcile": {
+      "range": "2026-12-29..2027-01-02",
+      "days": 5,
+      "fieldsReconciled": 27,
+      "diffs": [],
+      "totals": {
+        "newUsers": 64,
+        "bindings": 36,
+        "activations": 21,
+        "conversionRate": 58.33
+      },
+      "overview": {
+        "newUsers": 64,
+        "bindings": 36,
+        "activeUsers": 64,
+        "dauAverage": 13.2,
+        "wau": 64,
+        "gameRounds": 24,
+        "gamePlayers": 22,
+        "gamesByCode": [
+          {
+            "gameCode": "parity",
+            "rounds": 24
+          }
+        ],
+        "hp": {
+          "grantedTotal": 114,
+          "grantedInRange": 114,
+          "spentInRange": 5,
+          "netInRange": 109,
+          "circulatingBalance": 109,
+          "activeUsers": 64,
+          "inflationRatio": 1.78,
+          "balancePerActive": 1.7
+        },
+        "taskClaimsInRange": 0
+      },
+      "retention": {
+        "day1": {
+          "cohortUsers": 64,
+          "retainedUsers": 1,
+          "rate": 1.56
+        },
+        "day7": {
+          "cohortUsers": 64,
+          "retainedUsers": 0,
+          "rate": 0
+        }
+      },
+      "boundaryD1": {
+        "newUsers": 1,
+        "bindings": 1,
+        "activations": 1,
+        "retentionDay1": {
+          "cohortUsers": 1,
+          "retainedUsers": 1,
+          "rate": 100
+        }
+      }
+    },
+    "analyticsReadonly": {
+      "writeMethodsStatus": "404/405 (no write routes)"
+    },
+    "dbCounts": {
+      "users": 5069,
+      "bindings": 36,
+      "rounds": 24,
+      "ledger": 85,
+      "events": 190,
+      "tags": 3,
+      "notes": 104,
+      "campaigns": 5,
+      "notifications": 5032,
+      "feedback": 15
+    }
+  }
+}
