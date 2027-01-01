@@ -1,0 +1,3 @@
+POST /api/subscriptions/webhook/sandbox (empty body, unsigned) on 127.0.0.1:4000:
+{"code":"SUBSCRIPTION_DISABLED","message":"Subscription is disabled","requestId":"fd1c4229-9546-44bc-bf40-af3e6d0181d4"}
+HTTP 403

@@ -2,6 +2,12 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-02 · Agent 03 独立复核 D1：PASS
+
+- 对象 `aa35097`。4010 隔离黑盒 26 项 0 FAIL；撤掉修复的对照副本 5 项 FAIL。全量 94 文件 / 911 passed，typecheck 0，构建到 `/tmp` 通过。
+- 发现两条既有的「退款被拒后仍可开通」路径：账期不一致（O6）、订阅开关关闭期间（O7），开启订阅前须定口径。
+- 未改业务代码、未部署。见 `M4_B20_ACCEPTANCE.md` 第八节。
+
 ## 2027-01-02 · 修复 D1（pending 订单退款）
 
 - `TRANSITIONS.pending` 增加 `refunded`；新增 1 项测试（修复前失败）。全量 94 文件 / 911 passed，typecheck 0。

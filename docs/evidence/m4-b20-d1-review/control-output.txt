@@ -1,0 +1,57 @@
+seeded
+plan 201 200
+FAIL d1 pending>refunded>activated {"got":[["pending",200,"pending"],["refunded",409,"SUBSCRIPTION_INVALID_STATE"],["activated",200,"active"]],"member":true}
+FAIL d1-replay pending>refunded>refunded>activated>activated>pending {"got":[["pending",200,"pending"],["refunded",409,"SUBSCRIPTION_INVALID_STATE"],["refunded",409,"SUBSCRIPTION_INVALID_STATE"],["activated",200,"active"],["activated",200,"active","dup"],["pending",409,"SUBSCRIPTION_INVALID_STATE"]],"member":true}
+FAIL d1-terminal pending>refunded>cancelled>expired {"got":[["pending",200,"pending"],["refunded",409,"SUBSCRIPTION_INVALID_STATE"],["cancelled",200,"cancelled"],["expired",409,"SUBSCRIPTION_INVALID_STATE"]],"member":false}
+PASS happy pending>activated>activated {"got":[["pending",200,"pending"],["activated",200,"active"],["activated",200,"active","dup"]],"member":true}
+PASS happy-refund pending>activated>refunded>activated {"got":[["pending",200,"pending"],["activated",200,"active"],["refunded",200,"refunded"],["activated",409,"SUBSCRIPTION_INVALID_STATE"]],"member":false}
+PASS refund-first refunded>activated>pending {"got":[["refunded",200,"refunded"],["activated",409,"SUBSCRIPTION_INVALID_STATE"],["pending",409,"SUBSCRIPTION_INVALID_STATE"]],"member":false}
+PASS expired pending>expired>activated {"got":[["pending",200,"pending"],["expired",200,"expired"],["activated",409,"SUBSCRIPTION_INVALID_STATE"]],"member":false}
+PASS expired-first expired>activated {"got":[["expired",200,"expired"],["activated",409,"SUBSCRIPTION_INVALID_STATE"]],"member":false}
+PASS cancelled pending>cancelled>activated {"got":[["pending",200,"pending"],["cancelled",200,"cancelled"],["activated",409,"SUBSCRIPTION_INVALID_STATE"]],"member":false}
+PASS cancel-refund pending>cancelled>refunded>activated {"got":[["pending",200,"pending"],["cancelled",200,"cancelled"],["refunded",200,"refunded"],["activated",409,"SUBSCRIPTION_INVALID_STATE"]],"member":false}
+PASS expired-refund pending>expired>refunded {"got":[["pending",200,"pending"],["expired",200,"expired"],["refunded",409,"SUBSCRIPTION_INVALID_STATE"]],"member":false}
+PASS race-0 pending {"got":[["pending",200,"pending"]],"member":false}
+PASS race-1 pending {"got":[["pending",200,"pending"]],"member":false}
+PASS race-2 pending {"got":[["pending",200,"pending"]],"member":false}
+PASS race-3 pending {"got":[["pending",200,"pending"]],"member":false}
+PASS race-4 pending {"got":[["pending",200,"pending"]],"member":false}
+PASS race-5 pending {"got":[["pending",200,"pending"]],"member":false}
+PASS race-6 pending {"got":[["pending",200,"pending"]],"member":false}
+PASS race-7 pending {"got":[["pending",200,"pending"]],"member":false}
+PASS race-8 pending {"got":[["pending",200,"pending"]],"member":false}
+PASS race-9 pending {"got":[["pending",200,"pending"]],"member":false}
+FAIL race refund/activate x10 leaves no membership {"tally":{"activated:200,refunded:409":5,"activated:200,refunded:200":5},"leaked":5}
+PASS mismatch pending {"got":[["pending",200,"pending"]],"member":false}
+OBSERVE mismatched-period refund {"refund":[409,"IDEMPOTENCY_CONFLICT"],"activate":[200,"active"]}
+PASS flagoff pending {"got":[["pending",200,"pending"]],"member":false}
+OBSERVE refund while subscription off {"refund":[403,"SUBSCRIPTION_DISABLED"],"activate":[200,"active"]}
+PASS memberoff pending {"got":[["pending",200,"pending"]],"member":false}
+FAIL pending refund accepted while membership off, later activate rejected {"refund":[409,null],"activate":[200,null]}
+TOTAL 26 FAIL 5
+┌─────────┬──────────────────┬──────────────┬─────────────┬────────┐
+│ (index) │ provider_ref     │ order_status │ memberships │ active │
+├─────────┼──────────────────┼──────────────┼─────────────┼────────┤
+│ 0       │ 'cancel-refund'  │ 'refunded'   │ 0           │ 0      │
+│ 1       │ 'cancelled'      │ 'cancelled'  │ 0           │ 0      │
+│ 2       │ 'd1'             │ 'active'     │ 1           │ 1      │
+│ 3       │ 'd1-replay'      │ 'active'     │ 1           │ 1      │
+│ 4       │ 'd1-terminal'    │ 'cancelled'  │ 0           │ 0      │
+│ 5       │ 'expired'        │ 'expired'    │ 0           │ 0      │
+│ 6       │ 'expired-first'  │ 'expired'    │ 0           │ 0      │
+│ 7       │ 'expired-refund' │ 'expired'    │ 0           │ 0      │
+│ 8       │ 'flagoff'        │ 'active'     │ 1           │ 1      │
+│ 9       │ 'happy'          │ 'active'     │ 1           │ 1      │
+│ 10      │ 'happy-refund'   │ 'refunded'   │ 1           │ 0      │
+│ 11      │ 'memberoff'      │ 'active'     │ 1           │ 1      │
+│ 12      │ 'mismatch'       │ 'active'     │ 1           │ 1      │
+│ 13      │ 'refund-first'   │ 'refunded'   │ 0           │ 0      │
+└─────────┴──────────────────┴──────────────┴─────────────┴────────┘
+┌─────────┬──────────────┬───────────────────┬───┐
+│ (index) │ order_status │ membership_status │ n │
+├─────────┼──────────────┼───────────────────┼───┤
+│ 0       │ 'active'     │ 'active'          │ 5 │
+│ 1       │ 'refunded'   │ 'cancelled'       │ 5 │
+└─────────┴──────────────┴───────────────────┴───┘
+refunded/expired orders with active membership: 0
+orders with >1 membership: 0

@@ -1,0 +1,15 @@
+#!/bin/bash
+# usage: run.sh <code-root> <pglite-dir> ; 密钥只在进程环境里
+set -e
+export NODE_ENV=development HOST=127.0.0.1 PORT=4010 LOG_LEVEL=warn PGLITE_DIR="$2" DATABASE_URL=  HASH_PLAY_DEV_AUTH=0 DEV_AUTH_SECRET= JWT_SECRET=$(openssl rand -hex 24) ADMIN_USERNAME=acc_admin ADMIN_PASSWORD=$(openssl rand -hex 16)  BOT_TOKEN=1:$(openssl rand -hex 20) TELEGRAM_LIVE=0 RATE_LIMIT_ENABLED=false TRUST_PROXY=false  SUBSCRIPTION_WEBHOOK_SECRET=$(openssl rand -hex 32) THIRD_PARTY_ORIGIN_ALLOWLIST= DSH_READONLY_TOKEN=
+TSX=<repo>/node_modules/.bin/tsx
+if lsof -nP -iTCP:4010 -sTCP:LISTEN >/dev/null; then echo "4010 busy"; exit 1; fi
+$TSX <scratch>/probe/seed.mts
+cd "$1"
+node --import <repo>/node_modules/tsx/dist/loader.mjs apps/api/src/index.ts > <scratch>/api-$(basename "$2").log 2>&1 &
+PID=$!
+trap 'kill $PID 2>/dev/null; wait $PID 2>/dev/null || true' EXIT
+for i in $(seq 60); do curl -sf -o /dev/null http://127.0.0.1:4010/api/health && break; sleep 0.5; done
+$TSX <scratch>/probe/d1.mts
+kill $PID; wait $PID || true; trap - EXIT
+$TSX <scratch>/probe/dump.mts

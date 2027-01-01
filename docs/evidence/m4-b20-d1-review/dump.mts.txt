@@ -1,0 +1,9 @@
+import { connectDb } from '<repo>/database/src/index.ts';
+import { sql } from '<repo>/database/node_modules/drizzle-orm/index.js';
+const h = await connectDb({ pgliteDir: process.env.PGLITE_DIR! });
+const q = async (s: string) => ((await h.db.execute(sql.raw(s))) as any).rows;
+console.table(await q("select o.provider_ref, o.status as order_status, count(m.id)::int as memberships, count(m.id) filter (where m.status='active')::int as active from subscription_orders o left join user_memberships m on m.order_id=o.id where o.provider_ref not like 'race-%' group by 1,2 order by 1"));
+console.table(await q("select o.status as order_status, coalesce(m.status,'-') as membership_status, count(*)::int as n from subscription_orders o left join user_memberships m on m.order_id=o.id where o.provider_ref like 'race-%' group by 1,2"));
+console.log('refunded/expired orders with active membership:', (await q("select count(*)::int as n from subscription_orders o join user_memberships m on m.order_id=o.id where o.status in ('refunded','expired') and m.status='active'"))[0].n);
+console.log('orders with >1 membership:', (await q("select count(*)::int as n from (select order_id from user_memberships where order_id is not null group by 1 having count(*)>1) x"))[0].n);
+await h.close();

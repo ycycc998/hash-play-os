@@ -5,7 +5,7 @@
 - 方式：全量回归 + 4010 隔离实例（独立库 `artifacts/tmp-pglite-b20acc`，迁移 0000–0025）黑盒探针 + Chrome 1440 走查 + 线上只读核对。未改业务代码。
 - **结论：M4-B20 有条件通过**（两个开关保持关闭即可维持现状；开启 `v10.subscription` 前必须修复 D1）。**M4-F11 会员/订阅部分通过**。**S1–S3 复验通过**（S3 仅 PGlite）。
 
-> **后续（2027-01-02）**：D1 已在验收之后修复（见第五节），全量 94 文件 911 passed、`pnpm typecheck` 退出 0。修复者即验收者，**该修复未经独立复核**；尚未部署到运行中的进程。上面的结论与下表记录的是 `f323018`。
+> **后续（2027-01-02）**：D1 已在验收之后修复（见第五节），全量 94 文件 911 passed、`pnpm typecheck` 退出 0。当时修复者即验收者。**独立复核已于同日完成：PASS（见第八节）**；尚未部署到运行中的进程。上面的结论与下表记录的是 `f323018`。
 
 ## 一、回归
 
@@ -94,3 +94,49 @@ M4_B21_ACCEPTANCE「接入第一个第三方域名前的条件」第 1 条（修
 - 未重启 4000，未改 `.env` / `.pglite` / `dist` / 开关。
 - 为读取开关做过一次线上管理员登录（会新增一条后台会话记录），之后只发 GET。
 - 全量测试按惯例重写了 `artifacts/vitest-results.json`，线上 `/api/status` 读取该文件，现显示 910/910。
+
+## 八、D1 独立复核（2027-01-02）
+
+- 对象：`aa35097`。由未参与该修复的会话复核；未改业务代码。
+- **结论：PASS，D1 已修复。** M4-B20 会员/订阅不再受 D1 阻塞；第六节的未覆盖项与下列 O6、O7 仍在。
+- 证据：`docs/evidence/m4-b20-d1-review/`。
+
+### diff 审查
+
+业务代码只改一行：`TRANSITIONS.pending` 增加 `refunded`。其余状态的迁移未动；`refunded`、`expired` 仍为终态，`cancelled` 只能到 `refunded`，因此退款、取消、过期之后的 `activated` 都被拒。`pending → refunded` 不产生会员记录。新增测试只覆盖主序列，其余序列由本次黑盒覆盖。
+
+### 黑盒（4010 隔离实例，独立库 `artifacts/tmp-pglite-d1acc`，迁移 0000–0025）
+
+| 序列 | 状态码 | 会员 | 结果 |
+| --- | --- | --- | --- |
+| pending → refunded → activated | 200 / 200 / 409 `SUBSCRIPTION_INVALID_STATE` | 无 | PASS |
+| 同上并重放 refunded、activated、pending | 重放 refunded 200 `duplicate`；其余 409 | 无 | PASS |
+| refunded 之后 cancelled、expired | 409 / 409 | 无 | PASS |
+| pending → activated → 重放 | 200 / 200 / 200 `duplicate` | 授予 1 条 | PASS |
+| pending → activated → refunded → activated | 200 / 200 / 200 / 409 | 取消 | PASS |
+| 退款先到（无订单） → activated、pending | 200 / 409 / 409 | 无 | PASS |
+| expired（有无 pending 订单） → activated | 409 | 无 | PASS |
+| pending → cancelled（→ refunded） → activated | 末步 409 | 无 | PASS |
+| 会员开关关闭期间对 pending 订单退款，开启后 activated | 200 / 409 | 无 | PASS |
+| pending 后同时发 refunded 与 activated，10 组 | 退款 10 次 200；开通 5 次 200、5 次 409 | 最终 0 条有效 | PASS（PGlite 单连接，实际串行） |
+
+汇总 26 项 0 FAIL（`fixed-output.txt`）。查库：`refunded` / `expired` 订单关联的有效会员 0 条，单订单多条会员 0。
+
+对照：在临时副本中撤掉这一行后跑同一探针，5 项 FAIL（退款 409、开通 200、会员授予；`control-output.txt`），说明探针能发现 D1。
+
+### 回归
+
+全量 94 文件 911 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0；web / admin 以 `vite build` 构建到 `/tmp` 退出 0。
+
+### 仍存在的退款后可开通路径（既有行为，非本次引入；开启订阅前应定口径）
+
+| 编号 | 实测 | 内容 | 最小建议 |
+| --- | --- | --- | --- |
+| O6 | 退款 409 `IDEMPOTENCY_CONFLICT`，随后 activated 200 并授予 | 退款回调的 `periodStart` / `periodEnd` 与原订单不一致（本次差 1 秒）时被拒 | 先向渠道确认退款回调是否原样携带账期；不保证的话，`cancelled` / `refunded` 只核对 `userId`、`planCode`，并补测试 |
+| O7 | 退款 403 `SUBSCRIPTION_DISABLED`，开启后 activated 200 并授予 | `v10.subscription` 关闭期间退款被拒收（`API_SPEC.md` 已记，需渠道重试；重试晚于开通时会短暂授予，不重试则一直有效） | 关闭开关时仍受理验签通过的 `cancelled` / `refunded`；或在渠道协议中约定重试并对账 |
+
+`pending → expired` 之后的退款仍 409，订单记不成已退款（即 O3），不会授予会员。
+
+### 对线上的影响
+
+未重启 4000，未改 `.env` / `.pglite` / `dist` / 开关。对线上只发了一次未签名的空回调，返回 403 `SUBSCRIPTION_DISABLED`（`live-output.txt`）。全量测试重写了 `artifacts/vitest-results.json`，线上 `/api/status` 读取该文件，会显示 911/911，而运行中的代码尚不含本修复。

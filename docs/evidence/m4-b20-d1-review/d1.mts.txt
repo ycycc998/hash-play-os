@@ -1,0 +1,57 @@
+import { call, code, check, admin, login, results, createHmac } from './lib.mts';
+import { subscriptionSignaturePayload } from '<repo>/packages/shared-types/src/index.ts';
+const A = await admin();
+const SEC = process.env.SUBSCRIPTION_WEBHOOK_SECRET!;
+const flag = async (k: string, enabled: boolean) => { await call('POST','/api/admin/features/'+k+'/approve',A,{}); const r = await call('PATCH','/api/admin/features/'+k,A,{enabled}); if (r.s !== 200) throw new Error('flag ' + k + ' ' + r.s); };
+await flag('v10.membership', true); await flag('v10.subscription', true);
+const p = await call('POST','/api/admin/membership/plans',A,{code:'plus',name:'Plus',tier:1,perks:{prioritySupport:true}});
+const q = await call('PATCH','/api/admin/membership/plans/plus',A,{enabled:true});
+console.log('plan', p.s, q.s);
+const hook = (body: any) => { const ts = String(Math.floor(Date.now()/1000)); return call('POST','/api/subscriptions/webhook/sandbox',undefined,body,{ 'x-subscription-timestamp': ts, 'x-subscription-signature': createHmac('sha256', SEC).update(subscriptionSignaturePayload(ts,'sandbox',body)).digest('hex') }); };
+let n = 990000;
+async function run(name: string, seq: string[], want: number[], wantMember: boolean) {
+  const u = await login(++n);
+  const base = { providerRef: name, userId: u.id, planCode: 'plus', periodStart: new Date(Date.now()-1000).toISOString(), periodEnd: new Date(Date.now()+864e5).toISOString(), idempotencyKey: 'idem-'+name+'-0001' };
+  const got: any[] = [];
+  for (const event of seq) { const r = await hook({ ...base, event }); got.push([event, r.s, r.j.code ?? r.j.status, ...(r.j.duplicate ? ['dup'] : [])]); }
+  const member = !!(await call('GET','/api/membership/me',u.token)).j.membership;
+  check(name + ' ' + seq.join('>'), got.map((g) => g[1]).join() === want.join() && member === wantMember, { got, member });
+  return { u, base };
+}
+await run('d1', ['pending','refunded','activated'], [200,200,409], false);
+await run('d1-replay', ['pending','refunded','refunded','activated','activated','pending'], [200,200,200,409,409,409], false);
+await run('d1-terminal', ['pending','refunded','cancelled','expired'], [200,200,409,409], false);
+await run('happy', ['pending','activated','activated'], [200,200,200], true);
+await run('happy-refund', ['pending','activated','refunded','activated'], [200,200,200,409], false);
+await run('refund-first', ['refunded','activated','pending'], [200,409,409], false);
+await run('expired', ['pending','expired','activated'], [200,200,409], false);
+await run('expired-first', ['expired','activated'], [200,409], false);
+await run('cancelled', ['pending','cancelled','activated'], [200,200,409], false);
+await run('cancel-refund', ['pending','cancelled','refunded','activated'], [200,200,200,409], false);
+await run('expired-refund', ['pending','expired','refunded'], [200,200,409], false);
+// 退款与开通并发（PGlite 单连接，实际串行）
+const tally: Record<string, number> = {}; let leaked = 0;
+for (let i = 0; i < 10; i++) {
+  const { u, base } = await run('race-'+i, ['pending'], [200], false);
+  const evs = i % 2 ? ['activated','refunded'] : ['refunded','activated'];
+  const rs = await Promise.all(evs.map((event) => hook({ ...base, event })));
+  const k = evs.map((e, j) => e + ':' + rs[j]!.s).sort().join(); tally[k] = (tally[k] ?? 0) + 1;
+  if ((await call('GET','/api/membership/me',u.token)).j.membership) leaked++;
+}
+check('race refund/activate x10 leaves no membership', leaked === 0, { tally, leaked });
+// 退款载荷与原订单不一致
+{ const { u, base } = await run('mismatch', ['pending'], [200], false);
+  const r = await hook({ ...base, event: 'refunded', periodEnd: new Date(Date.parse(base.periodEnd)+1000).toISOString() });
+  const a = await hook({ ...base, event: 'activated' });
+  console.log('OBSERVE mismatched-period refund', JSON.stringify({ refund: code(r), activate: [a.s, a.j.status] })); }
+// 订阅开关关闭期间的退款
+{ const { base } = await run('flagoff', ['pending'], [200], false);
+  await flag('v10.subscription', false); const r = await hook({ ...base, event: 'refunded' });
+  await flag('v10.subscription', true); const a = await hook({ ...base, event: 'activated' });
+  console.log('OBSERVE refund while subscription off', JSON.stringify({ refund: code(r), activate: [a.s, a.j.status] })); }
+// 会员开关关闭期间仍受理退款
+{ const { base } = await run('memberoff', ['pending'], [200], false);
+  await flag('v10.membership', false); const r = await hook({ ...base, event: 'refunded' });
+  await flag('v10.membership', true); const a = await hook({ ...base, event: 'activated' });
+  check('pending refund accepted while membership off, later activate rejected', r.s === 200 && a.s === 409, { refund: [r.s, r.j.status], activate: code(a) }); }
+console.log('TOTAL', results.length, 'FAIL', results.filter((r) => !r.ok).length);

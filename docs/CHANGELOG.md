@@ -2,6 +2,10 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## 复核 · 订阅 pending 订单退款（2027-01-02）
+
+- `aa35097` 独立复核通过；记录两项开启订阅前须定口径的观察（O6、O7）。无代码变更。
+
 ## 修复 · 订阅 pending 订单退款（2027-01-02）
 
 - `pending` 订单收到退款回调现在受理为 `refunded`，之后的开通回调被拒。
