@@ -37,7 +37,7 @@ export function GamesPage() {
       const { game } = await request<{
         game: GameModule;
       }>(API_PATHS.adminGame.replace(':code', target.code), { method: 'PATCH', body: { enabled: !target.enabled } });
-      setItems(prev => prev?.map(item => item.code === game.code ? { ...item, ...game } : item));
+      setItems(prev => prev?.map(item => item.code === game.code ? { ...item, ...game, code: item.code } : item));
       setTarget(undefined);
     }
     catch (e) {

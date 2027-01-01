@@ -61,6 +61,8 @@ export const ERROR_MESSAGES: Record<string, string> = {
   TICKET_CLOSED: '该工单已关闭，无法继续追加消息',
   RISK_RULE_NOT_FOUND: '未找到该风控规则',
   RISK_ALERT_NOT_FOUND: '未找到该风控告警',
+  THIRD_PARTY_NOT_ALLOWED: '该第三方应用暂不可用或未获批准',
+  THIRD_PARTY_SIGNATURE_INVALID: '第三方回调签名或票据无效',
   DSH_UNAUTHORIZED: 'DSH 只读凭据无效或缺失',
   DSH_DISABLED: 'DSH 只读监控未开启',
   FACTORY_CONFIG_INVALID: '游戏工厂配置无效，请检查模板参数',

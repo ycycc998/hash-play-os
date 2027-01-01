@@ -21,6 +21,9 @@ export const ROUTE_RATE_LIMITS = {
   mePrivacy: { max: 30, timeWindow: 60_000 },
   /** V1.1 M5.3：通知分类偏好 30/min（按已认证用户） */
   meNotificationPrefs: { max: 30, timeWindow: 60_000 },
+  /** V1.0 M4-B21：第三方票据签发 30/min（按用户）、回调 120/min（按 IP） */
+  thirdPartyTicket: { max: 30, timeWindow: 60_000 },
+  thirdPartyCallback: { max: 120, timeWindow: 60_000 },
 } as const;
 
 export type RouteRateLimitTier = keyof typeof ROUTE_RATE_LIMITS;

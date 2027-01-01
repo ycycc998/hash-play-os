@@ -112,6 +112,9 @@ export function mapDbError(error: unknown): AppError | null {
   if (message.includes('user_season_claims_immutable')) {
     return new AppError(409, ERROR_CODES.BAD_REQUEST, 'Season claims are append-only');
   }
+  if (message.includes('third_party_rounds_immutable')) {
+    return new AppError(409, ERROR_CODES.BAD_REQUEST, 'Third-party rounds are append-only');
+  }
   if (message.includes('chest_loot_table_invalid')) {
     return new AppError(400, ERROR_CODES.VALIDATION_ERROR, 'Loot table probabilities must sum to exactly 100');
   }

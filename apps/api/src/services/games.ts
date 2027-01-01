@@ -1,10 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { and, count, desc, eq, sql } from 'drizzle-orm';
 import { gameCommitments, gameModules, gameRounds, gameRuleVersions, userGameState, users, type Db } from '@hash-play/database';
-import { GAME_CODES, commitment, deriveRacingTrace, deriveRoll, evaluate, ruleDefinition, type GameCode } from '@hash-play/game-engine';
+import { GAME_CODES, builtinGameDefinition, commitment, deriveRacingTrace, deriveRoll, evaluate, ruleDefinition, type GameCode } from '@hash-play/game-engine';
 import type { GameModule, GameRound, PlayGameRequest } from '@hash-play/shared-types';
 import { AppError } from '../errors';
 import { assertFeatureEnabled, GAME_FEATURE_FLAGS } from './features';
+import { listLobbyThirdPartyModules } from './third-party';
 import { handleGameRoundCompletedTx } from './points';
 import { applyFeaturedBonusTx } from './featured';
 import { trackEvent } from './events';
@@ -26,10 +27,28 @@ export function commitmentView(row: typeof gameCommitments.$inferSelect) {
 }
 export async function modules(db: Db): Promise<GameModule[]> {
   const rows = await db.select().from(gameModules).orderBy(gameModules.sortOrder);
-  // 仅返回引擎白名单内（GAME_CODES）的模块；游戏工厂发布的新模块在引擎白名单扩展前不进入大厅/可玩列表
+  // 仅返回内置注册表（GAME_CODES / BUILTIN_GAMES）内的模块；游戏工厂发布的新模块在白名单扩展前不进入大厅/可玩列表
   return rows
     .filter((r) => (GAME_CODES as readonly string[]).includes(r.code))
-    .map(r => ({ ...r, code: r.code as GameCode, nameKey: `games.${r.code}.name`, rules: ruleDefinition(r.code as GameCode) }));
+    .map(r => {
+      const def = builtinGameDefinition(r.code as GameCode)!;
+      return {
+        ...r,
+        code: def.code,
+        nameKey: def.nameKey,
+        rules: ruleDefinition(def.code),
+        provider: def.provider,
+        entry: def.entry,
+        category: def.category,
+        badgeKey: def.badgeKey,
+        iconKey: def.iconKey,
+      };
+    });
+}
+/** 大厅合并视图（M4-B21 插件接口）：内置模块 + 已启用且已审批的第三方应用，按 sortOrder ASC、code ASC 排序。 */
+export async function lobbyModules(db: Db, allowlist?: string[]): Promise<GameModule[]> {
+  const [builtin, external] = await Promise.all([modules(db), listLobbyThirdPartyModules(db, allowlist)]);
+  return [...builtin, ...external].sort((a, b) => a.sortOrder - b.sortOrder || String(a.code).localeCompare(String(b.code)));
 }
 /** 用户行锁串行化跨游戏承诺、nonce 与幂等请求（不依赖进程内锁）。 */
 async function lockUser(db: Db, userId: string) {

@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { normalizeThirdPartyOrigin } from '@hash-play/shared-types';
 
 /** 仓库根目录（apps/api/src/config.ts → ../../../） */
 export const PROJECT_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -46,6 +47,11 @@ export interface AppConfig {
   /** V1.1 M5-B12：慢查询日志阈值（毫秒，默认 200；0 表示全部记录） */
   slowQueryLogMs: number;
   releasePublishedAt: string | null;
+  /**
+   * V1.0 M4-B21：第三方游戏 origin 白名单（`THIRD_PARTY_ORIGIN_ALLOWLIST`，逗号分隔 https origin）。
+   * 默认空数组 = 拒绝一切第三方 origin；register/launch/callback 与本字段同时校验。
+   */
+  thirdPartyOriginAllowlist: string[];
 }
 
 export function loadLocalEnv(): void {
@@ -107,6 +113,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     'http://localhost:7878,http://127.0.0.1:7878,http://localhost:7879,http://127.0.0.1:7879',
   );
 
+  // V1.0 M4-B21：第三方 origin 白名单（仅 https://host[:port]；非法条目启动即失败，默认拒绝一切）
+  const thirdPartyOriginAllowlist: string[] = [];
+  for (const entry of str(env, 'THIRD_PARTY_ORIGIN_ALLOWLIST', '').split(',').map((s) => s.trim()).filter(Boolean)) {
+    const normalized = normalizeThirdPartyOrigin(entry);
+    if (!normalized) throw new Error('THIRD_PARTY_ORIGIN_ALLOWLIST entries must be https origins (https://host[:port])');
+    if (!thirdPartyOriginAllowlist.includes(normalized)) thirdPartyOriginAllowlist.push(normalized);
+  }
+
   return {
     nodeEnv,
     isProduction,
@@ -154,5 +168,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     releasePublishedAt: str(env, 'RELEASE_PUBLISHED_AT', '') || null,
     dshReadonlyToken: str(env, 'DSH_READONLY_TOKEN', ''),
     slowQueryLogMs: int(env, 'SLOW_QUERY_LOG_MS', 200, 0, 60000),
+    thirdPartyOriginAllowlist,
   };
 }

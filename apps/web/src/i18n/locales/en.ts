@@ -67,6 +67,12 @@ const en = {
   "disabled": "Not available yet",
   "newBadge": "New",
   "hotBadge": "Hot",
+  "badge": {
+    "thirdParty": "Third-party"
+  },
+  "thirdParty": {
+    "rules": "Provided by an approved third-party mini-game for free entertainment only. Completion triggers only fixed, capped HP/XP with no funds or deductions."
+  },
   "version": "Rules version",
   "commitment": "Round commitment hash",
   "commitmentHelp": "The commitment is locked before reveal and can be verified by anyone. Each round uses a new commitment.",
@@ -1044,6 +1050,8 @@ const en = {
     TICKET_CLOSED: 'This ticket is closed and cannot accept new messages.',
     RISK_RULE_NOT_FOUND: 'Risk rule not found.',
     RISK_ALERT_NOT_FOUND: 'Risk alert not found.',
+    THIRD_PARTY_NOT_ALLOWED: 'This third-party game is unavailable or not approved.',
+    THIRD_PARTY_SIGNATURE_INVALID: 'Invalid third-party callback signature or ticket.',
     DSH_UNAUTHORIZED: 'DSH read-only credential is missing or invalid.',
     DSH_DISABLED: 'DSH read-only monitoring is disabled.',
     FACTORY_CONFIG_INVALID: 'Invalid game factory configuration. Check the template parameters.',

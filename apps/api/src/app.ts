@@ -33,6 +33,7 @@ import { registerSupportRoutes } from './routes/support';
 import { registerRiskRoutes } from './routes/risk';
 import { registerDshRoutes } from './routes/dsh';
 import { registerFactoryRoutes } from './routes/factory';
+import { registerThirdPartyRoutes } from './routes/third-party';
 import { RequestMetrics } from './lib/metrics';
 import { registerPuzzleRoutes } from './routes/puzzles';
 import { registerDuelRoutes } from './routes/duels';
@@ -103,6 +104,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<AppBund
               'req.headers.authorization',
               'req.headers.cookie',
               'req.headers["x-api-key"]',
+              'req.headers["x-third-party-secret"]',
               'res.headers["set-cookie"]',
             ],
             censor: '[REDACTED]',
@@ -137,6 +139,8 @@ export async function createApp(options: CreateAppOptions = {}): Promise<AppBund
         baseUri: ["'self'"],
         formAction: ["'self'"],
         frameAncestors: ["'self'", 'https://web.telegram.org', 'https://*.telegram.org'],
+        // V1.0 M4-B21：第三方游戏 iframe 仅允许 THIRD_PARTY_ORIGIN_ALLOWLIST 白名单内 https origin（默认空 = 仅同源）
+        frameSrc: ["'self'", ...config.thirdPartyOriginAllowlist],
         upgradeInsecureRequests: null,
       },
     },
@@ -309,6 +313,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<AppBund
   registerStatusRoutes(app, ctx);
   registerDshRoutes(app, ctx);
   registerFactoryRoutes(app, ctx, requireAdmin);
+  registerThirdPartyRoutes(app, ctx, requireUser, requireAdmin);
   registerAuthRoutes(app, ctx, requireUser);
   registerMeRoutes(app, ctx, requireUser);
   registerInviteRoutes(app, ctx, requireUser);

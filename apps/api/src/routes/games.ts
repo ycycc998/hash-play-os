@@ -13,7 +13,7 @@ import { GAME_FEATURE_FLAGS } from '../services/features';
 import { decodeCursor } from '../lib/pagination';
 import { writeAudit } from '../lib/audit';
 import { getAuthAdmin, getAuthUser } from '../types';
-import { adminModules, getCommitment, history, modules, play, racingTrace, roundView, verify } from '../services/games';
+import { adminModules, getCommitment, history, lobbyModules, modules, play, racingTrace, roundView, verify } from '../services/games';
 
 const codeParams = z.object({ code: z.enum(GAME_CODES) }).strict();
 const pagination = z.object({ page: z.coerce.number().int().min(1).max(1000000).default(1), pageSize: z.coerce.number().int().min(1).max(100).default(20), game: z.enum(GAME_CODES).optional(), cursor: z.string().trim().min(1).max(512).optional() }).strict();
@@ -34,7 +34,7 @@ export function registerGameRoutes(app: FastifyInstance, ctx: AppContext, requir
     await checkWriter.call(app, req, reply, () => {});
   };
   const writable = [requireAdmin, auditWriter];
-  app.get(API_PATHS.games, { preHandler: requireUser }, async () => ({ items: await modules(db) }));
+  app.get(API_PATHS.games, { preHandler: requireUser }, async () => ({ items: await lobbyModules(db, ctx.config.thirdPartyOriginAllowlist) }));
   app.get(API_PATHS.gamesCommitment, { preHandler: requireUser }, async (req, reply) => {
     reply.header('cache-control', 'no-store');
     return getCommitment(db, getAuthUser(req).user.id);
