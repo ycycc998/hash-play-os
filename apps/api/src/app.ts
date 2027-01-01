@@ -34,6 +34,7 @@ import { registerRiskRoutes } from './routes/risk';
 import { registerDshRoutes } from './routes/dsh';
 import { registerFactoryRoutes } from './routes/factory';
 import { registerThirdPartyRoutes } from './routes/third-party';
+import { registerMembershipRoutes } from './routes/membership';
 import { RequestMetrics } from './lib/metrics';
 import { registerPuzzleRoutes } from './routes/puzzles';
 import { registerDuelRoutes } from './routes/duels';
@@ -105,6 +106,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<AppBund
               'req.headers.cookie',
               'req.headers["x-api-key"]',
               'req.headers["x-third-party-secret"]',
+              'req.headers["x-subscription-signature"]',
               'res.headers["set-cookie"]',
             ],
             censor: '[REDACTED]',
@@ -314,6 +316,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<AppBund
   registerDshRoutes(app, ctx);
   registerFactoryRoutes(app, ctx, requireAdmin);
   registerThirdPartyRoutes(app, ctx, requireUser, requireAdmin);
+  registerMembershipRoutes(app, ctx, requireUser, requireAdmin);
   registerAuthRoutes(app, ctx, requireUser);
   registerMeRoutes(app, ctx, requireUser);
   registerInviteRoutes(app, ctx, requireUser);

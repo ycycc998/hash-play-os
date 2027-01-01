@@ -24,6 +24,8 @@ export const ROUTE_RATE_LIMITS = {
   /** V1.0 M4-B21：第三方票据签发 30/min（按用户）、回调 120/min（按 IP） */
   thirdPartyTicket: { max: 30, timeWindow: 60_000 },
   thirdPartyCallback: { max: 120, timeWindow: 60_000 },
+  /** M4-B20：订阅回调 120/min（按 IP） */
+  subscriptionWebhook: { max: 120, timeWindow: 60_000 },
 } as const;
 
 export type RouteRateLimitTier = keyof typeof ROUTE_RATE_LIMITS;

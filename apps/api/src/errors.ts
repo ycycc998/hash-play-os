@@ -66,6 +66,12 @@ export function mapDbError(error: unknown): AppError | null {
     if (message.includes('third_party_rounds_app_nonce_uq')) {
       return new AppError(409, ERROR_CODES.IDEMPOTENCY_CONFLICT, 'Duplicate third-party callback nonce');
     }
+    if (message.includes('subscription_orders_idem_uq')) {
+      return new AppError(409, ERROR_CODES.IDEMPOTENCY_CONFLICT, 'Duplicate subscription idempotency key');
+    }
+    if (message.includes('membership_plans_pkey')) {
+      return new AppError(409, ERROR_CODES.BAD_REQUEST, 'Membership plan code already exists');
+    }
     if (message.includes('seasons_single_active_uq')) {
       return new AppError(409, ERROR_CODES.SEASON_OVERLAP, 'Season overlaps an active season');
     }

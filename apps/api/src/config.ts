@@ -52,6 +52,8 @@ export interface AppConfig {
    * 默认空数组 = 拒绝一切第三方 origin；register/launch/callback 与本字段同时校验。
    */
   thirdPartyOriginAllowlist: string[];
+  /** M4-B20：订阅回调 HMAC 密钥（`SUBSCRIPTION_WEBHOOK_SECRET`，至少 32 字符）；默认空 = 拒绝一切回调 */
+  subscriptionWebhookSecret: string;
 }
 
 export function loadLocalEnv(): void {
@@ -102,6 +104,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const devAuthSecret = str(env, 'DEV_AUTH_SECRET', '');
   if (devAuthEnabled && devAuthSecret.length < 16) {
     throw new Error('DEV_AUTH_SECRET must be at least 16 characters when HASH_PLAY_DEV_AUTH=1');
+  }
+
+  const subscriptionWebhookSecret = str(env, 'SUBSCRIPTION_WEBHOOK_SECRET', '');
+  if (subscriptionWebhookSecret && subscriptionWebhookSecret.length < 32) {
+    throw new Error('SUBSCRIPTION_WEBHOOK_SECRET must be at least 32 characters');
   }
 
   const pgliteDirRaw = str(env, 'PGLITE_DIR', '.pglite');
@@ -169,5 +176,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     dshReadonlyToken: str(env, 'DSH_READONLY_TOKEN', ''),
     slowQueryLogMs: int(env, 'SLOW_QUERY_LOG_MS', 200, 0, 60000),
     thirdPartyOriginAllowlist,
+    subscriptionWebhookSecret,
   };
 }

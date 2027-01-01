@@ -82,6 +82,12 @@ export const ERROR_CODES = {
   RISK_ALERT_NOT_FOUND: 'RISK_ALERT_NOT_FOUND',
   THIRD_PARTY_NOT_ALLOWED: 'THIRD_PARTY_NOT_ALLOWED',
   THIRD_PARTY_SIGNATURE_INVALID: 'THIRD_PARTY_SIGNATURE_INVALID',
+  MEMBERSHIP_NOT_ACTIVE: 'MEMBERSHIP_NOT_ACTIVE',
+  MEMBERSHIP_ALREADY_ACTIVE: 'MEMBERSHIP_ALREADY_ACTIVE',
+  MEMBERSHIP_PLAN_UNAVAILABLE: 'MEMBERSHIP_PLAN_UNAVAILABLE',
+  SUBSCRIPTION_DISABLED: 'SUBSCRIPTION_DISABLED',
+  SUBSCRIPTION_SIGNATURE_INVALID: 'SUBSCRIPTION_SIGNATURE_INVALID',
+  SUBSCRIPTION_INVALID_STATE: 'SUBSCRIPTION_INVALID_STATE',
   DSH_UNAUTHORIZED: 'DSH_UNAUTHORIZED',
   DSH_DISABLED: 'DSH_DISABLED',
   FACTORY_CONFIG_INVALID: 'FACTORY_CONFIG_INVALID',
@@ -275,6 +281,15 @@ export const API_PATHS = {
   thirdPartyTicket: '/api/third-party/apps/:code/ticket',
   thirdPartyLaunch: '/api/third-party/apps/:code/launch',
   thirdPartyCallback: '/api/third-party/apps/:code/callback',
+  membershipMe: '/api/membership/me',
+  adminMembershipPlans: '/api/admin/membership/plans',
+  adminMembershipPlan: '/api/admin/membership/plans/:code',
+  adminMembershipGrants: '/api/admin/membership/grants',
+  adminMembershipGrantCancel: '/api/admin/membership/grants/:id/cancel',
+  subscriptionPlans: '/api/subscriptions/plans',
+  subscriptionMe: '/api/subscriptions/me',
+  subscriptionWebhook: '/api/subscriptions/webhook/:provider',
+  adminSubscriptionOrders: '/api/admin/subscriptions/orders',
   adminThirdPartyApps: '/api/admin/third-party-apps',
   adminThirdPartyApp: '/api/admin/third-party-apps/:code',
   adminThirdPartyAppApprove: '/api/admin/third-party-apps/:code/approve',
@@ -2337,6 +2352,56 @@ export interface ThirdPartyAppSecretResponse {
   app: ThirdPartyApp;
   secret: string;
 }
+
+// ---------- M4-B20 会员权益 / 合规订阅骨架（默认关闭且需审批；无价格、无支付网关） ----------
+export const MEMBERSHIP_FLAG = 'v10.membership' as const;
+export const SUBSCRIPTION_FLAG = 'v10.subscription' as const;
+/** 仅外观/体验层权益；不得影响玩法结果、积分或邀请收益 */
+export interface MembershipPerks {
+  exclusiveCosmetics?: boolean;
+  extraCosmeticSlots?: number;
+  prioritySupport?: boolean;
+  adFree?: boolean;
+}
+export const MEMBERSHIP_LIMITS = { maxTier: 9, maxExtraCosmeticSlots: 5, maxGrantDays: 366 } as const;
+export type MembershipStatus = 'active' | 'expired' | 'cancelled';
+export type MembershipSource = 'manual_grant' | 'approved_subscription';
+export interface MembershipPlan { code: string; name: string; tier: number; perks: MembershipPerks; enabled: boolean }
+export interface MembershipRecord {
+  id: string; userId: string; planCode: string; status: MembershipStatus; source: MembershipSource;
+  startsAt: string; endsAt: string;
+}
+export interface MembershipMeResponse { membership: MembershipRecord | null; plan: MembershipPlan | null }
+export interface AdminMembershipPlansResponse { items: MembershipPlan[] }
+export interface AdminMembershipGrantsResponse { items: MembershipRecord[] }
+export interface CreateMembershipPlanRequest { code: string; name: string; tier: number; perks: MembershipPerks }
+export interface UpdateMembershipPlanRequest { name?: string; tier?: number; perks?: MembershipPerks; enabled?: boolean }
+export interface GrantMembershipRequest { userId: string; planCode: string; days: number }
+
+export const SUBSCRIPTION_EVENTS = ['pending', 'activated', 'cancelled', 'refunded', 'expired'] as const;
+export type SubscriptionEvent = (typeof SUBSCRIPTION_EVENTS)[number];
+export type SubscriptionStatus = 'pending' | 'active' | 'refunded' | 'cancelled' | 'expired';
+export const SUBSCRIPTION_WEBHOOK_HEADERS = {
+  timestamp: 'x-subscription-timestamp',
+  signature: 'x-subscription-signature',
+} as const;
+export const SUBSCRIPTION_WEBHOOK_TOLERANCE_SECONDS = 300;
+export interface SubscriptionWebhookRequest {
+  event: SubscriptionEvent; providerRef: string; userId: string; planCode: string;
+  periodStart: string; periodEnd: string; idempotencyKey: string;
+}
+/** signature = HMAC_SHA256(secret, 规范串) 小写 hex */
+export function subscriptionSignaturePayload(timestamp: string, provider: string, body: SubscriptionWebhookRequest): string {
+  return [timestamp, provider, body.event, body.providerRef, body.userId, body.planCode, body.periodStart, body.periodEnd, body.idempotencyKey].join('\n');
+}
+export interface SubscriptionOrder {
+  id: string; userId: string; planCode: string; provider: string; providerRef: string; status: SubscriptionStatus;
+  periodStart: string; periodEnd: string; createdAt: string;
+}
+export interface SubscriptionWebhookResponse { accepted: true; duplicate: boolean; status: SubscriptionStatus }
+export interface SubscriptionPlansResponse { items: MembershipPlan[] }
+export interface SubscriptionMeResponse { items: SubscriptionOrder[] }
+export interface AdminSubscriptionOrdersResponse { items: SubscriptionOrder[] }
 
 // 增长归因：startapp payload 解析（`<邀请码>` / `<邀请码>--<渠道>`），见 docs/GROWTH_V05_SPEC.md G01。
 // 放在文件末尾再 re-export，避免 growth.ts 引用本文件函数时形成初始化顺序问题。

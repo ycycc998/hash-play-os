@@ -257,6 +257,43 @@ export const thirdPartyRounds = pgTable('third_party_rounds', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
 });
 
+export const membershipPlans = pgTable('membership_plans', {
+  code: text('code').primaryKey(),
+  name: text('name').notNull(),
+  tier: integer('tier').notNull(),
+  perks: jsonb('perks_json').notNull().default(sql`'{}'::jsonb`),
+  enabled: boolean('enabled').notNull().default(false),
+  createdBy: uuid('created_by').references(() => admins.id),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
+});
+export const subscriptionOrders = pgTable('subscription_orders', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull().references(() => users.id),
+  planCode: text('plan_code').notNull().references(() => membershipPlans.code),
+  provider: text('provider').notNull(),
+  providerRef: text('provider_ref').notNull(),
+  status: text('status').notNull(),
+  periodStart: timestamp('period_start', { withTimezone: true }).notNull(),
+  periodEnd: timestamp('period_end', { withTimezone: true }).notNull(),
+  idempotencyKey: text('idempotency_key').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
+});
+export const userMemberships = pgTable('user_memberships', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull().references(() => users.id),
+  planCode: text('plan_code').notNull().references(() => membershipPlans.code),
+  status: text('status').notNull().default('active'),
+  startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+  endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+  source: text('source').notNull(),
+  orderId: uuid('order_id').references(() => subscriptionOrders.id),
+  grantedBy: uuid('granted_by').references(() => admins.id),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
+});
+
 export const gameCommitments = pgTable('game_commitments', {
   userId: uuid('user_id').primaryKey().references(() => users.id), serverSeed: text('server_seed').notNull(),
   serverSeedHash: text('server_seed_hash').notNull(), createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
