@@ -2426,6 +2426,25 @@ export type AdProvider = (typeof AD_PROVIDERS)[number];
 export const AD_LANGUAGES = ['zh', 'en'] as const;
 export type AdLanguage = (typeof AD_LANGUAGES)[number];
 export const AD_LIMITS = { maxDailyCap: 100, maxDisclaimerLength: 200, maxStatsDays: 90 } as const;
+
+/**
+ * 广告声明必须是不含链接与标签的纯文本（API 与后台共用本规则）。
+ * 只拦链接：@用户名与营销/赌博用语不在此过滤。
+ */
+export function isPlainTextAdDisclaimer(value: string): boolean {
+  const raw = value.replace(/\p{Cf}/gu, ''); // 零宽字符不能用来拆开链接
+  // 全角字母/点号归一；ASCII 之间的「。」按域名分隔符看待
+  const folded = raw.normalize('NFKC').replace(/(?<=[a-z0-9-])。(?=[a-z])/gi, '.');
+  return !(
+    /[<>]/.test(raw) // 标签与尖括号自动链接
+    || /\]\(|\]\[|\]:/.test(raw) // Markdown 行内、引用式链接
+    || /[\\/]{2}/.test(folded) // 含 :// 与协议相对地址
+    || /(?:javascript|vbscript)\s*:/i.test(raw)
+    || /[a-z][a-z0-9+.-]*:(?=\S)/i.test(raw) // 其他协议（data:、tg:、mailto: 等）
+    || /[\p{L}\p{N}-]\.(?:[a-z]{2,}|xn--[a-z0-9-]+|中国|公司|网络)/iu.test(folded) // 裸域名（含 t.me/、邮箱）
+    || /(?:\d{1,3}\.){3}\d{1,3}/.test(folded) // IPv4
+  );
+}
 export interface AdPlacementConfig { languages?: AdLanguage[]; disclaimer?: string }
 export interface AdPlacement {
   code: string; slotType: AdSlotType; provider: string; dailyCap: number; enabled: boolean;

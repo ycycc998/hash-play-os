@@ -38,12 +38,16 @@ function userOrIpKey(req: FastifyRequest): string {
   return `ip:${req.ip}`;
 }
 
-/** 生成 Fastify 路由 config.rateLimit；byUser=true 时按已认证用户（否则按 IP）计数。 */
+/**
+ * 生成 Fastify 路由 config.rateLimit；byUser=true 时按已认证用户（否则按 IP）计数。
+ * byUser 限流挂在 preHandler（排在路由自带的鉴权之后，onRequest 阶段还没有用户身份）；
+ * 这类路由在 onRequest 另计全局 IP 限流（见 app.ts），未通过鉴权的请求也受限。
+ */
 export function routeRateLimit(tier: RouteRateLimitTier, opts: { byUser?: boolean } = {}) {
   const cfg = ROUTE_RATE_LIMITS[tier];
   return {
     max: cfg.max,
     timeWindow: cfg.timeWindow,
-    ...(opts.byUser ? { keyGenerator: userOrIpKey } : {}),
+    ...(opts.byUser ? { keyGenerator: userOrIpKey, hook: 'preHandler' as const } : {}),
   };
 }

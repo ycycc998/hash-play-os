@@ -5,6 +5,7 @@ import {
   AD_LIMITS,
   AD_PROVIDERS,
   API_PATHS,
+  isPlainTextAdDisclaimer,
   type AdLanguage,
   type AdminAdPlacementsResponse,
   type AdminAdStatsResponse,
@@ -138,7 +139,7 @@ function AdsInner() {
     const cap = Number(editing.dailyCap);
     const disclaimer = editing.disclaimer.trim();
     if (!/^\d+$/.test(editing.dailyCap) || cap > AD_LIMITS.maxDailyCap) return setActionError(t.invalidCap);
-    if (disclaimer.length > AD_LIMITS.maxDisclaimerLength || /[<>]|:\/\/|www\./i.test(disclaimer)) {
+    if (disclaimer.length > AD_LIMITS.maxDisclaimerLength || !isPlainTextAdDisclaimer(disclaimer)) {
       return setActionError(t.invalidDisclaimer);
     }
     ask({

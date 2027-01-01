@@ -137,4 +137,47 @@ describe('M4-B20 广告管理骨架（v10.ads）', () => {
     expect((await send('click')).statusCode).toBe(400);
     expect((await call('GET', '/api/admin/ads/stats?days=91', admin)).statusCode).toBe(400);
   });
+
+  it('声明只接受不含链接的纯文本', async () => {
+    await enableFlag();
+    for (const disclaimer of [
+      '<b>x</b>', 'http://a.example', 'HTTPS://A.EXAMPLE', 'www.a.example', 'tg://resolve?domain=a', 'tg:resolve?domain=a',
+      't.me/some_channel', '详情见t.me/abc', 'bet365.com', 'ｂｅｔ３６５．ｃｏｍ', 'bet365。com', 'bet365\u200b.com', '例子.中国',
+      '//a.example/x.js', '\\\\a\\share', 'javascript:alert(1)', 'JavaScript : alert(1)', 'java\u200bscript:alert(1)',
+      'data:text/html,hi', 'mailto:a@b', 'a@example.com', '192.168.1.1', '[点此](a.example)', '[点此](/path)', '[点此][1]',
+    ]) {
+      expect((await patch('home_banner', { config: { disclaimer } })).statusCode, disclaimer).toBe(400);
+    }
+    for (const disclaimer of [
+      '站内推广', '本内容为站内推广，仅供展示。不发放积分！', '说明：APP：v1.0，每日 12:00 更新（UTC+7）', '[广告] 站内活动',
+      'For display only. Note: no rewards, e.g. HP or XP.',
+    ]) {
+      expect((await patch('home_banner', { config: { disclaimer } })).statusCode, disclaimer).toBe(200);
+    }
+  });
+
+  it('限流开启时事件上报按用户计 60/min，未登录请求仍受全局 IP 限流', async () => {
+    await ctx.close();
+    ctx = await createTestApp({ RATE_LIMIT_ENABLED: 'true', RATE_LIMIT_MAX: '100', RATE_LIMIT_WINDOW_SECONDS: '60' });
+    admin = (await call('POST', '/api/admin/login', undefined, { username: TEST_ADMIN_USERNAME, password: TEST_ADMIN_PASSWORD })).json().token;
+    await enableFlag();
+    await patch('home_banner', { enabled: true, dailyCap: 100 });
+    // 换不同来源 IP，避免上面的准备请求占用全局额度
+    const from = (remoteAddress: string, token?: string) => ctx.bundle.app.inject({
+      method: 'POST', url: '/api/ads/events', remoteAddress, headers: token ? authHeader(token) : {},
+      payload: { placementCode: 'home_banner', eventType: 'skip' },
+    });
+    const a = await loginTelegram(ctx, { id: 780011 });
+    const b = await loginTelegram(ctx, { id: 780012 });
+    for (let i = 0; i < 60; i++) expect((await from('10.0.0.1', a.token)).statusCode, `A ${i + 1}`).toBe(200);
+    expect((await from('10.0.0.1', a.token)).json().code).toBe('RATE_LIMITED');
+    // 换 IP 仍是同一用户额度；同 IP 的另一用户不受影响
+    expect((await from('10.0.0.2', a.token)).statusCode).toBe(429);
+    expect((await from('10.0.0.1', b.token)).statusCode).toBe(200);
+
+    for (let i = 0; i < 100; i++) expect((await from('10.0.0.3')).statusCode, `anon ${i + 1}`).toBe(401);
+    const over = await from('10.0.0.3', 'bogus');
+    expect([over.statusCode, over.json().code]).toEqual([429, 'RATE_LIMITED']);
+    expect(over.headers['retry-after']).toBeDefined();
+  });
 });

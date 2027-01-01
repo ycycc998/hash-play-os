@@ -93,9 +93,15 @@ describe('M4-F11 广告位后台页', () => {
       expect(screen.queryByRole('dialog')).toBeNull();
     }
     fireEvent.change(cap, { target: { value: '3' } });
-    fireEvent.change(note, { target: { value: 'see https://x.example' } });
-    save();
-    expect(screen.queryByRole('dialog')).toBeNull();
+    for (const value of [
+      'see https://x.example', 't.me/some_channel', 'bet365.com', '//a.example/x.js',
+      'javascript:alert(1)', 'data:text/html,hi', '[点此](a.example)', '<b>x</b>',
+    ]) {
+      fireEvent.change(note, { target: { value } });
+      save();
+      expect(screen.queryByRole('dialog'), value).toBeNull();
+    }
+    expect(screen.getByText(adMessages.zh.invalidDisclaimer)).toBeTruthy();
     fireEvent.change(note, { target: { value: '站内推广' } });
     fireEvent.click(screen.getByLabelText('zh'));
     save();

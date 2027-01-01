@@ -109,8 +109,7 @@ export function registerThirdPartyRoutes(
   };
 
   // ---------- 用户端 ----------
-  // 限流须在 requireUser 之后执行（默认 onRequest 阶段拿不到用户身份，会退化为按 IP）
-  const ticketRateLimit = { ...routeRateLimit('thirdPartyTicket', { byUser: true }), hook: 'preHandler' as const };
+  const ticketRateLimit = routeRateLimit('thirdPartyTicket', { byUser: true });
 
   app.post(
     API_PATHS.thirdPartyTicket,

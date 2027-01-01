@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { admins, sessions } from '@hash-play/database';
+import { admins, featureFlags, sessions } from '@hash-play/database';
+import { NOTIFY_PREFS_FLAG } from '../apps/api/src/services/notification-prefs';
 import { cleanupSessions } from '../apps/api/src/lib/sessions-cleanup';
 import {
   TEST_ADMIN_PASSWORD,
@@ -178,6 +179,30 @@ describe('V1.0 M4-B22 安全与性能加固', () => {
       // 其他路径不受该路由级阈值影响
       const status = await appCtx.bundle.app.inject({ method: 'GET', url: '/api/status' });
       expect(status.statusCode).toBe(200);
+    } finally {
+      await appCtx.close();
+    }
+  });
+
+  it('byUser 限流按用户取键（同 IP 互不占额度）；未登录请求仍计全局 IP 限流且只计一次', async () => {
+    const appCtx = await createTestApp({ RATE_LIMIT_ENABLED: 'true', RATE_LIMIT_MAX: '50', RATE_LIMIT_WINDOW_SECONDS: '60' });
+    try {
+      const a = await loginTelegram(appCtx, { id: 970001 });
+      const b = await loginTelegram(appCtx, { id: 970002 });
+      const get = (remoteAddress: string, token?: string) => appCtx.bundle.app.inject({
+        method: 'GET', url: '/api/me/notification-prefs', remoteAddress, headers: token ? authHeader(token) : {},
+      });
+      const [root] = await appCtx.bundle.db.select().from(admins);
+      await appCtx.bundle.db.update(featureFlags)
+        .set({ enabled: true, approvedBy: root!.id, approvedAt: new Date() })
+        .where(eq(featureFlags.key, NOTIFY_PREFS_FLAG));
+
+      for (let i = 0; i < 30; i++) expect((await get('10.1.0.1', a.token)).statusCode, `A ${i + 1}`).toBe(200);
+      expect((await get('10.1.0.1', a.token)).statusCode).toBe(429);
+      expect((await get('10.1.0.1', b.token)).statusCode).toBe(200);
+
+      for (let i = 0; i < 50; i++) expect((await get('10.1.0.2')).statusCode, `anon ${i + 1}`).toBe(401);
+      assertErrorShape((await get('10.1.0.2')).json(), 'RATE_LIMITED');
     } finally {
       await appCtx.close();
     }

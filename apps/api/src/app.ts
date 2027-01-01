@@ -13,7 +13,7 @@ import {
   type DbHandle,
 } from '@hash-play/database';
 import { API_PATHS, ERROR_CODES } from '@hash-play/shared-types';
-import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyServerOptions, type onRequestAsyncHookHandler } from 'fastify';
 import { loadConfig, type AppConfig } from './config';
 import type { AppContext } from './context';
 import { AppError } from './errors';
@@ -165,7 +165,24 @@ export async function createApp(options: CreateAppOptions = {}): Promise<AppBund
   });
 
   // 全局限流；/api/status 与 /api/health 供只读监控使用，豁免限流
+  let checkIp: ReturnType<typeof app.createRateLimit> | undefined;
+  const ipGuard: onRequestAsyncHookHandler = async (request, reply) => {
+    const result = await checkIp?.(request);
+    if (result && !result.isAllowed && result.isExceeded) {
+      reply.header('retry-after', result.ttlInSeconds);
+      throw new AppError(429, ERROR_CODES.RATE_LIMITED, 'Too many requests');
+    }
+  };
   if (config.rateLimitEnabled) {
+    // 按用户限流的路由（hook=preHandler）会替换掉全局限流，这里在 onRequest 补回全局 IP 计数。
+    // 须先于插件注册：插件会向 preHandler 数组 push，先复制一份，避免污染多路由共用的数组。
+    app.addHook('onRoute', (route) => {
+      const limit = route.config?.rateLimit;
+      if (!limit || limit.hook !== 'preHandler') return;
+      route.preHandler = [route.preHandler ?? []].flat();
+      const existing = [route.onRequest ?? []].flat();
+      if (!existing.includes(ipGuard)) route.onRequest = [...existing, ipGuard];
+    });
     await app.register(rateLimit, {
       global: true,
       max: config.rateLimitMax,
@@ -176,6 +193,8 @@ export async function createApp(options: CreateAppOptions = {}): Promise<AppBund
       },
       errorResponseBuilder: () => new AppError(429, ERROR_CODES.RATE_LIMITED, 'Too many requests'),
     });
+    // 无参数时与全局限流共用同一计数桶与白名单
+    checkIp = app.createRateLimit();
   }
 
   // 统一错误结构 { code, message, requestId }；不泄露堆栈
