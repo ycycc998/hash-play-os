@@ -15,7 +15,7 @@
 - 测试：新增 `tests/v10-third-party.test.ts`（13 项）；契约计数同步（迁移 23→24、flag 29→30、pendingApproval 1→2）。
 
 ### Security
-- `THIRD_PARTY_ORIGIN_ALLOWLIST`（逗号分隔严格 `https://host[:port]`，默认空=拒绝一切第三方 origin，非法条目启动失败）；CSP `frame-src 'self' <allowlist>`；pino redact `x-third-party-secret`；`thirdPartyTicket` 30/min（按用户）、`thirdPartyCallback` 120/min（按 IP）限流。仅免费娱乐：无资金/扣分/转账/充值/提现接口，不向第三方透传会话 token / `initData` / `telegramId`。
+- `THIRD_PARTY_ORIGIN_ALLOWLIST`（逗号分隔严格 `https://host[:port]`，默认空=拒绝一切第三方 origin，非法条目启动失败）；CSP `frame-src 'self' <allowlist>`；pino redact `x-third-party-secret`；`thirdPartyTicket` 30/min（`ticket` / `launch` 各自按用户）、`thirdPartyCallback` 120/min（按 IP）限流。仅免费娱乐：无资金/扣分/转账/充值/提现接口，不向第三方透传会话 token / `initData` / `telegramId`。
 
 ### Notes
 - 未部署、未对运行库/`.pglite` 应用迁移 0023、未开启任何线上开关（`v10.third_party` 默认关闭且需审批，需创始人批准 + 供应商安全/合规审核）；前端大厅第三方卡片/iframe 与后台占位页由 Agent 02（M4-F11）后续接入，接入前不要开启 `v10.third_party`。
@@ -24,6 +24,7 @@
 ### Verification
 - 定向 `tests/v10-third-party.test.ts` + `tests/features-api.test.ts` + `tests/games-api.test.ts` + `tests/games-engine.test.ts` → 4 文件 **56 passed**；全量 `pnpm_config_verify_deps_before_run=false pnpm test` → **89 文件 858 passed / 0 failed / 0 skipped**；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0。
 - 覆盖复核补测（2027-01-01）：`tests/v10-third-party.test.ts` 由 13 项增至 18 项（super_admin 写审计、跨用户归属、篡改请求体/未来时间戳、并发日限、总开关关闭后下架与拒绝）；全量 **89 文件 863 passed / 0 failed / 0 skipped**，typecheck 退出 0。
+- 开启前修复（2027-01-01）：① 修改应用 `originUrl` 即清除批准（`approved_by/approved_at`）并停用，写审计 `admin.third_party.approval_revoked`，须重新审批才能启用（同一请求改域名并启用返回 403）；② `ticket` / `launch` 限流改在登录校验之后执行，各自按用户 30/min（此前 `ticket` 实际按 IP 计数，`launch` 仅受全局限流）。`tests/v10-third-party.test.ts` 增至 20 项；全量 **89 文件 865 passed / 0 failed / 0 skipped**，typecheck 退出 0。
 
 ## [1.1.0] — 2027-01-01 · M5 / V1.1 版本号收尾（V1.1 已上内测站）
 

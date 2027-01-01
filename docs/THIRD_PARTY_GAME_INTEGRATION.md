@@ -22,6 +22,7 @@
    - 审批开关：`POST /api/admin/features/v10.third_party/approve` → 启用 `PATCH /api/admin/features/v10.third_party` `{ "enabled": true }`。
    - 注册应用：`POST /api/admin/third-party-apps`（默认 `enabled=false`、未审批；响应**仅返回一次**明文 `secret`，平台库内只存 `sha256(secret)`，不入日志、不再可读）。
    - 审批应用：`POST /api/admin/third-party-apps/:code/approve`（记录 `approvedBy/approvedAt`，**不自动启用**）。
+   - 更换域名：`PATCH` 修改 `originUrl` 会清除批准并停用应用，须重新审批后再启用。密钥不会自动更换，若换了供应商请同时 `rotate-secret`。
    - 启用应用：`PATCH /api/admin/third-party-apps/:code` `{ "enabled": true }`。
 3. 熔断方式：任意时刻可 `PATCH` 将应用 `enabled=false` 或关闭 `v10.third_party`，或从 `THIRD_PARTY_ORIGIN_ALLOWLIST` 移除 origin，大厅立即隐藏且票据/回调立即返回 `403`。
 4. 密钥轮换：`POST /api/admin/third-party-apps/:code/rotate-secret` 立即生成新 `secret`（仅返回一次），旧密钥立刻失效（回调 `401`）。
@@ -35,6 +36,7 @@
    - `GET /api/third-party/apps/:code/launch`（推荐，返回 `originUrl` + 一次性 `ticket`）或
    - `POST /api/third-party/apps/:code/ticket`（仅返回 `appCode`、`ticket`、`expiresAt`）。
    - 两个响应均带 `Cache-Control: no-store`，仅含 opaque `ticket`（300 秒有效，单次使用）。
+   - 两个接口各自按用户限流 30 次/分钟，超限返回 429 `RATE_LIMITED`。
 3. 前端使用受限 `iframe` 加载 `${originUrl}?ticket=${encodeURIComponent(ticket)}`（或按双方约定通过 `postMessage` 指定精确 `targetOrigin` 传递 ticket，**严禁使用 `*`**）：
    ```html
    <iframe
