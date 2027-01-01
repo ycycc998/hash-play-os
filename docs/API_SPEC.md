@@ -1330,7 +1330,7 @@ RBAC：全部管理员（含 viewer）可读；写操作仅 `super_admin`/`opera
 | `GET /api/subscriptions/plans`、`GET /api/subscriptions/me`、`GET /api/admin/subscriptions/orders` | 用户 / 管理员 | 关闭或未批准统一 403 `SUBSCRIPTION_DISABLED` |
 | `POST /api/subscriptions/webhook/:provider` | HMAC | 头 `x-subscription-timestamp`（±300s）、`x-subscription-signature`；密钥 `SUBSCRIPTION_WEBHOOK_SECRET`（默认空=全部 401） |
 
-回调体：`{ event: pending|activated|cancelled|refunded|expired, providerRef, userId, planCode, periodStart, periodEnd, idempotencyKey }`，签名规范串见 `subscriptionSignaturePayload()`。状态机：pending→active/cancelled/expired；active→cancelled/refunded/expired；cancelled→refunded。同状态重放 `duplicate: true`；非法迁移 409 `SUBSCRIPTION_INVALID_STATE`。
+回调体：`{ event: pending|activated|cancelled|refunded|expired, providerRef, userId, planCode, periodStart, periodEnd, idempotencyKey }`，签名规范串见 `subscriptionSignaturePayload()`。状态机：pending→active/cancelled/refunded/expired；active→cancelled/refunded/expired；cancelled→refunded。同状态重放 `duplicate: true`；非法迁移 409 `SUBSCRIPTION_INVALID_STATE`。
 
 两点口径须法务评审时确认：`cancelled` 与 `refunded` 均**立即**终止会员（不是到期后终止）；`v10.subscription` 关闭期间退款回调也会被 403 拒收，需由渠道方重试。
 

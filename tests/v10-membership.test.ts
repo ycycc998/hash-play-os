@@ -108,6 +108,17 @@ describe('M4-B20 会员与订阅门禁', () => {
     expect((await mine()).membership).toBeNull();
   });
 
+  it('pending 订单收到退款：受理并阻止之后的开通', async () => {
+    await enable('v10.membership');
+    await enable('v10.subscription');
+    await plan();
+    const body = event();
+    expect((await hook({ ...body, event: 'pending' })).json().status).toBe('pending');
+    expect((await hook({ ...body, event: 'refunded' })).json().status).toBe('refunded');
+    expect((await hook(body)).json().code).toBe('SUBSCRIPTION_INVALID_STATE');
+    expect((await mine()).membership).toBeNull();
+  });
+
   it('被封禁用户不能开通或被授予，但仍可退款', async () => {
     await enable('v10.membership');
     await enable('v10.subscription');

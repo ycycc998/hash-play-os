@@ -5,6 +5,8 @@
 - 方式：全量回归 + 4010 隔离实例（独立库 `artifacts/tmp-pglite-b20acc`，迁移 0000–0025）黑盒探针 + Chrome 1440 走查 + 线上只读核对。未改业务代码。
 - **结论：M4-B20 有条件通过**（两个开关保持关闭即可维持现状；开启 `v10.subscription` 前必须修复 D1）。**M4-F11 会员/订阅部分通过**。**S1–S3 复验通过**（S3 仅 PGlite）。
 
+> **后续（2027-01-02）**：D1 已在验收之后修复（见第五节），全量 94 文件 911 passed、`pnpm typecheck` 退出 0。修复者即验收者，**该修复未经独立复核**；尚未部署到运行中的进程。上面的结论与下表记录的是 `f323018`。
+
 ## 一、回归
 
 | 项 | 结果 |
@@ -67,7 +69,8 @@ M4_B21_ACCEPTANCE「接入第一个第三方域名前的条件」第 1 条（修
 
 - 复现：同一 `providerRef` 依次发 `pending` → `refunded`（409 `SUBSCRIPTION_INVALID_STATE`）→ `activated`（200，授予会员）。
 - 原因：`apps/api/src/services/membership.ts` 的 `TRANSITIONS.pending` 不含 `refunded`。与 D-83「退款先到时落单以拒绝后续开通」不一致。
-- 最小修复建议：`pending: ['active', 'cancelled', 'refunded', 'expired']`，并在 `tests/v10-membership.test.ts` 补该序列。本次未改代码。
+- 最小修复建议：`pending: ['active', 'cancelled', 'refunded', 'expired']`，并在 `tests/v10-membership.test.ts` 补该序列。验收提交中未改代码。
+- **修复（单独提交）**：按上述建议修改并补测试「pending 订单收到退款：受理并阻止之后的开通」，该测试修复前失败、修复后通过。
 
 ### 观察项（不阻塞）
 

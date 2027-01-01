@@ -211,7 +211,7 @@ const TARGET: Record<SubscriptionEvent, SubscriptionStatus> = {
 };
 /** 允许的状态迁移；refunded / expired 为终态。 */
 const TRANSITIONS: Record<SubscriptionStatus, readonly SubscriptionStatus[]> = {
-  pending: ['active', 'cancelled', 'expired'],
+  pending: ['active', 'cancelled', 'refunded', 'expired'],
   active: ['cancelled', 'refunded', 'expired'],
   cancelled: ['refunded'],
   refunded: [],
