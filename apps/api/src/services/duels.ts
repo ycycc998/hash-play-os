@@ -18,6 +18,7 @@ import {
   type DuelVerification,
 } from '@hash-play/shared-types';
 import { AppError } from '../errors';
+import { isNotificationAllowed } from './notification-prefs';
 import { isFlagOn } from './features';
 import { recordLedgerEntryTx } from './points';
 
@@ -136,6 +137,8 @@ async function countPairRevealedToday(db: Db, userA: string, userB: string, now:
 async function notifyTx(tx: Db, userId: string, data: Record<string, unknown>, now: Date): Promise<void> {
   const [user] = await tx.select({ notifyOptIn: users.notifyOptIn }).from(users).where(eq(users.id, userId));
   if (!user?.notifyOptIn) return;
+  // V1.1 M5-B09：v11.notify_prefs 开启时按分类偏好过滤（duel_invite → social；关闭不写库）
+  if (!(await isNotificationAllowed(tx, userId, 'duel_invite'))) return;
   await tx.insert(notifications).values({ userId, type: 'duel_invite', data, createdAt: now });
 }
 

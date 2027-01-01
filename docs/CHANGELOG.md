@@ -2,6 +2,112 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [Unreleased] — 2027-01-01 · M5 / V1.1 第二批前端：真实榜单页 + 今日精选卡片（M5-F03 / M5-F04，未部署，flag 默认关闭）
+
+### Added
+- 真实榜单页 `/leaderboard`（`apps/web/src/pages/LeaderboardPage.tsx`，`React.lazy`，受 `v11.leaderboard`）：flag 关直链显示「该功能暂未开放」且零业务请求；好友/团队滑动分段（`role=tablist/tab`，按 scope 请求 `GET /api/leaderboard?scope=friends|team`）；我的排名固定条（真实 `me.rank`/`me.score`/`total`，50 名外也显示 `#rank`，`tabular-nums`）；Top 列表（前 3 名 gold/warm/cool 渐变名次圆片 + 其余中性、`displayName` 直接展示、分数 `tabular-nums`、本人高亮与「我」徽章）；空列表「暂无排名数据」；未 opt-in（`me.optIn === false`）隐私引导卡 + 开关（`PATCH /api/me/privacy` 严格 `{ leaderboardOptIn: boolean }`，在途锁防双击，成功 toast 后重新拉取当前 scope 榜单，`PRIVACY_UPDATE_INVALID` 等错误码映射且开关不变）；仅自己时好友榜「去邀请好友」引导（`/share`）、团队榜「去团队挑战」引导（`/team`）；周期 `periodStart/periodEnd` 按 UTC+7 展示 + 口径说明「仅统计真实获得的 XP，不含管理员调整，不发放任何奖励」；`LEADERBOARD_SCOPE_INVALID`/`FEATURE_DISABLED` 用 `InlineError` + 重试。`HomePage`（`home-leaderboard-link`）与 `MePage`（`me-link-leaderboard`）入口按 `v11.leaderboard` 显隐。
+- 「今日精选」卡片（`apps/web/src/components/FeaturedTodayCard.tsx` + `apps/web/src/lib/gameMeta.ts`，受 `v11.featured`）：大厅游戏列表上方（`GamesPage`，`featured-card`）与首页快捷入口区（`HomePage`，`home-featured-card`）；玩法图标/名称（`games.<code>.name`）+ 固定奖励 `+bonusHp HP · +bonusXp XP`（数值来自响应）+ `completedToday` 已完成勾；`gameCode === null` 或请求失败整卡不渲染（无假入口）；flag 关零请求零入口；整卡 `Link` → `/games/:code`（玩法页逻辑不变）；监听 `POINTS_CHANGED_EVENT` 刷新 `GET /api/featured/today`。`GAME_META` 从 `GamesPage.tsx` 抽到 `lib/gameMeta.ts` 共用（视觉不变）。
+- i18n：web zh/en 扩展 `leaderboard.*` 与 `featured.reward`，key 全量对齐、禁词 0 命中。
+- 测试：`tests/web/v11-leaderboard.test.tsx`（15）、`tests/web/v11-featured.test.tsx`（9）；浏览器验收脚本 `scripts/m5-f03-f04-acceptance-browser.ts`（隔离 4010 + `artifacts/tmp-pglite-m5f3`）。
+
+### Verification
+- 全量 `pnpm_config_verify_deps_before_run=false pnpm test`：**84 文件 820 passed / 0 failed / 0 skipped**（既有 776 基线 + 本批 24 + 并行已提交 M5-B08/B09/B11 的 20 项）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；`pnpm_config_verify_deps_before_run=false pnpm build` 成功（新增懒加载 chunk `LeaderboardPage` / `FeaturedTodayCard`）且 `apps/*/dist` 已从 `artifacts/tmp-dist-backup` 还原（90 文件 sha256 一致）；隔离 4010 + 真实 Chrome headless **116/116 断言 PASS**（浅/深色 390×844 无溢出、console error 0、禁词 0；真实好友/对局 XP；隐私开关 PATCH 回读与未 opt-in 不泄露；团队引导；精选卡片位置/已完成勾/点击进玩法页；英文界面）；禁词扫描 `apps/web/src`、`apps/admin/src` 0 命中；证据 `docs/evidence/m5-f03-f04/`。
+- 未触碰线上 4000 / `.env` / `.pglite` / `dist` / bot / 隧道 / 线上开关；未改 `apps/api`、`database`、`packages/shared-types`；未部署、未 push。
+
+## [Unreleased] — 2027-01-01 · M5 / V1.1 可选后端：游戏工厂白名单模板 `range_split_multi`（M5-B11，未部署，默认停用）
+
+### Added
+- 迁移 `database/migrations/0022_v11_factory_template.sql`（幂等、只追加）：仅放宽 `game_factory_drafts_template_chk` 枚举，追加 `range_split_multi`；无新表/列/索引/flag/种子。
+- 白名单模板 `range_split_multi`（`range_split` 多区间变体，`apps/api/src/services/factory.ts`）：`options`（2–16 唯一令牌）+ `ranges`（2–32 段 `{ start, end, option }`，半开区间 `[start, end)` 须无重叠无空隙精确覆盖 `[0,10000)`，同一 option 可跨多个互不相交区间）；zod `.strict()`（含每段对象）拒绝权重/概率/赔率/押注/脚本/原型污染/多余字段（400 `FACTORY_CONFIG_INVALID`）；1000 样本模拟 + 全量 0–9999 可达性；`factoryOutcomeFor(spec, roll)` 纯函数求值；`SIMULATION_SAMPLES` 导出；草稿/快照 `templateParams.ranges` 按 `start` 升序规范化；既有 4 种模板口径零变化。
+- `packages/shared-types`：`FACTORY_TEMPLATE_TYPES` 追加 `range_split_multi`（第 5 位），新增 `FactoryRangeSplitMultiSegment` / `FactoryRangeSplitMultiParams` 并纳入 `FactoryTemplateParams`。
+- 后台 `/admin/factory`：模板标签新增「多区间分割」与结构化区间输入（`parseFactoryRanges` 解析 `start-end:option` 文本，无脚本输入框），提交标准 `ranges` 数组。
+- 测试：`tests/m5-factory.test.ts`（6 项）。
+
+### Changed
+- `tests/features-api.test.ts`：迁移计数 22→23，`0022` 纳入重复执行幂等验证；`tests/m5-seasons.test.ts`：迁移计数 23（同步共享基线，未删除或放宽既有断言）。
+- `apps/api/src/services/factory.ts`：抽出纯函数 `factoryOutcomeFor` 供校验模拟与离线复算复用，新增 `range_split_multi` 解析/语义校验/规范化。
+- 文档：`docs/API_SPEC.md`（M5 可选后端契约）、`docs/TASKS.md`（M5-B11 行）、`docs/DECISIONS.md`（D-78）、`docs/DATABASE.md`（0022）、`docs/PROGRESS.md`。
+
+### Verification
+- 定向 `tests/m5-factory.test.ts` + `tests/v10-factory.test.ts` + `tests/features-api.test.ts` + `tests/m5-seasons.test.ts` → 4 文件 **31 passed**；后台 `tests/admin/v10-factory.test.tsx` + `tests/admin/v10-nav.test.tsx` → 2 文件 **11 passed**。
+- 全量 `pnpm_config_verify_deps_before_run=false pnpm test`：**84 文件 820 passed / 0 failed / 0 skipped**（含本批 6 项与并行 Agent 02 未提交的前端测试）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0。
+- 仅内存 PGlite 验证；未触碰线上 4000 / `.env` / `.pglite` / `dist` / bot / 隧道 / 线上开关；未部署、未 push。
+
+## [Unreleased] — 2027-01-01 · M5 / V1.1 第三批后端：收藏聚合 + 通知分类偏好（M5-B08/B09，未部署，flag 默认关闭）
+
+### Added
+- 收藏聚合 API（受 `v11.collection`）：`GET /api/collection`（`apps/api/src/services/collection.ts`、`routes/collection.ts`）。只读聚合本人真实事实：成就 `achievement_definitions(enabled)` ∩ `user_achievements.unlocked_at`（按 `sort_order, code`）；装饰 `cosmetic_items(enabled)`（`avatar/frame/badge`）∩ `user_cosmetics`；闯关 `stage_definitions(enabled)` 数与 `user_stage_progress.cleared_at`；赛季 `user_season_claims` 计数。空数据计数 0 / 空目录 `[]`；无写入口、不写库不发奖励；响应零 `telegramId`/`username`/`userId`；未登录 401、flag 关 403 `FEATURE_DISABLED`、管理员/viewer token 401。
+- 通知分类偏好 API（受 `v11.notify_prefs`）：`GET/PATCH /api/me/notification-prefs`（`apps/api/src/services/notification-prefs.ts`、`routes/notification-prefs.ts`）。默认全 `true`；PATCH zod `.strict()` 仅 `taskEnabled/socialEnabled/seasonEnabled` 且至少 1 字段，空 body / 多余字段 / 携带 `systemEnabled` / 非布尔 → 400 `VALIDATION_ERROR`；`systemEnabled` 恒 `true` 不可关（DB `CHECK (system_enabled = true)` 兜底）；同事务写 `user_notification_prefs` 与 `audit_logs`（`notification_prefs_updated`，meta 仅 4 布尔）；`meNotificationPrefs` 限流 30/min（按用户）。
+- 站内通知分类过滤：`isNotificationAllowed(db, userId, type)` 接入 `duels.ts`（`duel_invite`→social）、`invite.ts`（`friend_joined`→social）、`achievements.ts`（`achievement_unlocked`→task）、`rewards.ts`（`reward_redeemed`→task）；`system`/`support_reply`/`campaign_notice`/`risk_notice` 归 system 固定放行；`season*`/`featured*` 前缀预留归 season；flag 关时不过滤；既有 `notify_opt_in` 语义与豁免不变；不新增通知 `type` 与 Bot 私信。
+- 测试：`tests/m5-collection.test.ts`（5 项）、`tests/m5-notify-prefs.test.ts`（9 项）。
+
+### Changed
+- `apps/api/src/app.ts`：注册 `registerCollectionRoutes`、`registerNotificationPrefsRoutes`。
+- `apps/api/src/lib/route-rate-limits.ts`：新增 `meNotificationPrefs`（30/min）。
+- `apps/api/src/services/{duels,invite,achievements,rewards}.ts`：通知创建前按分类偏好过滤（flag 默认关闭，既有行为不变）。
+- 无新增迁移（复用 `0021_v11_retention.sql` 的 `user_notification_prefs`）、无 `packages/shared-types` 改动、无新增错误码。
+- 文档：`docs/API_SPEC.md`（M5 第三批接口/口径/Agent 02 交接）、`docs/TASKS.md`（M5-B08/B09 行）、`docs/DECISIONS.md`（D-76/D-77）、`docs/PROGRESS.md`。
+
+### Verification
+- 定向 `tests/m5-collection.test.ts` + `tests/m5-notify-prefs.test.ts` → 2 文件 **14 passed**（5 + 9）；相关回归 15 文件 **134 passed**。
+- 全量 `pnpm_config_verify_deps_before_run=false pnpm test`：**83 文件 813 passed / 0 failed / 0 skipped**（基线 776 + 本批 14 + 并行 Agent 02 未提交的前端测试 23；本批首次全量 81 文件 790 passed）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 最终退出 0（含 apps/api、packages、apps/web、apps/admin、根 tsconfig）。
+- 仅内存 PGlite 验证；未触碰线上 4000 / `.env` / `.pglite` / `dist` / bot / 隧道 / 线上开关（23/23 保持）；未部署、未 push。
+
+## [Unreleased] — 2027-01-01 · M5 / V1.1 第一批前端：免费赛季页 + 后台赛季管理 + 7 日连签日历（M5-F01 / M5-F02，未部署，flag 默认关闭）
+
+### Added
+- Mini App 赛季页 `/season`（`apps/web/src/pages/SeasonPage.tsx`，`React.lazy`，受 `v11.seasons`）：flag 关显示「该功能暂未开放」且零业务请求；赛季头（名称/状态徽章/UTC+7 时间范围/`endsAt - serverTime` 倒计时/顶部真实 HP·XP）、进度卡（已完成 `done/total` + 已领合计）、任务列表（进度条 `progress/target` + 奖励胶囊 `+rewardHp HP · +rewardXp XP` + 未达标/已达标/可领取/已领取）、空态「暂无进行中的赛季」+ `GET /api/seasons/me` 历史只读、已结束/未开始只读；领取 `POST /api/seasons/:code/claim` body 严格 `{ taskCode }`（API_SPEC `.strict()`；在途锁防双击、成功用响应 `points` 刷新顶部 HP/XP、回填行与汇总、派发 `POINTS_CHANGED_EVENT`、错误码 `SEASON_*`/`FEATURE_DISABLED` 文案映射并回读）。`apps/web/src/lib/v11.ts`（UTC+7 格式化、倒计时、服务端时钟偏移、日历算法、进度统计）、`HomePage` 入口（`home-season-link`）与 `MePage` 入口（`me-link-season`）按 `v11.seasons` 显隐。
+- 7 日连签（`apps/web/src/components/StreakCapsule.tsx`，受 `v11.streak`）：首页成长卡下方连签胶囊（`Flame` 图标 +「已连续签到 N 天」）+ 底部 Sheet 7 日日历（已领/今日可领/未来三态文字 + `data-state`、每格基础奖励来自 `/api/tasks` 的 `daily_signin`、第 7 日额外 +3 HP / +6 XP 标注、断签与新一轮提示）；领取复用 `POST /api/tasks/daily_signin/claim`，`bonusGranted=true` 在既有 toast 后补充额外奖励、断签回 1 提示「连签已重置」、刷新 `GET /api/streak` 与 `POINTS_CHANGED_EVENT`；flag 关不渲染胶囊/日历、不请求、既有签到 UI 不变。
+- 后台赛季管理页 `/admin/seasons`（`apps/admin/src/pages/SeasonsPage.tsx` + `apps/admin/src/lib/v11.ts`，`React.lazy`，受 `v11.seasons`；`AdminLayout` 导航按 flag 显隐）：状态筛选/分页列表、真实统计（参与人数/领取次数/已发 HP·XP）、UTC+7 起止时间展示、结构化新建/编辑草稿（UTC+7 `datetime-local` → ISO 8601；本地校验任务 1–10、目标 1–100、HP 1–20、XP 1–40、时长 3–60 天）、发布/结束二次确认、`SEASON_OVERLAP` / `SEASON_INVALID_STATE` / `SEASON_ALREADY_EXISTS` 等文案映射并回读；`super_admin`/`operator` 可写，`viewer` 只读零写。
+- 功能开关：`apps/web/src/lib/features.ts` `FEATURE_KEYS` 增加 `v11.seasons`、`v11.streak`、`v11.leaderboard`、`v11.featured`、`v11.collection`、`v11.notify_prefs`（默认关闭）。
+- i18n：web zh/en 扩展 `seasons.*` / `streak.*`（倒计时、只读提示、7 条任务名与说明、日历三态、额外奖励、断签/新一轮提示、规则、最长连续等），key 全量对齐、禁词 0 命中。
+- 测试：`tests/web/v11-seasons.test.tsx`（16）、`tests/web/v11-streak.test.tsx`（15）、`tests/admin/v11-seasons.test.tsx`（13）、`tests/admin/v11-seasons-nav.test.tsx`（3）；浏览器验收脚本 `scripts/m5-f01-f02-acceptance-browser.ts`（隔离 4010）。
+
+### Verification
+- 全量 `pnpm_config_verify_deps_before_run=false pnpm test`：**79 文件 776 passed / 0 failed / 0 skipped**（M5-B01..B04 基线 713 + 本批前端新增 47 + 并行已提交 M5-B05..B07 的 16 项）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；`pnpm_config_verify_deps_before_run=false pnpm build` 成功且 `apps/*/dist` 已从 `artifacts/tmp-dist-backup` 还原（90 文件 sha256 一致）；隔离 4010 + 真实 Chrome headless **120/120 断言 PASS**（浅/深色 390×844 无溢出、console error 0、禁词 0，后台 1440）；禁词扫描 `apps/web/src`、`apps/admin/src` 0 命中；证据 `docs/evidence/m5-f01-f02/`。
+- 未触碰线上 4000 / `.env` / `.pglite` / `dist` / bot / 隧道 / 线上开关；未改 `apps/api`、`database`、`packages`；未部署、未 push。
+
+## [Unreleased] — 2027-01-01 · M5 / V1.1 第二批后端：真实榜单 + 隐私设置 + 今日精选（M5-B05..B07，未部署，flag 默认关闭）
+
+### Added
+- 榜单聚合 API（受 `v11.leaderboard`）：`GET /api/leaderboard?scope=friends|team`（`apps/api/src/services/leaderboard.ts`、`routes/leaderboard.ts`）。周榜（`Asia/Phnom_Penh` 周一 00:00 切周）；分数 = 本周 `point_ledger` 中 `currency='XP' AND delta>0 AND reason<>'admin_adjust'` 的 `SUM(delta)`；`friends` = `invite_bindings.inviter_id=我` 的好友 + 我，`team` = 同队成员 + 我（未入队仅我）；可见集合 = 范围 ∩ opt-in ∪ 我（未 opt-in 用户不出现在他人结果，本人始终可见自己）；Top50 + `me.rank`（50 名外仍给名次）+ `total`；并列按本周计入分数的最早入账时间（`MIN(created_at)`）、再按 `userId` 升序；展示名 `nickname` → 名+姓 → `玩家`；响应零 `telegramId`/`username`；只读无任何奖励；未知/缺失/多余参数 400 `LEADERBOARD_SCOPE_INVALID`；60s 进程内短缓存（隐私变更整体清空）；`leaderboard` 限流 60/min（按用户）。
+- 隐私设置 API（受 `v11.leaderboard`）：`GET/PATCH /api/me/privacy`，`leaderboard_opt_in` 默认 `false`；PATCH body zod `.strict()` 仅 `{ leaderboardOptIn: boolean }`，非法/多余/缺失字段 400 `PRIVACY_UPDATE_INVALID`；同事务写 `user_privacy_settings` 与 `audit_logs`（`privacy_updated`，meta 仅 `{ leaderboardOptIn }`）；未登录 401；`mePrivacy` 限流 30/min（按用户）。
+- 今日精选 API（受 `v11.featured`）：`GET /api/featured/today` 返回 `{ date, gameCode, bonusHp: 1, bonusXp: 2, completedToday }`（`apps/api/src/services/featured.ts`、`routes/featured.ts`）。`sha256("featured:<date>")` 首字节对可玩玩法数取模确定性轮换（`GAME_CODES` ∩ `game_modules.enabled` ∩ 玩法 flag，按 `sort_order, code` 排序）；无可用玩法 200 `{ gameCode: null, completedToday: false }`；在 `games.play` 既有结算事务内、`handleGameRoundCompletedTx` 之后调用 `applyFeaturedBonusTx`，当日首次结算精选玩法后置固定 `+1 HP / +2 XP`（幂等键 `featured:<date>:<uid>:HP|XP`，reason `featured_bonus`，refType `featured`，refId date），重复/并发仅 1 次；不改 `game-engine`、`game_complete` 日限与 `play` 响应字段 `{ round, nextCommitment }`。
+- 测试：`tests/m5-leaderboard.test.ts`（10 项）、`tests/m5-featured.test.ts`（6 项）。
+
+### Changed
+- `apps/api/src/app.ts`：注册 `registerLeaderboardRoutes`、`registerFeaturedRoutes`。
+- `apps/api/src/lib/route-rate-limits.ts`：新增 `leaderboard`（60/min）、`mePrivacy`（30/min）。
+- `apps/api/src/services/games.ts`：`play` 结算事务内追加 `applyFeaturedBonusTx`（flag 默认关闭，不影响既有行为）。
+- 无新增迁移（复用 `0021_v11_retention.sql` 的 `user_privacy_settings` 与 `point_ledger_user_currency_created_idx`）、无 `packages/shared-types` 改动（M5-B02 已提供 DTO / `API_PATHS` / 错误码）。
+- 文档：`docs/TASKS.md`（M5-B05..B07 行）、`docs/API_SPEC.md`（M5 第二批接口/口径/Agent 02 交接）、`docs/DECISIONS.md`（D-73..D-75）、`docs/PROGRESS.md`。
+
+### Verification
+- 定向 `tests/m5-leaderboard.test.ts` + `tests/m5-featured.test.ts` → 2 文件 **16 passed**（10 + 6）；相关回归 9 文件 **90 passed**。
+- 全量 `pnpm_config_verify_deps_before_run=false pnpm test`：**77 文件 759 passed / 0 failed / 0 skipped**（含本批 16 项与另一 chat 并行未提交的前端测试）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0。
+- 仅内存 PGlite 验证；未触碰线上 4000 / `.env` / `.pglite` / `dist` / bot / 隧道 / 线上开关（23/23 保持）；未部署、未 push。
+
+## [Unreleased] — 2027-01-01 · M5 / V1.1 第一批后端：免费赛季 + 7 日连签共用基础（M5-B01..B04，未部署，flag 默认关闭）
+
+### Added
+- 迁移 `database/migrations/0021_v11_retention.sql`（幂等、只追加）：`seasons`、`season_tasks`、`user_season_claims`（只追加触发器 `user_season_claims_immutable`）、`user_streaks`、`user_privacy_settings`、`user_notification_prefs`；索引 `point_ledger_user_currency_created_idx (user_id, currency, created_at)`、`user_season_claims_season_idx`、`seasons_single_active_uq`；种子 6 个 `v11.*` flag（全部 `enabled=false`、`requires_approval=false`）+ 示例免费赛季 `v11_s1_free`（draft，14 天，UTC+7 周一 00:00 对齐）+ 7 条赛季任务（合计 25 HP / 50 XP）。Drizzle 映射/行类型同步 `database/src/schema.ts`。
+- `packages/shared-types`：`V11_FEATURE_FLAGS`、`SEASON_STATUSES/EFFECTIVE_STATUSES/METRICS/LIMITS`、`SEASON_CODE_REGEX`/`SEASON_TASK_CODE_REGEX`、`STREAK_CYCLE_DAYS`/`STREAK_BONUS`、`LEADERBOARD_SCOPES`、`FEATURED_BONUS`、`NOTIFICATION_PREF_CATEGORIES`；赛季/连签/隐私/榜单/精选/收藏/通知偏好 DTO；`API_PATHS` 13 条（`/api/seasons/current|me`、`/api/seasons/:code/claim`、`/api/streak`、`/api/admin/seasons*` 及 M5.2/M5.3 预留路径）；`ERROR_CODES` 新增 `SEASON_NOT_FOUND`、`SEASON_ENDED`、`SEASON_OVERLAP`、`SEASON_TASK_NOT_FOUND`、`SEASON_TASK_NOT_COMPLETED`、`SEASON_ALREADY_CLAIMED`、`SEASON_ALREADY_EXISTS`、`SEASON_INVALID_STATE`、`LEADERBOARD_SCOPE_INVALID`、`PRIVACY_UPDATE_INVALID`、`FEATURED_UNAVAILABLE`；`ClaimTaskResponse` 追加可选 `streak`。
+- 免费赛季 API（受 `v11.seasons`）：`GET /api/seasons/current`（当前/最近赛季 + 任务 + 只读派生进度 + 已领状态，无可见赛季 `{ season: null, tasks: [] }`）、`GET /api/seasons/me`（参与过的赛季摘要 + 已领合计）、`POST /api/seasons/:code/claim`（事务 + users 行锁 + 只追加 claims + 幂等账本 `season:<code>:<task>:<uid>:HP|XP`；并发仅 1 次成功；重复 409 `SEASON_ALREADY_CLAIMED`；未达标 409 `SEASON_TASK_NOT_COMPLETED`；窗口外/未开始 403 `SEASON_ENDED`；未知 404；`seasonClaim` 限流 60/min）。
+- 管理端赛季管理（受 `v11.seasons`，M5-B10 随本批落地）：`GET/POST /api/admin/seasons`、`PATCH /api/admin/seasons/:id`、`POST .../:id/publish`、`POST .../:id/end`；`.strict()` + 上限校验（任务 1–10、target 1–100、reward 1–20 / 1–40、时长 3–60 天）；唯一 active → 409 `SEASON_OVERLAP`；写仅 `super_admin`/`operator`（`viewer` 先写 `admin.season.write_denied` 审计再 403 `ADMIN_FORBIDDEN`）；成功审计 `admin.season.created/updated/published/ended`；真实统计 `participantCount/claimCount/grantedHp/grantedXp`；无修改用户积分/账本/单局结果接口。
+- 7 日连签（受 `v11.streak`）：`GET /api/streak` 只读返回 `{ currentStreak, longestStreak, cycleDay, claimedToday, lastClaimDate, nextBonusDay: 7 }`；既有 `POST /api/tasks/daily_signin/claim` 同事务推进 `user_streaks`，第 7/14… 日额外 +3 HP / +6 XP（幂等键 `streak7:<cycle_start_date>:<uid>:HP|XP`，reason `streak_bonus`），响应增量追加 `streak: { currentStreak, cycleDay, bonusGranted, bonusHp, bonusXp }`；关闭 flag 时响应与 V1.0 完全一致且不写 `user_streaks`；断签重置为 1、`longestStreak` 只增不减。
+- i18n 底座：web zh/en 新增 11 个错误码文案与 `seasons/streak/leaderboard/featured/collection/notifyPrefs` 命名空间；admin `errors.ts`、`features-i18n.ts`（6 个 v11 开关名）、`labels.ts`（赛季审计动作）同步。
+- 测试：`tests/m5-seasons.test.ts`（7 项）、`tests/m5-streak.test.ts`（6 项）。
+
+### Changed
+- `tests/features-api.test.ts`：迁移计数 21→22、flag 数 23→29、新增 `v11.*` 开关期望与 0021 重复执行；`tests/v10-duel.test.ts`：flag 列表长度 23→29（同步共享基线，未删除或放宽既有断言）。
+- `apps/api/src/errors.ts`：`mapDbError` 映射 `user_season_claims_immutable`、`seasons_single_active_uq`、`seasons_code_uq`。
+- `apps/api/src/services/points.ts`：导出 `ensurePointAccountTx`/`getTodayEarned`/`buildPointsMe` 供赛季/连签复用；`claimTask` 在 `v11.streak` 开启时同事务推进连签。
+- 文档：`docs/TASKS.md`（M5-B01..B04 行）、`docs/API_SPEC.md`（M5 接口/错误码/Agent 02 交接）、`docs/DATABASE.md`（0021）、`docs/ARCHITECTURE.md`、`docs/DECISIONS.md`（D-67..D-72）、`docs/PROGRESS.md`。
+
+### Verification
+- `pnpm_config_verify_deps_before_run=false pnpm test`：**73 文件 713 passed / 0 failed / 0 skipped**（基线 700 + 新 13）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0。
+- 仅内存 PGlite 验证；未触碰线上 4000 / `.env` / `.pglite` / `dist` / bot / 隧道 / 线上开关（23/23 保持）；未部署、未 push。
+
 ## [Unreleased] — 2027-01-01 · Design v2「Aurora」深度 UI 重设计（色彩/版式/动效）并部署内测站
 
 ### Added

@@ -6,6 +6,7 @@ import type { GameModule, GameRound, PlayGameRequest } from '@hash-play/shared-t
 import { AppError } from '../errors';
 import { assertFeatureEnabled, GAME_FEATURE_FLAGS } from './features';
 import { handleGameRoundCompletedTx } from './points';
+import { applyFeaturedBonusTx } from './featured';
 import { trackEvent } from './events';
 import { encodeCursor, type Cursor } from '../lib/pagination';
 import { grantInviteActivationRewardTx } from './growth';
@@ -77,6 +78,8 @@ export async function play(db: Db, userId: string, code: GameCode, body: PlayGam
     await tx.update(userGameState).set({ nonce: state.nonce + 1, clientSeed }).where(and(eq(userGameState.userId, userId), eq(userGameState.gameCode, code)));
     const [next] = await tx.update(gameCommitments).set(freshSeed()).where(eq(gameCommitments.userId, userId)).returning();
     await handleGameRoundCompletedTx(tx as unknown as Db, userId, round.id);
+    // V1.1 M5-B07：今日精选首局后置固定 +1 HP / +2 XP（v11.featured 默认关闭；不改既有结算/日限/响应字段）
+    await applyFeaturedBonusTx(tx as unknown as Db, userId, code);
     // 首局 = 激活动作（V0.5 增长漏斗的 activation_first）
     if (Number(priorRounds[0]?.n ?? 0) === 0) {
       await trackEvent(tx as unknown as Db, 'activation_first', userId, { gameId: code });

@@ -29,6 +29,7 @@ import {
   FACTORY_TEMPLATE_LABELS,
   adminFactoryDraftPublishPath,
   adminFactoryDraftValidatePath,
+  parseFactoryRanges,
 } from '@admin/lib/v10';
 import { canManageFeatures, canWrite, cn, formatDateTime } from '@admin/lib/utils';
 
@@ -82,6 +83,7 @@ function FactoryPageInner() {
   const [optionsText, setOptionsText] = React.useState('');
   const [boundariesText, setBoundariesText] = React.useState('');
   const [sectorsText, setSectorsText] = React.useState('');
+  const [rangesText, setRangesText] = React.useState('');
   const [nameKey, setNameKey] = React.useState('');
   const [summaryKey, setSummaryKey] = React.useState('');
   const [sortOrder, setSortOrder] = React.useState('100');
@@ -124,6 +126,9 @@ function FactoryPageInner() {
       params.options = splitTokens(optionsText);
     } else if (templateType === 'wheel_sector') {
       params.sectors = splitTokens(sectorsText);
+    } else if (templateType === 'range_split_multi') {
+      params.options = splitTokens(optionsText);
+      params.ranges = parseFactoryRanges(rangesText);
     } else {
       params.options = splitTokens(optionsText);
     }
@@ -157,6 +162,7 @@ function FactoryPageInner() {
       setOptionsText('');
       setBoundariesText('');
       setSectorsText('');
+      setRangesText('');
       toast('草稿已创建', 'success');
     } catch (error) {
       if (isApiError(error) && error.status === 401) return;
@@ -391,6 +397,32 @@ function FactoryPageInner() {
                     value={optionsText}
                     onChange={(event) => setOptionsText(event.target.value)}
                   />
+                </div>
+              )}
+              {templateType === 'range_split_multi' && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="factory-options">选项令牌（2–16 个唯一令牌，逗号分隔；每项须至少覆盖一段）</Label>
+                    <Input
+                      id="factory-options"
+                      data-testid="factory-options"
+                      disabled={busy}
+                      placeholder="low,high"
+                      value={optionsText}
+                      onChange={(event) => setOptionsText(event.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="factory-ranges">区间段（start-end:option，半开区间 [start,end)，须无重叠无空隙覆盖 0–10000）</Label>
+                    <Input
+                      id="factory-ranges"
+                      data-testid="factory-ranges"
+                      disabled={busy}
+                      placeholder="0-2000:low, 2000-5000:high, 5000-7000:low, 7000-10000:high"
+                      value={rangesText}
+                      onChange={(event) => setRangesText(event.target.value)}
+                    />
+                  </div>
                 </div>
               )}
 

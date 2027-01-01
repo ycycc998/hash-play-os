@@ -28,6 +28,7 @@ import { writeAudit } from '../lib/audit';
 import { displayNameForUser, toUserPublic } from '../lib/user-view';
 import { handleInviteBoundTx } from './points';
 import { isFlagOn } from './features';
+import { isNotificationAllowed } from './notification-prefs';
 import {
   COSMETICS_FLAG,
   EMPTY_EQUIPPED,
@@ -324,7 +325,7 @@ export async function attemptBindInvite(
         ip: ip ?? null,
       });
 
-      if (inviter.notifyOptIn) {
+      if (inviter.notifyOptIn && (await isNotificationAllowed(txDb, inviter.id, 'friend_joined'))) {
         await tx.insert(notifications).values({
           userId: inviter.id,
           type: 'friend_joined',

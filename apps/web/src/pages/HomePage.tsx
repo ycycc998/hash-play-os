@@ -1,20 +1,23 @@
 import { PointsSummary } from './PointsPage';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Copy, Gamepad2, Globe, Send } from 'lucide-react';
+import { BarChart3, Copy, Gamepad2, Globe, Send, Trophy } from 'lucide-react';
 import { Avatar } from '@web/components/Avatar';
 import { CopyButton } from '@web/components/CopyButton';
+import { FeaturedTodayCard } from '@web/components/FeaturedTodayCard';
 import { HomeExternalCard, HomeLinkCard } from '@web/components/HomeEntryCard';
 import { InviterBanner } from '@web/components/InviterBanner';
 import { InviteStatsCards } from '@web/components/InviteStatsCards';
 import { PageHeader } from '@web/components/PageHeader';
 import { QrImage } from '@web/components/QrImage';
+import { StreakCapsule } from '@web/components/StreakCapsule';
 import { Badge } from '@web/components/ui/badge';
 import { Button } from '@web/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@web/components/ui/card';
 import { Skeleton } from '@web/components/ui/skeleton';
 import { useToast } from '@web/components/ui/toast';
 import { useAuth } from '@web/contexts/AuthContext';
+import { useFeatureFlags } from '@web/contexts/FeatureFlagsContext';
 import { buildChannelInviteLink, trackClientEvent } from '@web/lib/growth';
 import { buildTelegramShareUrl, copyToClipboard } from '@web/lib/share';
 import { getTelegramUser, hapticSuccess, openExternalLink, openTelegramShare } from '@web/lib/telegram';
@@ -26,6 +29,9 @@ export function HomePage() {
   const { t } = useTranslation();
   const { user, invite, refreshMe, request } = useAuth();
   const { toast } = useToast();
+  const flags = useFeatureFlags();
+  const seasonsEnabled = flags.enabled('v11.seasons');
+  const leaderboardEnabled = flags.enabled('v11.leaderboard');
 
   React.useEffect(() => {
     const refresh = () => {
@@ -71,8 +77,10 @@ export function HomePage() {
         <PageHeader title={t('nav.home')} />
       </div>
 
-      <div className="apple-reveal apple-reveal-1">
+      <div className="apple-reveal apple-reveal-1 space-y-3">
         <PointsSummary />
+        {/* V1.1 M5-F02：连签胶囊（v11.streak 关闭时不渲染、不发请求） */}
+        <StreakCapsule />
       </div>
 
       <InviterBanner />
@@ -180,6 +188,30 @@ export function HomePage() {
           <span aria-hidden="true" className="mt-1.5 block h-1 w-6 rounded-full bg-grad-brand" />
         </div>
         <div className="space-y-3">
+          {/* V1.1 M5-F04：今日精选卡片（v11.featured 关闭或 gameCode=null 时整卡不渲染） */}
+          <FeaturedTodayCard testId="home-featured-card" />
+          {leaderboardEnabled && (
+            <HomeLinkCard
+              to="/leaderboard"
+              testId="home-leaderboard-link"
+              icon={<BarChart3 className="size-6" aria-hidden="true" />}
+              tone="cool"
+              title={t('leaderboard.title')}
+              badge={t('leaderboard.weeklyBadge')}
+              description={t('leaderboard.subtitle')}
+            />
+          )}
+          {seasonsEnabled && (
+            <HomeLinkCard
+              to="/season"
+              testId="home-season-link"
+              icon={<Trophy className="size-6" aria-hidden="true" />}
+              tone="warm"
+              title={t('seasons.title')}
+              badge={t('seasons.freeBadge')}
+              description={t('seasons.subtitle')}
+            />
+          )}
           <HomeLinkCard
             to="/games"
             testId="home-game-lobby-link"

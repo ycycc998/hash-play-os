@@ -1,0 +1,15 @@
+M5-F01 / M5-F02 build verification (2027-01-01, Agent 02)
+=========================================================
+1) Full build: pnpm_config_verify_deps_before_run=false pnpm build
+   - web: tsc --noEmit && vite build -> success (dist/assets/SeasonPage-*.js lazy chunk)
+   - admin: tsc --noEmit && vite build -> success (dist/assets/SeasonsPage-*.js lazy chunk)
+   - exit code 0
+2) Built dist copied to /tmp for isolated browser acceptance:
+   /tmp/hash-m5f1-web-dist, /tmp/hash-m5f1-admin-dist
+3) Original apps/web/dist and apps/admin/dist were backed up to artifacts/tmp-dist-backup
+   BEFORE the build and restored afterwards; sha256 of all 90 files before/after diff = empty
+   (DIST RESTORED IDENTICAL). Overwritten build output was not kept in apps/*/dist.
+
+Note: pnpm typecheck (all workspace packages + root tsc) exit 0.
+      Full test suite: 79 files, 776 passed / 0 failed / 0 skipped
+      (713 M5-B01..B04 baseline + 47 new Agent 02 frontend tests + 16 Agent 01 M5-B05..B07 tests).

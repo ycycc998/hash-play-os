@@ -1,0 +1,21 @@
+{
+  "result": "PASS",
+  "checks": 120,
+  "port": 4010,
+  "dbDir": "artifacts/tmp-pglite-m5f1",
+  "webDist": "/tmp/hash-m5f1-web-dist",
+  "adminDist": "/tmp/hash-m5f1-admin-dist",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "screenshots": [
+    "web-season-390-light.png",
+    "web-season-claimed-390-light.png",
+    "web-streak-sheet-390-light.png",
+    "web-season-390-dark.png",
+    "web-streak-sheet-390-dark.png",
+    "admin-seasons-1440-light.png"
+  ]
+}
+Temporary browser, API and isolated PGlite closed.

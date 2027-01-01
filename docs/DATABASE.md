@@ -275,3 +275,33 @@ PostgreSQL 17 方言（兼容 PGlite），`CREATE TABLE/INDEX IF NOT EXISTS` / `
 | `game_factory_drafts` | `id` uuid PK；`game_code`、`template_type`、`params_json` jsonb、`status`（默认 `draft`）、`created_by` FK `admins`、`approved_by` 可空 FK `admins`、`created_at`、`updated_at` | `game_code ~ '^[a-z][a-z0-9_]{2,31}$'`；`template_type IN (mod_bucket,range_split,wheel_sector,coin_flip)`；`status IN (draft,validated,published,archived)`；`params_json` object；索引 `(status, created_at DESC)`、`(game_code)` |
 
 新增开关种子 `v10.factory`（`requires_approval=false`，默认 `enabled=false`）。发布仅复用既有 `game_modules` / `game_rule_versions`（只追加触发器 `game_history_immutable` 保持不变）。本地验证仅用测试内存 PGlite，未对运行中 `.pglite` 执行迁移。
+
+## M5 第一批迁移（`0021_v11_retention.sql`，M5-B01，未应用到运行库）
+
+PostgreSQL 17 方言（兼容 PGlite），`CREATE TABLE/INDEX IF NOT EXISTS` / `CREATE OR REPLACE FUNCTION` / `ON CONFLICT DO NOTHING` 幂等，可重复执行；不改写 0000–0020。红线：仅免费娱乐与固定平台内 HP/XP；无付费赛季、排名奖励、真实资金或可交易字段。时间口径统一 `Asia/Phnom_Penh`（UTC+7），时间列均为 `timestamptz` 存绝对时刻。
+
+| 表 | 主键 / 字段 | 约束与索引 |
+| --- | --- | --- |
+| `seasons` | `id` uuid PK；`code` UNIQUE、`name`、`starts_at`、`ends_at`、`status`（默认 `draft`）、`created_by` 可空 FK `admins`、`created_at`、`updated_at` | `code ~ '^[a-z0-9_]{2,32}$'`；`name` 1–64；`status IN (draft, active, ended)`；`ends_at > starts_at`；唯一索引 `seasons_code_uq (code)`；部分唯一索引 `seasons_single_active_uq (status) WHERE status='active'`（同一时间最多 1 个 active）；索引 `(status, starts_at DESC)` |
+| `season_tasks` | `id` uuid PK；`season_id` FK `seasons`（级联）、`code`、`metric`、`target`、`reward_hp`、`reward_xp`、`sort_order`、`created_at` | `code ~ '^[a-z0-9_]{2,64}$'`；`metric IN (game_rounds, daily_signin, puzzle_solved, duel_revealed, explore_activity)`；`target BETWEEN 1 AND 100`；`reward_hp BETWEEN 1 AND 20`；`reward_xp BETWEEN 1 AND 40`；`sort_order >= 0`；UNIQUE `season_tasks_season_code_uq (season_id, code)`；索引 `(season_id, sort_order, code)` |
+| `user_season_claims` | `(user_id, task_id)` PK；`season_id` FK `seasons`、`claimed_at` | FK `users`/`seasons`/`season_tasks`；**只追加触发器 `user_season_claims_immutable`（BEFORE UPDATE OR DELETE，`check_violation`，`mapDbError` → `409 BAD_REQUEST`）**；索引 `user_season_claims_season_idx (season_id)`、`user_season_claims_user_claimed_idx (user_id, claimed_at DESC)` |
+| `user_streaks` | `user_id` PK FK `users`；`current_streak`（默认 0）、`longest_streak`（默认 0）、`last_claim_date` date、`updated_at` | `current_streak >= 0`；`longest_streak >= 0 AND longest_streak >= current_streak` |
+| `user_privacy_settings` | `user_id` PK FK `users`；`leaderboard_opt_in`（默认 `false`）、`updated_at` | 默认不展示在他人榜单（M5.2 使用） |
+| `user_notification_prefs` | `user_id` PK FK `users`；`task_enabled` / `social_enabled` / `season_enabled` / `system_enabled`（均默认 `true`）、`updated_at` | `CHECK (system_enabled = true)`：系统类固定开启（服务层同样固定 true） |
+
+新增索引：`point_ledger_user_currency_created_idx (user_id, currency, created_at)`（`IF NOT EXISTS`；既有 `point_ledger_user_created_idx` 不含 currency，供 M5.2 榜单聚合使用）。
+
+种子（全部幂等，`ON CONFLICT DO NOTHING`，不写任何用户数据）：
+- 6 个功能开关（`requires_approval=false`，默认 `enabled=false`）：`v11.seasons`、`v11.streak`、`v11.leaderboard`、`v11.featured`、`v11.collection`、`v11.notify_prefs`。
+- 1 个示例免费赛季 `v11_s1_free`（「免费赛季 S1」，`status='draft'`，未发布、不对用户可见；周期 14 天：`2027-01-04 00:00 +07` 至 `2027-01-18 00:00 +07`，starts_at 对齐周一 00:00）。
+- 7 条赛季任务（合计 **+25 HP / +50 XP**，保守上限；无装饰/排名奖励）：`s_play_5`（game_rounds 5，+3/+6）、`s_play_15`（15，+5/+10）、`s_signin_3`（daily_signin 3，+2/+4）、`s_puzzle_1`（puzzle_solved 1，+3/+6）、`s_duel_1`（duel_revealed 1，+3/+6）、`s_explore_1`（explore_activity 1，+3/+6）、`s_play_25`（25，+6/+12）。
+
+同步：Drizzle 映射追加 `seasons` / `seasonTasks` / `userSeasonClaims` / `userStreaks` / `userPrivacySettings` / `userNotificationPrefs`（`database/src/schema.ts`）。章节进度只读派生不落表：`services/seasons.ts` 从 `game_rounds` / `user_task_progress`（daily_signin）/ `user_puzzle_attempts` / `point_ledger`（`duel_participation`）/ `team_challenge_claims` / `user_stage_plays` / `user_chest_openings` 实时聚合。连签：`user_streaks` 仅在 `v11.streak` 开启且 `daily_signin` 领取成功时于同事务推进；第 7/14… 日额外奖励写 `point_ledger`（幂等键 `streak7:<cycle_start_date>:<uid>:HP|XP`，reason `streak_bonus`）。本地验证仅用测试内存 PGlite，未对运行中 `.pglite` 执行迁移。
+
+## M5-B11 迁移（`0022_v11_factory_template.sql`，M5-B11，未应用到运行库）
+
+- 仅放宽 `game_factory_drafts_template_chk`：`DROP CONSTRAINT IF EXISTS` 后重建为 `CHECK (template_type IN ('mod_bucket', 'range_split', 'wheel_sector', 'coin_flip', 'range_split_multi'))`（追加白名单模板 `range_split_multi`）。
+- 只追加、幂等（可重复执行）；不新增表/列/索引/flag/种子，不写任何用户数据，不改动 `game_modules`、`game_rule_versions` 或既有 0000–0021 迁移。
+- 既有 `game_factory_drafts` 行（4 种旧模板）与 `game_rule_versions` 快照不受影响；新模板发布仍写 `game_modules(enabled=false)` 与不可变 `game_rule_versions` 快照。
+- 本地验证仅用测试内存 PGlite，未对运行中 `.pglite` 执行迁移。
+

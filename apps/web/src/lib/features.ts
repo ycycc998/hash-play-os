@@ -27,6 +27,13 @@ export const FEATURE_KEYS = [
   'v10.hash_stages',
   'v10.explore_chest',
   'v10.support',
+  // V1.1 / M5 用户态入口（默认关闭）：免费赛季、7 日连签、真实榜单、今日精选、收藏、通知偏好
+  'v11.seasons',
+  'v11.streak',
+  'v11.leaderboard',
+  'v11.featured',
+  'v11.collection',
+  'v11.notify_prefs',
 ] as const;
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number];

@@ -84,6 +84,17 @@ export const ERROR_CODES = {
   DSH_DISABLED: 'DSH_DISABLED',
   FACTORY_CONFIG_INVALID: 'FACTORY_CONFIG_INVALID',
   FACTORY_MODULE_EXISTS: 'FACTORY_MODULE_EXISTS',
+  SEASON_NOT_FOUND: 'SEASON_NOT_FOUND',
+  SEASON_ENDED: 'SEASON_ENDED',
+  SEASON_OVERLAP: 'SEASON_OVERLAP',
+  SEASON_TASK_NOT_FOUND: 'SEASON_TASK_NOT_FOUND',
+  SEASON_TASK_NOT_COMPLETED: 'SEASON_TASK_NOT_COMPLETED',
+  SEASON_ALREADY_CLAIMED: 'SEASON_ALREADY_CLAIMED',
+  SEASON_ALREADY_EXISTS: 'SEASON_ALREADY_EXISTS',
+  SEASON_INVALID_STATE: 'SEASON_INVALID_STATE',
+  LEADERBOARD_SCOPE_INVALID: 'LEADERBOARD_SCOPE_INVALID',
+  PRIVACY_UPDATE_INVALID: 'PRIVACY_UPDATE_INVALID',
+  FEATURED_UNAVAILABLE: 'FEATURED_UNAVAILABLE',
   BAD_REQUEST: 'BAD_REQUEST',
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   NOT_FOUND: 'NOT_FOUND',
@@ -240,6 +251,19 @@ export const API_PATHS = {
   adminFactoryDraft: '/api/admin/factory/drafts/:id',
   adminFactoryDraftValidate: '/api/admin/factory/drafts/:id/validate',
   adminFactoryDraftPublish: '/api/admin/factory/drafts/:id/publish',
+  seasonsCurrent: '/api/seasons/current',
+  seasonsMe: '/api/seasons/me',
+  seasonClaim: '/api/seasons/:code/claim',
+  streak: '/api/streak',
+  leaderboard: '/api/leaderboard',
+  mePrivacy: '/api/me/privacy',
+  featuredToday: '/api/featured/today',
+  collection: '/api/collection',
+  meNotificationPrefs: '/api/me/notification-prefs',
+  adminSeasons: '/api/admin/seasons',
+  adminSeason: '/api/admin/seasons/:id',
+  adminSeasonPublish: '/api/admin/seasons/:id/publish',
+  adminSeasonEnd: '/api/admin/seasons/:id/end',
   adminInviteChannels: '/api/admin/invite-channels',
   adminAnalyticsFunnel: '/api/admin/analytics/funnel',
   adminAnalyticsChannels: '/api/admin/analytics/channels',
@@ -1041,6 +1065,8 @@ export interface ClaimTaskResponse {
   task: TaskItem;
   points: PointsMeResponse;
   granted: PointsTodayEarned;
+  /** V1.1：仅当 v11.streak 开启且领取的是 daily_signin 时追加；关闭时响应与 V1.0 完全一致 */
+  streak?: DailySigninStreakInfo;
 }
 
 export interface AdminPointsOverviewResponse {
@@ -1790,7 +1816,7 @@ export interface AdminRiskScanResponse {
 }
 
 // ---------- V1.0 游戏工厂配置器（game-factory，M4-B16，受 v10.factory 控制）----------
-export const FACTORY_TEMPLATE_TYPES = ['mod_bucket', 'range_split', 'wheel_sector', 'coin_flip'] as const;
+export const FACTORY_TEMPLATE_TYPES = ['mod_bucket', 'range_split', 'wheel_sector', 'coin_flip', 'range_split_multi'] as const;
 export type FactoryTemplateType = (typeof FACTORY_TEMPLATE_TYPES)[number];
 export const FACTORY_DRAFT_STATUSES = ['draft', 'validated', 'published', 'archived'] as const;
 export type FactoryDraftStatus = (typeof FACTORY_DRAFT_STATUSES)[number];
@@ -1824,11 +1850,29 @@ export interface FactoryCoinFlipParams {
   sortOrder?: number;
   version?: number;
 }
+/** M5-B11：range_split 多区间变体。单个选项可拥有多个互不相交的半开区间 [start, end)，全体区间须无重叠无空隙覆盖 0–9999。 */
+export interface FactoryRangeSplitMultiSegment {
+  /** 起始 roll（含），0 ≤ start < end ≤ 10000 */
+  start: number;
+  /** 结束 roll（不含） */
+  end: number;
+  /** 必须属于同一配置的 options 列表 */
+  option: string;
+}
+export interface FactoryRangeSplitMultiParams {
+  options: string[];
+  ranges: FactoryRangeSplitMultiSegment[];
+  nameKey?: string;
+  summaryKey?: string;
+  sortOrder?: number;
+  version?: number;
+}
 export type FactoryTemplateParams =
   | FactoryModBucketParams
   | FactoryRangeSplitParams
   | FactoryWheelSectorParams
-  | FactoryCoinFlipParams;
+  | FactoryCoinFlipParams
+  | FactoryRangeSplitMultiParams;
 export interface AdminGameFactoryDraftItem {
   id: string;
   gameCode: string;
@@ -1861,6 +1905,268 @@ export interface FactoryPublishedModule {
 export interface AdminGameFactoryPublishResponse {
   draft: AdminGameFactoryDraftItem;
   module: FactoryPublishedModule;
+}
+
+// ---------- V1.1 / M5 留存基础（免费赛季 / 7 日连签 / 榜单隐私 / 精选 / 收藏 / 通知偏好）----------
+/** 全部新能力受 v11.* 开关控制（默认关闭，关闭时后端返回 403 FEATURE_DISABLED） */
+export const V11_FEATURE_FLAGS = [
+  'v11.seasons',
+  'v11.streak',
+  'v11.leaderboard',
+  'v11.featured',
+  'v11.collection',
+  'v11.notify_prefs',
+] as const;
+export type V11FeatureFlag = (typeof V11_FEATURE_FLAGS)[number];
+
+// --- 赛季 ---
+export const SEASON_STATUSES = ['draft', 'active', 'ended'] as const;
+export type SeasonStatus = (typeof SEASON_STATUSES)[number];
+export const SEASON_EFFECTIVE_STATUSES = ['upcoming', 'active', 'ended'] as const;
+export type SeasonEffectiveStatus = (typeof SEASON_EFFECTIVE_STATUSES)[number];
+export const SEASON_METRICS = [
+  'game_rounds',
+  'daily_signin',
+  'puzzle_solved',
+  'duel_revealed',
+  'explore_activity',
+] as const;
+export type SeasonMetric = (typeof SEASON_METRICS)[number];
+/** 后台配置上限（服务层与数据库 CHECK 双保险；保守值，无付费/排名奖励） */
+export const SEASON_LIMITS = {
+  minTasks: 1,
+  maxTasks: 10,
+  minTarget: 1,
+  maxTarget: 100,
+  minRewardHp: 1,
+  maxRewardHp: 20,
+  minRewardXp: 1,
+  maxRewardXp: 40,
+  minDurationDays: 3,
+  maxDurationDays: 60,
+} as const;
+export const SEASON_CODE_REGEX = /^[a-z0-9_]{2,32}$/;
+export const SEASON_TASK_CODE_REGEX = /^[a-z0-9_]{2,64}$/;
+
+export interface SeasonBase {
+  id: string;
+  code: string;
+  name: string;
+  status: SeasonStatus;
+  /** 按当前时间与状态计算的展示状态：draft 视作 upcoming；active 且 now 超出窗口视作 ended */
+  effectiveStatus: SeasonEffectiveStatus;
+  startsAt: string;
+  endsAt: string;
+  timezone: typeof POINT_PERIOD_TIMEZONE;
+  taskCount: number;
+}
+
+export interface SeasonItem extends SeasonBase {
+  /** 当前用户在该赛季的已领取奖励合计（来自 user_season_claims，真实数据） */
+  claimedCount: number;
+  claimedHp: number;
+  claimedXp: number;
+}
+
+export interface SeasonTaskItem {
+  code: string;
+  metric: SeasonMetric;
+  target: number;
+  rewardHp: number;
+  rewardXp: number;
+  sortOrder: number;
+  /** 由真实事实表只读派生的进度（上限 target） */
+  progress: number;
+  completed: boolean;
+  claimable: boolean;
+  claimed: boolean;
+  claimedAt: string | null;
+}
+
+export interface SeasonCurrentResponse {
+  season: SeasonItem | null;
+  tasks: SeasonTaskItem[];
+  serverTime: string;
+}
+
+export interface SeasonsMeResponse {
+  items: SeasonItem[];
+  totals: { claimedCount: number; claimedHp: number; claimedXp: number };
+}
+
+export interface ClaimSeasonRequest {
+  taskCode: string;
+}
+
+export interface ClaimSeasonResponse {
+  season: SeasonItem;
+  task: SeasonTaskItem;
+  points: PointsMeResponse;
+  granted: { hp: number; xp: number };
+}
+
+// --- 管理端赛季 ---
+export interface AdminSeasonTaskItem {
+  id: string;
+  code: string;
+  metric: SeasonMetric;
+  target: number;
+  rewardHp: number;
+  rewardXp: number;
+  sortOrder: number;
+}
+
+export interface AdminSeasonStats {
+  /** 真实聚合：有领取记录的去重用户数 */
+  participantCount: number;
+  /** 真实聚合：领取记录数（= 已完成任务并领取的次数） */
+  claimCount: number;
+  grantedHp: number;
+  grantedXp: number;
+}
+
+export interface AdminSeasonItem extends SeasonBase {
+  createdBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+  tasks: AdminSeasonTaskItem[];
+  stats: AdminSeasonStats;
+}
+
+export interface AdminSeasonsResponse {
+  items: AdminSeasonItem[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+export interface AdminSeasonResponse {
+  season: AdminSeasonItem;
+}
+
+export interface AdminSeasonTaskInput {
+  code: string;
+  metric: SeasonMetric;
+  target: number;
+  rewardHp: number;
+  rewardXp: number;
+  sortOrder?: number;
+}
+
+export interface CreateAdminSeasonRequest {
+  code?: string;
+  name: string;
+  startsAt: string;
+  endsAt: string;
+  tasks: AdminSeasonTaskInput[];
+}
+
+export interface UpdateAdminSeasonRequest {
+  name?: string;
+  startsAt?: string;
+  endsAt?: string;
+  tasks?: AdminSeasonTaskInput[];
+}
+
+// --- 7 日连签 ---
+export const STREAK_CYCLE_DAYS = 7;
+export const STREAK_BONUS = { day: 7, hp: 3, xp: 6 } as const;
+
+export interface StreakStatusResponse {
+  currentStreak: number;
+  longestStreak: number;
+  /** 当前 7 日循环内的位置（1–7；未开始/已断签视为下一次签到为第 1 日） */
+  cycleDay: number;
+  claimedToday: boolean;
+  lastClaimDate: string | null;
+  nextBonusDay: number;
+}
+
+export interface DailySigninStreakInfo {
+  currentStreak: number;
+  cycleDay: number;
+  bonusGranted: boolean;
+  bonusHp: number;
+  bonusXp: number;
+}
+
+// --- 隐私（M5.2，受 v11.leaderboard 控制） ---
+export interface PrivacySettingsResponse {
+  leaderboardOptIn: boolean;
+}
+export interface UpdatePrivacyRequest {
+  leaderboardOptIn: boolean;
+}
+
+// --- 真实榜单（M5.2，受 v11.leaderboard 控制；无奖励） ---
+export const LEADERBOARD_SCOPES = ['friends', 'team'] as const;
+export type LeaderboardScope = (typeof LEADERBOARD_SCOPES)[number];
+export interface LeaderboardItem {
+  rank: number;
+  userId: string;
+  displayName: string;
+  score: number;
+  isMe: boolean;
+}
+export interface LeaderboardMe {
+  rank: number | null;
+  score: number;
+  optIn: boolean;
+}
+export interface LeaderboardResponse {
+  scope: LeaderboardScope;
+  periodStart: string;
+  periodEnd: string;
+  timezone: typeof POINT_PERIOD_TIMEZONE;
+  items: LeaderboardItem[];
+  me: LeaderboardMe;
+  total: number;
+}
+
+// --- 今日精选（M5.2，受 v11.featured 控制） ---
+export const FEATURED_BONUS = { hp: 1, xp: 2 } as const;
+export interface FeaturedTodayResponse {
+  date: string;
+  gameCode: string | null;
+  bonusHp: number;
+  bonusXp: number;
+  completedToday: boolean;
+}
+
+// --- 收藏（M5.3，受 v11.collection 控制；只读聚合） ---
+export interface CollectionAchievementItem {
+  code: string;
+  nameKey: string;
+  unlocked: boolean;
+  unlockedAt: string | null;
+}
+export interface CollectionCosmeticItem {
+  code: string;
+  type: 'avatar' | 'frame' | 'badge';
+  nameKey: string;
+  assetKey: string;
+  owned: boolean;
+}
+export interface CollectionResponse {
+  achievements: { unlockedCount: number; totalCount: number; items: CollectionAchievementItem[] };
+  cosmetics: { ownedCount: number; totalCount: number; items: CollectionCosmeticItem[] };
+  stages: { clearedCount: number; totalCount: number };
+  seasons: { claimedTaskCount: number };
+}
+
+// --- 通知分类偏好（M5.3，受 v11.notify_prefs 控制） ---
+export const NOTIFICATION_PREF_CATEGORIES = ['task', 'social', 'season', 'system'] as const;
+export type NotificationPrefCategory = (typeof NOTIFICATION_PREF_CATEGORIES)[number];
+export interface NotificationPrefsResponse {
+  taskEnabled: boolean;
+  socialEnabled: boolean;
+  seasonEnabled: boolean;
+  systemEnabled: boolean;
+}
+export interface UpdateNotificationPrefsRequest {
+  taskEnabled?: boolean;
+  socialEnabled?: boolean;
+  seasonEnabled?: boolean;
 }
 
 // 增长归因：startapp payload 解析（`<邀请码>` / `<邀请码>--<渠道>`），见 docs/GROWTH_V05_SPEC.md G01。

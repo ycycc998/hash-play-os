@@ -58,6 +58,12 @@ export const featureMessages = {
     name_v10_risk: '风控审计（V1.0）',
     name_v10_dsh_status: 'DSH 只读监控（V1.0）',
     name_v10_factory: '游戏工厂配置器（V1.0）',
+    name_v11_seasons: '免费赛季（V1.1）',
+    name_v11_streak: '七日连签（V1.1）',
+    name_v11_leaderboard: '真实榜单与隐私（V1.1）',
+    name_v11_featured: '今日精选（V1.1）',
+    name_v11_collection: '收藏聚合（V1.1）',
+    name_v11_notify_prefs: '通知偏好（V1.1）',
   },
   en: {
     title: 'Feature switches',
@@ -118,6 +124,12 @@ export const featureMessages = {
     name_v10_risk: 'Risk audit (V1.0)',
     name_v10_dsh_status: 'DSH read-only monitoring (V1.0)',
     name_v10_factory: 'Game factory configurator (V1.0)',
+    name_v11_seasons: 'Free seasons (V1.1)',
+    name_v11_streak: '7-day check-in streak (V1.1)',
+    name_v11_leaderboard: 'Real leaderboards and privacy (V1.1)',
+    name_v11_featured: "Today's featured pick (V1.1)",
+    name_v11_collection: 'Collection (V1.1)',
+    name_v11_notify_prefs: 'Notification preferences (V1.1)',
   },
 } as const;
 
@@ -144,4 +156,10 @@ export const FEATURE_NAME_KEYS: Readonly<Record<string, FeatureMessageKey>> = {
   'v10.risk': 'name_v10_risk',
   'v10.dsh_status': 'name_v10_dsh_status',
   'v10.factory': 'name_v10_factory',
+  'v11.seasons': 'name_v11_seasons',
+  'v11.streak': 'name_v11_streak',
+  'v11.leaderboard': 'name_v11_leaderboard',
+  'v11.featured': 'name_v11_featured',
+  'v11.collection': 'name_v11_collection',
+  'v11.notify_prefs': 'name_v11_notify_prefs',
 };

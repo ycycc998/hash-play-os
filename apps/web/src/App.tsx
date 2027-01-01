@@ -34,6 +34,8 @@ const StageChallengePage = React.lazy(() => import('@web/pages/StagesPage').then
 const ChestPage = React.lazy(() => import('@web/pages/ChestPage').then(m => ({ default: m.ChestPage })));
 const DuelPage = React.lazy(() => import('@web/pages/DuelPage').then(m => ({ default: m.DuelPage })));
 const SupportPage = React.lazy(() => import('@web/pages/SupportPage').then(m => ({ default: m.SupportPage })));
+const SeasonPage = React.lazy(() => import('@web/pages/SeasonPage').then(m => ({ default: m.SeasonPage })));
+const LeaderboardPage = React.lazy(() => import('@web/pages/LeaderboardPage').then(m => ({ default: m.LeaderboardPage })));
 
 /** 登录门禁：按 AuthContext 状态展示加载 / 登录落地页 / 封禁页 / 错误页，登录后才挂载主界面 */
 function RequireAuth({ children }: { children: React.ReactNode }) {
@@ -82,6 +84,8 @@ export default function App() {
               <Route path="chest" element={<ChestPage />} />
               <Route path="duel" element={<DuelPage />} />
               <Route path="support" element={<SupportPage />} />
+              <Route path="season" element={<SeasonPage />} />
+              <Route path="leaderboard" element={<LeaderboardPage />} />
               <Route path="coming-soon/points" element={<Navigate to="/points" replace />} /><Route path="coming-soon/tasks" element={<Navigate to="/tasks" replace />} /><Route path="coming-soon/games" element={<Navigate to="/games" replace />} />
               <Route path="share" element={<SharePage />} />
               <Route path="friends" element={<FriendsPage />} />
