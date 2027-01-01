@@ -100,7 +100,21 @@ export const FACTORY_TEMPLATE_LABELS: Record<FactoryTemplateType, string> = {
   range_split: '区间分割',
   wheel_sector: '扇区转盘',
   coin_flip: '正反翻牌',
+  range_split_multi: '多区间分割',
 };
+
+/** M5-B11：解析多区间分割段文本（`start-end:option`，逗号/换行分隔）；非法项原样透传给后端以 400 拒绝。 */
+export function parseFactoryRanges(raw: string): Array<{ start: number; end: number; option: string }> {
+  return raw
+    .split(/[,，\n]/)
+    .map((value) => value.trim())
+    .filter(Boolean)
+    .map((item) => {
+      const match = /^(\d+)\s*-\s*(\d+)\s*[:：]\s*([A-Za-z0-9][A-Za-z0-9_-]{0,31})$/.exec(item);
+      if (!match) return { start: Number.NaN, end: Number.NaN, option: item };
+      return { start: Number(match[1]), end: Number(match[2]), option: match[3]! };
+    });
+}
 
 export const FACTORY_STATUS_LABELS: Record<FactoryDraftStatus, string> = {
   draft: '草稿',

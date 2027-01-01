@@ -14,6 +14,7 @@ import {
   type AdminGameFactoryDraftsResponse,
   type AdminGameFactoryPublishResponse,
   type FactoryDraftStatus,
+  type FactoryRangeSplitMultiSegment,
   type FactoryTemplateType,
 } from '@hash-play/shared-types';
 import { AppError } from '../errors';
@@ -30,7 +31,7 @@ const TOKEN_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/;
 const KEY_RE = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/;
 const FORBIDDEN_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
 const SCRIPT_VALUE_RE = /[<>]|javascript:|__proto__|constructor|prototype|\bfunction\b|=>|<\/?\s*script/i;
-const SIMULATION_SAMPLES = 1000;
+export const SIMULATION_SAMPLES = 1000;
 
 function configError(message: string): AppError {
   return new AppError(400, ERROR_CODES.FACTORY_CONFIG_INVALID, message);
@@ -92,6 +93,21 @@ const coinFlipSchema = z
     ...commonParams,
   })
   .strict();
+// M5-B11：range_split 多区间变体（单选项可占多个互不相交半开区间 [start, end)；不引入权重/概率字段）
+const rangeSegmentSchema = z
+  .object({
+    start: z.number().int().min(0).max(9999),
+    end: z.number().int().min(1).max(10000),
+    option: tokenSchema,
+  })
+  .strict();
+const rangeSplitMultiSchema = z
+  .object({
+    options: z.array(tokenSchema).min(2).max(16),
+    ranges: z.array(rangeSegmentSchema).min(2).max(32),
+    ...commonParams,
+  })
+  .strict();
 
 const createRequestSchema = z
   .object({
@@ -112,7 +128,15 @@ export interface ValidatedFactoryConfig {
   version: number;
 }
 
-function parseParams(templateType: FactoryTemplateType, raw: unknown): z.infer<typeof modBucketSchema> | z.infer<typeof rangeSplitSchema> | z.infer<typeof wheelSectorSchema> | z.infer<typeof coinFlipSchema> {
+function parseParams(
+  templateType: FactoryTemplateType,
+  raw: unknown,
+):
+  | z.infer<typeof modBucketSchema>
+  | z.infer<typeof rangeSplitSchema>
+  | z.infer<typeof wheelSectorSchema>
+  | z.infer<typeof coinFlipSchema>
+  | z.infer<typeof rangeSplitMultiSchema> {
   const schema =
     templateType === 'mod_bucket'
       ? modBucketSchema
@@ -120,7 +144,9 @@ function parseParams(templateType: FactoryTemplateType, raw: unknown): z.infer<t
         ? rangeSplitSchema
         : templateType === 'wheel_sector'
           ? wheelSectorSchema
-          : coinFlipSchema;
+          : templateType === 'range_split_multi'
+            ? rangeSplitMultiSchema
+            : coinFlipSchema;
   const parsed = schema.safeParse(raw);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
@@ -129,17 +155,39 @@ function parseParams(templateType: FactoryTemplateType, raw: unknown): z.infer<t
   return parsed.data;
 }
 
-function outcomeFor(templateType: FactoryTemplateType, options: string[], boundaries: number[], roll: number): string {
+export interface FactoryOutcomeSpec {
+  templateType: FactoryTemplateType;
+  options: string[];
+  boundaries?: number[];
+  ranges?: FactoryRangeSplitMultiSegment[];
+}
+
+/**
+ * 纯函数：按既有 derivation roll（0–9999）确定性求值白名单模板结果；roll 越界或区间未覆盖返回 null。
+ * 不修改既有 4 种模板口径（mod_bucket/wheel_sector：roll % options.length；coin_flip：<5000 两面；
+ * range_split：递增分割点）；range_split_multi：半开区间 [start, end) 命中即返回该段 option。
+ */
+export function factoryOutcomeFor(spec: FactoryOutcomeSpec, roll: number): string | null {
+  if (!Number.isInteger(roll) || roll < 0 || roll > 9999) return null;
+  const { templateType, options } = spec;
   if (templateType === 'mod_bucket') return options[roll % options.length]!;
   if (templateType === 'wheel_sector') return options[roll % options.length]!;
   if (templateType === 'coin_flip') return roll < 5000 ? options[0]! : options[1]!;
+  if (templateType === 'range_split_multi') {
+    const sorted = [...(spec.ranges ?? [])].sort((a, b) => a.start - b.start);
+    for (const segment of sorted) {
+      if (roll >= segment.start && roll < segment.end) return segment.option;
+    }
+    return null;
+  }
   // range_split：boundaries 为递增分割点，roll < boundaries[0] 为 options[0]，以此类推
+  const boundaries = spec.boundaries ?? [];
   let index = 0;
   for (const boundary of boundaries) {
     if (roll >= boundary) index += 1;
     else break;
   }
-  return options[index]!;
+  return options[index] ?? null;
 }
 
 /**
@@ -169,6 +217,8 @@ export function validateFactoryConfig(input: {
 
   let options: string[];
   let boundaries: number[] = [];
+  let ranges: FactoryRangeSplitMultiSegment[] = [];
+  let normalizedParams = parsed as unknown as Record<string, unknown>;
   if (templateType === 'mod_bucket') {
     const p = parsed as z.infer<typeof modBucketSchema>;
     if (p.options.length !== p.modulus) throw configError('mod_bucket options length must equal modulus');
@@ -187,6 +237,28 @@ export function validateFactoryConfig(input: {
     const p = parsed as z.infer<typeof wheelSectorSchema>;
     if (!uniqueTokens(p.sectors)) throw configError('sectors must be unique');
     options = p.sectors;
+  } else if (templateType === 'range_split_multi') {
+    const p = parsed as z.infer<typeof rangeSplitMultiSchema>;
+    if (!uniqueTokens(p.options)) throw configError('options must be unique');
+    const sorted = [...p.ranges].sort((a, b) => a.start - b.start);
+    for (const segment of sorted) {
+      if (segment.start >= segment.end) throw configError('range_split_multi segment must satisfy start < end');
+      if (!p.options.includes(segment.option)) {
+        throw configError('range_split_multi segment option must be listed in options');
+      }
+    }
+    // 全体区间必须无重叠、无空隙且精确覆盖 [0, 10000)
+    let cursor = 0;
+    for (const segment of sorted) {
+      if (segment.start < cursor) throw configError('range_split_multi segments must not overlap');
+      if (segment.start > cursor) throw configError('range_split_multi segments must cover 0-9999 without gaps');
+      cursor = segment.end;
+    }
+    if (cursor !== 10000) throw configError('range_split_multi segments must cover 0-9999 without gaps');
+    options = p.options;
+    ranges = sorted.map((segment) => ({ start: segment.start, end: segment.end, option: segment.option }));
+    // 规范化快照：区间按 start 升序存储，保证同一配置不同书写顺序得到一致快照
+    normalizedParams = { ...p, ranges };
   } else {
     const p = parsed as z.infer<typeof coinFlipSchema>;
     if (!uniqueTokens(p.options)) throw configError('options must be unique');
@@ -196,15 +268,22 @@ export function validateFactoryConfig(input: {
   // 1000 样本边界模拟：均匀采样 + 关键边界值
   const samples = new Set<number>([0, 1, 4999, 5000, 9999, ...boundaries, ...boundaries.map((b) => b - 1)]);
   for (let i = 0; i < SIMULATION_SAMPLES; i += 1) samples.add(Math.min(9999, Math.floor((i * 10000) / SIMULATION_SAMPLES)));
+  const outcomeSpec: FactoryOutcomeSpec = { templateType, options, boundaries, ranges };
   const seen = new Set<string>();
   for (const roll of samples) {
     if (roll < 0 || roll > 9999) continue;
-    const outcome = outcomeFor(templateType, options, boundaries, roll);
-    if (!options.includes(outcome)) throw configError('Template simulation produced an invalid outcome');
+    const outcome = factoryOutcomeFor(outcomeSpec, roll);
+    if (outcome === null || !options.includes(outcome)) {
+      throw configError('Template simulation produced an invalid outcome');
+    }
     seen.add(outcome);
   }
   // 覆盖校验：确保 0–9999 每一档都有可达 roll（拒绝不可达/空档模板）
-  for (let roll = 0; roll <= 9999; roll += 1) seen.add(outcomeFor(templateType, options, boundaries, roll));
+  for (let roll = 0; roll <= 9999; roll += 1) {
+    const outcome = factoryOutcomeFor(outcomeSpec, roll);
+    if (outcome === null) throw configError('Template simulation produced an invalid outcome');
+    seen.add(outcome);
+  }
   for (const option of options) {
     if (!seen.has(option)) throw configError(`Template option ${option} is unreachable`);
   }
@@ -215,7 +294,7 @@ export function validateFactoryConfig(input: {
   return {
     gameCode,
     templateType,
-    params: parsed as Record<string, unknown>,
+    params: normalizedParams,
     options,
     nameKey: common.nameKey,
     summaryKey,

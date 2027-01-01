@@ -1816,7 +1816,7 @@ export interface AdminRiskScanResponse {
 }
 
 // ---------- V1.0 游戏工厂配置器（game-factory，M4-B16，受 v10.factory 控制）----------
-export const FACTORY_TEMPLATE_TYPES = ['mod_bucket', 'range_split', 'wheel_sector', 'coin_flip'] as const;
+export const FACTORY_TEMPLATE_TYPES = ['mod_bucket', 'range_split', 'wheel_sector', 'coin_flip', 'range_split_multi'] as const;
 export type FactoryTemplateType = (typeof FACTORY_TEMPLATE_TYPES)[number];
 export const FACTORY_DRAFT_STATUSES = ['draft', 'validated', 'published', 'archived'] as const;
 export type FactoryDraftStatus = (typeof FACTORY_DRAFT_STATUSES)[number];
@@ -1850,11 +1850,29 @@ export interface FactoryCoinFlipParams {
   sortOrder?: number;
   version?: number;
 }
+/** M5-B11：range_split 多区间变体。单个选项可拥有多个互不相交的半开区间 [start, end)，全体区间须无重叠无空隙覆盖 0–9999。 */
+export interface FactoryRangeSplitMultiSegment {
+  /** 起始 roll（含），0 ≤ start < end ≤ 10000 */
+  start: number;
+  /** 结束 roll（不含） */
+  end: number;
+  /** 必须属于同一配置的 options 列表 */
+  option: string;
+}
+export interface FactoryRangeSplitMultiParams {
+  options: string[];
+  ranges: FactoryRangeSplitMultiSegment[];
+  nameKey?: string;
+  summaryKey?: string;
+  sortOrder?: number;
+  version?: number;
+}
 export type FactoryTemplateParams =
   | FactoryModBucketParams
   | FactoryRangeSplitParams
   | FactoryWheelSectorParams
-  | FactoryCoinFlipParams;
+  | FactoryCoinFlipParams
+  | FactoryRangeSplitMultiParams;
 export interface AdminGameFactoryDraftItem {
   id: string;
   gameCode: string;

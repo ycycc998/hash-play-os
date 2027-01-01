@@ -75,7 +75,8 @@ describe('V1.1 M5-B01 迁移 0021：幂等、种子、约束与只追加触发�
     try {
       const first = await migrateHandle(handle);
       expect(first.applied).toContain('0021_v11_retention.sql');
-      expect(first.applied).toHaveLength(22);
+      expect(first.applied).toContain('0022_v11_factory_template.sql');
+      expect(first.applied).toHaveLength(23);
 
       const flags = await handle.db.select().from(featureFlags);
       expect(flags).toHaveLength(29);
