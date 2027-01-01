@@ -1,0 +1,127 @@
+=== web build (outDir /tmp/hash-m5f5-web-dist) ===
+vite v8.4.6 building client environment for production...
+transforming...
+✓ 2468 modules transformed.
+rendering chunks...
+computing gzip size...
+../../../../../../../../../tmp/hash-m5f5-web-dist/index.html                              1.26 kB │ gzip:   0.76 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/index-BDKuxAJd.css              72.12 kB │ gzip:  12.43 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/check-BuPOwTKJ.js                0.15 kB │ gzip:   0.15 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/chevron-right-Dt1Ax40o.js        0.16 kB │ gzip:   0.15 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/points-Cj4CaW6N.js               0.16 kB │ gzip:   0.13 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/clock-Bu7HpHmA.js                0.19 kB │ gzip:   0.18 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/skeleton-C9vtGS8l.js             0.22 kB │ gzip:   0.19 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/lock-DYC5FAub.js                 0.23 kB │ gzip:   0.21 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/log-out-DyD84qs9.js              0.26 kB │ gzip:   0.21 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/message-square-D2xwWY72.js       0.26 kB │ gzip:   0.22 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/flag-D5nwUn4-.js                 0.28 kB │ gzip:   0.22 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/chart-column--fMtzDQl.js         0.30 kB │ gzip:   0.22 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/list-checks-W40KKpyL.js          0.30 kB │ gzip:   0.20 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/coins-D6syMQiY.js                0.31 kB │ gzip:   0.24 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/user-plus-DXBoqNOu.js            0.34 kB │ gzip:   0.25 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/shield-check-r_jPXnJu.js         0.35 kB │ gzip:   0.26 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/megaphone-C2bTWBvq.js            0.37 kB │ gzip:   0.26 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/gift-V1l1nAkD.js                 0.37 kB │ gzip:   0.27 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/v05-DAHoGsva.js                  0.39 kB │ gzip:   0.27 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/calendar-range-CHsrbivv.js       0.44 kB │ gzip:   0.27 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/Avatar-EEtq4x44.js               0.44 kB │ gzip:   0.31 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/textarea-DWF3bh04.js             0.52 kB │ gzip:   0.35 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/trophy-BWzPEm-g.js               0.53 kB │ gzip:   0.30 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/sparkles-BUJ0vexP.js             0.54 kB │ gzip:   0.31 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/swords-oJ8fO-XR.js               0.57 kB │ gzip:   0.32 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/puzzle-C4gQ7_3a.js               0.60 kB │ gzip:   0.29 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/PageHeader-BoYAdMEX.js           0.62 kB │ gzip:   0.38 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/badge-DUXC0DjG.js                0.90 kB │ gzip:   0.44 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/animated-number-BZR8M_iy.js      1.16 kB │ gzip:   0.67 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/CopyButton-BHgUe9_0.js           1.28 kB │ gzip:   0.74 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/v11-Bt8H4vew.js                  1.49 kB │ gzip:   0.81 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/QrImage-CN6aeAkk.js              2.01 kB │ gzip:   1.03 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/ComingSoonPage-y0nILY1V.js       2.13 kB │ gzip:   0.95 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/CosmeticIcon-oFxz-ztP.js         2.60 kB │ gzip:   1.02 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/SharePage-CEl-Vtnb.js            2.82 kB │ gzip:   1.10 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/FeaturedTodayCard-BF8h1zCJ.js    4.25 kB │ gzip:   1.85 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/AchievementsPage-h2wh5zQT.js     4.46 kB │ gzip:   1.80 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/FriendsPage-CzPCbpLZ.js          4.92 kB │ gzip:   2.03 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/FeedbackPage-D4knUbqw.js         5.66 kB │ gzip:   2.12 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/NotificationsPage-BN7Y3F3o.js    5.99 kB │ gzip:   2.37 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/CampaignsPage-DBlRMY04.js        6.08 kB │ gzip:   2.29 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/PuzzlesPage-xj0oxehN.js          6.50 kB │ gzip:   2.23 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/switch-B4UMZPZi.js               6.98 kB │ gzip:   2.85 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/dist-BK_LXnDj.js                 9.06 kB │ gzip:   3.54 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/RewardsPage-DqfmevUd.js          9.30 kB │ gzip:   3.29 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/CollectionPage-Bt5cyKYm.js       9.34 kB │ gzip:   2.55 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/ChestPage-Cpt9YVpj.js            9.78 kB │ gzip:   3.32 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/LeaderboardPage-CA9bZL_F.js     10.40 kB │ gzip:   3.14 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/TeamPage-DYQBAXJl.js            11.13 kB │ gzip:   3.40 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/SeasonPage-mNb8VQLP.js          11.70 kB │ gzip:   3.64 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/SupportPage-Bkh05133.js         12.63 kB │ gzip:   3.91 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/PointsPage-DL-IhVlr.js          13.96 kB │ gzip:   4.33 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/DuelPage-CDXApPOP.js            15.56 kB │ gzip:   4.10 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/StagesPage-DtXjrSvZ.js          16.71 kB │ gzip:   4.28 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/HomePage-rned_ctP.js            19.60 kB │ gzip:   5.62 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/GamesPage-CQJGQLQo.js           21.09 kB │ gzip:   5.98 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/MePage-C5JY7B26.js              21.47 kB │ gzip:   5.92 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/dialog-CEJtMgb0.js              46.34 kB │ gzip:  15.77 kB
+../../../../../../../../../tmp/hash-m5f5-web-dist/assets/index-B4_vpyUE.js              502.08 kB │ gzip: 162.50 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 301ms
+
+=== admin build (outDir /tmp/hash-m5f5-admin-dist) ===
+vite v8.4.6 building client environment for production...
+transforming...
+✓ 2420 modules transformed.
+rendering chunks...
+computing gzip size...
+../../../../../../../../../tmp/hash-m5f5-admin-dist/index.html                             0.53 kB │ gzip:   0.34 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/index-Cf5a--I7.css             42.68 kB │ gzip:   8.04 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/plus-CQYTL_Jd.js                0.18 kB │ gzip:   0.16 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/x-ChSeyGRO.js                   0.18 kB │ gzip:   0.17 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/reply-Cj4tT_fw.js               0.20 kB │ gzip:   0.18 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/ban-DfY1hXKm.js                 0.21 kB │ gzip:   0.18 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/rotate-ccw-4_2Pv8gP.js          0.23 kB │ gzip:   0.20 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/lock-BPE9x650.js                0.23 kB │ gzip:   0.21 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/activity-D48tTkw8.js            0.26 kB │ gzip:   0.22 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/user-check-DC6jYYsH.js          0.27 kB │ gzip:   0.22 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/link-horizontal-CQMPz_W5.js     0.30 kB │ gzip:   0.24 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/funnel-Dc3gZOz1.js              0.30 kB │ gzip:   0.24 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/pencil-Be1tPXDS.js              0.30 kB │ gzip:   0.24 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/trash-CGnGvoCR.js               0.37 kB │ gzip:   0.24 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/calendar-clock-BeicO52C.js      0.41 kB │ gzip:   0.28 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/rocket-0QkAKEqo.js              0.48 kB │ gzip:   0.32 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/textarea-BiWOKpif.js            0.48 kB │ gzip:   0.33 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/PageHeader-Cr_cMPDI.js          0.56 kB │ gzip:   0.33 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/FeatureGate-s5v1ss3N.js         1.04 kB │ gzip:   0.64 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/Pagination-BHE6YdJe.js          1.23 kB │ gzip:   0.66 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/v05-DbRtdqn3.js                 1.89 kB │ gzip:   1.04 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/v10-DG3TUUtW.js                 1.92 kB │ gzip:   1.04 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/States-Bjg9DcjX.js              2.61 kB │ gzip:   1.26 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/GamesPage-DahUJdrP.js           5.19 kB │ gzip:   2.31 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/ChannelsPage-gbNCWton.js        5.36 kB │ gzip:   1.93 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/AchievementsPage-C7MEjnGq.js    5.59 kB │ gzip:   2.21 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/TagsPage-BpI81BjL.js            6.77 kB │ gzip:   3.01 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/AuditLogsPage-DgR_wdbS.js       7.02 kB │ gzip:   2.53 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/PointsPage-GOM0KawK.js          8.51 kB │ gzip:   3.46 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/DashboardPage-C4A3aa2z.js       8.82 kB │ gzip:   3.27 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/UsersPage-Bk6AXSvU.js           8.99 kB │ gzip:   3.48 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/CosmeticsPage-Dc5jsYZw.js       9.94 kB │ gzip:   3.43 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/FeedbackPage-BJ5gAEBl.js       10.11 kB │ gzip:   3.79 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/GrowthPage-Ct1Mbehp.js         10.30 kB │ gzip:   3.68 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/FeaturesPage-CJlfspIz.js       13.03 kB │ gzip:   4.81 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/RiskPage-BZJyrkB4.js           13.21 kB │ gzip:   4.43 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/FactoryPage-DKV77Tsz.js        13.85 kB │ gzip:   4.69 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/CampaignsPage-DumY1p2n.js      14.07 kB │ gzip:   4.87 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/SupportPage-CvhoOFaC.js        14.46 kB │ gzip:   4.84 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/AnalyticsPage-D8xmkejA.js      14.74 kB │ gzip:   4.25 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/RewardsPage-BHGw5MF6.js        14.84 kB │ gzip:   4.50 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/MessagesPage-BmJVtydP.js       16.66 kB │ gzip:   5.47 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/SeasonsPage-BBe8rTrJ.js        18.33 kB │ gzip:   6.39 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/UserDetailPage-Cx2i6aSF.js     18.50 kB │ gzip:   6.36 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/ConfirmDialog-mbCo4aWx.js      55.82 kB │ gzip:  18.73 kB
+../../../../../../../../../tmp/hash-m5f5-admin-dist/assets/index-DBhOTfCl.js             351.68 kB │ gzip: 112.63 kB
+
+✓ built in 262ms

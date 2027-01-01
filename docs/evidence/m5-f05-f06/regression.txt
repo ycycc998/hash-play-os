@@ -1,0 +1,142 @@
+$ vitest run --reporter=default --reporter=json --outputFile=artifacts/vitest-results.json && node scripts/write-test-summary.mjs
+
+ RUN  v4.1.12 /Users/herry/Documents/Alma/2026-12-29/chat-my7lbv6b/hash-play-os
+
+{"level":30,"time":1798811793645,"pid":23375,"hostname":"herrydeMacBook-Air.local","reqId":"aeeec34f-da5f-43cb-bda4-88eab5e0deec","req":{"method":"POST","url":"/api/auth/dev","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1798811793646,"pid":23375,"hostname":"herrydeMacBook-Air.local","reqId":"aeeec34f-da5f-43cb-bda4-88eab5e0deec","res":{"statusCode":404},"responseTime":0.379625000001397,"msg":"request completed"}
+ ✓ tests/admin-system.test.ts (26 tests) 13312ms
+     ✓ 413：请求体超过上限返回 PAYLOAD_TOO_LARGE，且不泄露堆栈  1141ms
+     ✓ 默认关闭：POST /api/auth/dev 不存在（404）  741ms
+     ✓ 显式开启：HMAC 签名正确可登录，签名错误或被篡改返回 401 INVALID_DEV_AUTH  646ms
+     ✓ 生产模式（NODE_ENV=production）：即使 HASH_PLAY_DEV_AUTH=1 也不存在 dev 登录  641ms
+     ✓ 管理员封禁与邀请绑定都会写入 audit_logs 表  710ms
+ ✓ tests/v10-dsh.test.ts (5 tests) 4547ms
+     ✓ 专属限流：60 次/分钟，第 61 次返回 429 RATE_LIMITED；豁免全局限流  3300ms
+ ✓ tests/v10-support.test.ts (7 tests) 3539ms
+ ✓ tests/web/web-app.test.tsx (27 tests) 2569ms
+     ✓ 探测到 /api/auth/dev 返回 400 时显示开发登录卡片，并可用 dev 签名完成登录  357ms
+     ✓ 静默登录邀请状态 rejected：仅 rejected 提示拒绝  329ms
+     ✓ 展示大二维码、链接、绑定说明，并提供 Telegram 分享与复制  328ms
+     ✓ 展示好友列表：用户名掩码、加入时间、来源渠道，不展示完整用户名  351ms
+     ✓ 显示未读红点与通知内容；单条已读与全部已读调用 POST /api/notifications/read  335ms
+     ✓ 通知开关、昵称修改调用 PATCH /api/me/settings；退出登录清 token 并停留在已退出页  421ms
+ ✓ tests/m5-seasons.test.ts (7 tests) 4784ms
+     ✓ 迁移应用 0021；6 个 v11 flag 默认关闭；示例赛季 draft + 7 任务合计 25 HP / 50 XP；重复执行幂等  1689ms
+     ✓ CHECK 约束、索引、隐私/通知偏好默认值与 user_season_claims 只追加触发器  935ms
+ ✓ tests/admin/admin-app.test.tsx (18 tests) 2598ms
+     ✓ 未登录访问受保护页面 → 跳转 /admin/login；登录后回到原页面，使用独立 sessionStorage key  485ms
+     ✓ 已管理会话收到 401 → 清除管理会话并跳转登录页，不影响用户 token key  335ms
+     ✓ viewer 只读：显示只读标识，封禁按钮禁用且不弹确认框、不发 PATCH  329ms
+     ✓ 邀请渠道页展示四种渠道的真实绑定数、近 7 天与占比  325ms
+     ✓ 审计日志只读：展示操作人/动作/目标/meta/IP，支持 action 与 actorType 筛选且只发 GET  388ms
+ ✓ tests/migrations-limit.test.ts (2 tests) 3725ms
+     ✓ maxVersion=0008 只应用 0000–0008；之后去掉限制补齐 0009–0011 且幂等  1883ms
+     ✓ 环境变量 MIGRATIONS_MAX 生效；非法值在任何写操作前失败  1841ms
+ ✓ tests/m5-dsh-v11.test.ts (7 tests) 2891ms
+     ✓ 接入 /api/dsh/status：SLOW_QUERY_LOG_MS=0 时经 pino 写出慢查询 warn 日志，且日志不含 token/PII  1231ms
+ ✓ tests/v10-b22.test.ts (5 tests) 3147ms
+     ✓ 路由分级限流：管理员登录 10 次/分钟（独立于全局 300/min），第 11 次 429  1565ms
+ ✓ tests/v05-crm.test.ts (9 tests) 6558ms
+     ✓ 幂等重复执行；表/索引存在；新 flag 默认关闭；无敏感隐私/支付列  3272ms
+ ✓ tests/games-api.test.ts (13 tests) 8253ms
+     ✓ 超过阈值 429 + 统一错误 + Retry-After  4344ms
+ ✓ tests/features-api.test.ts (13 tests) 12558ms
+     ✓ 0003/0004 幂等，保留配置与批准、规则种子与引擎一致  3178ms
+ ✓ tests/v10-puzzle.test.ts (8 tests) 3039ms
+ ✓ tests/m5-factory.test.ts (6 tests) 3280ms
+ ✓ tests/static-hosting.test.ts (6 tests) 4159ms
+     ✓ 404：/ 返回 JSON 404，不影响 API 与测试  1771ms
+ ✓ tests/rewards-api.test.ts (12 tests) 6829ms
+     ✓ 管理端 RBAC、严格校验、启停与审计、兑换记录筛选分页  333ms
+ ✓ tests/cosmetics-api.test.ts (8 tests) 2478ms
+ ✓ tests/admin/v10-nav.test.tsx (5 tests) 1439ms
+     ✓ v10.support / v10.risk 全关：导航不渲染客服中心与风控审计入口  432ms
+     ✓ 直接访问 /admin/support 但 v10.support 关闭：只显示未开启说明，不发业务请求  318ms
+     ✓ 直接访问 /admin/factory 但 v10.factory 关闭：只显示未开启说明，不发业务请求  319ms
+     ✓ 直接访问 /admin/risk 且 v10.risk 关闭：不请求 /api/admin/risk  314ms
+ ✓ tests/growth-rewards.test.ts (10 tests) 2973ms
+ ✓ tests/v10-team.test.ts (5 tests) 2751ms
+ ✓ tests/growth-events.test.ts (10 tests) 1920ms
+ ✓ tests/auth-invite.test.ts (18 tests) 1950ms
+ ✓ tests/v10-risk.test.ts (5 tests) 1923ms
+ ✓ tests/v10-chest.test.ts (10 tests) 2305ms
+ ✓ tests/v10-stages.test.ts (6 tests) 1624ms
+ ✓ tests/v10-racing.test.ts (10 tests) 1904ms
+ ✓ tests/v10-factory.test.ts (5 tests) 2150ms
+ ✓ tests/v10-duel.test.ts (9 tests) 2311ms
+ ✓ tests/m5-leaderboard.test.ts (10 tests) 2127ms
+ ✓ tests/v05-analytics.test.ts (8 tests) 2399ms
+ ✓ tests/growth-attribution.test.ts (28 tests) 2305ms
+ ✓ tests/m5-streak.test.ts (6 tests) 1793ms
+ ✓ tests/m5-notify-prefs.test.ts (9 tests) 2471ms
+ ✓ tests/v10-verify-tamper.test.ts (6 tests) 1900ms
+ ✓ tests/admin/v05-nav.test.tsx (4 tests) 1092ms
+     ✓ V0.5 开关全关：导航不渲染任何 V0.5 入口  419ms
+     ✓ 直接访问 V0.5 页面但对应开关关闭：只显示未开启说明，不发业务请求  313ms
+     ✓ 直接访问 /admin/tags 且 v05.crm 关闭：不请求 /api/admin/tags  311ms
+ ✓ tests/v05-campaigns.test.ts (7 tests) 2091ms
+ ✓ tests/m5-collection.test.ts (5 tests) 2161ms
+ ✓ tests/points-api.test.ts (8 tests) 2100ms
+ ✓ tests/v05-feedback.test.ts (7 tests) 1710ms
+ ✓ tests/achievements-api.test.ts (10 tests) 2358ms
+ ✓ tests/growth-funnel.test.ts (8 tests) 1814ms
+ ✓ tests/m5-featured.test.ts (6 tests) 2048ms
+ ✓ tests/telegram-auth.test.ts (11 tests) 2027ms
+ ✓ tests/web/v10-racing.test.tsx (6 tests) 838ms
+     ✓ flag 开启：5 条赛道选项、先取承诺再 play、结果与轨迹复算展示并链接验证  743ms
+ ✓ tests/admin/v11-seasons-nav.test.tsx (3 tests) 732ms
+     ✓ v11.seasons 关闭：导航不渲染赛季管理，直链 /admin/seasons 显示未开启且零业务请求  354ms
+     ✓ v11.seasons 开启：导航在仪表盘可见  331ms
+ ✓ tests/web/v11-streak.test.tsx (15 tests) 779ms
+ ✓ tests/admin/v05-campaigns.test.tsx (14 tests) 818ms
+ ✓ tests/web/v10-stages.test.tsx (13 tests) 310ms
+ ✓ tests/admin/v04.test.tsx (13 tests) 973ms
+ ✓ tests/admin/v11-seasons.test.tsx (13 tests) 704ms
+ ✓ tests/web/rewards.test.tsx (14 tests) 524ms
+ ✓ tests/admin/points.test.tsx (9 tests) 478ms
+ ✓ tests/admin/growth.test.tsx (9 tests) 248ms
+ ✓ tests/web/v10-team.test.tsx (13 tests) 687ms
+ ✓ tests/web/v10-duel.test.tsx (12 tests) 480ms
+ ✓ tests/admin/v10-support.test.tsx (5 tests) 515ms
+ ✓ tests/web/games-v04.test.tsx (8 tests) 245ms
+ ✓ tests/web/games.test.tsx (10 tests) 294ms
+ ✓ tests/web/v10-chest.test.tsx (12 tests) 441ms
+ ✓ tests/web/v10-puzzle.test.tsx (9 tests) 299ms
+ ✓ tests/admin/features.test.tsx (11 tests) 337ms
+ ✓ tests/admin/v05-analytics.test.tsx (7 tests) 494ms
+ ✓ tests/web/cosmetics.test.tsx (7 tests) 418ms
+ ✓ tests/web/v11-leaderboard.test.tsx (15 tests) 424ms
+ ✓ tests/admin/v10-risk.test.tsx (5 tests) 358ms
+ ✓ tests/admin/v05-crm.test.tsx (9 tests) 445ms
+ ✓ tests/admin/v10-factory.test.tsx (6 tests) 376ms
+ ✓ tests/web/achievements.test.tsx (9 tests) 261ms
+ ✓ tests/web/v11-seasons.test.tsx (16 tests) 378ms
+ ✓ tests/web/v11-notify-prefs.test.tsx (7 tests) 301ms
+ ✓ tests/web/v10-support.test.tsx (9 tests) 637ms
+ ✓ tests/admin/v05-feedback.test.tsx (5 tests) 258ms
+ ✓ tests/web/points.test.tsx (11 tests) 259ms
+ ✓ tests/web/v11-collection.test.tsx (8 tests) 207ms
+ ✓ tests/web/growth.test.tsx (13 tests) 172ms
+ ✓ tests/web/v05-campaigns.test.tsx (7 tests) 151ms
+ ✓ tests/web/v11-featured.test.tsx (9 tests) 143ms
+ ✓ tests/web/v05-feedback.test.tsx (6 tests) 155ms
+ ✓ tests/admin/games.test.tsx (4 tests) 286ms
+ ✓ tests/web/home-external-link.test.tsx (5 tests) 133ms
+ ✓ tests/web/features.test.tsx (12 tests) 128ms
+ ✓ tests/web/unit.test.ts (20 tests) 60ms
+ ✓ tests/web/error-boundary.test.tsx (3 tests) 56ms
+ ✓ tests/games-engine.test.ts (18 tests) 13ms
+ ✓ tests/bot.test.ts (6 tests) 5ms
+ ✓ tests/points-engine.test.ts (6 tests) 5ms
+ ✓ tests/achievement-engine.test.ts (12 tests) 5ms
+ ✓ tests/growth-startparam.test.ts (16 tests) 4ms
+
+ Test Files  88 passed (88)
+      Tests  845 passed (845)
+   Start at  20:56:15
+   Duration  237.15s (transform 6.05s, setup 3.54s, import 50.04s, tests 157.75s, environment 14.53s)
+
+JSON report written to /Users/herry/Documents/Alma/2026-12-29/chat-my7lbv6b/hash-play-os/artifacts/vitest-results.json
+
+[test-summary] PASS — 845 passed, 0 failed, 0 skipped in 88 files
+[test-summary] Wrote artifacts/test-summary.md

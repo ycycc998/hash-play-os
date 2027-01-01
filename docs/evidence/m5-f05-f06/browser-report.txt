@@ -1,0 +1,24 @@
+{
+  "result": "PASS",
+  "checks": 233,
+  "port": 4010,
+  "dbDir": "artifacts/tmp-pglite-m5f3",
+  "webDist": "/tmp/hash-m5f5-web-dist",
+  "adminDist": "/tmp/hash-m5f5-admin-dist",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "counts": {
+    "achTotal": 7,
+    "cosTotal": 14,
+    "stageTotal": 5
+  },
+  "screenshots": [
+    "me-notify-390-light.png",
+    "collection-390-light.png",
+    "collection-390-dark.png",
+    "me-notify-390-dark.png"
+  ]
+}
+Temporary browser, API and isolated PGlite closed.

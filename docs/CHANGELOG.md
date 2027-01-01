@@ -2,6 +2,22 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [Unreleased] — 2027-01-01 · M5 / V1.1 第三批前端 + 收尾：收藏页 / 通知分类开关 / ErrorBoundary 与 a11y（M5-F05 / M5-F06 / M5-F08，未部署，flag 默认关闭）
+
+### Added
+- 收藏/徽章墙页 `/collection`（`apps/web/src/pages/CollectionPage.tsx`，`React.lazy`，受 `v11.collection`）：flag 关直链「该功能暂未开放」且零业务请求；「我的」入口 `me-link-collection` 按 flag 显隐；flag 开 `GET /api/collection` 渲染成就/装饰/闯关/赛季四组卡片与收集度（`已解锁 unlocked/total`、`已拥有 owned/total`、`已通关 cleared/total`、`已领赛季任务 count`）；成就三态（已解锁含 UTC+7 解锁时间 / 已解锁未记录时间 / 未解锁，`nameKey` 走 i18n）；装饰复用 `CosmeticIcon` 内置 SVG（`owned` 决定已拥有/未拥有，无外链/图片请求）；空目录/空数据显示 0 与空态说明不编造；主内容仅「刷新」1 个按钮，只读无交易/赠送/领取入口；读取失败复用 `InlineError` + 重试。
+- 「我的 → 通知设置」分类开关（`apps/web/src/components/NotificationPrefsSection.tsx`，受 `v11.notify_prefs`）：保留既有总开关（`PATCH /api/me/settings { notifyOptIn }`）；flag 关不渲染且零请求；flag 开 `GET /api/me/notification-prefs` 渲染 task/social/season/system 4 类开关；`PATCH /api/me/notification-prefs` 只传变化的 `taskEnabled`/`socialEnabled`/`seasonEnabled`（不传 `systemEnabled`）；乐观更新，成功 toast `notifyPrefs.saved`，失败回滚并 toast `errors.*`；在途锁 + 禁用防连点；系统类固定开启、置灰并显示 `notifyPrefs.systemLocked`；读取失败复用 `InlineError` + 重试。
+- 全局 `ErrorBoundary`（`apps/web/src/components/ErrorBoundary.tsx`）：`role="alert"` 兜底界面 + 重试 + 返回首页，不白屏；`main.tsx` 包裹 `<App />`，`AppShell.tsx` `<main>` 内 `RouteErrorBoundary` 按路径 key 自动重置。
+- i18n：web zh/en 补齐 `collection.*`、`notifyPrefs.*`，新增 `errorBoundary.*`，key 全量对齐、禁词 0 命中。
+- 测试：`tests/web/v11-collection.test.tsx`（8）、`tests/web/v11-notify-prefs.test.tsx`（7）、`tests/web/error-boundary.test.tsx`（3）；浏览器验收脚本 `scripts/m5-f05-f06-f08-acceptance-browser.ts`（隔离 4010 + `artifacts/tmp-pglite-m5f3` + `/tmp/hash-m5f5-{web,admin}-dist`）。
+
+### Changed
+- `apps/web/src/components/ui/switch.tsx`：命中区域扩至 48×44（≥44px 触控目标），可见轨道仍为 48×28 胶囊（`::before` 绘制），视觉尺寸不变。
+
+### Verification
+- 定向 3 文件 **18 passed**；全量 `pnpm_config_verify_deps_before_run=false pnpm test` → **88 文件 845 passed / 0 failed / 0 skipped**（HEAD 基线 820 + 本批 18 + 同工作区并行未提交 `tests/m5-dsh-v11.test.ts` 7 项）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；web/admin 临时构建到 `/tmp` 成功（web 新增懒加载 chunk `CollectionPage-*`），`apps/*/dist` 未被覆盖；隔离 4010 + 真实 Chrome headless **233/233 断言 PASS**（flag 关零入口零请求/直链未开放；`/collection` 四组计数与 API 逐项一致、只读无交易入口、空数据用户全 0；通知设置 4 类开关、系统类置灰、PATCH 仅传变化字段并持久化、失败回滚 + toast；`/season`、`/leaderboard`、`/collection` 浅/深色 390×844 对比度 ≥4.5、溢出 0、console error 0、标题/aria/焦点/触控 ≥44px；reduced-motion 内容可见；英文界面）；禁词扫描 `apps/web/src`、`apps/admin/src` 0 命中；证据 `docs/evidence/m5-f05-f06/`。
+- 未触碰线上 4000 / `.env` / `.pglite` / `dist` / bot / 隧道 / 线上开关；未改 `apps/api`、`database`、`packages/shared-types`；未部署、未 push。
+
 ## [Unreleased] — 2027-01-01 · M5 / V1.1 第二批前端：真实榜单页 + 今日精选卡片（M5-F03 / M5-F04，未部署，flag 默认关闭）
 
 ### Added

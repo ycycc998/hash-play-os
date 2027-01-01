@@ -2,6 +2,16 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-01 21:05 · M5 / V1.1 第三批前端 + 收尾完成：收藏页 `/collection`、通知分类开关、全局 ErrorBoundary 与 a11y（M5-F05 / M5-F06 / M5-F08，未部署，flag 默认关闭）
+
+- 收藏/徽章墙页（`apps/web/src/pages/CollectionPage.tsx`，`React.lazy` 路由 `/collection`，受 `v11.collection`）：flag 关直链「该功能暂未开放」且零业务请求；「我的」更多功能 `me-link-collection` 按 flag 显隐；flag 开 `GET /api/collection` 渲染成就/装饰/闯关/赛季四组卡片与收集度（`已解锁 unlocked/total`、`已拥有 owned/total`、`已通关 cleared/total`、`已领赛季任务 count`），成就三态（已解锁含 UTC+7 时间 / 已解锁未记录时间 / 未解锁）且 `nameKey` 走 i18n，装饰复用 `CosmeticIcon` 内置 SVG，空目录/空数据显示 0 不编造；主内容仅「刷新」1 个按钮，只读无交易/赠送/领取入口；读取失败复用 `InlineError` + 重试。
+- 通知设置（`apps/web/src/components/NotificationPrefsSection.tsx` 挂载于 `MePage.tsx`，受 `v11.notify_prefs`）：保留既有总开关（`PATCH /api/me/settings { notifyOptIn }`）；flag 关不渲染且零请求；flag 开 `GET /api/me/notification-prefs` 渲染 4 类开关（task/social/season/system），`PATCH` 只传变化的 `taskEnabled`/`socialEnabled`/`seasonEnabled`（不传 `systemEnabled`），乐观更新、成功 toast、失败回滚并 toast 错误码，在途锁 + 禁用防连点；系统类固定开启置灰并显示 `notifyPrefs.systemLocked`；读取失败复用 `InlineError` + 重试。
+- 可访问性与弱网（M5-F08）：`apps/web/src/components/ErrorBoundary.tsx` 全局兜底（`role="alert"` + 重试 + 返回首页，不白屏），`main.tsx` 包裹 `<App />`、`AppShell.tsx` `<main>` 内 `RouteErrorBoundary` 按路径自动重置；`ui/switch.tsx` 命中区域 48×44（可见轨道尺寸不变）；`/collection`、`/season`、`/leaderboard` 纳入浅/深色 390×844 自动验收（对比度 ≥4.5、溢出 ≤1px、console error 0、禁词 0、标题层级/aria/焦点可见/触控 ≥44px、reduced-motion 内容可见）。
+- i18n：web zh/en 补齐 `collection.*`、`notifyPrefs.*` 并新增 `errorBoundary.*`，key 全量对齐、禁词 0 命中。
+- 测试：新增 `tests/web/v11-collection.test.tsx`（8）、`tests/web/v11-notify-prefs.test.tsx`（7）、`tests/web/error-boundary.test.tsx`（3），共 **18 项**；新增浏览器验收脚本 `scripts/m5-f05-f06-f08-acceptance-browser.ts`。
+- 验证：定向 3 文件 **18 passed**；全量 `pnpm_config_verify_deps_before_run=false pnpm test` → **88 文件 845 passed / 0 failed / 0 skipped**（HEAD 基线 820 + 本批 18 + 同工作区并行未提交 `tests/m5-dsh-v11.test.ts` 7 项）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；web/admin 临时构建到 `/tmp/hash-m5f5-{web,admin}-dist` 成功（web 新增懒加载 chunk `CollectionPage-*`），`apps/*/dist` 未被覆盖；隔离 4010 + `artifacts/tmp-pglite-m5f3` + 真实 Chrome headless **233/233 断言 PASS**，截图 4 张与报告归档 `docs/evidence/m5-f05-f06/`。
+- 未触碰线上 `127.0.0.1:4000` / `.env` / `.pglite` / `dist` / bot / Cloudflare 隧道 / 线上开关；未改 `apps/api`、`database`、`packages/shared-types`；未触碰/未暂存同工作区并行 Agent 的未提交改动；未部署、未 push。
+
 ## 2027-01-01 16:34 · M5 / V1.1 第二批前端完成：真实榜单页 `/leaderboard` + 「今日精选」卡片（M5-F03 / M5-F04，未部署，flag 默认关闭）
 
 - 榜单页（`apps/web/src/pages/LeaderboardPage.tsx`，`React.lazy` 路由 `/leaderboard`，受 `v11.leaderboard`）：flag 关直链显示「该功能暂未开放」且零业务请求；首页 `home-leaderboard-link` / 「我的」`me-link-leaderboard` 按 flag 显隐；双 tab 滑动分段（好友榜/团队榜，按 scope 请求）；我的排名固定条（真实 `me.rank`/`me.score`/`total`，50 名外也显示 `#rank`，含 `tabular-nums`）；Top 列表（前 3 名 gold/warm/cool 渐变名次圆片 + 其余中性 + `displayName` 直接展示 + 分数）；空态「暂无排名数据」；未 opt-in 展示隐私引导卡 + 开关（`PATCH /api/me/privacy` 严格 `{ leaderboardOptIn: boolean }`，在途锁防双击，成功 toast 后重新拉取当前 scope 榜单，失败展示 `PRIVACY_UPDATE_INVALID` 等错误码文案）；仅自己时好友榜「去邀请好友」引导（`/share`）、团队榜「去团队挑战」引导（`/team`）；周期 `periodStart/periodEnd` 按 UTC+7 展示 + 口径说明「仅统计真实获得的 XP，不含管理员调整，不发放任何奖励」；读取错误 `LEADERBOARD_SCOPE_INVALID`/`FEATURE_DISABLED` 用 `InlineError` + 重试。
