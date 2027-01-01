@@ -54,6 +54,7 @@ const NAV_ITEMS = [
   { to: '/factory', label: '游戏工厂', icon: Wrench, end: false, flag: 'v10.factory' },
   { to: '/seasons', label: '赛季管理', icon: CalendarRange, end: false, flag: 'v11.seasons' },
   { to: '/third-party-apps', label: '第三方接入', icon: Blocks, end: false, flag: 'v10.third_party' },
+  { to: '/membership', label: '会员与订阅', icon: Users, end: false, flag: 'v10.membership' },
   { to: '/audit-logs', label: '审计日志', icon: ScrollText, end: false },
 ] as const;
 
@@ -79,6 +80,7 @@ function currentTitle(pathname: string): string {
   if (pathname.startsWith('/factory')) return '游戏工厂';
   if (pathname.startsWith('/seasons')) return '赛季管理';
   if (pathname.startsWith('/third-party-apps')) return '第三方接入';
+  if (pathname.startsWith('/membership')) return '会员与订阅';
   if (pathname.startsWith('/audit-logs')) return '审计日志';
   return '仪表盘';
 }

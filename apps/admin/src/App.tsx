@@ -33,6 +33,8 @@ const SeasonsPage = React.lazy(() => import('@admin/pages/SeasonsPage').then(m =
 
 const ThirdPartyAppsPage = React.lazy(() => import('@admin/pages/ThirdPartyAppsPage').then(m => ({ default: m.ThirdPartyAppsPage })));
 
+const MembershipPage = React.lazy(() => import('@admin/pages/MembershipPage').then(m => ({ default: m.MembershipPage })));
+
 /** 未登录访问管理页面 → 跳转登录页，并记住原始地址（含查询参数） */
 function RequireAdmin() {
   const { status } = useAdminAuth();
@@ -81,6 +83,7 @@ export default function App() {
                 <Route path="factory" element={<FactoryPage />} />
                 <Route path="seasons" element={<SeasonsPage />} />
                 <Route path="third-party-apps" element={<ThirdPartyAppsPage />} />
+                <Route path="membership" element={<MembershipPage />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
             </Route>
