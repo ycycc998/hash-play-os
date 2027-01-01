@@ -1,0 +1,39 @@
+PROBE {
+ "p1_bannedTicketRequest": {
+  "http": 403,
+  "code": "USER_BANNED"
+ },
+ "p1_bannedCallback": {
+  "http": 200,
+  "status": "granted",
+  "grantedHp": 1
+ },
+ "p1_ledgerRows": 2,
+ "p2_unknownApp": {
+  "http": 403,
+  "code": "THIRD_PARTY_NOT_ALLOWED"
+ },
+ "p2_liveAppEmptyBody": {
+  "http": 400,
+  "code": "VALIDATION_ERROR"
+ },
+ "p2_liveAppNoHeaders": {
+  "http": 401,
+  "code": "THIRD_PARTY_SIGNATURE_INVALID"
+ },
+ "p3_race": [
+  {
+   "http": 200,
+   "status": "granted",
+   "grantedHp": 1
+  },
+  {
+   "http": 409,
+   "code": "IDEMPOTENCY_CONFLICT"
+  }
+ ],
+ "p4_emptyAllowlistCreate": {
+  "http": 400,
+  "code": "VALIDATION_ERROR"
+ }
+}

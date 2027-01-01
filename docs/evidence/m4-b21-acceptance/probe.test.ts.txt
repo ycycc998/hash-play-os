@@ -1,0 +1,63 @@
+import { createHmac, randomBytes } from 'node:crypto';
+import { eq } from 'drizzle-orm';
+import { describe, expect, it } from 'vitest';
+import { pointLedger, users } from '@hash-play/database';
+import { thirdPartySignaturePayload, type ThirdPartyCallbackFields } from '@hash-play/shared-types';
+import { authHeader, createTestApp, loginTelegram, TEST_ADMIN_PASSWORD, TEST_ADMIN_USERNAME } from './helpers';
+
+describe('Agent 03 probes: M4-B21', () => {
+  it('records actual behaviour', async () => {
+    const ctx = await createTestApp({ THIRD_PARTY_ORIGIN_ALLOWLIST: 'https://partner.example.com' });
+    const app = ctx.bundle.app;
+    const call = (method: 'GET' | 'POST' | 'PATCH', url: string, token?: string, payload?: object, headers: Record<string, string> = {}) =>
+      app.inject({ method, url, headers: { ...(token ? authHeader(token) : {}), ...headers }, ...(payload ? { payload } : {}) });
+    const admin = (await call('POST', '/api/admin/login', undefined, { username: TEST_ADMIN_USERNAME, password: TEST_ADMIN_PASSWORD })).json().token;
+    await call('POST', '/api/admin/features/v10.third_party/approve', admin, {});
+    await call('PATCH', '/api/admin/features/v10.third_party', admin, { enabled: true });
+    const secret = (await call('POST', '/api/admin/third-party-apps', admin, { code: 'probe', name: 'Probe', originUrl: 'https://partner.example.com', dailyHpCap: 5 })).json().secret;
+    await call('POST', '/api/admin/third-party-apps/probe/approve', admin, {});
+    await call('PATCH', '/api/admin/third-party-apps/probe', admin, { enabled: true });
+    const alice = await loginTelegram(ctx, { id: 970001, username: 'probe_a' });
+    const ticket = async () => (await call('POST', '/api/third-party/apps/probe/ticket', alice.token)).json().ticket as string;
+    const report = async (t: string, key: string) => {
+      const body: ThirdPartyCallbackFields = { event: 'session_completed', ticket: t, gameRoundExternalId: key, idempotencyKey: key };
+      const ts = String(Math.floor(Date.now() / 1000));
+      const nonce = randomBytes(12).toString('hex');
+      return call('POST', '/api/third-party/apps/probe/callback', undefined, body, {
+        'x-third-party-secret': secret, 'x-third-party-timestamp': ts, 'x-third-party-nonce': nonce,
+        'x-third-party-signature': createHmac('sha256', secret).update(thirdPartySignaturePayload(ts, nonce, body)).digest('hex'),
+      });
+    };
+    const out: Record<string, unknown> = {};
+    const show = (r: { statusCode: number; json: () => any }) => { const b = r.json(); return { http: r.statusCode, code: b.code, status: b.status, grantedHp: b.grantedHp }; };
+
+    // P1 banned after ticket issue
+    const t1 = await ticket();
+    await ctx.bundle.db.update(users).set({ status: 'banned' }).where(eq(users.id, alice.userId));
+    out.p1_bannedTicketRequest = show(await call('POST', '/api/third-party/apps/probe/ticket', alice.token));
+    out.p1_bannedCallback = show(await report(t1, 'probe-banned-1'));
+    out.p1_ledgerRows = (await ctx.bundle.db.select().from(pointLedger).where(eq(pointLedger.reason, 'third_party_complete'))).length;
+    await ctx.bundle.db.update(users).set({ status: 'active' }).where(eq(users.id, alice.userId));
+
+    // P2 unauthenticated probing
+    out.p2_unknownApp = show(await call('POST', '/api/third-party/apps/nope/callback', undefined, {}));
+    out.p2_liveAppEmptyBody = show(await call('POST', '/api/third-party/apps/probe/callback', undefined, {}));
+    out.p2_liveAppNoHeaders = show(await call('POST', '/api/third-party/apps/probe/callback', undefined, { event: 'session_completed', ticket: 'x'.repeat(43), gameRoundExternalId: 'r', idempotencyKey: 'abcdefgh' }));
+
+    // P3 concurrent same idempotency key, two tickets
+    const [a, b] = [await ticket(), await ticket()];
+    out.p3_race = (await Promise.all([report(a, 'probe-race-01'), report(b, 'probe-race-01')])).map(show);
+
+    // P4 origin removed from allowlist after approval is covered by launch gate; allowlist empty => create refused
+    const empty = await createTestApp({});
+    const e = (await empty.bundle.app.inject({ method: 'POST', url: '/api/admin/login', payload: { username: TEST_ADMIN_USERNAME, password: TEST_ADMIN_PASSWORD } })).json().token;
+    const ea = (url: string, method: 'POST' | 'PATCH', payload: object) => empty.bundle.app.inject({ method, url, headers: authHeader(e), payload });
+    await ea('/api/admin/features/v10.third_party/approve', 'POST', {});
+    await ea('/api/admin/features/v10.third_party', 'PATCH', { enabled: true });
+    out.p4_emptyAllowlistCreate = show(await ea('/api/admin/third-party-apps', 'POST', { code: 'probe', name: 'Probe', originUrl: 'https://partner.example.com' }));
+    await empty.close();
+    await ctx.close();
+    console.log('PROBE ' + JSON.stringify(out, null, 1));
+    expect(Object.keys(out).length).toBeGreaterThan(5);
+  });
+});
