@@ -11,17 +11,57 @@ export const RACING_STEPS = 12;
 /** 冠军赛道每帧累计增益之外的固定加成，确保 roll % 5 选出的冠军严格第一。 */
 const RACING_WINNER_BONUS = 1000;
 
+/**
+ * 内置游戏注册表（M4-B21 大厅插件接口）：内置游戏定义的唯一真源。
+ * 新增一款内置游戏 = game_modules/game_rule_versions 种子 + evaluate 分支 + 此处一行 + docs/GAME_PLUGIN_GUIDE.md。
+ * 大厅（GET /api/games）通过 services/games.ts 的 adapter 把 game_modules 行与此定义合并为 GameModule。
+ */
+export type BuiltinGameCategory = 'classic' | 'hash';
+export interface BuiltinGameDefinition {
+  readonly code: GameCode;
+  readonly nameKey: string;
+  readonly options: readonly string[];
+  readonly derivation: string;
+  readonly summaryKey: string;
+  readonly provider: 'builtin';
+  /** 内置游戏由前端路由 `/games/:code` 打开 */
+  readonly entry: 'route';
+  readonly category: BuiltinGameCategory;
+  readonly iconKey: string;
+  readonly badgeKey: null;
+}
+function defineBuiltin(code: GameCode, category: BuiltinGameCategory, options: readonly string[]): BuiltinGameDefinition {
+  return Object.freeze({
+    code,
+    nameKey: `games.${code}.name`,
+    options: Object.freeze([...options]),
+    derivation: DERIVATION,
+    summaryKey: `games.${code}.rules`,
+    provider: 'builtin' as const,
+    entry: 'route' as const,
+    category,
+    iconKey: code,
+    badgeKey: null,
+  });
+}
+export const BUILTIN_GAMES: Readonly<Record<GameCode, BuiltinGameDefinition>> = Object.freeze({
+  parity: defineBuiltin('parity', 'classic', ['even', 'odd']),
+  'high-low': defineBuiltin('high-low', 'classic', ['low', 'high']),
+  'lucky-number': defineBuiltin('lucky-number', 'classic', Array.from({ length: 10 }, (_, i) => String(i))),
+  'hash-color': defineBuiltin('hash-color', 'hash', ['red', 'blue', 'green', 'yellow']),
+  'lucky-wheel': defineBuiltin('lucky-wheel', 'hash', Array.from({ length: 8 }, (_, i) => `s${i}`)),
+  'hash-flip': defineBuiltin('hash-flip', 'hash', ['heads', 'tails']),
+  'hash-racing': defineBuiltin('hash-racing', 'hash', [...RACING_TRACKS]),
+});
+/** 内置游戏注册顺序（与 GAME_CODES 一致） */
+export const BUILTIN_GAME_LIST: readonly BuiltinGameDefinition[] = Object.freeze(GAME_CODES.map((code) => BUILTIN_GAMES[code]));
+export function builtinGameDefinition(code: GameCode): BuiltinGameDefinition | undefined {
+  return (GAME_CODES as readonly string[]).includes(code) ? BUILTIN_GAMES[code] : undefined;
+}
 export function ruleDefinition(code: GameCode) {
-  const options: Record<GameCode, string[]> = {
-    parity: ['even', 'odd'], 'high-low': ['low', 'high'],
-    'lucky-number': Array.from({ length: 10 }, (_, i) => String(i)),
-    'hash-color': ['red', 'blue', 'green', 'yellow'],
-    'lucky-wheel': Array.from({ length: 8 }, (_, i) => `s${i}`),
-    'hash-flip': ['heads', 'tails'],
-    'hash-racing': [...RACING_TRACKS],
-  };
-  if (!GAME_CODES.includes(code)) throw new RangeError('Invalid game');
-  return { derivation: DERIVATION, options: options[code], summaryKey: `games.${code}.rules` };
+  const def = builtinGameDefinition(code);
+  if (!def) throw new RangeError('Invalid game');
+  return { derivation: def.derivation, options: [...def.options], summaryKey: def.summaryKey };
 }
 /** Seed is a 64-character lowercase hex STRING, used as UTF-8 (not decoded bytes). */
 export function commitment(serverSeed: string): string {

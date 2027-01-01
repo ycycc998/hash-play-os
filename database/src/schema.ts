@@ -214,6 +214,49 @@ export const gameFactoryDrafts = pgTable(
   ],
 );
 
+/** V1.0 M4-B21：第三方游戏应用（secret 只存 sha256 哈希；默认关闭且需审批；仅免费娱乐） */
+export const thirdPartyApps = pgTable('third_party_apps', {
+  code: text('code').primaryKey(),
+  name: text('name').notNull(),
+  nameKey: text('name_key').notNull(),
+  originUrl: text('origin_url').notNull(),
+  secretHash: text('secret_hash').notNull(),
+  iconKey: text('icon_key').notNull().default('third_party'),
+  sortOrder: integer('sort_order').notNull().default(100),
+  enabled: boolean('enabled').notNull().default(false),
+  dailyHpCap: integer('daily_hp_cap').notNull().default(0),
+  allowedScopes: text('allowed_scopes').array().notNull().default(sql`'{}'::text[]`),
+  createdBy: uuid('created_by').references(() => admins.id),
+  approvedBy: uuid('approved_by').references(() => admins.id),
+  approvedAt: timestamp('approved_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
+});
+/** 一次性启动票据：只存 sha256(ticket) 哈希（nonce 列），不存明文 ticket */
+export const thirdPartyTickets = pgTable('third_party_tickets', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  appCode: text('app_code').notNull().references(() => thirdPartyApps.code),
+  userId: uuid('user_id').notNull().references(() => users.id),
+  nonce: text('nonce').notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  usedAt: timestamp('used_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+});
+/** 第三方完成局回调记录：只追加（触发器禁止 UPDATE/DELETE）；(app_code, idempotency_key) 幂等 */
+export const thirdPartyRounds = pgTable('third_party_rounds', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  appCode: text('app_code').notNull().references(() => thirdPartyApps.code),
+  userId: uuid('user_id').notNull().references(() => users.id),
+  ticketId: uuid('ticket_id').notNull().references(() => thirdPartyTickets.id),
+  gameRoundExternalId: text('game_round_external_id').notNull(),
+  idempotencyKey: text('idempotency_key').notNull(),
+  nonce: text('nonce').notNull(),
+  status: text('status').notNull(),
+  grantedHp: integer('granted_hp').notNull().default(0),
+  grantedXp: integer('granted_xp').notNull().default(0),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+});
+
 export const gameCommitments = pgTable('game_commitments', {
   userId: uuid('user_id').primaryKey().references(() => users.id), serverSeed: text('server_seed').notNull(),
   serverSeedHash: text('server_seed_hash').notNull(), createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
@@ -1063,7 +1106,7 @@ export const schema = {
   userCosmetics,
   rewardItems,
   rewardRedemptions,
-  gameModules, gameRuleVersions, gameFactoryDrafts, gameCommitments, userGameState, gameRounds,
+  gameModules, gameRuleVersions, gameFactoryDrafts, thirdPartyApps, thirdPartyTickets, thirdPartyRounds, gameCommitments, userGameState, gameRounds,
   pointAccounts, pointLedger, taskDefinitions, userTaskProgress,
   users,
   inviteBindings,
@@ -1121,6 +1164,9 @@ export type ChestPoolRow = typeof chestPools.$inferSelect;
 export type ChestCommitmentRow = typeof chestCommitments.$inferSelect;
 export type UserChestOpeningRow = typeof userChestOpenings.$inferSelect;
 export type GameFactoryDraftRow = typeof gameFactoryDrafts.$inferSelect;
+export type ThirdPartyAppRow = typeof thirdPartyApps.$inferSelect;
+export type ThirdPartyTicketRow = typeof thirdPartyTickets.$inferSelect;
+export type ThirdPartyRoundRow = typeof thirdPartyRounds.$inferSelect;
 export type SeasonRow = typeof seasons.$inferSelect;
 export type NewSeasonRow = typeof seasons.$inferInsert;
 export type SeasonTaskRow = typeof seasonTasks.$inferSelect;

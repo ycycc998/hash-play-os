@@ -80,6 +80,8 @@ export const ERROR_CODES = {
   TICKET_CLOSED: 'TICKET_CLOSED',
   RISK_RULE_NOT_FOUND: 'RISK_RULE_NOT_FOUND',
   RISK_ALERT_NOT_FOUND: 'RISK_ALERT_NOT_FOUND',
+  THIRD_PARTY_NOT_ALLOWED: 'THIRD_PARTY_NOT_ALLOWED',
+  THIRD_PARTY_SIGNATURE_INVALID: 'THIRD_PARTY_SIGNATURE_INVALID',
   DSH_UNAUTHORIZED: 'DSH_UNAUTHORIZED',
   DSH_DISABLED: 'DSH_DISABLED',
   FACTORY_CONFIG_INVALID: 'FACTORY_CONFIG_INVALID',
@@ -269,6 +271,14 @@ export const API_PATHS = {
   adminAnalyticsChannels: '/api/admin/analytics/channels',
   adminAnalyticsOverview: '/api/admin/analytics/overview',
   adminAuditLogs: '/api/admin/audit-logs',
+  // M4-B21 第三方游戏接入（v10.third_party，默认关闭且需审批）
+  thirdPartyTicket: '/api/third-party/apps/:code/ticket',
+  thirdPartyLaunch: '/api/third-party/apps/:code/launch',
+  thirdPartyCallback: '/api/third-party/apps/:code/callback',
+  adminThirdPartyApps: '/api/admin/third-party-apps',
+  adminThirdPartyApp: '/api/admin/third-party-apps/:code',
+  adminThirdPartyAppApprove: '/api/admin/third-party-apps/:code/approve',
+  adminThirdPartyAppRotateSecret: '/api/admin/third-party-apps/:code/rotate-secret',
 } as const;
 
 // ---------- 用户 ----------
@@ -953,8 +963,21 @@ export function normalizeChannel(input: unknown): InviteChannel {
 // ---------- M2 免费娱乐挑战 ----------
 export type GameCode = 'parity' | 'high-low' | 'lucky-number' | 'hash-color' | 'lucky-wheel' | 'hash-flip' | 'hash-racing';
 export interface GameRules { derivation: string; options: string[]; summaryKey: string }
+/** 大厅游戏提供方（M4-B21 插件接口）：内置玩法 or 第三方接入应用 */
+export type GameProvider = 'builtin' | 'third_party';
+/** 打开方式：route = 前端路由 /games/:code；ticket = 用一次性票据在 iframe 沙盒打开 */
+export type GameEntry = 'route' | 'ticket';
+export type GameCategory = 'classic' | 'hash' | 'third_party';
 export interface GameModule {
-  code: GameCode; name: string; nameKey: string; enabled: boolean; rulesVersion: number; sortOrder: number; rules: GameRules;
+  code: GameCode | string; name: string; nameKey: string; enabled: boolean; rulesVersion: number; sortOrder: number; rules: GameRules;
+  /** M4-B21 追加字段（向后兼容，旧字段语义不变） */
+  provider: GameProvider;
+  entry: GameEntry;
+  category: GameCategory;
+  /** i18n 角标 key（第三方为 games.badge.thirdParty；内置为 null） */
+  badgeKey: string | null;
+  /** 前端图标键：内置 = 游戏 code；第三方 = 运营配置的 iconKey */
+  iconKey: string;
 }
 export interface GamesResponse { items: GameModule[] }
 export interface PlayGameRequest {
@@ -974,7 +997,7 @@ export interface PlayGameResponse { round: GameRound; nextCommitment: { serverSe
 export interface GameVerificationResponse {
   round: GameRound; rules: GameRules; computedRoll: number; hashMatches: boolean; rollMatches: boolean; resultMatches: boolean; valid: boolean;
 }
-export interface AdminGameModule extends GameModule { rounds: number; hits: number }
+export interface AdminGameModule extends GameModule { code: GameCode; rounds: number; hits: number }
 export interface UpdateGameModuleRequest { enabled: boolean }
 /** 仅可追加已实现算法的同义规则快照；不激活，不接受可执行逻辑或自定义概率。 */
 export interface CreateGameRuleVersionRequest { version: number; rules: GameRules }
@@ -2175,6 +2198,140 @@ export interface UpdateNotificationPrefsRequest {
   taskEnabled?: boolean;
   socialEnabled?: boolean;
   seasonEnabled?: boolean;
+}
+
+// ---------- M4-B21 第三方游戏接入（third_party_apps / 一次性票据 / HMAC 回调；仅免费娱乐） ----------
+/** 功能开关 key：默认关闭且 requires_approval=true（需 super_admin 审批 + 供应商安全/合规审核） */
+export const THIRD_PARTY_FLAG = 'v10.third_party' as const;
+/** 票据有效期（秒）：遵循 M4_SPEC 6.14 的 5 分钟，需覆盖一局短娱乐时长；过期票据回调一律 401 */
+export const THIRD_PARTY_TICKET_TTL_SECONDS = 300;
+/** 回调时间戳允许偏差（秒）：|now - timestamp| > 300 拒绝（401） */
+export const THIRD_PARTY_CALLBACK_TOLERANCE_SECONDS = 300;
+/** 每完成一局固定发放的 HP/XP（受单应用单用户日 HP 上限 daily_hp_cap 约束；无任何扣分/资金字段） */
+export const THIRD_PARTY_ROUND_REWARD = { hp: 1, xp: 2 } as const;
+/** 账本 reason（第三方完成一局娱乐局） */
+export const THIRD_PARTY_LEDGER_REASON = 'third_party_complete' as const;
+/** 回调仅允许的事件（strict literal；任何其他事件 400） */
+export const THIRD_PARTY_EVENTS = ['session_completed'] as const;
+export type ThirdPartyEvent = (typeof THIRD_PARTY_EVENTS)[number];
+/** 应用允许声明的 scope 白名单（严禁资金/扣分类 scope） */
+export const THIRD_PARTY_ALLOWED_SCOPES = ['session_completed'] as const;
+export type ThirdPartyScope = (typeof THIRD_PARTY_ALLOWED_SCOPES)[number];
+/** 第三方应用默认日 HP 上限（0 = 不发任何 HP/XP，最保守默认值） */
+export const THIRD_PARTY_DEFAULT_DAILY_HP_CAP = 0;
+/** 第三方应用日 HP 上限硬上限（每用户每天最多可获得的 HP） */
+export const THIRD_PARTY_MAX_DAILY_HP_CAP = 20;
+/** 回调 HMAC 头（app 服务端 → 平台；secret 仅经 HTTPS 传输，平台只存 sha256 哈希） */
+export const THIRD_PARTY_CALLBACK_HEADERS = {
+  secret: 'x-third-party-secret',
+  timestamp: 'x-third-party-timestamp',
+  nonce: 'x-third-party-nonce',
+  signature: 'x-third-party-signature',
+} as const;
+export interface ThirdPartyCallbackFields {
+  event: ThirdPartyEvent;
+  ticket: string;
+  gameRoundExternalId: string;
+  idempotencyKey: string;
+}
+/**
+ * 回调签名规范串：`${timestamp}.${nonce}.${event}.${ticket}.${gameRoundExternalId}.${idempotencyKey}`；
+ * signature = HMAC_SHA256(key = secret, message = 规范串) 小写 hex（64 位）。详见 docs/THIRD_PARTY_GAME_INTEGRATION.md。
+ */
+export function thirdPartySignaturePayload(timestamp: string, nonce: string, body: ThirdPartyCallbackFields): string {
+  return [timestamp, nonce, body.event, body.ticket, body.gameRoundExternalId, body.idempotencyKey].join('.');
+}
+/** 规范化第三方 origin：仅接受 https://host[:port]（无路径/查询/片段/凭据，拒绝 IP、localhost、*.local）；非法返回 null */
+export function normalizeThirdPartyOrigin(input: unknown): string | null {
+  if (typeof input !== 'string') return null;
+  const raw = input.trim();
+  if (!raw || raw.length > 200) return null;
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:') return null;
+  if (url.username || url.password || url.search || url.hash) return null;
+  if (url.pathname !== '/' && url.pathname !== '') return null;
+  const host = url.hostname.toLowerCase();
+  if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(host)) return null;
+  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')) return null;
+  if (/^\d+(\.\d+){3}$/.test(host)) return null;
+  return url.origin;
+}
+
+/** POST /api/third-party/apps/:code/ticket → 一次性短时票据（仅 opaque ticket，无任何会话/身份信息） */
+export interface ThirdPartyTicketResponse {
+  appCode: string;
+  ticket: string;
+  expiresAt: string;
+}
+/** GET /api/third-party/apps/:code/launch → 前端 iframe 打开所需信息（origin + 一次性票据） */
+export interface ThirdPartyLaunchResponse {
+  appCode: string;
+  name: string;
+  nameKey: string;
+  originUrl: string;
+  ticket: string;
+  expiresAt: string;
+}
+/** POST /api/third-party/apps/:code/callback（HMAC 签名；仅允许 session_completed） */
+export interface ThirdPartyCallbackRequest extends ThirdPartyCallbackFields {}
+export interface ThirdPartyCallbackResponse {
+  accepted: true;
+  event: ThirdPartyEvent;
+  duplicate: boolean;
+  status: 'granted' | 'capped';
+  grantedHp: number;
+  grantedXp: number;
+  dailyHpCap: number;
+  hpGrantedToday: number;
+}
+/** 管理端视图：绝不包含 secret / secret_hash */
+export interface ThirdPartyApp {
+  code: string;
+  name: string;
+  nameKey: string;
+  originUrl: string;
+  iconKey: string;
+  sortOrder: number;
+  enabled: boolean;
+  dailyHpCap: number;
+  allowedScopes: ThirdPartyScope[];
+  approvedBy: string | null;
+  approvedAt: string | null;
+  createdBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface AdminThirdPartyAppsResponse { items: ThirdPartyApp[] }
+export interface CreateThirdPartyAppRequest {
+  code: string;
+  name: string;
+  nameKey?: string;
+  originUrl: string;
+  iconKey?: string;
+  sortOrder?: number;
+  dailyHpCap?: number;
+  allowedScopes?: ThirdPartyScope[];
+}
+export interface UpdateThirdPartyAppRequest {
+  name?: string;
+  originUrl?: string;
+  iconKey?: string;
+  sortOrder?: number;
+  enabled?: boolean;
+  dailyHpCap?: number;
+  allowedScopes?: ThirdPartyScope[];
+}
+export interface UpdateThirdPartyAppResponse { app: ThirdPartyApp }
+export interface ApproveThirdPartyAppResponse { app: ThirdPartyApp }
+/** 仅 POST 创建与 rotate-secret 返回一次明文 secret；不落库、不入日志、不再可通过任何 GET 读取 */
+export interface ThirdPartyAppSecretResponse {
+  app: ThirdPartyApp;
+  secret: string;
 }
 
 // 增长归因：startapp payload 解析（`<邀请码>` / `<邀请码>--<渠道>`），见 docs/GROWTH_V05_SPEC.md G01。
