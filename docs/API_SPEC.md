@@ -1001,6 +1001,9 @@ interface EquippedCosmetics { avatar: string | null; frame: string | null; badge
 | `POST /api/chests/:code/open` | 120 次/分钟 | 已认证用户，否则 IP |
 | `POST /api/duels` | 60 次/分钟 | 已认证用户，否则 IP |
 | `POST /api/teams` | 30 次/分钟 | 已认证用户，否则 IP |
+| `POST /api/ads/events` | 60 次/分钟 | 已认证用户，否则 IP |
+
+按用户限流的路由（本表及后续章节中「按已认证用户」的全部路由）在鉴权与开关门禁之后计数；这些请求同时计入全局 300 次/分钟/IP，未登录或 token 无效的请求也受此限制。
 
 全局 300 次/分钟/IP 保持；`/api/status`、`/api/health` 继续豁免；`/api/dsh/status` 豁免全局并自带 60 次/分钟。超限返回 `429 RATE_LIMITED` + `Retry-After`（Fastify 限流响应）。
 
@@ -1356,7 +1359,7 @@ RBAC：全部管理员（含 viewer）可读；写操作仅 `super_admin`/`opera
 | `GET /api/ads/placements` | 用户 | `{ items: [{ code, slotType, dailyCap, remainingToday, languages, disclaimer }] }`，只含已启用广告位；`languages: []` 表示不限 |
 | `POST /api/ads/events` | 用户，60/min | `{ placementCode, eventType: impression\|complete\|skip }` → `{ accepted, reason }` |
 | `GET /api/admin/ads/placements`、`GET .../placements/:code` | 全部管理员 | `{ items }` / `{ placement }`：`code, slotType, provider, dailyCap, enabled, config, updatedAt, updatedBy`（后台用户名，未改过为 `null`） |
-| `PATCH /api/admin/ads/placements/:code` | `super_admin` | `enabled` / `dailyCap`(0–100) / `provider`(`none`\|`house`) / `config`（整体替换：`languages`(`zh`\|`en`)、`disclaimer` ≤200 字纯文本，拒绝标签与链接） |
+| `PATCH /api/admin/ads/placements/:code` | `super_admin` | `enabled` / `dailyCap`(0–100) / `provider`(`none`\|`house`) / `config`（整体替换：`languages`(`zh`\|`en`)、`disclaimer` ≤200 字纯文本）。声明规则（前后端共用 `isPlainTextAdDisclaimer`）：拒绝 `<`/`>`、任何协议（`javascript:`、`data:`、`tg:` 等）、`//`、裸域名（含 `t.me/`、邮箱）、IPv4、Markdown 链接，违反返回 400；`@用户名` 与营销/赌博用语不过滤。误伤边界：英文冒号紧跟非空格字符（`Note:x`）、`.` 紧跟两个以上字母（`end.No`、`Node.js`）会被拒，冒号后加空格或用中文标点即可 |
 | `POST /api/admin/ads/kill-switch` | `super_admin` | 空请求体（或 `{}`），一键关停全部 → `{ disabled: code[] }`；受 `v10.ads` 门禁 |
 | `GET /api/admin/ads/stats?days=7` | 全部管理员 | `days` 1–90（UTC+7 自然日，含今日）→ `{ days, items: [{ code, impressions, completes, skips, uniqueUsers }] }` |
 
