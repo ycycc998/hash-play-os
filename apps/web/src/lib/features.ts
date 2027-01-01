@@ -27,6 +27,8 @@ export const FEATURE_KEYS = [
   'v10.hash_stages',
   'v10.explore_chest',
   'v10.support',
+  // M4-B21 第三方游戏大厅入口（默认关闭且需审批）
+  'v10.third_party',
   // V1.1 / M5 用户态入口（默认关闭）：免费赛季、7 日连签、真实榜单、今日精选、收藏、通知偏好
   'v11.seasons',
   'v11.streak',

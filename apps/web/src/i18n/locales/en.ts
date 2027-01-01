@@ -71,7 +71,13 @@ const en = {
     "thirdParty": "Third-party"
   },
   "thirdParty": {
-    "rules": "Provided by an approved third-party mini-game for free entertainment only. Completion triggers only fixed, capped HP/XP with no funds or deductions."
+    "rules": "Provided by an approved third-party mini-game for free entertainment only. Completion triggers only fixed, capped HP/XP with no funds or deductions.",
+    "open": "Open game",
+    "opening": "Opening…",
+    "close": "Close game",
+    "frameHint": "This third-party page runs in a restricted sandbox. If it stays blank, close it and open it again.",
+    "slow": "The page is slow or failed to load. Close it and try again.",
+    "closed": "Game closed. Rewards follow the server record and may take a moment to appear."
   },
   "version": "Rules version",
   "commitment": "Round commitment hash",
@@ -1051,7 +1057,7 @@ const en = {
     RISK_RULE_NOT_FOUND: 'Risk rule not found.',
     RISK_ALERT_NOT_FOUND: 'Risk alert not found.',
     THIRD_PARTY_NOT_ALLOWED: 'This third-party game is unavailable or not approved.',
-    THIRD_PARTY_SIGNATURE_INVALID: 'Invalid third-party callback signature or ticket.',
+    THIRD_PARTY_SIGNATURE_INVALID: 'This game pass is invalid or expired. Please open the game again.',
     DSH_UNAUTHORIZED: 'DSH read-only credential is missing or invalid.',
     DSH_DISABLED: 'DSH read-only monitoring is disabled.',
     FACTORY_CONFIG_INVALID: 'Invalid game factory configuration. Check the template parameters.',

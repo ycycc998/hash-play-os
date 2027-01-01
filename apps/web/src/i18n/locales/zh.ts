@@ -71,7 +71,13 @@ const zh = {
     "thirdParty": "第三方"
   },
   "thirdParty": {
-    "rules": "由已批准的第三方小游戏提供，仅限免费娱乐；完成后仅触发固定限额 HP/XP，无任何资金或扣分操作。"
+    "rules": "由已批准的第三方小游戏提供，仅限免费娱乐；完成后仅触发固定限额 HP/XP，无任何资金或扣分操作。",
+    "open": "打开游戏",
+    "opening": "正在打开…",
+    "close": "关闭游戏",
+    "frameHint": "第三方页面在受限沙盒中运行。如果长时间空白或无法显示，请关闭后重新打开。",
+    "slow": "页面加载较慢或加载失败，可关闭后重试。",
+    "closed": "游戏已关闭。奖励以服务端记录为准，可能稍有延迟。"
   },
   "version": "规则版本",
   "commitment": "本轮承诺哈希",
@@ -1051,7 +1057,7 @@ const zh = {
     RISK_RULE_NOT_FOUND: '未找到该风控规则',
     RISK_ALERT_NOT_FOUND: '未找到该风控告警',
     THIRD_PARTY_NOT_ALLOWED: '该第三方游戏暂不可用或未获批准',
-    THIRD_PARTY_SIGNATURE_INVALID: '第三方回调签名或票据无效',
+    THIRD_PARTY_SIGNATURE_INVALID: '本次游戏凭证无效或已过期，请重新打开游戏',
     DSH_UNAUTHORIZED: 'DSH 只读凭据无效或缺失',
     DSH_DISABLED: 'DSH 只读监控未开启',
     FACTORY_CONFIG_INVALID: '游戏工厂配置无效，请检查模板参数',

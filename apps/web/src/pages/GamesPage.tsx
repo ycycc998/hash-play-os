@@ -11,7 +11,7 @@ import {
   Swords,
   Users,
 } from 'lucide-react';
-import { API_PATHS, type GamesResponse, type GameRound, type GameCommitmentResponse, type PlayGameRequest, type PlayGameResponse, type GameVerificationResponse, type RacingTraceResponse, type Paginated } from '@hash-play/shared-types';
+import { API_PATHS, type GamesResponse, type GameRound, type GameCommitmentResponse, type PlayGameRequest, type PlayGameResponse, type GameVerificationResponse, type RacingTraceResponse, type Paginated, type GameModule, type ThirdPartyLaunchResponse, THIRD_PARTY_FLAG } from '@hash-play/shared-types';
 import { NotFoundPage } from '@web/pages/NotFoundPage';
 import { useAuth } from '@web/contexts/AuthContext';
 import { useFeatureFlags } from '@web/contexts/FeatureFlagsContext';
@@ -19,11 +19,15 @@ import { Badge } from '@web/components/ui/badge';
 import { Button } from '@web/components/ui/button';
 import { CopyButton } from '@web/components/CopyButton';
 import { FeaturedTodayCard } from '@web/components/FeaturedTodayCard';
+import { ThirdPartyGameCard } from '@web/components/ThirdPartyGameCard';
+import { ThirdPartyFrame, type ThirdPartySession } from '@web/components/ThirdPartyFrame';
 import { isApiError } from '@web/lib/api';
 import { errorMessageKey } from '@web/lib/errors';
 import { gameMeta } from '@web/lib/gameMeta';
 import { isGameFlagOn, isGamePlayable } from '@web/lib/features';
 import { buildChannelInviteLink, trackClientEvent } from '@web/lib/growth';
+import { notifyPointsChanged } from '@web/lib/points';
+import { buildThirdPartyFrameUrl, isThirdPartyGame, thirdPartyTitle } from '@web/lib/thirdParty';
 import { buildTelegramShareUrl } from '@web/lib/share';
 import { openTelegramShare } from '@web/lib/telegram';
 import { cn } from '@web/lib/utils';
@@ -79,18 +83,61 @@ export function GamesPage() {
   const load = React.useCallback(() => { setError(undefined); void request<GamesResponse>(API_PATHS.games).then(setData).catch(setError); }, [request]);
   React.useEffect(load, [load]);
   const entries = V10_ENTRIES.filter((entry) => flags.enabled(entry.flag));
+  // 第三方入口只受 v10.third_party 控制：flag 未开启时不渲染卡片，也就不会发出任何 launch 请求。
+  const thirdPartyOn = flags.enabled(THIRD_PARTY_FLAG);
+  const [launching, setLaunching] = React.useState<string>();
+  const [launchError, setLaunchError] = React.useState<unknown>();
+  const [session, setSession] = React.useState<ThirdPartySession>();
+  const [closed, setClosed] = React.useState(false);
+  const launchLock = React.useRef(false);
+  const mounted = React.useRef(true);
+  React.useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  async function launch(game: GameModule) {
+    if (launchLock.current || !thirdPartyOn) return;
+    launchLock.current = true;
+    setLaunching(String(game.code));
+    setLaunchError(undefined);
+    setClosed(false);
+    try {
+      const res = await request<ThirdPartyLaunchResponse>(API_PATHS.thirdPartyLaunch.replace(':code', encodeURIComponent(game.code)));
+      if (!mounted.current) return;
+      const src = buildThirdPartyFrameUrl(res.originUrl, res.ticket);
+      if (!src) { setLaunchError({ code: 'THIRD_PARTY_NOT_ALLOWED' }); return; }
+      setSession({ src, title: thirdPartyTitle(game, t) });
+    } catch (e) {
+      if (!mounted.current) return;
+      setLaunchError(e);
+      // 服务端已下架/关闭：重取开关与列表，让失效卡片消失（错误提示保留在页面级）。
+      if (isApiError(e) && e.code === 'FEATURE_DISABLED') flags.reload();
+      if (isApiError(e) && (e.code === 'FEATURE_DISABLED' || e.code === 'THIRD_PARTY_NOT_ALLOWED')) load();
+    } finally {
+      launchLock.current = false;
+      if (mounted.current) setLaunching(undefined);
+    }
+  }
+  function closeSession() {
+    setSession(undefined);
+    setClosed(true);
+    // 完成结果由第三方服务端回调上报；前端只广播「积分可能已变化」，让各处重新读取真实值。
+    notifyPointsChanged();
+  }
   return <GameFrame>{flags.failed ? <section className={`${panel} text-sm`} role="status">
     <p>{t('games.flagsError')}
     </p>
     <Button variant="outline" size="sm" onClick={flags.reload}>{t('games.flagsRetry')}
     </Button>
-  </section> : null}{/* V1.1 M5-F04：今日精选卡片（游戏列表上方；flag 关 / gameCode=null 时整卡不渲染） */}<FeaturedTodayCard testId="featured-card" />{error ? <>
+  </section> : null}{launchError ? <p role="alert" data-testid="third-party-error" className="rounded-[16px] bg-destructive/10 px-3.5 py-2.5 text-[13px] font-medium text-destructive">{t(errorMessageKey(launchError))}
+    </p> : null}{closed ? <p role="status" data-testid="third-party-closed" className={`${panel} text-[13px] leading-relaxed text-muted-foreground`}>{t('games.thirdParty.closed')} <Link className="font-semibold text-primary" to="/tasks">{t('points.go')}</Link>
+    </p> : null}{session && thirdPartyOn ? <ThirdPartyFrame session={session} onClose={closeSession} /> : null}{/* V1.1 M5-F04：今日精选卡片（游戏列表上方；flag 关 / gameCode=null 时整卡不渲染） */}<FeaturedTodayCard testId="featured-card" />{error ? <>
     <p role="alert" className="rounded-[16px] bg-destructive/10 px-3.5 py-2.5 text-[13px] font-medium text-destructive">{t(errorMessageKey(error))}
     </p>
     <Button onClick={load}>{t('common.retry')}
     </Button>
   </> : !data ? <p className="text-[13px] text-muted-foreground">{t('common.loading')}
-  </p> : [...data.items].sort((a, b) => a.sortOrder - b.sortOrder).filter(game => isGameFlagOn(game.code, flags.flags)).map((game, index) => {
+  </p> : [...data.items].sort((a, b) => a.sortOrder - b.sortOrder).filter(game => isThirdPartyGame(game) ? thirdPartyOn : isGameFlagOn(game.code, flags.flags)).map((game, index) => {
+    if (isThirdPartyGame(game)) {
+      return <ThirdPartyGameCard key={`third:${game.code}`} game={game} index={index} busy={launching === game.code} disabled={launching !== undefined} onOpen={() => void launch(game)} />;
+    }
     // 新游戏必须同时满足 feature flag 与模块 enabled；任一关闭都不可进入。
     const playable = isGamePlayable(game, flags.flags);
     const meta = gameMeta(game.code);
