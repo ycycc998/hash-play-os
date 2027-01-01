@@ -25,6 +25,7 @@
 - 定向 `tests/v10-third-party.test.ts` + `tests/features-api.test.ts` + `tests/games-api.test.ts` + `tests/games-engine.test.ts` → 4 文件 **56 passed**；全量 `pnpm_config_verify_deps_before_run=false pnpm test` → **89 文件 858 passed / 0 failed / 0 skipped**；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0。
 - 覆盖复核补测（2027-01-01）：`tests/v10-third-party.test.ts` 由 13 项增至 18 项（super_admin 写审计、跨用户归属、篡改请求体/未来时间戳、并发日限、总开关关闭后下架与拒绝）；全量 **89 文件 863 passed / 0 failed / 0 skipped**，typecheck 退出 0。
 - 开启前修复（2027-01-01）：① 修改应用 `originUrl` 即清除批准（`approved_by/approved_at`）并停用，写审计 `admin.third_party.approval_revoked`，须重新审批才能启用（同一请求改域名并启用返回 403）；② `ticket` / `launch` 限流改在登录校验之后执行，各自按用户 30/min（此前 `ticket` 实际按 IP 计数，`launch` 仅受全局限流）。`tests/v10-third-party.test.ts` 增至 20 项；全量 **89 文件 865 passed / 0 failed / 0 skipped**，typecheck 退出 0。
+- 补充（2027-01-02）：修改 `originUrl` 时同时自动轮换密钥（旧密钥立即失效，`PATCH` 响应一次性返回 `secret`，审计 `secret_rotated` 不含明文）。
 
 ## [1.1.0] — 2027-01-01 · M5 / V1.1 版本号收尾（V1.1 已上内测站）
 

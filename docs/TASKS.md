@@ -411,6 +411,8 @@ M4-B21 验证实跑（2027-01-01）：定向 `tests/v10-third-party.test.ts`（*
 
 开启前修复（2027-01-01）：① 修改应用 `originUrl` 即清除批准（`approved_by/approved_at`）并停用，写审计 `admin.third_party.approval_revoked`，须重新审批才能启用（同一请求改域名并启用返回 403）；② `ticket` / `launch` 限流改在登录校验之后执行，各自按用户 30/min（此前 `ticket` 实际按 IP 计数，`launch` 仅受全局限流）。`tests/v10-third-party.test.ts` 增至 20 项；全量 **89 文件 865 passed / 0 failed / 0 skipped**，typecheck 退出 0。
 
+补充（2027-01-02）：修改 `originUrl` 时同时自动轮换密钥（旧密钥立即失效，`PATCH` 响应一次性返回 `secret`，审计 `secret_rotated` 不含明文）。
+
 ## M4 / V1.0 剩余任务（未开始，迁自 docs/M4_TASKS.md）
 
 > 规格见 `docs/M4_SPEC.md` 第 6 节；任务拆分与依赖见 `docs/M4_TASKS.md`。商业化/第三方/正式发布项需创始人书面批准 + 法务/平台政策审核，默认关闭。

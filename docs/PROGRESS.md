@@ -19,6 +19,7 @@
 - 验证：定向 `tests/v10-third-party.test.ts` **13 passed**；`tests/v10-third-party.test.ts` + `tests/features-api.test.ts` + `tests/games-api.test.ts` + `tests/games-engine.test.ts` → 4 文件 **56 passed**；全量 `pnpm_config_verify_deps_before_run=false pnpm test` → **89 文件 858 passed / 0 failed / 0 skipped**（测试耗时 110.13s，总耗时 159.36s）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0。
 - 覆盖复核补测（2027-01-01）：`tests/v10-third-party.test.ts` 由 13 项增至 18 项（super_admin 写审计、跨用户归属、篡改请求体/未来时间戳、并发日限、总开关关闭后下架与拒绝）；全量 **89 文件 863 passed / 0 failed / 0 skipped**，typecheck 退出 0。
 - 开启前修复（2027-01-01）：① 修改应用 `originUrl` 即清除批准（`approved_by/approved_at`）并停用，写审计 `admin.third_party.approval_revoked`，须重新审批才能启用（同一请求改域名并启用返回 403）；② `ticket` / `launch` 限流改在登录校验之后执行，各自按用户 30/min（此前 `ticket` 实际按 IP 计数，`launch` 仅受全局限流）。`tests/v10-third-party.test.ts` 增至 20 项；全量 **89 文件 865 passed / 0 failed / 0 skipped**，typecheck 退出 0。
+- 补充（2027-01-02）：修改 `originUrl` 时同时自动轮换密钥（旧密钥立即失效，`PATCH` 响应一次性返回 `secret`，审计 `secret_rotated` 不含明文）。
 - 说明/口径：实际内置游戏为 **7 款**（`GAME_CODES` 7 项；任务说明「内置 8 款」与旧文档「8 款挑战」把每日解谜计入），测试按「7 款内置 + 1 个启用第三方 = 8 项」断言；跨用户保护按设计验证（票据绑定签发用户，回调夹带 `userId`/`transferTo` 等他人标识 400 拒收，奖励只入票据签发用户账本、他人账本零变化），回调无用户会话，用户端不存在按 ticket 读他人票据的接口。
 - 隔离（红线）：未触碰线上 4000 / `.env` / `.pglite` / `dist` / bot / 隧道 / 线上开关；未对 `.pglite` 跑迁移 0023；未开 `v10.third_party`（默认 false + requires_approval=true）；未部署、未 push。前端大厅第三方卡片/iframe 与后台占位页待 Agent 02 接入，**接入前不要开启 `v10.third_party`**。
 
