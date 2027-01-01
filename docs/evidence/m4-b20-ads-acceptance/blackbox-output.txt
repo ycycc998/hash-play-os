@@ -1,0 +1,152 @@
+--- 门禁 ---
+PASS 默认关闭 用户端 403 AD_PLACEMENT_DISABLED [403,"AD_PLACEMENT_DISABLED"]
+PASS 默认关闭 用户端 403 AD_PLACEMENT_DISABLED [403,"AD_PLACEMENT_DISABLED"]
+PASS 默认关闭 GET /api/admin/ads/placements FEATURE_DISABLED [403,"FEATURE_DISABLED"]
+PASS 默认关闭 GET /api/admin/ads/placements/home_banner FEATURE_DISABLED [403,"FEATURE_DISABLED"]
+PASS 默认关闭 GET /api/admin/ads/stats FEATURE_DISABLED [403,"FEATURE_DISABLED"]
+PASS 默认关闭 PATCH /api/admin/ads/placements/home_banner FEATURE_DISABLED [403,"FEATURE_DISABLED"]
+PASS 默认关闭 POST /api/admin/ads/kill-switch FEATURE_DISABLED [403,"FEATURE_DISABLED"]
+PASS 未批准启用被拒 [403,"FEATURE_APPROVAL_REQUIRED"]
+PASS 拒绝后仍 enabled=false 
+PASS 直接写库 enabled 但未批准 用户端 403 AD_PLACEMENT_DISABLED [403,"AD_PLACEMENT_DISABLED"]
+PASS 直接写库 enabled 但未批准 用户端 403 AD_PLACEMENT_DISABLED [403,"AD_PLACEMENT_DISABLED"]
+PASS 未批准 GET /api/admin/ads/placements FEATURE_APPROVAL_REQUIRED [403,"FEATURE_APPROVAL_REQUIRED"]
+PASS 未批准 GET /api/admin/ads/placements/home_banner FEATURE_APPROVAL_REQUIRED [403,"FEATURE_APPROVAL_REQUIRED"]
+PASS 未批准 GET /api/admin/ads/stats FEATURE_APPROVAL_REQUIRED [403,"FEATURE_APPROVAL_REQUIRED"]
+PASS 未批准 PATCH /api/admin/ads/placements/home_banner FEATURE_APPROVAL_REQUIRED [403,"FEATURE_APPROVAL_REQUIRED"]
+PASS 未批准 POST /api/admin/ads/kill-switch FEATURE_APPROVAL_REQUIRED [403,"FEATURE_APPROVAL_REQUIRED"]
+PASS operator 不能审批 [403,"ADMIN_FORBIDDEN"]
+INFO 开关关闭时 operator PATCH 的广告审计条数 0
+PASS 无 token 401 /api/ads/placements 
+PASS 无 token 401 /api/admin/ads/placements 
+PASS 无 token 上报 401 
+PASS 管理员 token 访问用户端 401 
+PASS 用户 token 访问管理端 401 
+PASS 审批 
+PASS 已批准未启用 用户端 403 AD_PLACEMENT_DISABLED [403,"AD_PLACEMENT_DISABLED"]
+PASS 已批准未启用 用户端 403 AD_PLACEMENT_DISABLED [403,"AD_PLACEMENT_DISABLED"]
+PASS 启用 
+--- 用户端下发与 strict schema ---
+PASS 开启但无启用广告位 → [] {"items":[]}
+PASS 仅返回启用位且无管理字段 [{"code":"home_banner","slotType":"banner","dailyCap":5,"remainingToday":5,"languages":[],"disclaimer":"站内推广"}]
+PASS 上报拒绝 {} [400,"VALIDATION_ERROR"]
+PASS 上报拒绝 {"placementCode":"home_banner"} [400,"VALIDATION_ERROR"]
+PASS 上报拒绝 {"eventType":"impression"} [400,"VALIDATION_ERROR"]
+PASS 上报拒绝 {"placementCode":"home_banner","eventType":"click"} [400,"VALIDATION_ERROR"]
+PASS 上报拒绝 {"placementCode":"home_banner","eventType":"impression","userId":"c7f9 [400,"VALIDATION_ERROR"]
+PASS 上报拒绝 {"placementCode":"home_banner","eventType":"impression","createdAt":"2 [400,"VALIDATION_ERROR"]
+PASS 上报拒绝 {"placementCode":"home_banner","eventType":"impression","count":100} [400,"VALIDATION_ERROR"]
+PASS 上报拒绝 {"placementCode":["home_banner"],"eventType":"impression"} [400,"VALIDATION_ERROR"]
+PASS 上报拒绝 [] [400,"VALIDATION_ERROR"]
+PASS 上报拒绝 null [400,"VALIDATION_ERROR"]
+PASS 被拒请求零落库 
+PASS 停用/不存在广告位拒收 rewarded_slot 
+PASS 停用/不存在广告位拒收 no_such 
+--- 配对 ---
+PASS 无展示的 complete 拒收 {"accepted":false,"reason":"no_impression"}
+PASS 无展示的 skip 拒收 {"accepted":false,"reason":"no_impression"}
+PASS 零落库 
+PASS 他人的展示不能配对 {"accepted":false,"reason":"no_impression"}
+PASS 别的广告位的展示不能配对 {"accepted":false,"reason":"no_impression"}
+PASS 配对 complete 接受 
+PASS 已结束的展示不能再 skip {"accepted":false,"reason":"no_impression"}
+PASS 并发 complete 不超过展示数 
+--- 频次上限 / UTC+7 ---
+PASS 昨日 23:59:59 的展示今日不可配对 {"accepted":false,"reason":"no_impression"}
+PASS 昨日 23:59:59 不占今日额度 5
+PASS 今日 00:00:00 计入今日 4
+PASS 数据库会话时区改变不影响日界 
+PASS 50 并发：恰好 cap=5 接受、45 个 429 {"ok":5,"over":45}
+PASS 库内恰为 5 
+PASS 下调上限后 remaining=0 且 429 
+PASS dailyCap=0 即 429 
+PASS 超限零落库 
+PASS 封禁用户不能上报 [403,"USER_BANNED"]
+--- stats 对账 ---
+PASS stats days=1 与原始行独立对账 {"code":"home_banner","impressions":7,"completes":1,"skips":0,"uniqueUsers":3}
+PASS stats days=2 与原始行独立对账 {"code":"home_banner","impressions":13,"completes":1,"skips":0,"uniqueUsers":4}
+PASS stats days=7 与原始行独立对账 {"code":"home_banner","impressions":14,"completes":1,"skips":1,"uniqueUsers":4}
+PASS stats days=8 与原始行独立对账 {"code":"home_banner","impressions":14,"completes":1,"skips":2,"uniqueUsers":4}
+PASS stats days=30 与原始行独立对账 {"code":"home_banner","impressions":15,"completes":1,"skips":2,"uniqueUsers":4}
+PASS stats days=31 与原始行独立对账 {"code":"home_banner","impressions":15,"completes":1,"skips":3,"uniqueUsers":4}
+PASS stats days=90 与原始行独立对账 {"code":"home_banner","impressions":16,"completes":1,"skips":3,"uniqueUsers":4}
+PASS stats days=0 → 400 
+PASS stats days=91 → 400 
+PASS stats days=1.5 → 400 
+PASS stats days=x → 400 
+PASS stats 多余参数 400 
+--- RBAC / 审计 ---
+PASS operator GET /api/admin/ads/placements 200
+PASS operator GET /api/admin/ads/placements/home_banner 200
+PASS operator GET /api/admin/ads/stats 200
+PASS operator PATCH /api/admin/ads/placements/home_banner 403
+PASS operator POST /api/admin/ads/kill-switch 403
+PASS operator 非法体仍先 403 [403,"ADMIN_FORBIDDEN"]
+PASS viewer GET /api/admin/ads/placements 200
+PASS viewer GET /api/admin/ads/placements/home_banner 200
+PASS viewer GET /api/admin/ads/stats 200
+PASS viewer PATCH /api/admin/ads/placements/home_banner 403
+PASS viewer POST /api/admin/ads/kill-switch 403
+PASS viewer 非法体仍先 403 [403,"ADMIN_FORBIDDEN"]
+PASS 每次拒绝一条审计（2 角色 × 3 次） 6
+INFO 拒绝审计样例 {"id":"b6f536c6-ff69-49fc-9e19-fe0119d352de","actor_type":"admin","actor_id":"ac8b9de7-98e9-423d-ac3e-7ea6f4519a42","actor_label":"admin","action":"admin.ads.write_denied","target_type":"ad_placement","target_id":null,"meta":{"path":"/api/admin/ads/placements/home_banner","role":"operator","method":"PATCH"},"ip":"127.0.0.1","created_at":"2027-01-01 21:51:41.423+00"}
+PASS 被拒写入无副作用 
+PASS PATCH 审计含 before/after 
+INFO PATCH / write_denied 审计 ip [null,"127.0.0.1"]
+--- 参数校验 ---
+PASS PATCH 拒绝 {} 400
+PASS PATCH 拒绝 {"dailyCap":-1} 400
+PASS PATCH 拒绝 {"dailyCap":101} 400
+PASS PATCH 拒绝 {"dailyCap":"3"} 400
+PASS PATCH 拒绝 {"provider":"admob"} 400
+PASS PATCH 拒绝 {"code":"x"} 400
+PASS PATCH 拒绝 {"slotType":"banner"} 400
+PASS PATCH 拒绝 {"updatedBy":null} 400
+PASS PATCH 拒绝 {"enabled":"true"} 400
+PASS PATCH 拒绝 {"config":{"scriptUrl":"x"}} 400
+PASS PATCH 拒绝 {"config":{"languages":["km"]}} 400
+PASS PATCH 拒绝 {"config":{"disclaimer":""}} 400
+PASS PATCH 拒绝 {"config":{"disclaimer":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 400
+PASS PATCH 不存在 404 
+--- 声明字段：标签与链接 ---
+INFO disclaimer <b>x</b> → 400
+INFO disclaimer <img src=x onerror=1> → 400
+INFO disclaimer http://a.example → 400
+INFO disclaimer HTTPS://A.EXAMPLE → 400
+INFO disclaimer www.a.example → 400
+INFO disclaimer tg://resolve?domain=a → 400
+INFO disclaimer t.me/some_channel → 200
+INFO disclaimer bet365.com → 200
+INFO disclaimer //a.example/x.js → 200
+INFO disclaimer javascript:alert(1) → 200
+INFO disclaimer data:text/html,hi → 200
+INFO disclaimer [点此](a.example) → 200
+INFO disclaimer @some_bot → 200
+INFO disclaimer 充值返现 下注赢奖金 → 200
+--- kill-switch ---
+PASS kill-switch 带字段 400 
+PASS 无请求体 kill-switch 200 且列出全部启用位 {"disabled":["home_banner","interstitial_slot","rewarded_slot"]}
+INFO 关停并发：上报结果 {"accepted":0,"rejected":20,"addedAfterKillResponse":0}
+PASS 关停后用户端 [] 
+PASS 关停后上报 403 home_banner 
+PASS 关停后上报 403 interstitial_slot 
+PASS 关停后上报 403 rewarded_slot 
+PASS 库内无启用位 
+PASS kill-switch 审计 {"disabled":["home_banner","interstitial_slot","rewarded_slot"]}
+PASS 重复关停幂等 
+--- 关开关保留启用状态 ---
+PASS 重新关闭 用户端 403 AD_PLACEMENT_DISABLED [403,"AD_PLACEMENT_DISABLED"]
+PASS 重新关闭 用户端 403 AD_PLACEMENT_DISABLED [403,"AD_PLACEMENT_DISABLED"]
+PASS 重新关闭 GET /api/admin/ads/placements 403
+PASS 重新关闭 GET /api/admin/ads/placements/home_banner 403
+PASS 重新关闭 GET /api/admin/ads/stats 403
+PASS 重新关闭 PATCH /api/admin/ads/placements/home_banner 403
+PASS 重新关闭 POST /api/admin/ads/kill-switch 403
+PASS 启用状态保留 
+PASS 重开后恢复下发（D-85 口径） 
+--- 无积分副作用 ---
+PASS 账本无广告相关流水 []
+--- 限流（RATE_LIMIT_ENABLED=true，内存库）---
+PASS 同一用户第 61 次 429 
+INFO 同 IP 另一用户首次上报（200=按用户计，429=按 IP 计） [429,"RATE_LIMITED"]
+黑盒 PASS=120 FAIL=0

@@ -1,0 +1,88 @@
+/** 迁移验收：独立 PGLITE_DIR 先到 0025，再到 0026，重复执行；约束、触发器、Drizzle 一致性。 */
+import { readFileSync, rmSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { sql } from 'drizzle-orm';
+import { getTableConfig } from 'drizzle-orm/pg-core';
+import { adEvents, adPlacements, connectDb, migrateHandle, MIGRATIONS_DIR, queryRows } from '../../database/src/index';
+
+const DIR = resolve('artifacts/tmp-pglite-ads-accept');
+let fail = 0;
+const check = (name: string, ok: boolean, detail: unknown = '') => {
+  if (!ok) fail++;
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name} ${detail === '' ? '' : JSON.stringify(detail)}`);
+};
+rmSync(DIR, { recursive: true, force: true });
+
+let h = await connectDb({ pgliteDir: DIR });
+const q = <T = any>(text: string) => queryRows<T>(h.db, sql.raw(text));
+const rejects = async (text: string) => {
+  try { await q(text); return null; } catch (e: any) { return String(e.cause?.message ?? e.message); }
+};
+const a = await migrateHandle(h, { maxVersion: '0025' });
+check('升级前：应用到 0025', a.applied.at(-1)!.startsWith('0025'), { n: a.applied.length, last: a.applied.at(-1) });
+check('0025 时无广告表', (await q(`select 1 from information_schema.tables where table_name like 'ad\\_%'`)).length === 0);
+await q(`update feature_flags set enabled = true where key in ('v04.achievements','v05.crm')`);
+const flagsBefore = await q(`select * from feature_flags order by key`);
+await h.close();
+
+h = await connectDb({ pgliteDir: DIR });
+const b = await migrateHandle(h);
+check('0025→0026 仅应用 0026', JSON.stringify(b.applied) === '["0026_v10_ads.sql"]', b.applied);
+const flagsAfter = await q(`select * from feature_flags order by key`);
+check('原有开关行逐字段不变', JSON.stringify(flagsAfter.filter((f) => f.key !== 'v10.ads')) === JSON.stringify(flagsBefore), { before: flagsBefore.length, after: flagsAfter.length });
+const [flag] = flagsAfter.filter((f) => f.key === 'v10.ads');
+check('v10.ads enabled=false / requires_approval=true / 未审批', flag.enabled === false && flag.requires_approval === true && !flag.approved_at && !flag.approved_by);
+const again = await migrateHandle(h);
+check('migrate 重复执行为空', again.applied.length === 0);
+const snap = async () => JSON.stringify([await q(`select * from ad_placements order by code`), await q(`select * from feature_flags order by key`)]);
+await q(`update ad_placements set enabled = true, daily_cap = 7 where code = 'home_banner'`);
+const s1 = await snap();
+const script = readFileSync(join(MIGRATIONS_DIR, '0026_v10_ads.sql'), 'utf8');
+for (let i = 0; i < 2; i++) await (h.raw as any).exec(script);
+check('原始 SQL 再执行两次：不报错、数据与开关不变、种子不重复', (await snap()) === s1);
+await h.close();
+h = await connectDb({ pgliteDir: DIR });
+check('重开库再 migrate 为空', (await migrateHandle(h)).applied.length === 0);
+
+for (const table of [adPlacements, adEvents]) {
+  const cfg = getTableConfig(table);
+  const dbCols = await q(`select column_name, data_type, is_nullable, column_default from information_schema.columns where table_name='${cfg.name}' order by column_name`);
+  console.log(cfg.name, JSON.stringify(dbCols));
+  const norm = (t: string) => t.replace('timestamp with time zone', 'timestamptz').replace('timestamp with timezone', 'timestamptz');
+  const orm = cfg.columns.map((c) => `${c.name}:${norm(c.getSQLType())}:${c.notNull || c.primary}:${c.hasDefault}`).sort();
+  const real = dbCols.map((c) => `${c.column_name}:${norm(c.data_type)}:${c.is_nullable === 'NO'}:${c.column_default !== null}`).sort();
+  check(`Drizzle 与 SQL 列/类型/非空/默认一致 ${cfg.name}`, JSON.stringify(orm) === JSON.stringify(real), { orm, real });
+  const fks = await q(`select conname from pg_constraint where conrelid='${cfg.name}'::regclass and contype='f'`);
+  check(`外键数量一致 ${cfg.name}`, fks.length === cfg.foreignKeys.length, { sql: fks.length, orm: cfg.foreignKeys.length });
+}
+console.log((await q(`select conrelid::regclass::text t, conname, pg_get_constraintdef(oid) def from pg_constraint where conrelid in ('ad_placements'::regclass,'ad_events'::regclass) order by 1,2`)).map((r) => `  ${r.t} ${r.conname} ${r.def}`).join('\n'));
+console.log((await q(`select indexname from pg_indexes where tablename like 'ad\\_%' order by 1`)).map((r) => r.indexname).join(', '));
+
+const bad: [string, string][] = [
+  ['slot_type', `insert into ad_placements(code,slot_type) values('x_a','popup')`],
+  ['daily_cap -1', `insert into ad_placements(code,slot_type,daily_cap) values('x_b','banner',-1)`],
+  ['daily_cap 101', `insert into ad_placements(code,slot_type,daily_cap) values('x_c','banner',101)`],
+  ['code 格式', `insert into ad_placements(code,slot_type) values('Bad-Code','banner')`],
+  ['provider 格式', `insert into ad_placements(code,slot_type,provider) values('x_d','banner','https://x')`],
+  ['code 主键', `insert into ad_placements(code,slot_type) values('home_banner','banner')`],
+];
+for (const [name, text] of bad) { const e = await rejects(text); check(`约束拒绝 ${name}`, !!e, e?.slice(0, 80)); }
+const [u] = await q(`insert into users(telegram_id, invite_code) values(999000111,'ADSACC01') returning id`).catch(async (e) => {
+  console.log('users insert:', e.cause?.message ?? e.message); return [];
+});
+if (u) {
+  const e1 = await rejects(`insert into ad_events(user_id,placement_code,event_type) values('${u.id}','home_banner','click')`);
+  check('约束拒绝 event_type=click', !!e1, e1?.slice(0, 80));
+  const e2 = await rejects(`insert into ad_events(user_id,placement_code,event_type) values('${u.id}','nope','impression')`);
+  check('外键拒绝未知广告位', !!e2, e2?.slice(0, 80));
+  await q(`insert into ad_events(user_id,placement_code,event_type) values('${u.id}','home_banner','impression')`);
+  for (const [name, text] of [['UPDATE', `update ad_events set event_type='skip'`], ['DELETE', `delete from ad_events`]]) {
+    const e = await rejects(text); check(`触发器拒绝 ${name}`, !!e && e.includes('ad_events_immutable'), e?.slice(0, 80));
+  }
+  check('事件仍为 1 行 impression', (await q(`select event_type from ad_events`))[0]?.event_type === 'impression');
+  const t = await rejects(`truncate ad_events`);
+  console.log('INFO TRUNCATE ad_events:', t ?? '未被拦截');
+}
+await h.close();
+rmSync(DIR, { recursive: true, force: true });
+console.log(`迁移探针 FAIL=${fail}`);

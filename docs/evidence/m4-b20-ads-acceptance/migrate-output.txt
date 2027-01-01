@@ -1,0 +1,50 @@
+PASS 升级前：应用到 0025 {"n":26,"last":"0025_v10_member_cosmetics.sql"}
+PASS 0025 时无广告表 
+PASS 0025→0026 仅应用 0026 ["0026_v10_ads.sql"]
+PASS 原有开关行逐字段不变 {"before":32,"after":33}
+PASS v10.ads enabled=false / requires_approval=true / 未审批 
+PASS migrate 重复执行为空 
+PASS 原始 SQL 再执行两次：不报错、数据与开关不变、种子不重复 
+PASS 重开库再 migrate 为空 
+ad_placements [{"column_name":"code","data_type":"text","is_nullable":"NO","column_default":null},{"column_name":"config_json","data_type":"jsonb","is_nullable":"NO","column_default":"'{}'::jsonb"},{"column_name":"daily_cap","data_type":"integer","is_nullable":"NO","column_default":"0"},{"column_name":"enabled","data_type":"boolean","is_nullable":"NO","column_default":"false"},{"column_name":"provider","data_type":"text","is_nullable":"NO","column_default":"'none'::text"},{"column_name":"slot_type","data_type":"text","is_nullable":"NO","column_default":null},{"column_name":"updated_at","data_type":"timestamp with time zone","is_nullable":"NO","column_default":"now()"},{"column_name":"updated_by","data_type":"uuid","is_nullable":"YES","column_default":null}]
+PASS Drizzle 与 SQL 列/类型/非空/默认一致 ad_placements {"orm":["code:text:true:false","config_json:jsonb:true:true","daily_cap:integer:true:true","enabled:boolean:true:true","provider:text:true:true","slot_type:text:true:false","updated_at:timestamptz:true:true","updated_by:uuid:false:false"],"real":["code:text:true:false","config_json:jsonb:true:true","daily_cap:integer:true:true","enabled:boolean:true:true","provider:text:true:true","slot_type:text:true:false","updated_at:timestamptz:true:true","updated_by:uuid:false:false"]}
+PASS 外键数量一致 ad_placements {"sql":1,"orm":1}
+ad_events [{"column_name":"created_at","data_type":"timestamp with time zone","is_nullable":"NO","column_default":"now()"},{"column_name":"event_type","data_type":"text","is_nullable":"NO","column_default":null},{"column_name":"id","data_type":"uuid","is_nullable":"NO","column_default":"gen_random_uuid()"},{"column_name":"placement_code","data_type":"text","is_nullable":"NO","column_default":null},{"column_name":"user_id","data_type":"uuid","is_nullable":"NO","column_default":null}]
+PASS Drizzle 与 SQL 列/类型/非空/默认一致 ad_events {"orm":["created_at:timestamptz:true:true","event_type:text:true:false","id:uuid:true:true","placement_code:text:true:false","user_id:uuid:true:false"],"real":["created_at:timestamptz:true:true","event_type:text:true:false","id:uuid:true:true","placement_code:text:true:false","user_id:uuid:true:false"]}
+PASS 外键数量一致 ad_events {"sql":2,"orm":2}
+  ad_events ad_events_created_at_not_null NOT NULL created_at
+  ad_events ad_events_event_type_not_null NOT NULL event_type
+  ad_events ad_events_id_not_null NOT NULL id
+  ad_events ad_events_pkey PRIMARY KEY (id)
+  ad_events ad_events_placement_code_fkey FOREIGN KEY (placement_code) REFERENCES ad_placements(code)
+  ad_events ad_events_placement_code_not_null NOT NULL placement_code
+  ad_events ad_events_type_chk CHECK ((event_type = ANY (ARRAY['impression'::text, 'complete'::text, 'skip'::text])))
+  ad_events ad_events_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id)
+  ad_events ad_events_user_id_not_null NOT NULL user_id
+  ad_placements ad_placements_code_chk CHECK ((code ~ '^[a-z][a-z0-9_]{1,31}$'::text))
+  ad_placements ad_placements_code_not_null NOT NULL code
+  ad_placements ad_placements_config_json_not_null NOT NULL config_json
+  ad_placements ad_placements_daily_cap_chk CHECK (((daily_cap >= 0) AND (daily_cap <= 100)))
+  ad_placements ad_placements_daily_cap_not_null NOT NULL daily_cap
+  ad_placements ad_placements_enabled_not_null NOT NULL enabled
+  ad_placements ad_placements_pkey PRIMARY KEY (code)
+  ad_placements ad_placements_provider_chk CHECK ((provider ~ '^[a-z][a-z0-9_]{1,31}$'::text))
+  ad_placements ad_placements_provider_not_null NOT NULL provider
+  ad_placements ad_placements_slot_type_chk CHECK ((slot_type = ANY (ARRAY['banner'::text, 'rewarded_placeholder'::text, 'interstitial'::text])))
+  ad_placements ad_placements_slot_type_not_null NOT NULL slot_type
+  ad_placements ad_placements_updated_at_not_null NOT NULL updated_at
+  ad_placements ad_placements_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES admins(id)
+ad_events_pkey, ad_events_placement_idx, ad_events_user_placement_idx, ad_placements_pkey
+PASS 约束拒绝 slot_type "new row for relation \"ad_placements\" violates check constraint \"ad_placements_sl"
+PASS 约束拒绝 daily_cap -1 "new row for relation \"ad_placements\" violates check constraint \"ad_placements_da"
+PASS 约束拒绝 daily_cap 101 "new row for relation \"ad_placements\" violates check constraint \"ad_placements_da"
+PASS 约束拒绝 code 格式 "new row for relation \"ad_placements\" violates check constraint \"ad_placements_co"
+PASS 约束拒绝 provider 格式 "new row for relation \"ad_placements\" violates check constraint \"ad_placements_pr"
+PASS 约束拒绝 code 主键 "duplicate key value violates unique constraint \"ad_placements_pkey\""
+PASS 约束拒绝 event_type=click "new row for relation \"ad_events\" violates check constraint \"ad_events_type_chk\""
+PASS 外键拒绝未知广告位 "insert or update on table \"ad_events\" violates foreign key constraint \"ad_events"
+PASS 触发器拒绝 UPDATE "ad_events_immutable"
+PASS 触发器拒绝 DELETE "ad_events_immutable"
+PASS 事件仍为 1 行 impression 
+INFO TRUNCATE ad_events: 未被拦截
+迁移探针 FAIL=0

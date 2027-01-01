@@ -1,0 +1,26 @@
+PASS 未批准：占位页、零广告请求、导航无入口 
+PASS 占位页 1440 无溢出 
+PASS 已批准未启用：仍占位、零广告请求 
+PASS 开启：3 行、导航有入口 
+PASS 统计空态 0 impressions 
+PASS 统计空态 0 completes 
+PASS 统计空态 0 skips 
+PASS 列表 1440 无溢出 
+PASS 表格在容器内无横向滚动 {"table":1102,"box":1102}
+PASS 启用：二次确认，取消零写请求 
+PASS 一键关停：二次确认，取消零写请求 
+PASS 编辑保存：二次确认，取消零写请求 
+PASS 前端拒绝标签 
+PASS 保存成功且仅 1 个 PATCH 
+PASS 200 字声明后无溢出 
+PASS operator：只读提示、页面内无写按钮 0
+PASS viewer：只读提示、页面内无写按钮 0
+PASS 只读角色零写请求 
+INFO 页面打开后降权再写，提示： 权限不足：当前角色无法执行此操作
+PASS 页面打开期间开关关闭：下次请求回到占位页 
+PASS Mini App 首页无广告容器/iframe {"ad":0,"scripts":["http://127.0.0.1:4010/telegram-web-app.js","http://127.0.0.1:4010/assets/index-DWUFnUZm.js"]}
+PASS 无 /api/ads 请求（用户端） 
+INFO 外部请求 []
+PASS 无第三方广告域名请求 
+PASS 无页面脚本错误 []
+浏览器探针 FAIL=0

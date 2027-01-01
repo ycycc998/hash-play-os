@@ -1,0 +1,29 @@
+ Test Files  97 passed (97)
+      Tests  930 passed (930)
+   Duration  146.32s (transform 1.97s, setup 2.23s, import 28.03s, tests 97.77s, environment 11.11s)
+test exit 0
+
+$ pnpm -r --if-present typecheck && tsc --noEmit -p tsconfig.json
+packages/achievement-engine typecheck$ tsc --noEmit
+database typecheck$ tsc --noEmit
+packages/game-engine typecheck$ tsc --noEmit
+packages/point-engine typecheck$ tsc --noEmit
+packages/point-engine typecheck: Done
+packages/shared-types typecheck$ tsc --noEmit
+packages/achievement-engine typecheck: Done
+packages/game-engine typecheck: Done
+packages/shared-types typecheck: Done
+database typecheck: Done
+apps/admin typecheck$ tsc --noEmit -p tsconfig.json
+apps/bot typecheck$ tsc --noEmit
+apps/web typecheck$ tsc --noEmit -p tsconfig.json
+apps/api typecheck$ tsc --noEmit
+apps/bot typecheck: Done
+apps/admin typecheck: Done
+apps/web typecheck: Done
+apps/api typecheck: Done
+typecheck exit 0
+
+../../../../../../../../../tmp/hash-ads-accept-web/assets/index-DWUFnUZm.js              506.38 kB │ gzip: 163.93 kB
+(!) Some chunks are larger than 500 kB after minification. Consider:
+../../../../../../../../../tmp/hash-m4f11-admin-dist/assets/AdsPage-DYODwinR.js              10.89 kB │ gzip:   4.39 kB

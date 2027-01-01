@@ -1,0 +1,130 @@
+/** Agent 03 后台页浏览器探针：4010 + 独立库；补开发脚本未覆盖的场景。 */
+import { mkdirSync, rmSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { sql } from 'drizzle-orm';
+import { chromium } from 'playwright-core';
+import { queryRows } from '../../database/src/index';
+import { createTestApp, TEST_ADMIN_PASSWORD, TEST_ADMIN_USERNAME } from '../../tests/helpers';
+
+const BASE = 'http://127.0.0.1:4010';
+const DIR = resolve('artifacts/tmp-pglite-ads-accept');
+const SHOTS = 'docs/evidence/m4-b20-ads-acceptance';
+let fail = 0;
+const check = (name: string, ok: boolean, detail: unknown = '') => { if (!ok) fail++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name} ${detail === '' ? '' : JSON.stringify(detail)}`); };
+rmSync(DIR, { recursive: true, force: true });
+mkdirSync(SHOTS, { recursive: true });
+const ctx = await createTestApp({ PGLITE_DIR: DIR, ADMIN_DIST_DIR: '/tmp/hash-ads-accept-admin', WEB_DIST_DIR: '/tmp/hash-ads-accept-web' });
+const q = (t: string) => queryRows<any>(ctx.bundle.db, sql.raw(t));
+const call = async (method: string, path: string, token: string | undefined, body?: object) =>
+  (await fetch(BASE + path, { method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined })).json() as Promise<any>;
+let browser;
+try {
+  await ctx.bundle.app.listen({ host: '127.0.0.1', port: 4010 });
+  const admin = (await call('POST', '/api/admin/login', undefined, { username: TEST_ADMIN_USERNAME, password: TEST_ADMIN_PASSWORD })).token;
+  browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const reqs: { method: string; url: string }[] = [];
+  const errors: string[] = [];
+  page.on('request', (r) => reqs.push({ method: r.method(), url: r.url() }));
+  page.on('pageerror', (e) => errors.push(e.message));
+  const ads = () => reqs.filter((r) => r.url.includes('/api/admin/ads'));
+  const writes = () => ads().filter((r) => r.method !== 'GET');
+  const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  const nav = () => page.getByRole('link', { name: '广告位管理' }).count();
+  const shot = (n: string) => page.screenshot({ path: `${SHOTS}/${n}.png`, fullPage: true, animations: 'disabled' });
+  const dialog = page.getByRole('dialog');
+  const settle = () => page.waitForLoadState('networkidle');
+
+  await page.goto(`${BASE}/admin/ads`);
+  await page.locator('input').first().fill(TEST_ADMIN_USERNAME);
+  await page.locator('input[type=password]').fill(TEST_ADMIN_PASSWORD);
+  await page.locator('button[type=submit]').click();
+  await page.getByTestId('ads-placeholder').waitFor();
+  await settle();
+  check('未批准：占位页、零广告请求、导航无入口', ads().length === 0 && (await nav()) === 0);
+  check('占位页 1440 无溢出', (await overflow()) <= 0);
+
+  await call('POST', '/api/admin/features/v10.ads/approve', admin, {});
+  await page.reload(); await page.getByTestId('ads-placeholder').waitFor(); await settle();
+  check('已批准未启用：仍占位、零广告请求', ads().length === 0);
+
+  await call('PATCH', '/api/admin/features/v10.ads', admin, { enabled: true });
+  await page.reload();
+  const row = page.getByTestId('ad-row-home_banner');
+  await row.waitFor(); await settle();
+  check('开启：3 行、导航有入口', (await page.locator('[data-testid^="ad-row-"]').count()) === 3 && (await nav()) > 0);
+  for (const k of ['impressions', 'completes', 'skips']) check(`统计空态 0 ${k}`, (await page.getByTestId(`ads-total-${k}`).locator('p').nth(1).innerText()) === '0');
+  check('列表 1440 无溢出', (await overflow()) <= 0);
+  const table = await page.locator('table').evaluate((t) => ({ table: t.scrollWidth, box: t.parentElement!.clientWidth }));
+  check('表格在容器内无横向滚动', table.table <= table.box, table);
+
+  for (const [label, open] of [
+    ['启用', () => row.getByRole('button', { name: '启用' }).click()],
+    ['一键关停', () => page.getByRole('button', { name: '关停全部广告位' }).click()],
+    ['编辑保存', async () => { await row.getByRole('button', { name: '编辑' }).click(); await page.getByRole('button', { name: '保存' }).click(); }],
+  ] as const) {
+    await open(); await dialog.waitFor();
+    await dialog.getByRole('button', { name: '取消' }).click(); await dialog.waitFor({ state: 'detached' });
+    check(`${label}：二次确认，取消零写请求`, writes().length === 0);
+  }
+  await page.getByLabel('声明（纯文本，不含链接）').fill('<b>x</b>');
+  await page.getByRole('button', { name: '保存' }).click();
+  check('前端拒绝标签', (await dialog.count()) === 0 && (await page.getByRole('alert').innerText()).includes('声明'));
+  await page.getByLabel('声明（纯文本，不含链接）').fill('站'.repeat(200));
+  await page.getByLabel('每人每日展示上限').fill('100');
+  await page.getByRole('button', { name: '保存' }).click();
+  await dialog.getByRole('button', { name: '确认' }).click(); await dialog.waitFor({ state: 'detached' }); await settle();
+  check('保存成功且仅 1 个 PATCH', writes().length === 1 && (await row.innerText()).includes('100'));
+  check('200 字声明后无溢出', (await overflow()) <= 0);
+  await row.getByRole('button', { name: '启用' }).click();
+  await dialog.getByRole('button', { name: '确认' }).click(); await row.getByText('已启用').waitFor();
+  await shot('admin-list-enabled');
+
+  const relogin = async () => {
+    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+    await page.goto(`${BASE}/admin/ads`);
+    await page.locator('input[type=password]').waitFor();
+    await page.locator('input').first().fill(TEST_ADMIN_USERNAME);
+    await page.locator('input[type=password]').fill(TEST_ADMIN_PASSWORD);
+    await page.locator('button[type=submit]').click();
+    await row.waitFor();
+  };
+  const beforeRoles = writes().length;
+  for (const role of ['operator', 'viewer']) {
+    await q(`update admins set role='${role}' where username='${TEST_ADMIN_USERNAME}'`);
+    await relogin(); await page.getByTestId('ads-readonly').waitFor(); await settle();
+    const buttons = await page.locator('main button').count();
+    check(`${role}：只读提示、页面内无写按钮`, buttons === 0, buttons);
+    await shot(`admin-${role}`);
+  }
+  check('只读角色零写请求', writes().length === beforeRoles);
+
+  await q(`update admins set role='super_admin' where username='${TEST_ADMIN_USERNAME}'`);
+  await relogin(); await settle();
+  await q(`update admins set role='viewer' where username='${TEST_ADMIN_USERNAME}'`);
+  await row.getByRole('button', { name: '停用' }).click();
+  await dialog.getByRole('button', { name: '确认' }).click();
+  await page.getByRole('alert').waitFor();
+  console.log('INFO 页面打开后降权再写，提示：', await page.getByRole('alert').innerText());
+  await q(`update admins set role='super_admin' where username='${TEST_ADMIN_USERNAME}'`);
+
+  await page.reload(); await row.waitFor(); await settle();
+  await call('PATCH', '/api/admin/features/v10.ads', admin, { enabled: false });
+  await page.getByLabel('统计范围').selectOption('30');
+  await page.getByTestId('ads-placeholder').waitFor({ timeout: 5000 });
+  check('页面打开期间开关关闭：下次请求回到占位页', true);
+
+  await page.goto(`${BASE}/`); await settle();
+  const dom = await page.evaluate(() => ({ ad: document.querySelectorAll('[class*="ad-slot"],[data-ad],[data-testid^="ad"],ins.adsbygoogle,iframe').length, scripts: [...document.scripts].map((s) => s.src).filter(Boolean) }));
+  check('Mini App 首页无广告容器/iframe', dom.ad === 0, dom);
+  check('无 /api/ads 请求（用户端）', !reqs.some((r) => /\/api\/ads/.test(r.url)));
+  const external = reqs.filter((r) => !r.url.startsWith(BASE) && !r.url.startsWith('data:')).map((r) => r.url);
+  console.log('INFO 外部请求', JSON.stringify(external));
+  check('无第三方广告域名请求', !external.some((u) => /googlesyndication|doubleclick|adsense|googletag|adsgram|monetag|applovin|unityads/i.test(u)));
+  check('无页面脚本错误', errors.length === 0, errors);
+} finally {
+  await browser?.close();
+  await ctx.close();
+  rmSync(DIR, { recursive: true, force: true });
+}
+console.log(`浏览器探针 FAIL=${fail}`);

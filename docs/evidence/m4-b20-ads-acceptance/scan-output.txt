@@ -1,0 +1,20 @@
+## 本批新增行扫描（030396a..f2c6c20，apps/ packages/ database/）
+     799
+-- https?:// / script / iframe / img / sendBeacon / pixel
+0
+-- 广告/追踪 SDK
+0
+-- 禁词
+0
+0
+-- 依赖与锁文件改动
+(空=无)
+-- 构建产物中的广告 SDK
+/tmp/hash-ads-accept-web/assets/index-DWUFnUZm.js
+/tmp/hash-m4f11-admin-dist/assets/index-DNjkfavI.js
+-- web/admin HTML 外链脚本
+<script src="/telegram-web-app.js"
+<script type="module" crossorigin src="/assets/index-DWUFnUZm.js"
+<script type="module" crossorigin src="/admin/assets/index-DNjkfavI.js"
+-- adFree 在广告代码中
+0

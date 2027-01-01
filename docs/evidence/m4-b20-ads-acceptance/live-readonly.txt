@@ -1,0 +1,11 @@
+diff live-before/after（进程、.env、.pglite 与 dist 的 mtime、.env 摘要）:
+7,8d6
+< 1798834374 apps/admin/dist/index.html
+< 1798834374 apps/admin/dist/assets
+11a10,11
+> 1798834374 apps/admin/dist/index.html
+> 1798834374 apps/admin/dist/assets
+{"status":"ok","service":"hash-play-api","version":"1.1.0","database":"ok","timestamp":"2027-01-01T21:54:00.916Z"}
+4010 监听:
+无
+注：以上 diff 仅为 find 输出顺序不同（删去与新增的行内容完全相同），进程、.env、.pglite、dist 均未变化。

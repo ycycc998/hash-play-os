@@ -1,0 +1,245 @@
+/** 黑盒：4010 真实 HTTP + 独立 PGLITE_DIR。期望值独立计算，不复用被测 SQL。 */
+import { rmSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { sql } from 'drizzle-orm';
+import { queryRows } from '../../database/src/index';
+import { createTestApp, loginTelegram, TEST_ADMIN_PASSWORD, TEST_ADMIN_USERNAME } from '../../tests/helpers';
+
+const DIR = resolve('artifacts/tmp-pglite-ads-accept');
+const BASE = 'http://127.0.0.1:4010';
+let fail = 0, pass = 0;
+const check = (name: string, ok: boolean, detail: unknown = '') => {
+  ok ? pass++ : fail++;
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name} ${detail === '' ? '' : JSON.stringify(detail)}`);
+};
+const info = (name: string, detail: unknown) => console.log(`INFO ${name} ${JSON.stringify(detail)}`);
+rmSync(DIR, { recursive: true, force: true });
+const ctx = await createTestApp({ PGLITE_DIR: DIR });
+const q = <T = any>(text: string) => queryRows<T>(ctx.bundle.db, sql.raw(text));
+const call = async (method: string, path: string, token?: string, body?: unknown, raw?: { type?: string; text: string }) => {
+  const type = raw ? raw.type : body !== undefined ? 'application/json' : undefined;
+  const res = await fetch(BASE + path, {
+    method,
+    headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(type ? { 'content-type': type } : {}) },
+    body: raw ? raw.text : body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  return { status: res.status, body: (await res.json().catch(() => null)) as any, cache: res.headers.get('cache-control') };
+};
+const is = (r: { status: number; body: any }, status: number, code?: string) => r.status === status && (!code || r.body?.code === code);
+const brief = (r: { status: number; body: any }) => [r.status, r.body?.code ?? r.body];
+
+try {
+  await ctx.bundle.app.listen({ host: '127.0.0.1', port: 4010 });
+  const admin = (await call('POST', '/api/admin/login', undefined, { username: TEST_ADMIN_USERNAME, password: TEST_ADMIN_PASSWORD })).body.token as string;
+  const u1 = await loginTelegram(ctx, { id: 990001 });
+  const u2 = await loginTelegram(ctx, { id: 990002 });
+  const setRole = (role: string) => q(`update admins set role='${role}' where username='${TEST_ADMIN_USERNAME}'`);
+  const send = (eventType: string, token = u1.token, placementCode = 'home_banner') => call('POST', '/api/ads/events', token, { placementCode, eventType });
+  const patch = (code: string, body: unknown) => call('PATCH', `/api/admin/ads/placements/${code}`, admin, body);
+  const count = async (where = 'true') => (await q(`select count(*)::int n from ad_events where ${where}`))[0].n as number;
+  const ADMIN_EPS: [string, string, unknown?][] = [
+    ['GET', '/api/admin/ads/placements'], ['GET', '/api/admin/ads/placements/home_banner'], ['GET', '/api/admin/ads/stats'],
+    ['PATCH', '/api/admin/ads/placements/home_banner', { enabled: true }], ['POST', '/api/admin/ads/kill-switch', {}],
+  ];
+  const userOff = async (label: string) => {
+    for (const r of [await call('GET', '/api/ads/placements', u1.token), await send('impression')]) check(`${label} 用户端 403 AD_PLACEMENT_DISABLED`, is(r, 403, 'AD_PLACEMENT_DISABLED'), brief(r));
+  };
+
+  console.log('--- 门禁 ---');
+  await userOff('默认关闭');
+  for (const [m, p, b] of ADMIN_EPS) { const r = await call(m, p, admin, b); check(`默认关闭 ${m} ${p} FEATURE_DISABLED`, is(r, 403, 'FEATURE_DISABLED'), brief(r)); }
+  let r = await call('PATCH', '/api/admin/features/v10.ads', admin, { enabled: true });
+  check('未批准启用被拒', is(r, 403, 'FEATURE_APPROVAL_REQUIRED'), brief(r));
+  check('拒绝后仍 enabled=false', (await q(`select enabled from feature_flags where key='v10.ads'`))[0].enabled === false);
+  await q(`update feature_flags set enabled=true where key='v10.ads'`);
+  await userOff('直接写库 enabled 但未批准');
+  for (const [m, p, b] of ADMIN_EPS) { const x = await call(m, p, admin, b); check(`未批准 ${m} ${p} FEATURE_APPROVAL_REQUIRED`, is(x, 403, 'FEATURE_APPROVAL_REQUIRED'), brief(x)); }
+  await q(`update feature_flags set enabled=false where key='v10.ads'`);
+  await setRole('operator');
+  r = await call('POST', '/api/admin/features/v10.ads/approve', admin, {});
+  check('operator 不能审批', r.status === 403, brief(r));
+  await patch('home_banner', { enabled: true });
+  info('开关关闭时 operator PATCH 的广告审计条数', (await q(`select count(*)::int n from audit_logs where action='admin.ads.write_denied'`))[0].n);
+  await setRole('super_admin');
+  for (const p of ['/api/ads/placements', '/api/admin/ads/placements']) check(`无 token 401 ${p}`, is(await call('GET', p), 401));
+  check('无 token 上报 401', is(await call('POST', '/api/ads/events', undefined, {}), 401));
+  check('管理员 token 访问用户端 401', is(await call('GET', '/api/ads/placements', admin), 401));
+  check('用户 token 访问管理端 401', is(await call('GET', '/api/admin/ads/placements', u1.token), 401));
+
+  check('审批', (await call('POST', '/api/admin/features/v10.ads/approve', admin, {})).status === 200);
+  await userOff('已批准未启用');
+  check('启用', (await call('PATCH', '/api/admin/features/v10.ads', admin, { enabled: true })).status === 200);
+
+  console.log('--- 用户端下发与 strict schema ---');
+  r = await call('GET', '/api/ads/placements', u1.token);
+  check('开启但无启用广告位 → []', r.status === 200 && r.body.items.length === 0 && r.cache === 'no-store', r.body);
+  await patch('home_banner', { enabled: true, dailyCap: 5, provider: 'house', config: { disclaimer: '站内推广' } });
+  r = await call('GET', '/api/ads/placements', u1.token);
+  check('仅返回启用位且无管理字段', r.body.items.length === 1 && JSON.stringify(Object.keys(r.body.items[0]).sort()) === '["code","dailyCap","disclaimer","languages","remainingToday","slotType"]', r.body.items);
+  const badBodies: unknown[] = [
+    {}, { placementCode: 'home_banner' }, { eventType: 'impression' }, { placementCode: 'home_banner', eventType: 'click' },
+    { placementCode: 'home_banner', eventType: 'impression', userId: u2.userId }, { placementCode: 'home_banner', eventType: 'impression', createdAt: '2020-01-01' },
+    { placementCode: 'home_banner', eventType: 'impression', count: 100 }, { placementCode: ['home_banner'], eventType: 'impression' }, [], null,
+  ];
+  for (const b of badBodies) { const x = await call('POST', '/api/ads/events', u1.token, b); check(`上报拒绝 ${JSON.stringify(b)?.slice(0, 70)}`, x.status === 400, brief(x)); }
+  check('被拒请求零落库', (await count()) === 0);
+  for (const code of ['rewarded_slot', 'no_such']) check(`停用/不存在广告位拒收 ${code}`, is(await send('impression', u1.token, code), 403, 'AD_PLACEMENT_DISABLED'));
+
+  console.log('--- 配对 ---');
+  for (const e of ['complete', 'skip']) { r = await send(e); check(`无展示的 ${e} 拒收`, r.body.accepted === false && r.body.reason === 'no_impression', r.body); }
+  check('零落库', (await count()) === 0);
+  await send('impression');
+  r = await send('complete', u2.token); check('他人的展示不能配对', r.body.accepted === false, r.body);
+  await patch('rewarded_slot', { enabled: true, dailyCap: 5 });
+  r = await send('complete', u1.token, 'rewarded_slot'); check('别的广告位的展示不能配对', r.body.accepted === false, r.body);
+  check('配对 complete 接受', (await send('complete')).body.accepted === true);
+  r = await send('skip'); check('已结束的展示不能再 skip', r.body.accepted === false, r.body);
+  const par = await Promise.all(Array.from({ length: 10 }, () => send('complete')));
+  check('并发 complete 不超过展示数', par.every((x) => x.body.accepted === false));
+
+  console.log('--- 频次上限 / UTC+7 ---');
+  // 独立计算柬埔寨（固定 UTC+7，无夏令时）今日零点
+  const OFF = 7 * 3600_000;
+  const midnight = (daysAgo = 0) => new Date(Math.floor((Date.now() + OFF) / 86400_000) * 86400_000 - OFF - daysAgo * 86400_000);
+  const put = (userId: string, type: string, at: Date, code = 'home_banner') =>
+    q(`insert into ad_events(user_id,placement_code,event_type,created_at) values('${userId}','${code}','${type}','${at.toISOString()}')`);
+  const u3 = await loginTelegram(ctx, { id: 990003 });
+  for (let i = 0; i < 5; i++) await put(u3.userId, 'impression', new Date(midnight().getTime() - 1000));
+  r = await send('complete', u3.token); check('昨日 23:59:59 的展示今日不可配对', r.body.accepted === false, r.body);
+  const remaining = async (t: string) => (await call('GET', '/api/ads/placements', t)).body.items.find((i: any) => i.code === 'home_banner').remainingToday;
+  check('昨日 23:59:59 不占今日额度', (await remaining(u3.token)) === 5, await remaining(u3.token));
+  await put(u3.userId, 'impression', midnight());
+  check('今日 00:00:00 计入今日', (await remaining(u3.token)) === 4, await remaining(u3.token));
+  await q(`set timezone = 'America/Los_Angeles'`);
+  check('数据库会话时区改变不影响日界', (await remaining(u3.token)) === 4);
+  await q(`set timezone = 'UTC'`);
+
+  const u4 = await loginTelegram(ctx, { id: 990004 });
+  const burst = await Promise.all(Array.from({ length: 50 }, () => send('impression', u4.token)));
+  const ok = burst.filter((x) => x.status === 200 && x.body.accepted).length;
+  const over = burst.filter((x) => is(x, 429, 'AD_DAILY_CAP_REACHED')).length;
+  check('50 并发：恰好 cap=5 接受、45 个 429', ok === 5 && over === 45, { ok, over });
+  check('库内恰为 5', (await count(`user_id='${u4.userId}'`)) === 5);
+  await patch('home_banner', { dailyCap: 2 });
+  check('下调上限后 remaining=0 且 429', (await remaining(u4.token)) === 0 && is(await send('impression', u4.token), 429, 'AD_DAILY_CAP_REACHED'));
+  await patch('home_banner', { dailyCap: 0 });
+  const u5 = await loginTelegram(ctx, { id: 990005 });
+  check('dailyCap=0 即 429', is(await send('impression', u5.token), 429, 'AD_DAILY_CAP_REACHED'));
+  check('超限零落库', (await count(`user_id='${u5.userId}'`)) === 0);
+  await patch('home_banner', { dailyCap: 5 });
+  await q(`update users set status='banned' where id='${u5.userId}'`);
+  r = await send('impression', u5.token); check('封禁用户不能上报', r.status === 403, brief(r));
+
+  console.log('--- stats 对账 ---');
+  for (const d of [1, 6, 29, 89]) {
+    await put(u2.userId, 'impression', midnight(d));                          // 该自然日起点
+    await put(u2.userId, 'skip', new Date(midnight(d).getTime() - 1000));      // 前一日末尾
+    await put(u2.userId, 'complete', midnight(d), 'rewarded_slot');
+  }
+  const rows = await q(`select placement_code c, event_type t, user_id u, extract(epoch from created_at)*1000 ms from ad_events`);
+  for (const days of [1, 2, 7, 8, 30, 31, 90]) {
+    const since = midnight(days - 1).getTime();
+    const expected = ['home_banner', 'interstitial_slot', 'rewarded_slot'].map((code) => {
+      const s = rows.filter((x) => x.c === code && Number(x.ms) >= since);
+      const n = (t: string) => s.filter((x) => x.t === t).length;
+      return { code, impressions: n('impression'), completes: n('complete'), skips: n('skip'), uniqueUsers: new Set(s.map((x) => x.u)).size };
+    });
+    const got = (await call('GET', `/api/admin/ads/stats?days=${days}`, admin)).body;
+    check(`stats days=${days} 与原始行独立对账`, got.days === days && JSON.stringify(got.items) === JSON.stringify(expected), got.items[0]);
+  }
+  for (const v of ['0', '91', '1.5', 'x']) check(`stats days=${v} → 400`, (await call('GET', `/api/admin/ads/stats?days=${v}`, admin)).status === 400);
+  check('stats 多余参数 400', (await call('GET', '/api/admin/ads/stats?code=x', admin)).status === 400);
+
+  console.log('--- RBAC / 审计 ---');
+  const audit = (a: string) => q(`select * from audit_logs where action='${a}' order by created_at`);
+  const before = (await audit('admin.ads.write_denied')).length;
+  const snap = async () => JSON.stringify(await q(`select * from ad_placements order by code`));
+  const s0 = await snap();
+  for (const role of ['operator', 'viewer']) {
+    await setRole(role);
+    for (const [m, p, b] of ADMIN_EPS) {
+      const x = await call(m, p, admin, b);
+      check(`${role} ${m} ${p}`, m === 'GET' ? x.status === 200 : is(x, 403, 'ADMIN_FORBIDDEN'), x.status);
+    }
+    const y = await patch('home_banner', { dailyCap: 999, junk: 1 }); check(`${role} 非法体仍先 403`, is(y, 403, 'ADMIN_FORBIDDEN'), brief(y));
+  }
+  await setRole('super_admin');
+  const denied = (await audit('admin.ads.write_denied')).slice(before);
+  check('每次拒绝一条审计（2 角色 × 3 次）', denied.length === 6, denied.length);
+  info('拒绝审计样例', denied[0]);
+  check('被拒写入无副作用', (await snap()) === s0);
+  const n0 = (await audit('admin.ads.placement_updated')).length;
+  await patch('interstitial_slot', { dailyCap: 9 });
+  const up = (await audit('admin.ads.placement_updated')).slice(n0);
+  check('PATCH 审计含 before/after', up.length === 1 && up[0].meta.before.dailyCap === 0 && up[0].meta.after.dailyCap === 9 && up[0].target_id === 'interstitial_slot' && up[0].actor_label === TEST_ADMIN_USERNAME);
+  info('PATCH / write_denied 审计 ip', [up[0]?.ip ?? up[0]?.ip_address ?? null, denied[0]?.ip ?? denied[0]?.ip_address ?? null]);
+
+  console.log('--- 参数校验 ---');
+  for (const b of [{}, { dailyCap: -1 }, { dailyCap: 101 }, { dailyCap: '3' }, { provider: 'admob' }, { code: 'x' }, { slotType: 'banner' }, { updatedBy: null },
+    { enabled: 'true' }, { config: { scriptUrl: 'x' } }, { config: { languages: ['km'] } }, { config: { disclaimer: '' } }, { config: { disclaimer: 'a'.repeat(201) } }]) {
+    const x = await patch('home_banner', b); check(`PATCH 拒绝 ${JSON.stringify(b).slice(0, 60)}`, x.status === 400, x.status);
+  }
+  check('PATCH 不存在 404', (await patch('missing', { enabled: false })).status === 404);
+  console.log('--- 声明字段：标签与链接 ---');
+  for (const text of ['<b>x</b>', '<img src=x onerror=1>', 'http://a.example', 'HTTPS://A.EXAMPLE', 'www.a.example', 'tg://resolve?domain=a',
+    't.me/some_channel', 'bet365.com', '//a.example/x.js', 'javascript:alert(1)', 'data:text/html,hi', '[点此](a.example)', '@some_bot', '充值返现 下注赢奖金']) {
+    const x = await patch('home_banner', { config: { disclaimer: text } });
+    info(`disclaimer ${text} →`, x.status);
+  }
+  await patch('home_banner', { config: { disclaimer: '站内推广' } });
+
+  console.log('--- kill-switch ---');
+  for (const raw of [{ type: 'application/json', text: '{"enabled":true}' }]) check('kill-switch 带字段 400', (await call('POST', '/api/admin/ads/kill-switch', admin, undefined, raw)).status === 400);
+  await patch('interstitial_slot', { enabled: true, dailyCap: 100 });
+  const u6 = await loginTelegram(ctx, { id: 990006 });
+  const flood = Array.from({ length: 20 }, () => send('impression', u6.token, 'interstitial_slot'));
+  const killed = await call('POST', '/api/admin/ads/kill-switch', admin);
+  const atKill = await count();
+  const res = await Promise.all(flood);
+  check('无请求体 kill-switch 200 且列出全部启用位', killed.status === 200 && JSON.stringify(killed.body.disabled) === '["home_banner","interstitial_slot","rewarded_slot"]', killed.body);
+  await new Promise((s) => setTimeout(s, 300));
+  info('关停并发：上报结果', { accepted: res.filter((x) => x.status === 200).length, rejected: res.filter((x) => x.status === 403).length, addedAfterKillResponse: (await count()) - atKill });
+  check('关停后用户端 []', (await call('GET', '/api/ads/placements', u1.token)).body.items.length === 0);
+  for (const code of ['home_banner', 'interstitial_slot', 'rewarded_slot']) check(`关停后上报 403 ${code}`, is(await send('impression', u6.token, code), 403, 'AD_PLACEMENT_DISABLED'));
+  check('库内无启用位', (await q(`select count(*)::int n from ad_placements where enabled`))[0].n === 0);
+  const ks = (await audit('admin.ads.all_disabled')).at(-1)!;
+  check('kill-switch 审计', ks.meta.disabled.length === 3 && ks.actor_label === TEST_ADMIN_USERNAME, ks.meta);
+  r = await call('POST', '/api/admin/ads/kill-switch', admin, {});
+  check('重复关停幂等', r.status === 200 && r.body.disabled.length === 0);
+
+  console.log('--- 关开关保留启用状态 ---');
+  await patch('home_banner', { enabled: true });
+  await call('PATCH', '/api/admin/features/v10.ads', admin, { enabled: false });
+  await userOff('重新关闭');
+  for (const [m, p, b] of ADMIN_EPS) { const x = await call(m, p, admin, b); check(`重新关闭 ${m} ${p}`, is(x, 403, 'FEATURE_DISABLED'), x.status); }
+  check('启用状态保留', (await q(`select enabled from ad_placements where code='home_banner'`))[0].enabled === true);
+  await call('PATCH', '/api/admin/features/v10.ads', admin, { enabled: true });
+  check('重开后恢复下发（D-85 口径）', (await call('GET', '/api/ads/placements', u1.token)).body.items.length === 1);
+
+  console.log('--- 无积分副作用 ---');
+  const ids = [u1, u2, u3, u4, u5, u6].map((u) => `'${u.userId}'`).join(',');
+  const led = await q(`select reason, count(*)::int n from point_ledger where user_id in (${ids}) group by reason`);
+  check('账本无广告相关流水', !led.some((x) => /(^|_)ads?(_|$)/.test(x.reason)), led);
+} finally {
+  await ctx.close();
+}
+
+console.log('--- 限流（RATE_LIMIT_ENABLED=true，内存库）---');
+const rl = await createTestApp({ RATE_LIMIT_ENABLED: 'true' });
+try {
+  const inj = (method: any, url: string, token?: string, payload?: object) => rl.bundle.app.inject({ method, url, payload, headers: token ? { authorization: `Bearer ${token}` } : {} });
+  const admin = (await inj('POST', '/api/admin/login', undefined, { username: TEST_ADMIN_USERNAME, password: TEST_ADMIN_PASSWORD })).json().token;
+  await inj('POST', '/api/admin/features/v10.ads/approve', admin, {});
+  await inj('PATCH', '/api/admin/features/v10.ads', admin, { enabled: true });
+  await inj('PATCH', '/api/admin/ads/placements/home_banner', admin, { enabled: true, dailyCap: 100 });
+  const a = await loginTelegram(rl, { id: 991001 }), b = await loginTelegram(rl, { id: 991002 });
+  const codes: number[] = [];
+  for (let i = 0; i < 61; i++) codes.push((await inj('POST', '/api/ads/events', a.token, { placementCode: 'home_banner', eventType: 'impression' })).statusCode);
+  check('同一用户第 61 次 429', codes.slice(0, 60).every((c) => c === 200) && codes[60] === 429);
+  const other = await inj('POST', '/api/ads/events', b.token, { placementCode: 'home_banner', eventType: 'impression' });
+  info('同 IP 另一用户首次上报（200=按用户计，429=按 IP 计）', [other.statusCode, other.json().code ?? null]);
+} finally {
+  await rl.close();
+  rmSync(DIR, { recursive: true, force: true });
+}
+console.log(`黑盒 PASS=${pass} FAIL=${fail}`);
