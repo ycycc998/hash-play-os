@@ -1,9 +1,10 @@
 import { PointsSummary } from './PointsPage';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Copy, Gamepad2, Globe, Send, Trophy } from 'lucide-react';
+import { BarChart3, Copy, Gamepad2, Globe, Send, Trophy } from 'lucide-react';
 import { Avatar } from '@web/components/Avatar';
 import { CopyButton } from '@web/components/CopyButton';
+import { FeaturedTodayCard } from '@web/components/FeaturedTodayCard';
 import { HomeExternalCard, HomeLinkCard } from '@web/components/HomeEntryCard';
 import { InviterBanner } from '@web/components/InviterBanner';
 import { InviteStatsCards } from '@web/components/InviteStatsCards';
@@ -30,6 +31,7 @@ export function HomePage() {
   const { toast } = useToast();
   const flags = useFeatureFlags();
   const seasonsEnabled = flags.enabled('v11.seasons');
+  const leaderboardEnabled = flags.enabled('v11.leaderboard');
 
   React.useEffect(() => {
     const refresh = () => {
@@ -186,6 +188,19 @@ export function HomePage() {
           <span aria-hidden="true" className="mt-1.5 block h-1 w-6 rounded-full bg-grad-brand" />
         </div>
         <div className="space-y-3">
+          {/* V1.1 M5-F04：今日精选卡片（v11.featured 关闭或 gameCode=null 时整卡不渲染） */}
+          <FeaturedTodayCard testId="home-featured-card" />
+          {leaderboardEnabled && (
+            <HomeLinkCard
+              to="/leaderboard"
+              testId="home-leaderboard-link"
+              icon={<BarChart3 className="size-6" aria-hidden="true" />}
+              tone="cool"
+              title={t('leaderboard.title')}
+              badge={t('leaderboard.weeklyBadge')}
+              description={t('leaderboard.subtitle')}
+            />
+          )}
           {seasonsEnabled && (
             <HomeLinkCard
               to="/season"

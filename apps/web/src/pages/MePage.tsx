@@ -10,6 +10,7 @@ import {
   type UserResponse,
 } from '@hash-play/shared-types';
 import {
+  BarChart3,
   Bell,
   CalendarRange,
   Check,
@@ -123,6 +124,7 @@ export function MePage() {
   const puzzlesEnabled = flags.enabled('v10.games.puzzle');
   const supportEnabled = flags.enabled('v10.support');
   const seasonsEnabled = flags.enabled('v11.seasons');
+  const leaderboardEnabled = flags.enabled('v11.leaderboard');
 
   const [nickname, setNickname] = React.useState(user?.nickname ?? '');
   const [savingNickname, setSavingNickname] = React.useState(false);
@@ -462,6 +464,16 @@ export function MePage() {
               icon={<CalendarRange className="size-[18px]" aria-hidden="true" />}
               title={t('seasons.title')}
               desc={t('seasons.subtitle')}
+            />
+          )}
+          {leaderboardEnabled && (
+            <MoreRow
+              to="/leaderboard"
+              testId="me-link-leaderboard"
+              tone="bg-grad-cool"
+              icon={<BarChart3 className="size-[18px]" aria-hidden="true" />}
+              title={t('leaderboard.title')}
+              desc={t('leaderboard.subtitle')}
             />
           )}
           {campaignsEnabled && (

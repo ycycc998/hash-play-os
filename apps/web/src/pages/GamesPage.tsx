@@ -1,20 +1,13 @@
 import * as React from 'react';
 import { Link, NavLink, useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import type { LucideIcon } from 'lucide-react';
 import {
   ArrowRight,
-  ArrowUpDown,
   ChevronRight,
-  CircleDot,
-  Coins,
-  Disc3,
-  Flag,
   Gift,
   Hash,
   Lock,
   Map,
-  Palette,
   Swords,
   Users,
 } from 'lucide-react';
@@ -25,8 +18,10 @@ import { useFeatureFlags } from '@web/contexts/FeatureFlagsContext';
 import { Badge } from '@web/components/ui/badge';
 import { Button } from '@web/components/ui/button';
 import { CopyButton } from '@web/components/CopyButton';
+import { FeaturedTodayCard } from '@web/components/FeaturedTodayCard';
 import { isApiError } from '@web/lib/api';
 import { errorMessageKey } from '@web/lib/errors';
+import { gameMeta } from '@web/lib/gameMeta';
 import { isGameFlagOn, isGamePlayable } from '@web/lib/features';
 import { buildChannelInviteLink, trackClientEvent } from '@web/lib/growth';
 import { buildTelegramShareUrl } from '@web/lib/share';
@@ -34,17 +29,6 @@ import { openTelegramShare } from '@web/lib/telegram';
 import { cn } from '@web/lib/utils';
 const options: Record<string, string[]> = { parity: ['even', 'odd'], 'high-low': ['low', 'high'], 'lucky-number': Array.from({ length: 10 }, (_, n) => String(n)), 'hash-color': ['red', 'blue', 'green', 'yellow'], 'lucky-wheel': Array.from({ length: 8 }, (_, n) => `s${n}`), 'hash-flip': ['heads', 'tails'], 'hash-racing': ['track_1', 'track_2', 'track_3', 'track_4', 'track_5'] };
 const panel = 'apple-grouped p-4 space-y-3';
-
-/** 每款游戏独立的视觉标识：图标 + 渐变色条 + 角标（新/热门），数据仍全部来自 API。 */
-const GAME_META: Record<string, { icon: LucideIcon; tone: string; badge?: 'new' | 'hot' }> = {
-  parity: { icon: CircleDot, tone: 'bg-grad-cool' },
-  'high-low': { icon: ArrowUpDown, tone: 'bg-grad-brand' },
-  'lucky-number': { icon: Hash, tone: 'bg-grad-warm' },
-  'hash-color': { icon: Palette, tone: 'bg-[linear-gradient(135deg,#0284c7_0%,#15803d_100%)]' },
-  'lucky-wheel': { icon: Disc3, tone: 'bg-grad-gold' },
-  'hash-flip': { icon: Coins, tone: 'bg-grad-cool' },
-  'hash-racing': { icon: Flag, tone: 'bg-grad-brand', badge: 'hot' },
-};
 
 const V10_ENTRIES = [
   { flag: 'v10.games.duel', to: '/duel', titleKey: 'duel.title', descKey: 'duel.subtitle', testId: 'entry-duel', icon: Swords, tone: 'bg-grad-warm', badge: 'hot' as const },
@@ -100,7 +84,7 @@ export function GamesPage() {
     </p>
     <Button variant="outline" size="sm" onClick={flags.reload}>{t('games.flagsRetry')}
     </Button>
-  </section> : null}{error ? <>
+  </section> : null}{/* V1.1 M5-F04：今日精选卡片（游戏列表上方；flag 关 / gameCode=null 时整卡不渲染） */}<FeaturedTodayCard testId="featured-card" />{error ? <>
     <p role="alert" className="rounded-[16px] bg-destructive/10 px-3.5 py-2.5 text-[13px] font-medium text-destructive">{t(errorMessageKey(error))}
     </p>
     <Button onClick={load}>{t('common.retry')}
@@ -109,7 +93,7 @@ export function GamesPage() {
   </p> : [...data.items].sort((a, b) => a.sortOrder - b.sortOrder).filter(game => isGameFlagOn(game.code, flags.flags)).map((game, index) => {
     // 新游戏必须同时满足 feature flag 与模块 enabled；任一关闭都不可进入。
     const playable = isGamePlayable(game, flags.flags);
-    const meta = GAME_META[game.code] ?? { icon: CircleDot, tone: 'bg-grad-cool' };
+    const meta = gameMeta(game.code);
     const Icon = meta.icon;
     return <article
       key={game.code}
@@ -198,8 +182,8 @@ export function RoundCard({ round }: {
     trackClientEvent(request, 'share_click', { shareType: 'result', channel: 'dm', gameId: round.gameCode });
     openTelegramShare(buildTelegramShareUrl(link, t('games.shareText', { game: t(`games.${round.gameCode}.name`), roll: round.roll, result: t(round.hit ? 'games.hit' : 'games.miss'), version: round.rulesVersion })));
   };
-  const meta = GAME_META[round.gameCode];
-  const Icon = meta?.icon ?? CircleDot;
+  const meta = gameMeta(round.gameCode);
+  const Icon = meta.icon;
   return <article className={cn(panel, 'relative overflow-hidden')}>
     <span aria-hidden="true" className={cn('absolute inset-x-0 top-0 h-1', meta?.tone ?? 'bg-grad-brand')} />
     <div className="flex items-start justify-between gap-3">
@@ -390,7 +374,7 @@ function GameSession({ code }: {
       setBusy(false);
     }
   }
-  const meta = GAME_META[code] ?? { icon: CircleDot, tone: 'bg-grad-cool' };
+  const meta = gameMeta(code);
   const Icon = meta.icon;
   if (locked)
     return <GameFrame>
