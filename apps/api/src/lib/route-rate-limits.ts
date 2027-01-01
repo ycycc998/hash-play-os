@@ -6,6 +6,8 @@ import type { FastifyRequest } from 'fastify';
  */
 export const ROUTE_RATE_LIMITS = {
   authTelegram: { max: 30, timeWindow: 60_000 },
+  /** M4-B20：广告事件上报 60/min（按已认证用户） */
+  adEvent: { max: 60, timeWindow: 60_000 },
   authDev: { max: 30, timeWindow: 60_000 },
   adminLogin: { max: 10, timeWindow: 60_000 },
   gamesPlay: { max: 120, timeWindow: 60_000 },

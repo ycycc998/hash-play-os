@@ -102,7 +102,7 @@ describe('V1.0 M4-B19 DSH 只读监控（v10.dsh_status + DSH_READONLY_TOKEN）'
       version: '1.1.0',
       schemaVersion: LATEST_MIGRATION,
       database: { healthy: true, engine: 'pglite', pool: null },
-      featureFlags: { total: totalFlags, enabled: 1, pendingApproval: 4 },
+      featureFlags: { total: totalFlags, enabled: 1, pendingApproval: 5 },
       telegram: { mode: 'standby', connected: false, botUsername: 'hashtoy_bot' },
     });
     expect(typeof body.stage).toBe('string');

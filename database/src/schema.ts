@@ -294,6 +294,23 @@ export const userMemberships = pgTable('user_memberships', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
 });
 
+export const adPlacements = pgTable('ad_placements', {
+  code: text('code').primaryKey(),
+  slotType: text('slot_type').notNull(),
+  provider: text('provider').notNull().default('none'),
+  dailyCap: integer('daily_cap').notNull().default(0),
+  enabled: boolean('enabled').notNull().default(false),
+  config: jsonb('config_json').notNull().default(sql`'{}'::jsonb`),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
+});
+export const adEvents = pgTable('ad_events', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull().references(() => users.id),
+  placementCode: text('placement_code').notNull().references(() => adPlacements.code),
+  eventType: text('event_type').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+});
+
 export const gameCommitments = pgTable('game_commitments', {
   userId: uuid('user_id').primaryKey().references(() => users.id), serverSeed: text('server_seed').notNull(),
   serverSeedHash: text('server_seed_hash').notNull(), createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),

@@ -77,10 +77,10 @@ describe('V1.1 M5-B01 迁移 0021：幂等、种子、约束与只追加触发�
       expect(first.applied).toContain('0021_v11_retention.sql');
       expect(first.applied).toContain('0022_v11_factory_template.sql');
       expect(first.applied).toContain('0023_v10_third_party.sql');
-      expect(first.applied).toHaveLength(26);
+      expect(first.applied).toHaveLength(27);
 
       const flags = await handle.db.select().from(featureFlags);
-      expect(flags).toHaveLength(32);
+      expect(flags).toHaveLength(33);
       const v11 = flags.filter((f) => f.key.startsWith('v11.')).sort((a, b) => a.key.localeCompare(b.key));
       expect(v11.map((f) => f.key)).toEqual([
         'v11.collection',

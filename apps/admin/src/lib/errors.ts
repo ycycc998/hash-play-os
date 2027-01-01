@@ -67,6 +67,7 @@ export const ERROR_MESSAGES: Record<string, string> = {
   MEMBERSHIP_ALREADY_ACTIVE: '该用户已有生效中的同款会员',
   MEMBERSHIP_PLAN_UNAVAILABLE: '该会员套餐不可用',
   SUBSCRIPTION_DISABLED: '订阅功能暂未开放',
+  AD_PLACEMENT_DISABLED: '广告功能暂未开放',
   SUBSCRIPTION_SIGNATURE_INVALID: '订阅回调签名无效',
   SUBSCRIPTION_INVALID_STATE: '订阅当前状态不允许该操作',
   DSH_UNAUTHORIZED: 'DSH 只读凭据无效或缺失',

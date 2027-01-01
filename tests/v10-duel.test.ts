@@ -146,7 +146,7 @@ describe('V1.0 M4-B14 好友对战 API（v10.games.duel）', () => {
   it('默认关闭：flag 默认 false，全部对战接口 403 FEATURE_DISABLED；未登录 401', async () => {
     const features = await call('GET', '/api/admin/features', adminToken);
     expect(features.statusCode).toBe(200);
-    expect(features.json().items).toHaveLength(32);
+    expect(features.json().items).toHaveLength(33);
     expect(features.json().items.find((f: { key: string }) => f.key === 'v10.games.duel')).toMatchObject({ enabled: false });
 
     const fakeId = '00000000-0000-4000-8000-000000000000';

@@ -1,0 +1,139 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { eq, sql } from 'drizzle-orm';
+import { adEvents, adPlacements, admins, auditLogs, featureFlags } from '@hash-play/database';
+import { authHeader, createTestApp, loginTelegram, TEST_ADMIN_PASSWORD, TEST_ADMIN_USERNAME, type TestContext } from './helpers';
+
+let ctx: TestContext;
+let admin: string;
+let user: { token: string; userId: string };
+
+const call = (method: 'GET' | 'POST' | 'PATCH', url: string, token?: string, payload?: object) =>
+  ctx.bundle.app.inject({ method, url, payload, headers: token ? authHeader(token) : {} });
+const enableFlag = async () => {
+  expect((await call('POST', '/api/admin/features/v10.ads/approve', admin, {})).statusCode).toBe(200);
+  expect((await call('PATCH', '/api/admin/features/v10.ads', admin, { enabled: true })).statusCode).toBe(200);
+};
+const patch = (code: string, body: object, token = admin) => call('PATCH', `/api/admin/ads/placements/${code}`, token, body);
+const send = (eventType: string, token = user.token, placementCode = 'home_banner') =>
+  call('POST', '/api/ads/events', token, { placementCode, eventType });
+const placements = async (token = user.token) => (await call('GET', '/api/ads/placements', token)).json().items;
+const stats = async (query = '') => (await call('GET', `/api/admin/ads/stats${query}`, admin)).json().items.find((i: { code: string }) => i.code === 'home_banner');
+const audits = (action: string) => ctx.bundle.db.select().from(auditLogs).where(eq(auditLogs.action, action));
+
+beforeEach(async () => {
+  ctx = await createTestApp();
+  admin = (await call('POST', '/api/admin/login', undefined, { username: TEST_ADMIN_USERNAME, password: TEST_ADMIN_PASSWORD })).json().token;
+  user = await loginTelegram(ctx, { id: 780001 });
+});
+afterEach(async () => { await ctx.close(); });
+
+describe('M4-B20 广告管理骨架（v10.ads）', () => {
+  it('默认关闭且需审批：用户端 403 AD_PLACEMENT_DISABLED，管理端 403 FEATURE_DISABLED', async () => {
+    const [flag] = await ctx.bundle.db.select().from(featureFlags).where(eq(featureFlags.key, 'v10.ads'));
+    expect(flag).toMatchObject({ enabled: false, requiresApproval: true, approvedAt: null });
+    const seeded = await ctx.bundle.db.select().from(adPlacements);
+    expect(seeded).toHaveLength(3);
+    expect(seeded.every((p) => !p.enabled && p.dailyCap === 0 && p.provider === 'none')).toBe(true);
+
+    expect((await call('GET', '/api/ads/placements', user.token)).json().code).toBe('AD_PLACEMENT_DISABLED');
+    expect((await send('impression')).json().code).toBe('AD_PLACEMENT_DISABLED');
+    expect((await call('GET', '/api/ads/placements')).statusCode).toBe(401);
+    for (const url of ['/api/admin/ads/placements', '/api/admin/ads/placements/home_banner', '/api/admin/ads/stats']) {
+      expect((await call('GET', url, admin)).json().code).toBe('FEATURE_DISABLED');
+      expect((await call('GET', url, user.token)).statusCode).toBe(401);
+    }
+    expect((await patch('home_banner', { enabled: true })).json().code).toBe('FEATURE_DISABLED');
+    expect((await call('PATCH', '/api/admin/features/v10.ads', admin, { enabled: true })).json().code).toBe('FEATURE_APPROVAL_REQUIRED');
+
+    // enabled 被直接写库但无审批记录，仍视为关闭
+    await ctx.bundle.db.update(featureFlags).set({ enabled: true }).where(eq(featureFlags.key, 'v10.ads'));
+    expect((await call('GET', '/api/ads/placements', user.token)).json().code).toBe('AD_PLACEMENT_DISABLED');
+    expect((await call('GET', '/api/admin/ads/placements', admin)).json().code).toBe('FEATURE_APPROVAL_REQUIRED');
+    expect(await ctx.bundle.db.select().from(adEvents)).toHaveLength(0);
+  });
+
+  it('开启后只下发已启用广告位的必要字段；停用广告位拒收事件', async () => {
+    await enableFlag();
+    expect(await placements()).toEqual([]);
+    expect((await patch('home_banner', { enabled: true, dailyCap: 2, provider: 'house', config: { languages: ['zh'], disclaimer: '站内推广' } })).statusCode).toBe(200);
+    expect(await placements()).toEqual([
+      { code: 'home_banner', slotType: 'banner', dailyCap: 2, remainingToday: 2, languages: ['zh'], disclaimer: '站内推广' },
+    ]);
+    for (const code of ['interstitial_slot', 'no_such_slot']) {
+      expect((await send('impression', user.token, code)).json().code).toBe('AD_PLACEMENT_DISABLED');
+    }
+  });
+
+  it('频次上限按用户、按日，且并发下成立；complete/skip 须有对应展示；统计等于真实记录', async () => {
+    await enableFlag();
+    await patch('home_banner', { enabled: true, dailyCap: 2 });
+    expect((await send('complete')).json()).toEqual({ accepted: false, reason: 'no_impression' });
+
+    const burst = await Promise.all(Array.from({ length: 5 }, () => send('impression')));
+    expect(burst.filter((r) => r.json().accepted)).toHaveLength(2);
+    expect((await send('impression')).json()).toEqual({ accepted: false, reason: 'daily_cap' });
+    expect((await placements())[0].remainingToday).toBe(0);
+
+    expect((await send('complete')).json().accepted).toBe(true);
+    expect((await send('skip')).json().accepted).toBe(true);
+    expect((await send('skip')).json()).toEqual({ accepted: false, reason: 'no_impression' });
+
+    const other = await loginTelegram(ctx, { id: 780002 });
+    expect((await send('impression', other.token)).json().accepted).toBe(true);
+    expect(await stats()).toEqual({ code: 'home_banner', impressions: 3, completes: 1, skips: 1, uniqueUsers: 2 });
+    expect(await ctx.bundle.db.select().from(adEvents)).toHaveLength(5);
+
+    // 昨日记录：不占今日额度，只进入多日统计
+    await ctx.bundle.db.insert(adEvents).values({ userId: other.userId, placementCode: 'home_banner', eventType: 'impression', createdAt: sql`now() - interval '1 day'` });
+    expect((await placements(other.token))[0].remainingToday).toBe(1);
+    expect((await stats('?days=1')).impressions).toBe(3);
+    expect((await stats('?days=2')).impressions).toBe(4);
+    await expect(ctx.bundle.db.delete(adEvents)).rejects.toThrow();
+  });
+
+  it('写操作仅 super_admin；拒绝先落审计；读对各角色开放', async () => {
+    await enableFlag();
+    for (const role of ['operator', 'viewer']) {
+      await ctx.bundle.db.update(admins).set({ role }).where(eq(admins.username, TEST_ADMIN_USERNAME));
+      expect((await call('GET', '/api/admin/ads/placements', admin)).statusCode).toBe(200);
+      expect((await call('GET', '/api/admin/ads/stats', admin)).statusCode).toBe(200);
+      expect((await patch('home_banner', { enabled: true })).json().code).toBe('ADMIN_FORBIDDEN');
+      expect((await call('PATCH', '/api/admin/ads/placements', admin, { enabled: false })).json().code).toBe('ADMIN_FORBIDDEN');
+    }
+    expect(await audits('admin.ads.write_denied')).toHaveLength(4);
+    expect(await audits('admin.ads.placement_updated')).toHaveLength(0);
+  });
+
+  it('一键关停全部广告位并留审计；开关关闭期间也可执行', async () => {
+    await enableFlag();
+    await patch('home_banner', { enabled: true, dailyCap: 5 });
+    await patch('rewarded_slot', { enabled: true, dailyCap: 5 });
+    expect(await audits('admin.ads.placement_updated')).toHaveLength(2);
+    const off = await call('PATCH', '/api/admin/ads/placements', admin, { enabled: false });
+    expect(off.json()).toEqual({ disabled: ['home_banner', 'rewarded_slot'] });
+    expect(await placements()).toEqual([]);
+    expect((await send('impression')).json().code).toBe('AD_PLACEMENT_DISABLED');
+    const [log] = await audits('admin.ads.all_disabled');
+    expect(log!.meta).toEqual({ disabled: ['home_banner', 'rewarded_slot'] });
+
+    await patch('home_banner', { enabled: true });
+    expect((await call('PATCH', '/api/admin/features/v10.ads', admin, { enabled: false })).statusCode).toBe(200);
+    expect((await call('GET', '/api/ads/placements', user.token)).statusCode).toBe(403);
+    expect((await call('PATCH', '/api/admin/ads/placements', admin, { enabled: false })).json()).toEqual({ disabled: ['home_banner'] });
+  });
+
+  it('参数校验：拒绝第三方 provider、链接/标签、越界值与多余字段', async () => {
+    await enableFlag();
+    for (const body of [
+      {}, { dailyCap: -1 }, { dailyCap: 101 }, { dailyCap: 1.5 }, { provider: 'admob' }, { slotType: 'banner' },
+      { config: { scriptUrl: 'x' } }, { config: { disclaimer: '<script>x</script>' } }, { config: { disclaimer: 'see https://ads.example' } },
+    ]) {
+      expect((await patch('home_banner', body)).statusCode, JSON.stringify(body)).toBe(400);
+    }
+    expect((await call('PATCH', '/api/admin/ads/placements', admin, { enabled: true })).statusCode).toBe(400);
+    expect((await patch('missing', { enabled: false })).statusCode).toBe(404);
+    expect((await call('GET', '/api/admin/ads/placements/home_banner', admin)).json().placement).toMatchObject({ enabled: false, dailyCap: 0 });
+    expect((await send('click')).statusCode).toBe(400);
+    expect((await call('GET', '/api/admin/ads/stats?days=91', admin)).statusCode).toBe(400);
+  });
+});

@@ -35,6 +35,7 @@ import { registerDshRoutes } from './routes/dsh';
 import { registerFactoryRoutes } from './routes/factory';
 import { registerThirdPartyRoutes } from './routes/third-party';
 import { registerMembershipRoutes } from './routes/membership';
+import { registerAdRoutes } from './routes/ads';
 import { RequestMetrics } from './lib/metrics';
 import { registerPuzzleRoutes } from './routes/puzzles';
 import { registerDuelRoutes } from './routes/duels';
@@ -317,6 +318,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<AppBund
   registerFactoryRoutes(app, ctx, requireAdmin);
   registerThirdPartyRoutes(app, ctx, requireUser, requireAdmin);
   registerMembershipRoutes(app, ctx, requireUser, requireAdmin);
+  registerAdRoutes(app, ctx, requireUser, requireAdmin);
   registerAuthRoutes(app, ctx, requireUser);
   registerMeRoutes(app, ctx, requireUser);
   registerInviteRoutes(app, ctx, requireUser);

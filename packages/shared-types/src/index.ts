@@ -86,6 +86,7 @@ export const ERROR_CODES = {
   MEMBERSHIP_ALREADY_ACTIVE: 'MEMBERSHIP_ALREADY_ACTIVE',
   MEMBERSHIP_PLAN_UNAVAILABLE: 'MEMBERSHIP_PLAN_UNAVAILABLE',
   SUBSCRIPTION_DISABLED: 'SUBSCRIPTION_DISABLED',
+  AD_PLACEMENT_DISABLED: 'AD_PLACEMENT_DISABLED',
   SUBSCRIPTION_SIGNATURE_INVALID: 'SUBSCRIPTION_SIGNATURE_INVALID',
   SUBSCRIPTION_INVALID_STATE: 'SUBSCRIPTION_INVALID_STATE',
   DSH_UNAUTHORIZED: 'DSH_UNAUTHORIZED',
@@ -281,6 +282,11 @@ export const API_PATHS = {
   thirdPartyTicket: '/api/third-party/apps/:code/ticket',
   thirdPartyLaunch: '/api/third-party/apps/:code/launch',
   thirdPartyCallback: '/api/third-party/apps/:code/callback',
+  adsPlacements: '/api/ads/placements',
+  adsEvents: '/api/ads/events',
+  adminAdPlacements: '/api/admin/ads/placements',
+  adminAdPlacement: '/api/admin/ads/placements/:code',
+  adminAdStats: '/api/admin/ads/stats',
   membershipMe: '/api/membership/me',
   adminMembershipPlans: '/api/admin/membership/plans',
   adminMembershipPlan: '/api/admin/membership/plans/:code',
@@ -2405,6 +2411,39 @@ export interface SubscriptionWebhookResponse { accepted: true; duplicate: boolea
 export interface SubscriptionPlansResponse { items: MembershipPlan[] }
 export interface SubscriptionMeResponse { items: SubscriptionOrder[] }
 export interface AdminSubscriptionOrdersResponse { items: SubscriptionOrder[] }
+
+// ---------- M4-B20 广告管理骨架（v10.ads，默认关闭且需审批；无第三方 SDK） ----------
+export const AD_FLAG = 'v10.ads' as const;
+export const AD_SLOT_TYPES = ['banner', 'rewarded_placeholder', 'interstitial'] as const;
+export type AdSlotType = (typeof AD_SLOT_TYPES)[number];
+export const AD_EVENT_TYPES = ['impression', 'complete', 'skip'] as const;
+export type AdEventType = (typeof AD_EVENT_TYPES)[number];
+/** none = 未接入；house = 站内自有占位。不含任何第三方广告网络 */
+export const AD_PROVIDERS = ['none', 'house'] as const;
+export type AdProvider = (typeof AD_PROVIDERS)[number];
+export const AD_LANGUAGES = ['zh', 'en'] as const;
+export type AdLanguage = (typeof AD_LANGUAGES)[number];
+export const AD_LIMITS = { maxDailyCap: 100, maxDisclaimerLength: 200, maxStatsDays: 90 } as const;
+export interface AdPlacementConfig { languages?: AdLanguage[]; disclaimer?: string }
+export interface AdPlacement {
+  code: string; slotType: AdSlotType; provider: string; dailyCap: number; enabled: boolean;
+  config: AdPlacementConfig; updatedAt: string;
+}
+export interface PublicAdPlacement {
+  code: string; slotType: AdSlotType; dailyCap: number; remainingToday: number;
+  /** 空数组 = 不限语言 */
+  languages: AdLanguage[]; disclaimer: string | null;
+}
+export interface AdsPlacementsResponse { items: PublicAdPlacement[] }
+export interface AdsEventRequest { placementCode: string; eventType: AdEventType }
+export interface AdsEventResponse { accepted: boolean; reason: 'daily_cap' | 'no_impression' | null }
+export interface AdminAdPlacementsResponse { items: AdPlacement[] }
+export interface AdminAdPlacementResponse { placement: AdPlacement }
+export interface UpdateAdPlacementRequest { enabled?: boolean; dailyCap?: number; provider?: AdProvider; config?: AdPlacementConfig }
+export interface DisableAllAdPlacementsRequest { enabled: false }
+export interface DisableAllAdPlacementsResponse { disabled: string[] }
+export interface AdPlacementStats { code: string; impressions: number; completes: number; skips: number; uniqueUsers: number }
+export interface AdminAdStatsResponse { days: number; items: AdPlacementStats[] }
 
 // 增长归因：startapp payload 解析（`<邀请码>` / `<邀请码>--<渠道>`），见 docs/GROWTH_V05_SPEC.md G01。
 // 放在文件末尾再 re-export，避免 growth.ts 引用本文件函数时形成初始化顺序问题。
