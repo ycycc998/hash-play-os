@@ -2,6 +2,16 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-01 16:30 · M5 / V1.1 可选后端完成：游戏工厂白名单模板扩展 range_split_multi（M5-B11，未部署，默认停用）
+
+- 模板 `range_split_multi`（`range_split` 多区间变体，`services/factory.ts`）：单个 option 可占多个互不相交半开区间 `[start, end)`；参数 `{ options: 2–16 唯一令牌, ranges: 2–32 × { start(0–9999), end(1–10000), option } }` 全对象 zod `.strict()`；语义校验 `start < end`、段 option ∈ options、按 start 升序无重叠无空隙精确覆盖 `[0,10000)`、每个声明 option 至少覆盖一段；权重/概率/赔率/押注/脚本/原型污染/多余字段一律 400 `FACTORY_CONFIG_INVALID`；`factoryOutcomeFor(spec, roll)` 纯函数确定性求值（越界返回 null）；1000 样本模拟 + 全量 0–9999 可达性；草稿与发布快照 `templateParams.ranges` 按 start 升序规范化；既有 4 模板口径零变化。
+- 迁移 `0022_v11_factory_template.sql`（幂等、只追加）：仅 DROP/ADD `game_factory_drafts_template_chk` 枚举追加 `range_split_multi`；无新表/列/索引/flag/种子/用户数据。
+- 契约与后台：`packages/shared-types` `FACTORY_TEMPLATE_TYPES` 追加 `range_split_multi`（第 5 位）+ 导出 `FactoryRangeSplitMultiParams/FactoryRangeSplitMultiSegment`；后台 `/admin/factory` 同步模板标签「多区间分割」与结构化区间文本输入（`parseFactoryRanges`，`start-end:option`，无脚本输入框），提交标准 `ranges` 数组。
+- 发布与隔离：复用既有 factory 路由与 RBAC（operator 创建/校验，仅 super_admin 发布，viewer/operator 拒绝审计 `admin.factory.write_denied`）；校验审计 `meta` 含 `templateType/options/simulationSamples:1000`；发布 `game_modules(enabled=false)` + 不可变 `game_rule_versions` 快照（`derivation='hmac-sha256-first8-mod10000-v1'`），重复 409 `FACTORY_MODULE_EXISTS`；新模块不进 `GAME_CODES` 白名单/大厅、`play` 400 `VALIDATION_ERROR`；既有 `game_rounds` 复算不受影响。
+- 测试：新增 `tests/m5-factory.test.ts`（6 项：契约/标签/区间解析、flag 关 403/401、严格校验 25+ 非法样例、全量 0–9999 模拟与边界/多区间确定性、HTTP 全流程 + 1000 样本审计 + 默认停用 + 快照不可变 + 重复 409 + 零概率/押注字段、承诺-揭示与复算：快照重校验 + `game-engine` `commitment/deriveRoll` 与独立 Node HMAC 100 nonce 逐位一致 + 新模块不可玩 + 历史局 verify 仍有效）；同步 `tests/features-api.test.ts` 迁移计数 22→23 与 `0022` 重复执行、`tests/m5-seasons.test.ts` 计数 23。
+- 回归：定向 4 文件 **31 passed**（含新增 6）；后台工厂/导航 2 文件 **11 passed**；全量 `pnpm_config_verify_deps_before_run=false pnpm test` → **84 文件 820 passed / 0 failed / 0 skipped**（含本批 6 项与并行 Agent 02 未提交的前端测试）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0。
+- 未触碰线上 `127.0.0.1:4000` / `.env` / `.pglite` / `dist` / bot / Cloudflare 隧道 / 线上开关；未改/未提交 Agent 02 的 `apps/web`、`tests/web`、`scripts/m5-f03-f04-*` 与证据目录；未部署、未 push。
+
 ## 2027-01-01 16:12 · M5 / V1.1 第三批后端完成：收藏聚合 + 通知分类偏好（M5-B08/B09，未部署，flag 默认关闭）
 
 - 收藏聚合（`services/collection.ts`、`routes/collection.ts`，受 `v11.collection`）：`GET /api/collection` 只读返回 `{ achievements: { unlockedCount, totalCount, items }, cosmetics: { ownedCount, totalCount, items }, stages: { clearedCount, totalCount }, seasons: { claimedTaskCount } }`；成就取 `achievement_definitions(enabled)` ∩ `user_achievements.unlocked_at`；装饰取 `cosmetic_items(enabled)` ∩ `user_cosmetics`；闯关按启用关卡与本人 `cleared_at` 计数；赛季为本人 `user_season_claims` 计数；禁用目录项不计入，目录全禁用返回 0/`[]`；无写入口（POST/PATCH 404）、不写库不发奖励；响应零 `telegramId`/`username`/`userId`；未登录 401、flag 关 403、管理员/viewer token 401。

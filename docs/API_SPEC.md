@@ -1232,3 +1232,25 @@ RBAC：全部管理员（含 viewer）可读；写操作仅 `super_admin`/`opera
 3. 通知设置（`v11.notify_prefs`，入口「我的 → 通知设置」）：保留既有总开关（`PATCH /api/me/settings { notifyOptIn }`）；下方 4 个分类开关数据来自 `GET /api/me/notification-prefs`，保存调用 `PATCH /api/me/notification-prefs`，body 只传变化的 `taskEnabled` / `socialEnabled` / `seasonEnabled`（**不要传 `systemEnabled`**，否则 400 `VALIDATION_ERROR`）；`systemEnabled` 恒为 `true`，UI 置灰并提示 `notifyPrefs.systemLocked`；保存失败回滚本地状态并 toast `errors.VALIDATION_ERROR` 或通用错误；开关防连点；成功可提示 `notifyPrefs.saved`。
 4. 所有响应零 `telegramId` / `username`；禁词表继续 0 命中。
 
+## V1.1 / M5 可选后端（M5-B11：游戏工厂白名单模板 `range_split_multi`，未部署，默认停用）
+
+> 规格：`docs/M5_SPEC.md` §8.4；迁移：`database/migrations/0022_v11_factory_template.sql`；实现：`apps/api/src/services/factory.ts`、`packages/shared-types/src/index.ts`、`apps/admin/src/lib/v10.ts`、`apps/admin/src/pages/FactoryPage.tsx`。
+> 本批实现 **M5-B11**（P2 可选）：为 `game_factory` 新增 1 个白名单模板 `range_split_multi`（`range_split` 多区间变体）；**无新表/新列/新 flag/新错误码/新 API 路径**（仅迁移放宽 `game_factory_drafts_template_chk` 枚举）；发布模块仍默认 `enabled=false` 且不进引擎 `GAME_CODES` 白名单（与既有 4 模板一致）。
+
+### 模板 `range_split_multi`（多区间分割）
+
+- 参数（zod `.strict()`；额外字段、权重/概率/赔率/押注/脚本一律 `400 FACTORY_CONFIG_INVALID`；继承原型污染/脚本递归拒绝）：
+
+| 字段 | 约束 |
+| --- | --- |
+| `options` | `string[]`，2–16 个唯一令牌 `^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$`；每个声明选项必须至少被一段区间覆盖（否则 `Template option <x> is unreachable`） |
+| `ranges` | 2–32 段；每段严格 `{ start: int 0–9999, end: int 1–10000, option: 属于 options }`；须 `start < end`；按 `start` 升序后必须从 0 开始、段间首尾相接（无重叠、无空隙）且最后一段 `end = 10000`（精确覆盖 `[0, 10000)`）；同一 `option` 可出现在多个互不相交区间 |
+| 公共可选字段 | `nameKey` / `summaryKey` / `sortOrder`（0–9999，默认 100）/ `version`（1–1000000，默认 1），与既有模板一致 |
+
+- 求值（纯函数 `factoryOutcomeFor(spec, roll)`）：`roll ∈ [0, 9999]` 命中半开区间 `[start, end)` 返回该段 `option`；越界/非法 roll 返回 `null`。不引入权重/概率/赔率/押注字段；仍是既有 `hmac-sha256-first8-mod10000-v1` 均匀 roll 的确定性分段映射。
+- 校验与模拟：1000 样本边界模拟（`SIMULATION_SAMPLES = 1000`）+ 全量 0–9999 可达性覆盖；校验审计 `admin.factory.draft_validated` 的 `meta` 含 `templateType: 'range_split_multi'`、`options`、`simulationSamples: 1000`。
+- 快照规范化：草稿/发布快照的 `templateParams.ranges` 按 `start` 升序存储（不同书写顺序得到一致快照）；`buildFactoryRulesSnapshot` 仍产出 `{ derivation, templateType, options, summaryKey, nameKey, templateParams }`；`game_rule_versions` 快照不可变（既有触发器）。
+- 发布与运行隔离：沿用既有 `POST /api/admin/factory/drafts*` 接口与 RBAC（operator 可创建/校验；仅 super_admin 可发布，viewer/operator 发布拒绝并写 `admin.factory.write_denied`）；发布写入 `game_modules(enabled=false)` + 不可变快照；重复 `409 FACTORY_MODULE_EXISTS`；新模块不在 `GAME_CODES` 引擎白名单，不出现在 `/api/games` 大厅，`POST /api/games/:code/play` 返回 `400 VALIDATION_ERROR`，不影响既有 `game_rounds` 承诺-揭示与复算。
+- 既有 4 种模板（`mod_bucket` / `range_split` / `wheel_sector` / `coin_flip`）校验与求值口径零变化；`FACTORY_TEMPLATE_TYPES` 追加 `range_split_multi`（既有 4 项顺序不变）；`FactoryRangeSplitMultiParams` / `FactoryRangeSplitMultiSegment` 类型已导出。
+- 后台 UI（`/admin/factory`）：模板下拉新增「多区间分割（range_split_multi）」；输入选项令牌 + 区间段文本 `start-end:option`（逗号/换行分隔，如 `0-2000:low, 2000-5000:high, 5000-7000:low, 7000-10000:high`），由 `parseFactoryRanges` 解析为标准 `ranges` 数组提交；非法文本透传由后端 400 拒绝。
+

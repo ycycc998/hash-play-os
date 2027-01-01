@@ -2,6 +2,25 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [Unreleased] — 2027-01-01 · M5 / V1.1 可选后端：游戏工厂白名单模板 `range_split_multi`（M5-B11，未部署，默认停用）
+
+### Added
+- 迁移 `database/migrations/0022_v11_factory_template.sql`（幂等、只追加）：仅放宽 `game_factory_drafts_template_chk` 枚举，追加 `range_split_multi`；无新表/列/索引/flag/种子。
+- 白名单模板 `range_split_multi`（`range_split` 多区间变体，`apps/api/src/services/factory.ts`）：`options`（2–16 唯一令牌）+ `ranges`（2–32 段 `{ start, end, option }`，半开区间 `[start, end)` 须无重叠无空隙精确覆盖 `[0,10000)`，同一 option 可跨多个互不相交区间）；zod `.strict()`（含每段对象）拒绝权重/概率/赔率/押注/脚本/原型污染/多余字段（400 `FACTORY_CONFIG_INVALID`）；1000 样本模拟 + 全量 0–9999 可达性；`factoryOutcomeFor(spec, roll)` 纯函数求值；`SIMULATION_SAMPLES` 导出；草稿/快照 `templateParams.ranges` 按 `start` 升序规范化；既有 4 种模板口径零变化。
+- `packages/shared-types`：`FACTORY_TEMPLATE_TYPES` 追加 `range_split_multi`（第 5 位），新增 `FactoryRangeSplitMultiSegment` / `FactoryRangeSplitMultiParams` 并纳入 `FactoryTemplateParams`。
+- 后台 `/admin/factory`：模板标签新增「多区间分割」与结构化区间输入（`parseFactoryRanges` 解析 `start-end:option` 文本，无脚本输入框），提交标准 `ranges` 数组。
+- 测试：`tests/m5-factory.test.ts`（6 项）。
+
+### Changed
+- `tests/features-api.test.ts`：迁移计数 22→23，`0022` 纳入重复执行幂等验证；`tests/m5-seasons.test.ts`：迁移计数 23（同步共享基线，未删除或放宽既有断言）。
+- `apps/api/src/services/factory.ts`：抽出纯函数 `factoryOutcomeFor` 供校验模拟与离线复算复用，新增 `range_split_multi` 解析/语义校验/规范化。
+- 文档：`docs/API_SPEC.md`（M5 可选后端契约）、`docs/TASKS.md`（M5-B11 行）、`docs/DECISIONS.md`（D-78）、`docs/DATABASE.md`（0022）、`docs/PROGRESS.md`。
+
+### Verification
+- 定向 `tests/m5-factory.test.ts` + `tests/v10-factory.test.ts` + `tests/features-api.test.ts` + `tests/m5-seasons.test.ts` → 4 文件 **31 passed**；后台 `tests/admin/v10-factory.test.tsx` + `tests/admin/v10-nav.test.tsx` → 2 文件 **11 passed**。
+- 全量 `pnpm_config_verify_deps_before_run=false pnpm test`：**84 文件 820 passed / 0 failed / 0 skipped**（含本批 6 项与并行 Agent 02 未提交的前端测试）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0。
+- 仅内存 PGlite 验证；未触碰线上 4000 / `.env` / `.pglite` / `dist` / bot / 隧道 / 线上开关；未部署、未 push。
+
 ## [Unreleased] — 2027-01-01 · M5 / V1.1 第三批后端：收藏聚合 + 通知分类偏好（M5-B08/B09，未部署，flag 默认关闭）
 
 ### Added

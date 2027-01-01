@@ -297,3 +297,11 @@ PostgreSQL 17 方言（兼容 PGlite），`CREATE TABLE/INDEX IF NOT EXISTS` / `
 - 7 条赛季任务（合计 **+25 HP / +50 XP**，保守上限；无装饰/排名奖励）：`s_play_5`（game_rounds 5，+3/+6）、`s_play_15`（15，+5/+10）、`s_signin_3`（daily_signin 3，+2/+4）、`s_puzzle_1`（puzzle_solved 1，+3/+6）、`s_duel_1`（duel_revealed 1，+3/+6）、`s_explore_1`（explore_activity 1，+3/+6）、`s_play_25`（25，+6/+12）。
 
 同步：Drizzle 映射追加 `seasons` / `seasonTasks` / `userSeasonClaims` / `userStreaks` / `userPrivacySettings` / `userNotificationPrefs`（`database/src/schema.ts`）。章节进度只读派生不落表：`services/seasons.ts` 从 `game_rounds` / `user_task_progress`（daily_signin）/ `user_puzzle_attempts` / `point_ledger`（`duel_participation`）/ `team_challenge_claims` / `user_stage_plays` / `user_chest_openings` 实时聚合。连签：`user_streaks` 仅在 `v11.streak` 开启且 `daily_signin` 领取成功时于同事务推进；第 7/14… 日额外奖励写 `point_ledger`（幂等键 `streak7:<cycle_start_date>:<uid>:HP|XP`，reason `streak_bonus`）。本地验证仅用测试内存 PGlite，未对运行中 `.pglite` 执行迁移。
+
+## M5-B11 迁移（`0022_v11_factory_template.sql`，M5-B11，未应用到运行库）
+
+- 仅放宽 `game_factory_drafts_template_chk`：`DROP CONSTRAINT IF EXISTS` 后重建为 `CHECK (template_type IN ('mod_bucket', 'range_split', 'wheel_sector', 'coin_flip', 'range_split_multi'))`（追加白名单模板 `range_split_multi`）。
+- 只追加、幂等（可重复执行）；不新增表/列/索引/flag/种子，不写任何用户数据，不改动 `game_modules`、`game_rule_versions` 或既有 0000–0021 迁移。
+- 既有 `game_factory_drafts` 行（4 种旧模板）与 `game_rule_versions` 快照不受影响；新模板发布仍写 `game_modules(enabled=false)` 与不可变 `game_rule_versions` 快照。
+- 本地验证仅用测试内存 PGlite，未对运行中 `.pglite` 执行迁移。
+
