@@ -1,0 +1,9 @@
+import { connectDb, migrateHandle, admins } from '<repo>/database/src/index.ts';
+import { ensureInitialAdmin } from '<repo>/apps/api/src/services/admin.ts';
+import { hashPassword } from '<repo>/apps/api/src/lib/crypto.ts';
+const h = await connectDb({ pgliteDir: process.env.PGLITE_DIR! });
+await migrateHandle(h);
+await ensureInitialAdmin(h.db, { username: process.env.ADMIN_USERNAME!, password: process.env.ADMIN_PASSWORD! });
+for (const role of ['operator', 'viewer']) await h.db.insert(admins).values({ username: 'acc_' + role, passwordHash: hashPassword(process.env.ADMIN_PASSWORD!), role } as never);
+await h.close();
+console.log('seeded');

@@ -1,0 +1,9 @@
+PASS ui super_admin 1440 no overflow 0
+PASS ui confirm dialog before write ""
+PASS ui cancel -> nothing written ""
+PASS ui duplicate grant mapped error "该用户已有生效中的同款会员"
+FAIL OBS ui plan row shows perks "plus（plus）· 等级 1 已启用 停用"
+PASS ui operator read-only {"buttons":0}
+PASS ui viewer read-only {"buttons":0}
+PASS ui flag off -> placeholder ""
+PASS ui no page errors []

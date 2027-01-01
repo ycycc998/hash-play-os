@@ -1,0 +1,63 @@
+import { call, code, is, check, admin, login, results, createHmac, randomBytes } from './lib.mts';
+import { subscriptionSignaturePayload, thirdPartySignaturePayload } from '<repo>/packages/shared-types/src/index.ts';
+const A = await admin();
+const SEC = process.env.SUBSCRIPTION_WEBHOOK_SECRET!;
+const enable = async (k: string) => { await call('POST','/api/admin/features/'+k+'/approve',A,{}); const r = await call('PATCH','/api/admin/features/'+k,A,{enabled:true}); if (r.s !== 200) throw new Error('enable ' + k); };
+const sub = (body: any, o: { secret?: string; ts?: number; sig?: string; signed?: any } = {}) => { const ts = String(o.ts ?? Math.floor(Date.now()/1000)); return call('POST','/api/subscriptions/webhook/sandbox',undefined,body,{ 'x-subscription-timestamp': ts, 'x-subscription-signature': o.sig ?? createHmac('sha256', o.secret ?? SEC).update(subscriptionSignaturePayload(ts,'sandbox',o.signed ?? body)).digest('hex') }); };
+const ev = (userId: string, ref: string, over: any = {}) => ({ event:'activated', providerRef:ref, userId, planCode:'plus', periodStart:new Date(Date.now()-1000).toISOString(), periodEnd:new Date(Date.now()+864e5).toISOString(), idempotencyKey:'idem-'+ref+'-0001', ...over });
+const member = async (t: string) => (await call('GET','/api/membership/me',t)).j.membership;
+const u = await login(881001);
+const e = ev(u.id,'b-1');
+for (const [n,o] of [['wrong secret',{secret:'x'.repeat(40)}],['stale ts',{ts:Math.floor(Date.now()/1000)-600}],['future ts',{ts:Math.floor(Date.now()/1000)+600}],['tampered body',{signed:{...e,planCode:'inert'}}],['bad sig format',{sig:'zz'}]] as const) { const r = await sub(e,o as any); check('webhook '+n+' -> 401', is(r,401,'SUBSCRIPTION_SIGNATURE_INVALID'), code(r)); }
+{ const r = await sub({...e, amount: 100}); check('webhook extra money field -> 400', r.s===400, code(r)); }
+{ const r = await sub(e); check('activated', r.s===200 && r.j.status==='active' && !r.j.duplicate && (await member(u.token))?.source==='approved_subscription', r.j); }
+{ const r = await sub(e); check('replay duplicate', r.j.duplicate===true, r.j); }
+{ const r = await sub(ev(u.id,'b-2',{idempotencyKey:e.idempotencyKey})); check('same idem key other ref -> 409', is(r,409,'IDEMPOTENCY_CONFLICT'), code(r)); }
+{ const r = await sub({...e,event:'pending'}); check('active->pending 409', is(r,409,'SUBSCRIPTION_INVALID_STATE'), code(r)); }
+{ const r = await sub({...e,event:'cancelled'}); check('active->cancelled, membership ends', r.j.status==='cancelled' && !(await member(u.token)), r.j.status); }
+{ const r = await sub({...e,event:'refunded'}); check('cancelled->refunded', r.j.status==='refunded', code(r)); }
+{ const r = await sub(e); check('refunded terminal', is(r,409,'SUBSCRIPTION_INVALID_STATE'), code(r)); }
+{ const v = await login(881002), x = ev(v.id,'b-3'); await sub(x); const r = await sub({...x,event:'expired'}); check('active->expired', r.j.status==='expired' && !(await member(v.token)), r.j.status); }
+{ const v = await login(881003), x = ev(v.id,'b-4'); await sub({...x,event:'refunded'}); const r = await sub(x); check('refund-before-activate blocks', is(r,409,'SUBSCRIPTION_INVALID_STATE'), code(r)); }
+{ const v = await login(881004), x = ev(v.id,'b-5'); await sub({...x,event:'pending'}); const rf = await sub({...x,event:'refunded'}); const ac = await sub(x); const m = await member(v.token); check('DEFECT-probe pending->refunded should block later activation', !(ac.s===200 && m), { refund: code(rf), activate: [ac.s, ac.j.status], membershipGranted: !!m }); }
+{ const v = await login(881005), x = ev(v.id,'b-6'); const [p,q] = await Promise.all([sub(x),sub(x)]); check('concurrent same event no 500', p.s===200 && q.s===200 && [p.j.duplicate,q.j.duplicate].sort().join()==='false,true', [p.s,q.s]); const [a1,a2] = await Promise.all([sub(ev(v.id,'b-7',{idempotencyKey:'idem-shared-01'})), sub(ev(u.id,'b-8',{idempotencyKey:'idem-shared-01'}))]); check('concurrent same idem key 200+409', [a1.s,a2.s].sort().join()==='200,409', [code(a1),code(a2)]); }
+{ const o = await call('GET','/api/subscriptions/me',u.token); check('user orders own only', o.j.items.every((i:any)=>i.userId===u.id) && o.j.items.length>=1, o.j.items.length); }
+
+// ---- S1-S3
+await enable('v10.third_party');
+const mkApp = async (c: string, approve = true, on = true) => { const r = await call('POST','/api/admin/third-party-apps',A,{code:c,name:c,originUrl:'https://partner.example.com',dailyHpCap:20}); if (approve) await call('POST','/api/admin/third-party-apps/'+c+'/approve',A,{}); if (on) await call('PATCH','/api/admin/third-party-apps/'+c,A,{enabled:true}); return r.j.secret as string; };
+const secret = await mkApp('probe');
+await mkApp('probeoff', true, false); await mkApp('probenew', false, false);
+const ticket = async (t: string) => (await call('POST','/api/third-party/apps/probe/ticket',t)).j.ticket as string;
+const report = (tk: string, key: string, o: { app?: string; secret?: string; nonce?: string } = {}) => { const body = { event:'session_completed' as const, ticket: tk, gameRoundExternalId: key, idempotencyKey: key }; const ts = String(Math.floor(Date.now()/1000)); const nonce = o.nonce ?? randomBytes(12).toString('hex'); const s = o.secret ?? secret; return call('POST','/api/third-party/apps/'+(o.app??'probe')+'/callback',undefined,body,{ 'x-third-party-secret': s, 'x-third-party-timestamp': ts, 'x-third-party-nonce': nonce, 'x-third-party-signature': createHmac('sha256', s).update(thirdPartySignaturePayload(ts,nonce,body)).digest('hex') }); };
+const detail = async (id: string) => (await call('GET','/api/admin/users/'+id,A)).j.user;
+const bal = (d: any) => JSON.stringify(d.points ?? d.account ?? { hp: d.hp, xp: d.xp });
+{
+  const v = await login(881010); const t1 = await ticket(v.token);
+  const before = bal(await detail(v.id));
+  const b = await call('PATCH','/api/admin/users/'+v.id+'/status',A,{status:'banned'});
+  const r = await report(t1,'s1-banned-01');
+  const after = bal(await detail(v.id));
+  check('S1 banned -> 403 USER_BANNED, balance unchanged', b.s===200 && is(r,403,'USER_BANNED') && before===after, { code: code(r), before, after });
+  console.log('S1USER ' + v.id);
+  await call('PATCH','/api/admin/users/'+v.id+'/status',A,{status:'active'});
+  const ok = await report(t1,'s1-banned-01'); check('S1 ticket not consumed (unban -> granted)', ok.j.status==='granted' && ok.j.duplicate===false, ok.j.status);
+}
+{
+  const bogus = 'x'.repeat(43);
+  const got: any = {};
+  for (const app of ['nope','probe','probeoff','probenew']) got[app] = { forged: code(await report(bogus,'s2-probe-01',{app,secret:'y'.repeat(40)})), noHeaders: code(await call('POST','/api/third-party/apps/'+app+'/callback',undefined,{event:'session_completed',ticket:bogus,gameRoundExternalId:'r',idempotencyKey:'abcdefgh'})), emptyBody: code(await call('POST','/api/third-party/apps/'+app+'/callback',undefined,{})) };
+  const same = (k: string) => new Set(Object.values(got).map((x: any) => JSON.stringify(x[k]))).size === 1;
+  check('S2 unauth identical for unknown/live/disabled/unapproved', same('forged') && same('noHeaders') && same('emptyBody') && got.nope.forged[0]===401 && got.nope.noHeaders[0]===401, got);
+}
+{
+  const v = await login(881011); let bad: any[] = [];
+  const tally: Record<string,number> = {};
+  for (let i=0;i<10;i++) { const [a,b] = [await ticket(v.token), await ticket(v.token)]; const rs = await Promise.all([report(a,'s3-key-'+i+'-x'), report(b,'s3-key-'+i+'-x')]); const k = rs.map(r=>r.s).sort().join(); tally['idem '+k]=(tally['idem '+k]??0)+1; if (k!=='200,409') bad.push(rs.map(code)); }
+  check('S3 concurrent same idempotencyKey x10 -> 200+409', bad.length===0, tally);
+  const t2: Record<string,number> = {}; bad = [];
+  for (let i=0;i<5;i++) { const [a,b] = [await ticket(v.token), await ticket(v.token)]; const nonce = randomBytes(12).toString('hex'); const rs = await Promise.all([report(a,'s3-non-a'+i+'x',{nonce}), report(b,'s3-non-b'+i+'x',{nonce})]); const k = rs.map(r=>r.s).sort().join(); t2[k]=(t2[k]??0)+1; if (rs.some(r=>r.s>=500) || rs.filter(r=>r.s===200).length!==1) bad.push(rs.map(code)); }
+  check('S3 concurrent same nonce x5 -> one 200, other 401/409, no 500', bad.length===0, t2);
+  const a = await ticket(v.token), b = await ticket(v.token); await report(a,'s3-seq-0001'); const r = await report(b,'s3-seq-0001'); check('S3 sequential reuse -> 409', is(r,409,'IDEMPOTENCY_CONFLICT'), code(r));
+}
+console.log('TOTAL', results.length, 'FAIL', results.filter(r=>!r.ok).length);

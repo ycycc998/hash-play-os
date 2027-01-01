@@ -1,0 +1,8 @@
+import { connectDb, pointLedger, users, thirdPartyRounds } from '<repo>/database/src/index.ts';
+import { eq } from '<repo>/node_modules/drizzle-orm/index.js';
+const h = await connectDb({ pgliteDir: process.env.PGLITE_DIR! });
+const id = '4c9691f5-a609-40c5-b9e1-d6955a8c9fc2';
+const l = await h.db.select().from(pointLedger).where(eq(pointLedger.userId, id));
+const r = await h.db.select().from(thirdPartyRounds).where(eq(thirdPartyRounds.userId, id));
+console.log(JSON.stringify({ thirdPartyLedger: l.filter(x => x.reason === 'third_party_complete').map(x => [x.currency, x.delta]), rounds: r.map(x => x.status) }));
+await h.close();

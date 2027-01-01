@@ -1,0 +1,8 @@
+flags total 32 enabled 30
+v04.rewards enabled=true requiresApproval=true approved=true
+v10.membership enabled=false requiresApproval=true approved=false
+v10.subscription enabled=false requiresApproval=true approved=false
+v10.third_party enabled=true requiresApproval=true approved=true
+member_only cosmetics 0 of 14
+third party apps 0
+system-status 404 

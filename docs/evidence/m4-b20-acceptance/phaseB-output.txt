@@ -1,0 +1,27 @@
+PASS webhook wrong secret -> 401 [401,"SUBSCRIPTION_SIGNATURE_INVALID"]
+PASS webhook stale ts -> 401 [401,"SUBSCRIPTION_SIGNATURE_INVALID"]
+PASS webhook future ts -> 401 [401,"SUBSCRIPTION_SIGNATURE_INVALID"]
+PASS webhook tampered body -> 401 [401,"SUBSCRIPTION_SIGNATURE_INVALID"]
+PASS webhook bad sig format -> 401 [401,"SUBSCRIPTION_SIGNATURE_INVALID"]
+PASS webhook extra money field -> 400 [400,"VALIDATION_ERROR"]
+PASS activated {"accepted":true,"duplicate":false,"status":"active"}
+PASS replay duplicate {"accepted":true,"duplicate":true,"status":"active"}
+PASS same idem key other ref -> 409 [409,"IDEMPOTENCY_CONFLICT"]
+PASS active->pending 409 [409,"SUBSCRIPTION_INVALID_STATE"]
+PASS active->cancelled, membership ends "cancelled"
+PASS cancelled->refunded [200,null]
+PASS refunded terminal [409,"SUBSCRIPTION_INVALID_STATE"]
+PASS active->expired "expired"
+PASS refund-before-activate blocks [409,"SUBSCRIPTION_INVALID_STATE"]
+FAIL DEFECT-probe pending->refunded should block later activation {"refund":[409,"SUBSCRIPTION_INVALID_STATE"],"activate":[200,"active"],"membershipGranted":true}
+PASS concurrent same event no 500 [200,200]
+PASS concurrent same idem key 200+409 [[200,null],[409,"IDEMPOTENCY_CONFLICT"]]
+PASS user orders own only 1
+PASS S1 banned -> 403 USER_BANNED, balance unchanged {"code":[403,"USER_BANNED"],"before":"{}","after":"{}"}
+S1USER 4c9691f5-a609-40c5-b9e1-d6955a8c9fc2
+PASS S1 ticket not consumed (unban -> granted) "granted"
+PASS S2 unauth identical for unknown/live/disabled/unapproved {"nope":{"forged":[401,"THIRD_PARTY_SIGNATURE_INVALID"],"noHeaders":[401,"THIRD_PARTY_SIGNATURE_INVALID"],"emptyBody":[400,"VALIDATION_ERROR"]},"probe":{"forged":[401,"THIRD_PARTY_SIGNATURE_INVALID"],"noHeaders":[401,"THIRD_PARTY_SIGNATURE_INVALID"],"emptyBody":[400,"VALIDATION_ERROR"]},"probeoff":{"forged":[401,"THIRD_PARTY_SIGNATURE_INVALID"],"noHeaders":[401,"THIRD_PARTY_SIGNATURE_INVALID"],"emptyBody":[400,"VALIDATION_ERROR"]},"probenew":{"forged":[401,"THIRD_PARTY_SIGNATURE_INVALID"],"noHeaders":[401,"THIRD_PARTY_SIGNATURE_INVALID"],"emptyBody":[400,"VALIDATION_ERROR"]}}
+PASS S3 concurrent same idempotencyKey x10 -> 200+409 {"idem 200,409":10}
+PASS S3 concurrent same nonce x5 -> one 200, other 401/409, no 500 {"200,401":5}
+PASS S3 sequential reuse -> 409 [409,"IDEMPOTENCY_CONFLICT"]
+TOTAL 25 FAIL 1

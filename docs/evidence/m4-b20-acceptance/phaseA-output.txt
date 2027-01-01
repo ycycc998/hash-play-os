@@ -1,0 +1,68 @@
+PASS flag-default v10.membership {"enabled":false,"requiresApproval":true,"approvedAt":null}
+PASS flag-default v10.subscription {"enabled":false,"requiresApproval":true,"approvedAt":null}
+PASS off GET /api/membership/me [403,"FEATURE_DISABLED"]
+PASS unauth GET /api/membership/me [401,"UNAUTHORIZED"]
+PASS off GET /api/admin/membership/plans [403,"FEATURE_DISABLED"]
+PASS unauth GET /api/admin/membership/plans [401,"UNAUTHORIZED"]
+PASS off GET /api/admin/membership/grants [403,"FEATURE_DISABLED"]
+PASS unauth GET /api/admin/membership/grants [401,"UNAUTHORIZED"]
+PASS off GET /api/subscriptions/plans [403,"SUBSCRIPTION_DISABLED"]
+PASS unauth GET /api/subscriptions/plans [401,"UNAUTHORIZED"]
+PASS off GET /api/subscriptions/me [403,"SUBSCRIPTION_DISABLED"]
+PASS unauth GET /api/subscriptions/me [401,"UNAUTHORIZED"]
+PASS off GET /api/admin/subscriptions/orders [403,"SUBSCRIPTION_DISABLED"]
+PASS unauth GET /api/admin/subscriptions/orders [401,"UNAUTHORIZED"]
+PASS off POST /api/admin/membership/plans [403,"FEATURE_DISABLED"]
+PASS off PATCH /api/admin/membership/plans/plus [403,"FEATURE_DISABLED"]
+PASS off POST /api/admin/membership/grants [403,"FEATURE_DISABLED"]
+PASS off POST /api/admin/membership/grants/00000000-0000-4000-8000-000000000000/cancel [403,"FEATURE_DISABLED"]
+PASS off webhook [403,"SUBSCRIPTION_DISABLED"]
+PASS enable-without-approval v10.membership [403,"FEATURE_APPROVAL_REQUIRED"]
+PASS enable-without-approval v10.subscription [403,"FEATURE_APPROVAL_REQUIRED"]
+PASS operator cannot approve flag [403,"ADMIN_FORBIDDEN"]
+PASS viewer cannot approve flag [403,"ADMIN_FORBIDDEN"]
+PASS OBS mark member_only while v10.membership off -> accepted and item hidden {"mark":200,"visible":false}
+PASS secret unset -> webhook 401 [401,"SUBSCRIPTION_SIGNATURE_INVALID"]
+PASS secret unset, empty-key HMAC -> 401 [401,"SUBSCRIPTION_SIGNATURE_INVALID"]
+PASS operator read /api/admin/membership/plans 200
+PASS operator read /api/admin/membership/grants 200
+PASS operator read /api/admin/subscriptions/orders 200
+PASS operator write POST /api/admin/membership/plans [403,"ADMIN_FORBIDDEN"]
+PASS operator write PATCH /api/admin/membership/plans/plus [403,"ADMIN_FORBIDDEN"]
+PASS operator write POST /api/admin/membership/grants [403,"ADMIN_FORBIDDEN"]
+PASS operator write POST /api/admin/membership/grants/00000000-0000-4000-8000-000000000000/cancel [403,"ADMIN_FORBIDDEN"]
+PASS operator cannot mark member_only [403,"ADMIN_FORBIDDEN"]
+PASS viewer read /api/admin/membership/plans 200
+PASS viewer read /api/admin/membership/grants 200
+PASS viewer read /api/admin/subscriptions/orders 200
+PASS viewer write POST /api/admin/membership/plans [403,"ADMIN_FORBIDDEN"]
+PASS viewer write PATCH /api/admin/membership/plans/plus [403,"ADMIN_FORBIDDEN"]
+PASS viewer write POST /api/admin/membership/grants [403,"ADMIN_FORBIDDEN"]
+PASS viewer write POST /api/admin/membership/grants/00000000-0000-4000-8000-000000000000/cancel [403,"ADMIN_FORBIDDEN"]
+PASS viewer cannot mark member_only [403,"ADMIN_FORBIDDEN"]
+PASS user token on admin api [401,"UNAUTHORIZED"]
+PASS perk rejected {"winRateBonus":1} [400,"VALIDATION_ERROR"]
+PASS perk rejected {"hpMultiplier":2} [400,"VALIDATION_ERROR"]
+PASS perk rejected {"referralShare":0.1} [400,"VALIDATION_ERROR"]
+PASS perk rejected {"extraCosmeticSlots":6} [400,"VALIDATION_ERROR"]
+PASS price field rejected [400,"VALIDATION_ERROR"]
+PASS create+enable plans ""
+FAIL adFree/extraCosmeticSlots no observable effect {"adFree":true,"extraCosmeticSlots":3}
+PASS plan without prioritySupport -> normal "normal"
+PASS non-member hidden + cannot equip [403,"COSMETIC_NOT_OWNED"]
+PASS non-member ticket normal "normal"
+PASS member can see+equip {"c":"frame_gold","me":"frame_gold"}
+PASS member ticket high "high"
+PASS member-only not counted in collection 403
+PASS duplicate grant 409 [409,"MEMBERSHIP_ALREADY_ACTIVE"]
+PASS concurrent grant one 201 one 409 [201,409]
+PASS flag off -> fallback immediately {"c":null,"me":null}
+PASS flag off -> ticket normal "normal"
+PASS flag on -> selection restored ""
+PASS cancel -> fallback {"c":null,"me":null}
+PASS cancel twice 403 [403,"MEMBERSHIP_NOT_ACTIVE"]
+PASS history retained "cancelled"
+PASS re-grant -> restored ""
+PASS audit actions ["admin.membership.granted","admin.membership.cancelled","admin.membership.plan_updated","admin.membership.plan_created","admin.membership.write_denied"]
+PASS no sensitive fields in user responses ""
+TOTAL 67 FAIL 1

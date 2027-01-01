@@ -1,0 +1,11 @@
+import { chromium } from '<repo>/node_modules/playwright-core/index.mjs';
+import { admin, call } from './lib.mts';
+const A = await admin(); await call('PATCH','/api/admin/features/v10.membership',A,{enabled:true});
+const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true });
+for (const [name, file] of [[process.env.ADMIN_USERNAME!, 'admin-membership-super'], ['acc_viewer', 'admin-membership-viewer']]) {
+  const p = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })).newPage();
+  await p.goto('http://127.0.0.1:4010/admin/'); await p.locator('input').first().fill(name!); await p.locator('input[type=password]').fill(process.env.ADMIN_PASSWORD!); await p.keyboard.press('Enter'); await p.waitForFunction(() => !document.querySelector('input[type=password]'));
+  await p.goto('http://127.0.0.1:4010/admin/membership'); await p.getByTestId('plan-plus').waitFor(); await p.waitForTimeout(1200);
+  await p.screenshot({ path: '<repo>/docs/evidence/m4-b20-acceptance/' + file + '.png' });
+}
+await browser.close();

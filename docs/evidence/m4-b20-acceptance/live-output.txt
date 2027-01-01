@@ -1,0 +1,8 @@
+GET /api/health -> 200 {"status":"ok","service":"hash-play-api","version":"1.1.0","database":"ok","timestamp":"2027-01-01T20:43:58.967Z"}
+GET /api/membership/me -> 401 {"code":"UNAUTHORIZED","message":"Authentication required","requestId":"ea2fb2a5-08f7-4c3d-9866-29e78f6db924"}
+GET /api/admin/membership/plans -> 401 {"code":"UNAUTHORIZED","message":"Admin authentication required","requestId":"3302b857-12eb-49d0-b668-b5a9688a0946"}
+GET /api/subscriptions/plans -> 401 {"code":"UNAUTHORIZED","message":"Authentication required","requestId":"8e487ef5-a4c2-4f0a-8fac-f965dd0700f2"}
+GET /api/admin/subscriptions/orders -> 401 {"code":"UNAUTHORIZED","message":"Admin authentication required","requestId":"493af84f-37be-40a6-b93d-ae4e6e16fb55"}
+POST /api/subscriptions/webhook/sandbox -> 403 {"code":"SUBSCRIPTION_DISABLED","message":"Subscription is disabled","requestId":"11eee5ae-9f67-4854-95bb-734b446f0598"}
+POST /api/third-party/apps/does_not_exist/callback -> 401 {"code":"THIRD_PARTY_SIGNATURE_INVALID","message":"Invalid third-party signature","requestId":"31dee83b-5b86-4c34-ba17-0fc1f846588
+POST /api/third-party/apps/probe/callback -> 401 {"code":"THIRD_PARTY_SIGNATURE_INVALID","message":"Invalid third-party signature","requestId":"fcccc72c-3041-4eee-bc9e-fa21b9e7afa

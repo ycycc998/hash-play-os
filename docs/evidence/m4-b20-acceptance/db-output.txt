@@ -1,0 +1,1 @@
+{"thirdPartyLedger":[["HP",1],["XP",2]],"rounds":["granted"]}

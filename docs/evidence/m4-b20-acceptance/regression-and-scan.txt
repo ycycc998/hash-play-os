@@ -1,0 +1,26 @@
+$ pnpm test
+ Test Files  94 passed (94)
+      Tests  910 passed (910)
+   Start at  03:37:44
+   Duration  132.05s (transform 1.94s, setup 2.04s, import 25.82s, tests 87.85s, environment 9.74s)
+
+JSON report written to <repo>/artifacts/vitest-results.json
+
+[test-summary] PASS — 910 passed, 0 failed, 0 skipped in 94 files
+[test-summary] Wrote artifacts/test-summary.md
+
+$ pnpm typecheck -> exit 0
+$ vite build web/admin --outDir <tmp> -> exit 0 / 0
+
+$ git grep forbidden words -- apps packages database
+apps/api/src/services/team-challenges.ts:45:  '赌', '博彩', '下注', '赔率', '返佣', '提现', '充值', '现金', '代充',
+apps/api/src/services/third-party.ts:225: * - 仅允许 event='session_completed'（strict schema；任何扣分/转账/充值字段 → 400）
+database/migrations/0002_points.sql:3:-- 红线：HP 仅用于平台内部非现金娱乐权益，无充值/提现/交易/投注/返佣字段。
+database/migrations/0013_v10_social_factory.sql:3:-- 红线：仅免费娱乐；无投注/赔率/奖池/充值/提现/可交易奖励字段；仅固定平台内 HP/XP（受日限/每日一次）。
+database/migrations/0013_v10_social_factory.sql:62: ('v10.games.racing','哈希赛车（免费娱乐；仅固定 game_complete HP/XP，无投注/赔率/奖池）',false),
+database/migrations/0015_v10_team_stages_chest.sql:5:-- 红线：无投注/赔率/奖池/充值/提现/可交易奖励字段；奖励仅平台内固定 HP/XP/内置装饰。
+database/migrations/0023_v10_third_party.sql:4:-- 不提供任何资金/充值/提现/转账/扣分接口；票据与密钥均只存哈希（非明文），不存 telegramId / initData / 会话 token。
+packages/game-engine/src/index.ts:6:/** 哈希赛车道次（4–6 条虚拟赛道；纯娱乐预测，无投注/赔率/奖池）。 */
+packages/point-engine/src/index.ts:6: * - HP 仅用于平台内部非现金娱乐权益，不可提现、不可交易、不可兑换真实货币。
+built web/admin dist: 0 hits
+payment/ad SDK and card/wallet keyword grep: 0 hits

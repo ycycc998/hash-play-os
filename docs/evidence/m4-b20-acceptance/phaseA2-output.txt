@@ -1,0 +1,2 @@
+PASS inert perks: grant changes nothing but clock fields {"diff":[".me.user.lastSeenAt: 2027-01-01T20:42:51.519Z -> 2027-01-01T20:42:51.523Z"],"noise":[".me.user.lastSeenAt"]}
+PASS collection: member-only not counted for unowned {"http":[200,200],"code":null}

@@ -1,0 +1,71 @@
+import { call, code, is, check, admin, login, seen, results, createHmac } from './lib.mts';
+import { subscriptionSignaturePayload } from '<repo>/packages/shared-types/src/index.ts';
+const A = await admin(), OP = await admin('acc_operator'), VW = await admin('acc_viewer');
+const u = await login(880001), n = await login(880002);
+const hook = (body: any, secret: string) => { const ts = String(Math.floor(Date.now()/1000)); return call('POST','/api/subscriptions/webhook/sandbox',undefined,body,{ 'x-subscription-timestamp': ts, 'x-subscription-signature': createHmac('sha256', secret).update(subscriptionSignaturePayload(ts,'sandbox',body)).digest('hex') }); };
+const ev = { event:'activated', providerRef:'a-1', userId:u.id, planCode:'plus', periodStart:new Date(Date.now()-1000).toISOString(), periodEnd:new Date(Date.now()+864e5).toISOString(), idempotencyKey:'idem-a-0001' };
+
+// --- flags default
+const f = (await call('GET','/api/admin/features',A)).j;
+const list = f.items ?? f.features;
+const pick = (k: string) => { const x = list.find((i: any) => i.key === k); return x && { enabled: x.enabled, requiresApproval: x.requiresApproval, approvedAt: x.approvedAt }; };
+for (const k of ['v10.membership','v10.subscription']) check('flag-default ' + k, !pick(k).enabled && pick(k).requiresApproval && !pick(k).approvedAt, pick(k));
+const gets: [string,string,string][] = [['/api/membership/me',u.token,'FEATURE_DISABLED'],['/api/admin/membership/plans',A,'FEATURE_DISABLED'],['/api/admin/membership/grants',A,'FEATURE_DISABLED'],['/api/subscriptions/plans',u.token,'SUBSCRIPTION_DISABLED'],['/api/subscriptions/me',u.token,'SUBSCRIPTION_DISABLED'],['/api/admin/subscriptions/orders',A,'SUBSCRIPTION_DISABLED']];
+for (const [url,t,c] of gets) { const r = await call('GET',url,t); check('off GET ' + url, is(r,403,c), code(r)); const a = await call('GET',url); check('unauth GET ' + url, a.s === 401, code(a)); }
+const posts: [string,string,unknown][] = [['POST','/api/admin/membership/plans',{code:'plus',name:'P',tier:1,perks:{}}],['PATCH','/api/admin/membership/plans/plus',{enabled:true}],['POST','/api/admin/membership/grants',{userId:u.id,planCode:'plus',days:1}],['POST','/api/admin/membership/grants/00000000-0000-4000-8000-000000000000/cancel',{}]];
+for (const [m,url,b] of posts) { const r = await call(m,url,A,b); check('off ' + m + ' ' + url, is(r,403,'FEATURE_DISABLED'), code(r)); }
+{ const r = await hook(ev,'x'.repeat(40)); check('off webhook', is(r,403,'SUBSCRIPTION_DISABLED'), code(r)); }
+for (const k of ['v10.membership','v10.subscription']) { const r = await call('PATCH','/api/admin/features/'+k,A,{enabled:true}); check('enable-without-approval ' + k, is(r,403,'FEATURE_APPROVAL_REQUIRED') || is(r,409,'FEATURE_APPROVAL_REQUIRED'), code(r)); }
+for (const [t,role] of [[OP,'operator'],[VW,'viewer']]) { const r = await call('POST','/api/admin/features/v10.membership/approve',t,{}); check(role + ' cannot approve flag', r.s === 403, code(r)); }
+
+// member_only marking while membership flag is OFF (observation probe)
+const cat = async (t: string) => (await call('GET','/api/cosmetics',t)).j.catalog as any[];
+const enable = async (k: string) => { await call('POST','/api/admin/features/'+k+'/approve',A,{}); const r = await call('PATCH','/api/admin/features/'+k,A,{enabled:true}); if (r.s !== 200) throw new Error('enable ' + k + ' ' + r.s); };
+const flag = async (k: string, enabled: boolean) => call('PATCH','/api/admin/features/'+k,A,{enabled});
+await enable('v04.cosmetics'); await enable('v10.support');
+{ const m = await call('PATCH','/api/admin/cosmetics/frame_gold',A,{memberOnly:true}); const vis = (await cat(n.token)).some(i=>i.code==='frame_gold'); check('OBS mark member_only while v10.membership off -> accepted and item hidden', m.s===200 && !vis, { mark: m.s, visible: vis }); await call('PATCH','/api/admin/cosmetics/frame_gold',A,{memberOnly:false}); }
+
+// --- enabled in isolated db only
+await enable('v10.membership'); await enable('v10.subscription');
+{ const r = await hook(ev,'x'.repeat(40)); check('secret unset -> webhook 401', is(r,401,'SUBSCRIPTION_SIGNATURE_INVALID'), code(r)); const e = await hook(ev,''); check('secret unset, empty-key HMAC -> 401', e.s===401, code(e)); }
+
+// RBAC
+for (const [t,role] of [[OP,'operator'],[VW,'viewer']]) {
+  for (const url of ['/api/admin/membership/plans','/api/admin/membership/grants','/api/admin/subscriptions/orders']) { const r = await call('GET',url,t); check(role+' read '+url, r.s===200, r.s); }
+  for (const [m,url,b] of posts) { const r = await call(m,url,t,b); check(role+' write '+m+' '+url, is(r,403,'ADMIN_FORBIDDEN'), code(r)); }
+  const c = await call('PATCH','/api/admin/cosmetics/frame_gold',t,{memberOnly:true}); check(role+' cannot mark member_only', c.s===403, code(c));
+}
+{ const x = await call('GET','/api/admin/membership/plans',u.token); check('user token on admin api', x.s===401, code(x)); }
+
+// plan / perks whitelist
+for (const perks of [{winRateBonus:1},{hpMultiplier:2},{referralShare:0.1},{extraCosmeticSlots:6}]) { const r = await call('POST','/api/admin/membership/plans',A,{code:'bad',name:'B',tier:1,perks}); check('perk rejected '+JSON.stringify(perks), r.s===400, code(r)); }
+{ const r = await call('POST','/api/admin/membership/plans',A,{code:'priced',name:'B',tier:1,perks:{},price:100}); check('price field rejected', r.s===400, code(r)); }
+const mk = async (c: string, perks: object) => { const a = await call('POST','/api/admin/membership/plans',A,{code:c,name:c,tier:1,perks}); const b = await call('PATCH','/api/admin/membership/plans/'+c,A,{enabled:true}); return [a.s,b.s]; };
+check('create+enable plans', JSON.stringify(await mk('plus',{exclusiveCosmetics:true,prioritySupport:true}))==='[201,200]' && (await mk('inert',{adFree:true,extraCosmeticSlots:3}))[0]===201);
+const grant = (uid: string, planCode: string, days=30) => call('POST','/api/admin/membership/grants',A,{userId:uid,planCode,days});
+
+// inert perks
+{ const before = (await call('GET','/api/me',n.token)).j, cb = (await call('GET','/api/cosmetics',n.token)).j; const g = await grant(n.id,'inert'); const after = (await call('GET','/api/me',n.token)).j, ca = (await call('GET','/api/cosmetics',n.token)).j; const mm = (await call('GET','/api/membership/me',n.token)).j; check('adFree/extraCosmeticSlots no observable effect', g.s===201 && JSON.stringify(before)===JSON.stringify(after) && JSON.stringify(cb)===JSON.stringify(ca), mm.plan?.perks); const t = await call('POST','/api/support/tickets',n.token,{body:'inert'}); check('plan without prioritySupport -> normal', t.j.ticket?.priority==='normal', t.j.ticket?.priority); }
+
+// cosmetics
+const equip = (t: string, c: string|null) => call('PATCH','/api/me/cosmetics',t,{frame:c});
+const eq = async () => ({ c: (await call('GET','/api/cosmetics',u.token)).j.equipped?.frame, me: (await call('GET','/api/me',u.token)).j.cosmetics?.frame });
+await call('PATCH','/api/admin/cosmetics/frame_gold',A,{memberOnly:true});
+{ const r = await equip(u.token,'frame_gold'); check('non-member hidden + cannot equip', !(await cat(u.token)).some(i=>i.code==='frame_gold') && is(r,403,'COSMETIC_NOT_OWNED'), code(r)); }
+{ const t = await call('POST','/api/support/tickets',u.token,{body:'before'}); check('non-member ticket normal', t.j.ticket?.priority==='normal', t.j.ticket?.priority); }
+const g1 = await grant(u.id,'plus'); const gid = g1.j.membership?.id;
+{ const r = await equip(u.token,'frame_gold'); check('member can see+equip', g1.s===201 && r.j.equipped?.frame==='frame_gold' && (await eq()).me==='frame_gold', await eq()); }
+{ const t = await call('POST','/api/support/tickets',u.token,{body:'member'}); check('member ticket high', t.j.ticket?.priority==='high', t.j.ticket?.priority); }
+{ const col = await call('GET','/api/collection',u.token); check('member-only not counted in collection', col.s!==200 || !JSON.stringify(col.j).includes('frame_gold'), col.s); }
+{ const d = await grant(u.id,'plus'); check('duplicate grant 409', is(d,409,'MEMBERSHIP_ALREADY_ACTIVE'), code(d)); }
+{ const [x,y] = await Promise.all([grant(n.id,'plus'),grant(n.id,'plus')]); check('concurrent grant one 201 one 409', [x.s,y.s].sort().join()==='201,409', [x.s,y.s]); }
+await flag('v10.membership',false);
+{ const s = await eq(); check('flag off -> fallback immediately', s.c==null && s.me==null, s); const t = await call('POST','/api/support/tickets',u.token,{body:'off'}); check('flag off -> ticket normal', t.j.ticket?.priority==='normal', t.j.ticket?.priority); }
+await flag('v10.membership',true);
+check('flag on -> selection restored', (await eq()).me==='frame_gold');
+{ const c = await call('POST','/api/admin/membership/grants/'+gid+'/cancel',A,{}); const s = await eq(); check('cancel -> fallback', c.s===200 && s.me==null && s.c==null, s); const again = await call('POST','/api/admin/membership/grants/'+gid+'/cancel',A,{}); check('cancel twice 403', is(again,403,'MEMBERSHIP_NOT_ACTIVE'), code(again)); const h = (await call('GET','/api/admin/membership/grants',A)).j.items.find((i:any)=>i.id===gid); check('history retained', h?.status==='cancelled', h?.status); }
+await grant(u.id,'plus',1); check('re-grant -> restored', (await eq()).me==='frame_gold');
+{ const a = (await call('GET','/api/admin/audit-logs?pageSize=100',A)); const acts = [...new Set((a.j.items ?? []).map((i:any)=>i.action))].filter((x:any)=>/membership|subscription/.test(x)); check('audit actions', acts.includes('admin.membership.granted') && acts.includes('admin.membership.write_denied'), acts); }
+const bad = seen.join('\n').match(/telegram_?id|"balance"|secret_?hash|passwordHash|"walletAddress"|bankCard/gi);
+check('no sensitive fields in user responses', !bad, bad);
+console.log('TOTAL', results.length, 'FAIL', results.filter(r=>!r.ok).length);

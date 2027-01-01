@@ -1,0 +1,11 @@
+const B = 'http://127.0.0.1:4000';
+const j = async (p: string, init: any = {}) => { const r = await fetch(B + p, init); return { s: r.status, j: await r.json().catch(() => ({})) as any }; };
+const l = await j('/api/admin/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: process.env.ADMIN_USERNAME, password: process.env.ADMIN_PASSWORD }) });
+if (!l.j.token) { console.log('login failed', l.s); process.exit(1); }
+const h = { headers: { authorization: 'Bearer ' + l.j.token } };
+const f = (await j('/api/admin/features', h)).j; const items = f.items ?? f.features;
+console.log('flags total', items.length, 'enabled', items.filter((x: any) => x.enabled).length);
+for (const x of items.filter((x: any) => x.requiresApproval || /ads|member|subscri/.test(x.key))) console.log(x.key, 'enabled=' + x.enabled, 'requiresApproval=' + x.requiresApproval, 'approved=' + !!x.approvedAt);
+const c = (await j('/api/admin/cosmetics', h)).j; console.log('member_only cosmetics', (c.items ?? []).filter((x: any) => x.memberOnly).length, 'of', (c.items ?? []).length);
+const t = (await j('/api/admin/third-party-apps', h)).j; console.log('third party apps', (t.items ?? t.apps ?? []).length);
+const st = (await j('/api/admin/system-status', h)); console.log('system-status', st.s, st.j.schemaVersion ?? st.j.database?.schemaVersion ?? '');

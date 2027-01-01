@@ -1,0 +1,17 @@
+import { call, code, check, admin, login } from './lib.mts';
+const A = await admin();
+const n = await login(880003);
+const snap = async () => ({ me: (await call('GET','/api/me',n.token)).j, cos: (await call('GET','/api/cosmetics',n.token)).j });
+const diff = (a: any, b: any, p = ''): string[] => typeof a === 'object' && a && typeof b === 'object' && b ? [...new Set([...Object.keys(a),...Object.keys(b)])].flatMap(k => diff(a[k], b[k], p + '.' + k)) : a === b ? [] : [`${p}: ${a} -> ${b}`];
+const b1 = await snap(), b2 = await snap();
+const g = await call('POST','/api/admin/membership/grants',A,{userId:n.id,planCode:'inert',days:3});
+const after = await snap();
+const noise = diff(b1,b2).map(x=>x.split(':')[0]);
+const d = diff(b2,after);
+check('inert perks: grant changes nothing but clock fields', g.s===201 && d.every(x=>noise.includes(x.split(':')[0]) || /serverTime|lastSeen|updatedAt/i.test(x)), { diff: d, noise });
+for (const k of ['v11.collection']) { await call('PATCH','/api/admin/features/'+k,A,{enabled:true}); }
+const col = async () => call('GET','/api/collection',n.token);
+const c0 = await col();
+const p = await call('POST','/api/admin/membership/grants',A,{userId:n.id,planCode:'plus',days:3});
+const c1 = await col();
+check('collection: member-only not counted for unowned', c0.s===200 && p.s===201 && !JSON.stringify(c1.j).includes('frame_gold'), { http: [c0.s,c1.s], code: code(c0)[1] });
