@@ -2,6 +2,10 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## 新增 · 广告管理骨架（2027-01-02）
+
+- `v10.ads`（默认关闭且需审批）、迁移 `0026_v10_ads.sql`、`/api/ads/*` 与 `/api/admin/ads/*`；未部署。
+
 ## 复核 · 订阅 pending 订单退款（2027-01-02）
 
 - `aa35097` 独立复核通过；记录两项开启订阅前须定口径的观察（O6、O7）。无代码变更。

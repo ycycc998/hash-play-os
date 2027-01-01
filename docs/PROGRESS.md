@@ -2,6 +2,13 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-02 · Agent 01 M4-B20 广告管理骨架
+
+- `v10.ads`（默认关闭、需审批）+ 迁移 `0026` + 用户端/管理端接口 + `tests/v10-ads.test.ts`（6 项）。flag 32→33，迁移 26→27。
+- 全量 95 文件 / 917 passed / 0 failed / 0 skipped，typecheck 0；web/admin 构建到临时目录成功后已清理。
+- 4010 + 独立 PGLITE_DIR 启动两次（含重启复跑迁移）：33 个 flag，`v10.ads` 关闭未审批。
+- 未部署、未重启 4000、未改线上开关、未 push；未经独立验收。开启前须接线 `adFree`（D-85）。
+
 ## 2027-01-02 · Agent 03 独立复核 D1：PASS
 
 - 对象 `aa35097`。4010 隔离黑盒 26 项 0 FAIL；撤掉修复的对照副本 5 项 FAIL。全量 94 文件 / 911 passed，typecheck 0，构建到 `/tmp` 通过。

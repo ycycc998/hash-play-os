@@ -1346,3 +1346,27 @@ RBAC：全部管理员（含 viewer）可读；写操作仅 `super_admin`/`opera
 
 - `POST /api/admin/cosmetics` 可带 `memberOnly`；`PATCH /api/admin/cosmetics/:code` 接受 `enabled` 和/或 `memberOnly`。设置 `memberOnly` 仅 super_admin。
 - `GET /api/cosmetics` 只返回调用者可用的专属装饰（`memberOnly: true`）。
+
+## M4-B20 广告管理骨架（`v10.ads`，默认关闭且需审批，未部署）
+
+迁移 `0026_v10_ads.sql`。不接任何第三方广告 SDK、外链脚本或外链素材；不发放 HP/XP；统计只来自 `ad_events`。
+
+| 接口 | 权限 | 说明 |
+| --- | --- | --- |
+| `GET /api/ads/placements` | 用户 | `{ items: [{ code, slotType, dailyCap, remainingToday, languages, disclaimer }] }`，只含已启用广告位；`languages: []` 表示不限 |
+| `POST /api/ads/events` | 用户，60/min | `{ placementCode, eventType: impression\|complete\|skip }` → `{ accepted, reason }` |
+| `GET /api/admin/ads/placements`、`GET .../placements/:code` | 全部管理员 | `{ items }` / `{ placement }`：`code, slotType, provider, dailyCap, enabled, config, updatedAt` |
+| `PATCH /api/admin/ads/placements/:code` | `super_admin` | `enabled` / `dailyCap`(0–100) / `provider`(`none`\|`house`) / `config`（整体替换：`languages`(`zh`\|`en`)、`disclaimer` ≤200 字纯文本，拒绝标签与链接） |
+| `PATCH /api/admin/ads/placements` | `super_admin` | 仅接受 `{ "enabled": false }`，一键关停全部 → `{ disabled: code[] }`；**不受 `v10.ads` 门禁** |
+| `GET /api/admin/ads/stats?days=7` | 全部管理员 | `days` 1–90（UTC+7 自然日，含今日）→ `{ days, items: [{ code, impressions, completes, skips, uniqueUsers }] }` |
+
+门禁与错误：用户端接口在开关关闭或未审批时统一 403 `AD_PLACEMENT_DISABLED`（不返回空列表）；事件指向停用或不存在的广告位同样返回该码。管理端（一键关停除外）403 `FEATURE_DISABLED`，已开启但无审批记录时 403 `FEATURE_APPROVAL_REQUIRED`。非 `super_admin` 写：先写审计 `admin.ads.write_denied` 再 403 `ADMIN_FORBIDDEN`。单个修改审计 `admin.ads.placement_updated`（含 before/after），一键关停 `admin.ads.all_disabled`。
+
+事件规则：`impression` 超过当日 `dailyCap`（每用户每广告位）返回 `{ accepted:false, reason:'daily_cap' }` 且不落库；`dailyCap=0` 即不可展示。`complete`/`skip` 须对应当日一条未结束的展示，否则 `reason:'no_impression'`。事件由客户端上报，服务端只能限频与配对，**不能证明广告真的被看到**，不得用作结算依据。
+
+### Agent 02 交接要点（M4-F11 广告占位页）
+
+1. 后台页读 `GET /api/admin/ads/placements` 与 `GET /api/admin/ads/stats`。返回 `FEATURE_DISABLED` / `FEATURE_APPROVAL_REQUIRED` 时只展示「需审批，默认关闭」占位，不加载任何外部脚本。
+2. 开启后：`super_admin` 可编辑启停、每日上限、provider、语言、声明；`operator`/`viewer` 只读。提供「关停全部广告位」按钮（二次确认，`PATCH /api/admin/ads/placements` body `{ "enabled": false }`）。
+3. 广告位只有迁移种入的 3 个（`home_banner`、`rewarded_slot`、`interstitial_slot`），没有新建/删除接口。
+4. **用户端不得渲染任何广告容器、不得调用广告接口、不得加载广告 SDK。** 本批只做后台页。

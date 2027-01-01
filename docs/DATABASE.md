@@ -321,3 +321,14 @@ PostgreSQL 17 方言（兼容 PGlite），全程 `CREATE TABLE/INDEX IF NOT EXIS
 
 
 > `0025_v10_member_cosmetics.sql`：`cosmetic_items.member_only boolean NOT NULL DEFAULT false`（会员专属装饰，见 D-84）。
+
+## M4-B20 广告迁移（`0026_v10_ads.sql`，未应用到运行库）
+
+幂等、只追加，不改写 0000–0025。
+
+| 表 | 字段 | 约束 |
+| --- | --- | --- |
+| `ad_placements` | `code` PK、`slot_type`、`provider`（默认 `none`）、`daily_cap`（默认 `0`）、`enabled`（默认 `false`）、`config_json`、`updated_at` | `code ~ '^[a-z][a-z0-9_]{1,31}$'`；`slot_type` ∈ `banner`/`rewarded_placeholder`/`interstitial`；`provider` 同 code 格式；`daily_cap` 0–100 |
+| `ad_events` | `id` uuid PK、`user_id` FK users、`placement_code` FK、`event_type`、`created_at` | `event_type` ∈ `impression`/`complete`/`skip`；触发器 `ad_events_immutable` 禁止 UPDATE/DELETE；索引 `(user_id, placement_code, created_at)`、`(placement_code, created_at)` |
+
+种子：3 个停用占位广告位；flag `v10.ads`（`enabled=false`、`requires_approval=true`）。仅在内存 PGlite 与隔离 4010 临时目录验证。
