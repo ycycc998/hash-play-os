@@ -2,6 +2,18 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [Unreleased] — 2027-01-01 · M5 / V1.1 内测站部署（已部署内测）
+
+### Changed
+- 内测站 `https://www.hashtoy.shop`（本机 `127.0.0.1:4000` + `.pglite`，原 V1.0 / schema `0020`）按 `docs/V11_ROLLOUT.md` 升级：仅按 4000 端口停旧 API（listener 54192）→ 备份 `.runtime/backups/pglite-pre-v11-20270101-2241.tar.gz`（6.2M / 约 58M，1320 条目校验通过）→ 重建 web/admin 前端 → 起新 API（listener 90541），启动自动应用迁移 `0021_v11_retention.sql` 与 `0022_v11_factory_template.sql`。
+- 新 dist 哈希：web `assets/index-Bl2iUvsE.js` + `index-BDKuxAJd.css`；admin `assets/index-DBhOTfCl.js` + `index-Cf5a--I7.css`（新增 `SeasonPage`/`LeaderboardPage`/`CollectionPage`/`SeasonsPage` chunk）。
+- 6 个 `v11.*` 功能开关按顺序启用并逐项复核：`v11.streak` → `v11.seasons` → `v11.leaderboard` → `v11.featured` → `v11.collection` → `v11.notify_prefs`；最终 29/29 flag `enabled=true`（原有 23 个未动），`/api/status` `featureFlagsEnabled=29`。
+- 种子赛季 `v11_s1_free`（免费赛季 S1）：草稿起止时间由 2027-01-04 00:00 +07 → 2027-01-18 00:00 +07 改为 `2027-01-01T00:00:00+07:00` → `2027-01-15T00:00:00+07:00`（14 天）并发布，状态 `active`（用户端可见进行中赛季，7 条任务）。
+
+### Verification
+- `/api/status`：`schemaVersion=0022_v11_factory_template.sql`、`tests 845/845`、`telegram=true`、`database=true`；`/api/health` 200；未登录 `seasons/current`、`streak`、`leaderboard`、`featured/today`、`collection`、`me/notification-prefs` 均 401（路由存在）。
+- 公网 `/` 200 且引用新 `index-Bl2iUvsE.js`（资产 200）、`/admin/` 200（新 `index-DBhOTfCl.js` 资产 200）、`/api/status` 200、`/api/seasons/current` 未登录 401；新 API 进程日志 0 error；bot 与 cloudflared 未停；未改 `.env` / `WEBAPP_URL` / bot / 隧道；未写真实用户数据；未 push。
+
 ## [Unreleased] — 2027-01-01 · M5-A01..A05 独立验收报告、V1.1 上线申请书与验收证据（未部署）
 
 ### Fixed

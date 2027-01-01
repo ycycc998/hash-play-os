@@ -2,6 +2,17 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-01 22:43 · M5 / V1.1 内测站部署（已部署内测：迁移 0022、6 个 v11.* 开关开启、免费赛季 S1 已发布）
+
+- 按 `docs/V11_ROLLOUT.md` §1–§8 执行，部署前 HEAD `4240e0a`（已记入 `.runtime/pre-v11-head.txt`），工作区干净；迁移目录 `0000..0022` 齐全且无未提交改动；旧 API 仅按 4000 端口定位 PID（listener 54192）`kill`，确认端口释放；bot（33894）与 cloudflared（63838/63841）未停未重启；未改 `.env` / `WEBAPP_URL`，未 push。
+- 备份：`.runtime/backups/pglite-pre-v11-20270101-2241.tar.gz`（6.2M，解压约 58M；1320 条目与 `.pglite` 文件数一致、`tar -tzf` 校验通过，顶层 `.pglite/`）+ 同名 `.info`（记录 STAMP 与 pre-v11 HEAD）。
+- 构建：`pnpm_config_verify_deps_before_run=false pnpm build` 成功（web/admin；admin 新增 `SeasonsPage` chunk，web 新增 `SeasonPage`/`LeaderboardPage`/`CollectionPage` chunk）。新 dist 哈希：web `assets/index-Bl2iUvsE.js` + `assets/index-BDKuxAJd.css`；admin `assets/index-DBhOTfCl.js` + `assets/index-Cf5a--I7.css`。
+- 起 API：`(nohup env pnpm_config_verify_deps_before_run=false pnpm start:api >> .runtime/api.log 2>&1 &)` → `Server listening at http://127.0.0.1:4000` / `HASH PLAY API ready`（新 listener PID 90541）。启动自动应用 `0021_v11_retention.sql` + `0022_v11_factory_template.sql`；`/api/status`：`schemaVersion=0022_v11_factory_template.sql`、`tests 845/845`、`telegram=true`、`database=true`、`version 1.0.0` / `stage M4 / V1.0`（未 bump）；`/api/health` 200。
+- 新路由验证（未登录）：`/api/seasons/current`、`/api/streak`、`/api/leaderboard?scope=friends`、`/api/featured/today`、`/api/collection`、`/api/me/notification-prefs` 全部 **401**（部署前 `/api/seasons/current` 为 404）；`/`、`/admin/` 200。公网 `https://www.hashtoy.shop`：`/` 200（引用新 `index-Bl2iUvsE.js`/`index-BDKuxAJd.css`，资产 200）、`/admin/` 200（引用新 `index-DBhOTfCl.js`/`index-Cf5a--I7.css`，资产 200）、`/api/status` 200、`/api/seasons/current` 未登录 401。
+- 开关（管理员 API，super_admin，按顺序逐项 PATCH `/api/admin/features/:key` 并复核）：`v11.streak` → `v11.seasons` → `v11.leaderboard` → `v11.featured` → `v11.collection` → `v11.notify_prefs` 全部 HTTP 200 `enabled=true`；最终 `/api/admin/features` **29/29 enabled=true**（原有 23 个未动 + 新增 6 个 v11.*），`/api/status` `featureFlagsEnabled=29`。
+- 赛季：种子 `v11_s1_free`（免费赛季 S1，7 任务）原为 `draft`、`startsAt` 2027-01-04 00:00 +07。按 §7.2 用 super_admin 管理员 API 将 `startsAt` 改为 `2027-01-01T00:00:00+07:00`（UTC `2026-12-31T17:00:00Z`）、`endsAt` 改为 `2027-01-15T00:00:00+07:00`（UTC `2027-01-14T17:00:00Z`，14 天窗口）并 `POST /api/admin/seasons/:id/publish` → 状态 `active` / `effectiveStatus=active`；`GET /api/admin/seasons?status=active` 返回该赛季（7 任务，participantCount 0 / claimCount 0，未写真实用户数据）。
+- 验证：新 API 进程（PID 90541）日志 0 条 `level 50/60` error；bot 日志仍 `[bot] connected as @hashtoy_bot`；cloudflared 进程仍在；`git status` 干净（本次仅提交文档）。
+
 ## 2027-01-01 22:30 · M5-A01..A05 独立验收（未部署，未开线上开关）
 
 - 全量回归（独立实跑）：`pnpm_config_verify_deps_before_run=false pnpm test` → **88 文件 845 passed / 0 failed / 0 skipped**（修复前 171.90s；最小修复 `704da6c` 后 108.44s，均退出 0）；`pnpm typecheck` 退出 0（修复前后各一次）；web/admin 临时构建到 `/tmp/hash-m5a-{web,admin}-dist` 均退出 0（未覆盖线上 `dist`）。
