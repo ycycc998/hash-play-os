@@ -2,6 +2,13 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-02 · Agent 03 独立验收 M4-B20 广告骨架 / M4-F11 `/admin/ads`
+
+- 对象 `f2c6c20`。结论 PASS（带 2 项低级缺陷）：D1 声明字段放过裸域名、`t.me/`、`//`、`javascript:` 等链接；D2 事件上报限流实际按 IP 而非按用户。
+- 实跑：全量 97 文件 / 930 passed，typecheck 0，构建到 `/tmp` 通过；0025→0026 迁移探针、4010 黑盒 120 项、Chrome 1440 走查通过。
+- 未覆盖：独立 PostgreSQL 并发（仅 PGlite）、Mini App 逐页与真机。
+- 未改业务代码与测试、未动线上、未 push。报告 `M4_B20_ADS_ACCEPTANCE.md`。
+
 ## 2027-01-02 · Agent 01 M4-F11 广告后台页 + B20 广告接口对齐
 
 - 新增 `/admin/ads`（占位、列表、启停、编辑、一键关停、统计；仅 super_admin 可写）。接口调整：一键关停改 `POST .../kill-switch` 且受开关门禁，超限改 429，新增 `updatedBy`。
