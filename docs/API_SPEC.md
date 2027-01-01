@@ -1323,5 +1323,5 @@ RBAC：全部管理员（含 viewer）可读；写操作仅 `super_admin`/`opera
 1. **大厅卡片渲染**：`GET /api/games` 按 `entry` 与 `provider` 分发，不再硬编码游戏名单；`provider === 'third_party'` 时展示角标 `t(item.badgeKey)`（「第三方」/「Third-party」）和图标 `item.iconKey`，文案优先 `t(item.nameKey)`，缺 key 回退 `item.name`。
 2. **点击打开**：`entry === 'route'` → 跳 `/games/:code`；`entry === 'ticket'` → 调 `GET /api/third-party/apps/:code/launch`（禁用按钮防双击），以受限 `iframe` 打开 `${originUrl}?ticket=${encodeURIComponent(ticket)}`（必须 `sandbox="allow-scripts allow-same-origin"`、`referrerpolicy="no-referrer"`，**禁止** `allow-top-navigation` / `allow-popups` / `allow-modals` / `allow-downloads`）。绝不把平台 token / initData / telegramId 传入 iframe。
 3. **关闭与刷新**：用户关闭 iframe 后无需前端上报结果（第三方服务端已通过 HMAC 回调自动上报完成并触发固定限额 HP/XP）；前端可轻刷积分/任务状态。
-4. **后台页（M4-F11）**：`v10.third_party` 关闭或未批准时仅展示「需审批，默认关闭」，不加载任何外部脚本；开启后用 `GET /api/admin/third-party-apps` 列表展示（无 `secret` 字段），`operator`/`viewer` 只读，`super_admin` 可创建（弹窗一次性展示 `secret` 提醒保存，关闭不再可见）、审批、启停、轮换密钥。
+4. **后台页（M4-F11）**：`v10.third_party` 关闭或未批准时仅展示「需审批，默认关闭」，不加载任何外部脚本；开启后用 `GET /api/admin/third-party-apps` 列表展示（无 `secret` 字段），`operator`/`viewer` 只读，`super_admin` 可创建（弹窗一次性展示 `secret` 提醒保存，关闭不再可见）、审批、启停、轮换密钥。编辑应用时若 `originUrl` 有变化，**保存前**须二次确认：「修改域名会清除审批、停用应用并更换密钥，旧密钥立即失效」，取消则不发请求；保存成功后按创建时的方式一次性弹窗展示响应里的 `secret`。
 
