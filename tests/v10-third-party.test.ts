@@ -859,6 +859,7 @@ describe('M4-B21 第三方游戏接入 API + 大厅合并（隔离内存 PGlite�
     // 域名未变（仅尾部斜杠）不撤销批准
     const same = await patch({ originUrl: `${ALLOWED_ORIGIN}/` });
     expect(same.json().app).toMatchObject({ enabled: true, approvedAt: expect.any(String) });
+    expect(same.json()).not.toHaveProperty('secret');
     // 非白名单域名被拒，批准与启用状态不变
     expect((await patch({ originUrl: 'https://not-allowlisted.example.net' })).statusCode).toBe(400);
     // 改域名同时要求启用：整个请求拒绝
@@ -878,6 +879,16 @@ describe('M4-B21 第三方游戏接入 API + 大厅合并（隔离内存 PGlite�
       approvedBy: null,
       approvedAt: null,
     });
+    // 密钥同时轮换：明文只在本次响应返回，库内只存新哈希，审计不含明文
+    const newSecret = moved.json().secret as string;
+    expect(newSecret).toMatch(/^[a-f0-9]{64}$/);
+    expect(newSecret).not.toBe(secret);
+    expect(moved.headers['cache-control']).toBe('no-store');
+    const [movedRow] = await ctx.bundle.db.select().from(thirdPartyApps).where(eq(thirdPartyApps.code, 'demo_game'));
+    expect(movedRow!.secretHash).toBe(sha256Hex(newSecret));
+    const audit = JSON.stringify(await ctx.bundle.db.select().from(auditLogs));
+    expect(audit).not.toContain(newSecret);
+    expect(audit).not.toContain(movedRow!.secretHash);
     const logs = await revocations();
     expect(logs).toHaveLength(1);
     expect(logs[0]!.meta).toMatchObject({
@@ -903,6 +914,13 @@ describe('M4-B21 第三方游戏接入 API + 大厅合并（隔离内存 PGlite�
     });
     expect(approved.statusCode).toBe(200);
     expect((await patch({ enabled: true })).json().app).toMatchObject({ enabled: true, originUrl: SECOND_ALLOWED_ORIGIN });
+
+    // 重新启用后旧密钥仍无效，新密钥可用
+    const fresh = roundBody(await ticketFor(user), 'rekeyed');
+    const report = (key: string) =>
+      call('POST', '/api/third-party/apps/demo_game/callback', { payload: fresh, headers: signCallback(key, fresh) });
+    expect((await report(secret)).statusCode).toBe(401);
+    expect((await report(newSecret)).json()).toMatchObject({ accepted: true, status: 'granted' });
   });
 
   it('ticket 与 launch 均按用户限流 30 次/分钟，超限 429', async () => {

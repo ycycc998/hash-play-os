@@ -455,6 +455,7 @@ export async function updateThirdPartyApp(
     }
     updates.enabled = body.enabled;
   }
+  let rotatedSecret: string | undefined;
   const viewAfter = await db.transaction(async (tx) => {
     const txDb = tx as unknown as Db;
     // 锁行后判定域名是否变化，避免与并发审批交错
@@ -462,9 +463,23 @@ export async function updateThirdPartyApp(
     // 批准是针对具体域名的：改域名即清除批准并停用，须重新审批后才能启用
     const originChanged = updates.originUrl !== undefined && updates.originUrl !== current!.originUrl;
     const revoked = originChanged && (isAppApproved(current!) || current!.enabled);
-    if (originChanged) Object.assign(updates, { approvedBy: null, approvedAt: null, enabled: false });
+    if (originChanged) {
+      // 旧域名一方持有旧密钥：同时轮换，旧密钥立即失效
+      rotatedSecret = randomBytes(32).toString('hex');
+      Object.assign(updates, { approvedBy: null, approvedAt: null, enabled: false, secretHash: sha256Hex(rotatedSecret) });
+    }
     const [after] = await txDb.update(thirdPartyApps).set(updates).where(eq(thirdPartyApps.code, code)).returning();
     const next = thirdPartyAppView(after!);
+    if (originChanged) {
+      await writeAudit(txDb, {
+        ...ADMIN_ACTOR(admin),
+        action: 'admin.third_party.secret_rotated',
+        targetType: 'third_party_app',
+        targetId: code,
+        // 只记轮换事实，绝不记录 secret 明文或哈希
+        meta: { rotatedAt: next.updatedAt, reason: 'ORIGIN_CHANGED' },
+      });
+    }
     if (revoked) {
       await writeAudit(txDb, {
         ...ADMIN_ACTOR(admin),
@@ -490,7 +505,7 @@ export async function updateThirdPartyApp(
     });
     return next;
   });
-  return { app: viewAfter };
+  return { app: viewAfter, ...(rotatedSecret ? { secret: rotatedSecret } : {}) };
 }
 
 export async function approveThirdPartyApp(

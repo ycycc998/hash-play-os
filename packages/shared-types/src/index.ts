@@ -2326,9 +2326,13 @@ export interface UpdateThirdPartyAppRequest {
   dailyHpCap?: number;
   allowedScopes?: ThirdPartyScope[];
 }
-export interface UpdateThirdPartyAppResponse { app: ThirdPartyApp }
+export interface UpdateThirdPartyAppResponse {
+  app: ThirdPartyApp;
+  /** 仅当 originUrl 变化（平台自动轮换密钥）时返回一次明文 */
+  secret?: string;
+}
 export interface ApproveThirdPartyAppResponse { app: ThirdPartyApp }
-/** 仅 POST 创建与 rotate-secret 返回一次明文 secret；不落库、不入日志、不再可通过任何 GET 读取 */
+/** POST 创建与 rotate-secret（及改域名的 PATCH）返回一次明文 secret；不落库、不入日志、不再可通过任何 GET 读取 */
 export interface ThirdPartyAppSecretResponse {
   app: ThirdPartyApp;
   secret: string;

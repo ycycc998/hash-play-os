@@ -167,7 +167,8 @@ export function registerThirdPartyRoutes(
   app.patch(
     API_PATHS.adminThirdPartyApp,
     { preHandler: [requireAdmin, requireThirdPartyFlag, superAdminWrite] },
-    async (req): Promise<UpdateThirdPartyAppResponse> => {
+    async (req, reply): Promise<UpdateThirdPartyAppResponse> => {
+      reply.header('cache-control', 'no-store'); // 改域名时响应带新密钥
       const { code } = parseOrThrow(codeParams, req.params);
       const body = parseOrThrow(updateAppBody, req.body);
       return updateThirdPartyApp(db, getAuthAdmin(req).admin, allowlist, code, body);
