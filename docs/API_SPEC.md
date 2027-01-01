@@ -1013,3 +1013,111 @@ interface EquippedCosmetics { avatar: string | null; frame: string | null; badge
 
 - 后台 `/admin/factory`（`FactoryPage.tsx`，`v10.factory` 门禁、导航按 flag 显隐）：结构化表单（无脚本/textarea 输入）创建草稿、校验、super_admin 二次确认发布并展示已发布模块；viewer 只读。
 - 与草案差异（如实记录）：迁移编号顺延 `0020_v10_game_factory.sql`（草案 `0006`）；发布创建新 `game_modules` 行（默认停用）而非激活已有游戏，`FACTORY_MODULE_EXISTS` 对应目标模块已存在；新增 `admin.factory.draft_created/draft_validated/published/write_denied` 审计动作。
+
+## V1.1 / M5 第一批后端（M5-B01–B04：共用基础 + 免费赛季 + 7 日连签，未部署，flag 默认关闭）
+
+> 规格：`docs/M5_SPEC.md` §4–§6；迁移：`database/migrations/0021_v11_retention.sql`。
+> 本批实现 **M5-B01..B04**（另含 M5-B10 后台赛季管理接口，供 M5-F01 / 后台赛季页使用）；M5.2 / M5.3 的接口路径与 DTO 已写入 `shared-types` 作为契约底座，但路由尚未实现（受对应 flag，后续切片补齐）。
+> 全部新接口受 `v11.*` 功能开关控制（默认 `enabled=false`，`requires_approval=false`）；关闭时返回 `403 FEATURE_DISABLED`（鉴权先于 flag 守卫，未登录仍 `401 UNAUTHORIZED`）。
+
+### 新增错误码（已并入 `ERROR_CODES` 与 web zh/en / admin 中文文案）
+
+| 错误码 | HTTP | 场景 |
+| --- | --- | --- |
+| `SEASON_NOT_FOUND` | 404 | 赛季 code / id 不存在 |
+| `SEASON_ENDED` | 403 | 赛季未开始或已结束（含 draft / upcoming / 已过 ends_at / 已 ended），禁止领取 |
+| `SEASON_OVERLAP` | 409 | 发布赛季时已存在其他 active 赛季（同一时间最多 1 个 active） |
+| `SEASON_TASK_NOT_FOUND` | 404 | 赛季任务 code 不存在 |
+| `SEASON_TASK_NOT_COMPLETED` | 409 | 进度未达 target 时领取 |
+| `SEASON_ALREADY_CLAIMED` | 409 | 重复领取（含并发落败请求） |
+| `SEASON_ALREADY_EXISTS` | 409 | 后台创建时赛季 code 重复 |
+| `SEASON_INVALID_STATE` | 409 | 后台对非 draft 编辑、重复发布、对非 active 结束等状态冲突 |
+| `LEADERBOARD_SCOPE_INVALID` | 400 | （M5-B05 预留）scope 非 `friends`/`team` |
+| `PRIVACY_UPDATE_INVALID` | 400 | （M5-B06 预留）隐私设置非法/多余字段 |
+| `FEATURED_UNAVAILABLE` | 404 | （M5-B07 预留）今日无可用精选玩法 |
+
+### 新增常量与 DTO（`@hash-play/shared-types`）
+
+- 常量：`V11_FEATURE_FLAGS`（6 个）、`SEASON_STATUSES`、`SEASON_EFFECTIVE_STATUSES`、`SEASON_METRICS`、`SEASON_LIMITS`（任务 1–10；target 1–100；rewardHp 1–20；rewardXp 1–40；时长 3–60 天）、`SEASON_CODE_REGEX`、`SEASON_TASK_CODE_REGEX`、`STREAK_CYCLE_DAYS=7`、`STREAK_BONUS={day:7,hp:3,xp:6}`、`LEADERBOARD_SCOPES`、`FEATURED_BONUS={hp:1,xp:2}`、`NOTIFICATION_PREF_CATEGORIES`。
+- 赛季：`SeasonBase` / `SeasonItem` / `SeasonTaskItem` / `SeasonCurrentResponse` / `SeasonsMeResponse` / `ClaimSeasonRequest` / `ClaimSeasonResponse`；管理端 `AdminSeasonTaskItem` / `AdminSeasonStats` / `AdminSeasonItem` / `AdminSeasonsResponse` / `AdminSeasonResponse` / `AdminSeasonTaskInput` / `CreateAdminSeasonRequest` / `UpdateAdminSeasonRequest`。
+- 连签：`StreakStatusResponse`、`DailySigninStreakInfo`；`ClaimTaskResponse` 新增可选 `streak?: DailySigninStreakInfo`（仅 `v11.streak` 开启且领取 `daily_signin` 时出现）。
+- 后续切片契约底座（类型已导出）：`PrivacySettingsResponse` / `UpdatePrivacyRequest`、`LeaderboardItem` / `LeaderboardMe` / `LeaderboardResponse`、`FeaturedTodayResponse`、`CollectionResponse`（含 `CollectionAchievementItem` / `CollectionCosmeticItem`）、`NotificationPrefsResponse` / `UpdateNotificationPrefsRequest`。
+
+公共字段口径：
+- `effectiveStatus`：`upcoming | active | ended`。`draft` → `upcoming`；`status=active` 且 `now < startsAt` → `upcoming`；`now >= endsAt` → `ended`；否则 `active`（只有 `effectiveStatus='active'` 可领取）。
+- 时间：`startsAt`/`endsAt` 为 ISO 8601 UTC 字符串；时间口径统一 `Asia/Phnom_Penh`（UTC+7，自然日 00:00 切日）；响应 `timezone: 'Asia/Phnom_Penh'`。
+- 进度上限：`SeasonTaskItem.progress` 为真实事实派生值并截断到 `[0, target]`；`completed = 原始进度 >= target`；`claimable = effectiveStatus==='active' && completed && !claimed`。**不返回任何扣费/解锁/概率字段**。
+
+### 免费赛季接口（`v11.seasons`）
+
+| 方法与路径 | 请求 / 响应 | 说明 |
+| --- | --- | --- |
+| `GET /api/seasons/current` | `SeasonCurrentResponse = { season: SeasonItem \| null; tasks: SeasonTaskItem[]; serverTime: string }`；`cache-control: no-store` | 当前 `active` 赛季优先，否则最近 `ended` 赛季；`draft` 对用户不可见；无可见赛季返回 `{ season: null, tasks: [], serverTime }`。`season.claimed*` 为当前用户已领合计 |
+| `GET /api/seasons/me` | `SeasonsMeResponse = { items: SeasonItem[]; totals: { claimedCount, claimedHp, claimedXp } }`；`no-store` | 我参与过（有领取记录，或赛季窗口内任一任务真实进度 > 0）的已发布赛季摘要（`startsAt DESC`）与合计；`draft` 不出现；未参与时 `{ items: [], totals: {0,0,0} }` |
+| `POST /api/seasons/:code/claim` | body 严格 `{ taskCode }`（`^[a-z0-9_]{2,64}$`）→ `ClaimSeasonResponse = { season: SeasonItem, task: SeasonTaskItem, points: PointsMeResponse, granted: { hp, xp } }` | 需用户 token + flag；限流 `seasonClaim` 60/min（按已认证用户）。事务内：锁 `users` 行 → 校验赛季/窗口/任务/已领/进度 → 只追加 `user_season_claims` → 写幂等账本 `season:<season_code>:<task_code>:<uid>:HP\|XP`（reason `season_reward`，refType `season_task`，refId `<season_code>:<task_code>`）。重复领取 `409 SEASON_ALREADY_CLAIMED`；未达标 `409 SEASON_TASK_NOT_COMPLETED`；窗口外/未发布/已结束 `403 SEASON_ENDED`；未知赛季 `404 SEASON_NOT_FOUND`；未知任务 `404 SEASON_TASK_NOT_FOUND`；非法参数/多余字段 `400 VALIDATION_ERROR` |
+
+进度派生口径（只读真实事实表，窗口 `[starts_at, ends_at)`，不落计数器）：
+
+| metric | 事实来源 |
+| --- | --- |
+| `game_rounds` | `game_rounds` 中本人赛季窗口内已结算局数 |
+| `daily_signin` | `user_task_progress` 中 `task_code='daily_signin'` 且 `claimed_at` 在窗口内的 `period_key` 去重天数 |
+| `puzzle_solved` | `user_puzzle_attempts` 中本人 `solved=true` 且窗口内记录数 |
+| `duel_revealed` | `point_ledger` 中本人 `reason='duel_participation' AND currency='HP'` 且窗口内记录数（揭示且有参与奖励） |
+| `explore_activity` | 窗口内 `team_challenge_claims`（`claimed_at`）+ `user_stage_plays`（`created_at`）+ `user_chest_openings`（`created_at`）记录数之和 |
+
+示例（`GET /api/seasons/current`）：
+
+```json
+{
+  "season": {
+    "id": "…", "code": "v11_m5_main", "name": "主测试赛季",
+    "status": "active", "effectiveStatus": "active",
+    "startsAt": "2026-12-22T04:00:00.000Z", "endsAt": "2027-01-05T04:00:00.000Z",
+    "timezone": "Asia/Phnom_Penh", "taskCount": 7,
+    "claimedCount": 1, "claimedHp": 3, "claimedXp": 6
+  },
+  "tasks": [
+    {
+      "code": "s_play_5", "metric": "game_rounds", "target": 5,
+      "rewardHp": 3, "rewardXp": 6, "sortOrder": 10,
+      "progress": 5, "completed": true, "claimable": false,
+      "claimed": true, "claimedAt": "2027-01-01T04:00:00.000Z"
+    }
+  ],
+  "serverTime": "2027-01-01T04:00:00.000Z"
+}
+```
+
+### 7 日连签接口（`v11.streak`）
+
+| 方法与路径 | 请求 / 响应 | 说明 |
+| --- | --- | --- |
+| `GET /api/streak` | `StreakStatusResponse = { currentStreak, longestStreak, cycleDay, claimedToday, lastClaimDate, nextBonusDay: 7 }`；`no-store` | 需用户 token + flag；只读。`cycleDay` 取值 1–7（`currentStreak<=0` 视为下一次签到为第 1 日 → 1；`((streak-1)%7)+1`）。若 `lastClaimDate` 既非今天也非昨天（UTC+7），视为已断签：返回 `currentStreak: 0`（不写库，下次领取时落库重置为 1），`longestStreak` 保留，`lastClaimDate` 原样返回真实值 |
+| `POST /api/tasks/daily_signin/claim`（既有） | 响应在 `v11.streak` 开启时增量追加 `streak: { currentStreak, cycleDay, bonusGranted, bonusHp, bonusXp }`；关闭时与 V1.0 完全一致（无 `streak` 键） | 同事务内推进 `user_streaks`（`current_streak`/`longest_streak`/`last_claim_date`）；第 7/14/21… 日额外 +3 HP / +6 XP（幂等键 `streak7:<cycle_start_date>:<uid>:HP\|XP`，`cycle_start_date` 为本周期第 1 日 UTC+7 日期，reason `streak_bonus`，refType `streak`）。`granted` 仍为基础奖励 `{ hp: 2, xp: 10 }`（不含连签额外奖励），额外奖励计入 `points` 与 `streak.bonusHp/bonusXp`（未发时 0）；`bonusGranted` 为是否实际新增入账。同日重复仍 `409 TASK_ALREADY_CLAIMED` |
+
+### 管理端赛季管理（`v11.seasons`；对应 M5-B10，随本批落地）
+
+RBAC：全部管理员（含 viewer）可读；写操作仅 `super_admin`/`operator`，`viewer` 先持久化 `admin.season.write_denied` 审计再 `403 ADMIN_FORBIDDEN`。成功写审计：`admin.season.created` / `admin.season.updated` / `admin.season.published` / `admin.season.ended`（meta 仅赛季结构化字段，不含 PII）。后台无修改用户积分/单局结果/账本的能力。
+
+| 方法与路径 | 请求 / 响应 | 说明 |
+| --- | --- | --- |
+| `GET /api/admin/seasons?status=draft\|active\|ended&page=1&pageSize=20` | `AdminSeasonsResponse = { items: AdminSeasonItem[], page, pageSize, total }` | query `.strict()`；按 `startsAt DESC, createdAt DESC, code ASC`；`stats = { participantCount, claimCount, grantedHp, grantedXp }`（真实聚合：有领取记录的去重用户数 / 领取记录数 / 已发奖励合计） |
+| `POST /api/admin/seasons` | 严格 `{ code?, name(1–64), startsAt, endsAt, tasks: AdminSeasonTaskInput[1..10] }` → `201 { season }` | ISO 8601 时间必须带时区（`Z` 或 `±HH:MM`）；时长 3–60 天；任务 `code ^[a-z0-9_]{2,64}$` 且同赛季唯一；目标/奖励在 §4.1 上限；`code` 省略时自动生成 `v11_<8hex>`；重复 code `409 SEASON_ALREADY_EXISTS`；状态固定 `draft` |
+| `PATCH /api/admin/seasons/:id` | 严格 `{ name?, startsAt?, endsAt?, tasks? }`（至少 1 字段）→ `{ season }` | 仅 `draft` 可编辑（否则 `409 SEASON_INVALID_STATE`）；`tasks` 提供时整体替换；未知 id `404 SEASON_NOT_FOUND` |
+| `POST /api/admin/seasons/:id/publish` | 空 body → `{ season }`（`status='active'`） | 仅 `draft` 可发布；已存在任何 `active` 赛季 → `409 SEASON_OVERLAP`（DB 唯一 active 索引兜底） |
+| `POST /api/admin/seasons/:id/end` | 空 body → `{ season }`（`status='ended'`） | 仅 `active` 可结束；重复结束 `409 SEASON_INVALID_STATE` |
+
+### 新增限流档位（`ROUTE_RATE_LIMITS`，`RATE_LIMIT_ENABLED=true` 时生效）
+
+- `seasonClaim`：60 次/分钟（`POST /api/seasons/:code/claim`，按已认证用户）。
+- M5.2/M5.3 预留：`/api/me/privacy` 30/min、`/api/me/notification-prefs` 30/min、`/api/leaderboard` 60/min（实现对应切片时加入）。
+
+### Agent 02 交接要点（M5-F01 赛季页 / M5-F02 连签日历）
+
+1. 开关：`useFeatureFlags()` 读取 `v11.seasons` / `v11.streak`；关闭时不渲染入口、不发业务请求，直接访问 `/season` 显示未开放说明。后端关闭统一 `403 FEATURE_DISABLED`。
+2. 赛季页（`v11.seasons`）：`GET /api/seasons/current` 返回 `{ season: null, tasks: [] }` → 空态「暂无进行中的赛季」，可再读 `GET /api/seasons/me` 展示历史（已结束只读）。倒计时用 `season.endsAt - serverTime`（`endsAt` 是 UTC ISO，按 UTC+7 展示）。任务项：`progress/target`、奖励胶囊 `+rewardHp HP · +rewardXp XP`、状态由 `claimed` / `claimable` / `completed` / `effectiveStatus` 决定；按钮仅在 `claimable===true` 时可点，请求中同步锁防双击；领取 `POST /api/seasons/:code/claim` body 严格 `{ taskCode }`，成功后用响应 `points` 刷新顶部 HP/XP（并派发 `POINTS_CHANGED_EVENT`），用响应 `task`/`season` 回填该行与顶部汇总；错误码按 `errors.*` 文案（`SEASON_ALREADY_CLAIMED` 409 等）。`effectiveStatus='upcoming'` 展示「未开始」，`'ended'` 展示「已结束」且全部只读。
+3. 连签（`v11.streak`）：`GET /api/streak` 返回 `{ currentStreak, longestStreak, cycleDay, claimedToday, lastClaimDate, nextBonusDay: 7 }`。日历按 `cycleDay` 渲染当前循环：`claimedToday` 为 true 时第 1..cycleDay 日为已领取（勾），`cycleDay+1..7` 为未来；`claimedToday` 为 false 且 `currentStreak>0` 时第 1..cycleDay 为已领取、下一天为「今日可领」（当 `cycleDay===7` 且未领取今日时，下一次领取开启新循环第 1 日并可获第 7 日额外奖励逻辑见下）；`currentStreak===0` 时 7 日全空、第 1 日可领。第 7 日额外奖励标注 `+3 HP · +6 XP`（`STREAK_BONUS`）。
+4. 领取动作复用既有 `POST /api/tasks/daily_signin/claim`：开启 `v11.streak` 时响应新增 `streak: { currentStreak, cycleDay, bonusGranted, bonusHp, bonusXp }`（`granted` 仍只有基础 2/10；额外奖励已包含在 `points` 中）；`bonusGranted=true` 时在既有 toast 后补充展示额外奖励；断签后 `currentStreak` 回到 1 可提示「连签已重置」（如 `streak.reset`）。关闭 flag 时响应无 `streak` 字段，保持 V1.0 UI 不变。
+5. i18n 底座已加入 `seasons.*` / `streak.*` / `leaderboard.*` / `featured.*` / `collection.*` / `notifyPrefs.*`（zh/en 已对齐）与 11 个新错误码文案；可按需扩展 key，但需保持 zh/en 全量对齐并避开禁词表（提现/兑换现金/充值/下注/押注/赔率/奖金/返现/返佣/投注）。
+6. 后台（`/admin/seasons`，`v11.seasons`）：管理端接口已就绪（见上表），`AdminSeasonItem.tasks` 与 `stats` 为真实值；错误码 `SEASON_*` 已映射 admin `ERROR_MESSAGES`；`AUDIT_ACTION_LABELS` 已加入赛季审计动作。

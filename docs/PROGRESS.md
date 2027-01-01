@@ -2,6 +2,16 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-01 12:20 · M5 / V1.1 第一批后端完成：迁移 0021、shared-types 契约、免费赛季 API（含后台赛季管理）与 7 日连签（M5-B01..B04，未部署，flag 默认关闭）
+
+- 迁移 `database/migrations/0021_v11_retention.sql`：新增 `seasons`、`season_tasks`、`user_season_claims`（只追加触发器 `user_season_claims_immutable`）、`user_streaks`、`user_privacy_settings`、`user_notification_prefs`；索引 `point_ledger_user_currency_created_idx (user_id, currency, created_at)`、`user_season_claims_season_idx`、`seasons_single_active_uq`（唯一 active 部分索引）；种子 6 个 `v11.*` flag（全部默认 false、`requires_approval=false`）+ 示例赛季 `v11_s1_free`（draft，14 天，UTC+7 周一 00:00 对齐）+ 7 条赛季任务（合计 **25 HP / 50 XP**）；Drizzle 映射/行类型同步 `database/src/schema.ts`；未写任何用户数据。
+- 共享契约：`packages/shared-types` 新增 `V11_FEATURE_FLAGS`、`SEASON_*` 常量/DTO、连签/隐私/榜单/精选/收藏/通知偏好 DTO、`API_PATHS` 13 条（赛季/连签/管理端 + M5.2/M5.3 预留）；`ERROR_CODES` 新增 11 码（规格 9 码 + `SEASON_ALREADY_EXISTS`、`SEASON_INVALID_STATE`）；web zh/en 错误文案与 `seasons/streak/leaderboard/featured/collection/notifyPrefs` 命名空间底座、admin 错误码/开关名/审计动作标签同步。
+- 赛季 API（`services/seasons.ts`、`routes/seasons.ts`，受 `v11.seasons`）：`GET /api/seasons/current`、`GET /api/seasons/me`、`POST /api/seasons/:code/claim`（事务 + users 行锁 + 只追加 claims + 幂等账本 `season:<code>:<task>:<uid>:HP|XP`；进度由 7 类真实事实表只读派生；`seasonClaim` 60/min 限流）；管理端 `GET/POST /api/admin/seasons`、`PATCH /:id`、`POST /:id/publish`、`POST /:id/end`（受 `v11.seasons`，viewer 403 + `admin.season.write_denied` 审计，operator/super_admin 可写；`.strict()` + 上限校验；唯一 active → 409 `SEASON_OVERLAP`；审计 `admin.season.created/updated/published/ended`；真实统计）。无扣费/解锁/排名奖励字段。
+- 7 日连签（`services/streak.ts`、`routes/streak.ts`，受 `v11.streak`）：`GET /api/streak` 只读状态；扩展既有 `POST /api/tasks/daily_signin/claim` 同事务推进 `user_streaks`，第 7/14… 日额外 +3 HP / +6 XP（幂等键 `streak7:<cycle_start_date>:<uid>:HP|XP`，reason `streak_bonus`），响应增量追加 `streak`；关闭 flag 时响应与 V1.0 完全一致且不写 `user_streaks`；断签重置为 1、`longestStreak` 只增不减、Asia/Phnom_Penh 自然日边界通过。
+- 测试：新增 `tests/m5-seasons.test.ts`（7 项：迁移幂等/约束/触发器/种子、flag 关闭 403/401、管理端校验与 RBAC/审计、状态机与 SEASON_OVERLAP、UTC+7 跨日界/跨窗口与独立 SQL 对账、主流程并发幂等 + 7 任务合计 25/50 + /me + 真实统计）与 `tests/m5-streak.test.ts`（6 项：flag 关闭兼容、初始状态与 API 领取、连续 14 日第 7/14 日额外奖励与上限 6 HP/12 XP、断签重置与只读过期状态、UTC+7 日界、再次关闭兼容）；同步 `tests/features-api.test.ts`（迁移 22、flags 29、0021 重复执行）与 `tests/v10-duel.test.ts`（flags 29）。
+- 回归：`pnpm_config_verify_deps_before_run=false pnpm test` → **73 文件 713 passed / 0 failed / 0 skipped**（基线 700 + 13）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0。
+- 未触碰线上 `127.0.0.1:4000` / `.env` / `.pglite` / `dist` / bot / Cloudflare 隧道 / 线上开关（23/23 保持）；未部署、未 push。
+
 ## 2027-01-01 07:42 · Design v2 收尾：admin 令牌同步 Aurora、全站 21 路由浅/深色验收（326 断言）并重新部署
 
 - 背景：Design v2 首轮仅改 `apps/web` 与 13 条主路由；本次把 `apps/admin` 令牌同步到同一套 Aurora v2（`apps/admin/src/index.css`：品牌主色 `#4f46e5`/`#818cf8`、背景 `#f4f5fb`/`#070812`、卡片 `#fff`/`#12141f`、语义色与 `info`、`--grad-primary`/`brand-gradient` 渐变、`font-bold`→700），让 `docs/DESIGN_SYSTEM.md`「web/admin 同步同一组值」成立；并把浏览器验收扩展到全部次级路由。

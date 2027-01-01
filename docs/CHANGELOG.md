@@ -2,6 +2,27 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [Unreleased] — 2027-01-01 · M5 / V1.1 第一批后端：免费赛季 + 7 日连签共用基础（M5-B01..B04，未部署，flag 默认关闭）
+
+### Added
+- 迁移 `database/migrations/0021_v11_retention.sql`（幂等、只追加）：`seasons`、`season_tasks`、`user_season_claims`（只追加触发器 `user_season_claims_immutable`）、`user_streaks`、`user_privacy_settings`、`user_notification_prefs`；索引 `point_ledger_user_currency_created_idx (user_id, currency, created_at)`、`user_season_claims_season_idx`、`seasons_single_active_uq`；种子 6 个 `v11.*` flag（全部 `enabled=false`、`requires_approval=false`）+ 示例免费赛季 `v11_s1_free`（draft，14 天，UTC+7 周一 00:00 对齐）+ 7 条赛季任务（合计 25 HP / 50 XP）。Drizzle 映射/行类型同步 `database/src/schema.ts`。
+- `packages/shared-types`：`V11_FEATURE_FLAGS`、`SEASON_STATUSES/EFFECTIVE_STATUSES/METRICS/LIMITS`、`SEASON_CODE_REGEX`/`SEASON_TASK_CODE_REGEX`、`STREAK_CYCLE_DAYS`/`STREAK_BONUS`、`LEADERBOARD_SCOPES`、`FEATURED_BONUS`、`NOTIFICATION_PREF_CATEGORIES`；赛季/连签/隐私/榜单/精选/收藏/通知偏好 DTO；`API_PATHS` 13 条（`/api/seasons/current|me`、`/api/seasons/:code/claim`、`/api/streak`、`/api/admin/seasons*` 及 M5.2/M5.3 预留路径）；`ERROR_CODES` 新增 `SEASON_NOT_FOUND`、`SEASON_ENDED`、`SEASON_OVERLAP`、`SEASON_TASK_NOT_FOUND`、`SEASON_TASK_NOT_COMPLETED`、`SEASON_ALREADY_CLAIMED`、`SEASON_ALREADY_EXISTS`、`SEASON_INVALID_STATE`、`LEADERBOARD_SCOPE_INVALID`、`PRIVACY_UPDATE_INVALID`、`FEATURED_UNAVAILABLE`；`ClaimTaskResponse` 追加可选 `streak`。
+- 免费赛季 API（受 `v11.seasons`）：`GET /api/seasons/current`（当前/最近赛季 + 任务 + 只读派生进度 + 已领状态，无可见赛季 `{ season: null, tasks: [] }`）、`GET /api/seasons/me`（参与过的赛季摘要 + 已领合计）、`POST /api/seasons/:code/claim`（事务 + users 行锁 + 只追加 claims + 幂等账本 `season:<code>:<task>:<uid>:HP|XP`；并发仅 1 次成功；重复 409 `SEASON_ALREADY_CLAIMED`；未达标 409 `SEASON_TASK_NOT_COMPLETED`；窗口外/未开始 403 `SEASON_ENDED`；未知 404；`seasonClaim` 限流 60/min）。
+- 管理端赛季管理（受 `v11.seasons`，M5-B10 随本批落地）：`GET/POST /api/admin/seasons`、`PATCH /api/admin/seasons/:id`、`POST .../:id/publish`、`POST .../:id/end`；`.strict()` + 上限校验（任务 1–10、target 1–100、reward 1–20 / 1–40、时长 3–60 天）；唯一 active → 409 `SEASON_OVERLAP`；写仅 `super_admin`/`operator`（`viewer` 先写 `admin.season.write_denied` 审计再 403 `ADMIN_FORBIDDEN`）；成功审计 `admin.season.created/updated/published/ended`；真实统计 `participantCount/claimCount/grantedHp/grantedXp`；无修改用户积分/账本/单局结果接口。
+- 7 日连签（受 `v11.streak`）：`GET /api/streak` 只读返回 `{ currentStreak, longestStreak, cycleDay, claimedToday, lastClaimDate, nextBonusDay: 7 }`；既有 `POST /api/tasks/daily_signin/claim` 同事务推进 `user_streaks`，第 7/14… 日额外 +3 HP / +6 XP（幂等键 `streak7:<cycle_start_date>:<uid>:HP|XP`，reason `streak_bonus`），响应增量追加 `streak: { currentStreak, cycleDay, bonusGranted, bonusHp, bonusXp }`；关闭 flag 时响应与 V1.0 完全一致且不写 `user_streaks`；断签重置为 1、`longestStreak` 只增不减。
+- i18n 底座：web zh/en 新增 11 个错误码文案与 `seasons/streak/leaderboard/featured/collection/notifyPrefs` 命名空间；admin `errors.ts`、`features-i18n.ts`（6 个 v11 开关名）、`labels.ts`（赛季审计动作）同步。
+- 测试：`tests/m5-seasons.test.ts`（7 项）、`tests/m5-streak.test.ts`（6 项）。
+
+### Changed
+- `tests/features-api.test.ts`：迁移计数 21→22、flag 数 23→29、新增 `v11.*` 开关期望与 0021 重复执行；`tests/v10-duel.test.ts`：flag 列表长度 23→29（同步共享基线，未删除或放宽既有断言）。
+- `apps/api/src/errors.ts`：`mapDbError` 映射 `user_season_claims_immutable`、`seasons_single_active_uq`、`seasons_code_uq`。
+- `apps/api/src/services/points.ts`：导出 `ensurePointAccountTx`/`getTodayEarned`/`buildPointsMe` 供赛季/连签复用；`claimTask` 在 `v11.streak` 开启时同事务推进连签。
+- 文档：`docs/TASKS.md`（M5-B01..B04 行）、`docs/API_SPEC.md`（M5 接口/错误码/Agent 02 交接）、`docs/DATABASE.md`（0021）、`docs/ARCHITECTURE.md`、`docs/DECISIONS.md`（D-67..D-72）、`docs/PROGRESS.md`。
+
+### Verification
+- `pnpm_config_verify_deps_before_run=false pnpm test`：**73 文件 713 passed / 0 failed / 0 skipped**（基线 700 + 新 13）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0。
+- 仅内存 PGlite 验证；未触碰线上 4000 / `.env` / `.pglite` / `dist` / bot / 隧道 / 线上开关（23/23 保持）；未部署、未 push。
+
 ## [Unreleased] — 2027-01-01 · Design v2「Aurora」深度 UI 重设计（色彩/版式/动效）并部署内测站
 
 ### Added
