@@ -12,3 +12,14 @@
 - 公网 https://www.hashtoy.shop/：引用 assets/index-BHksyKkP.js 与 assets/index-CQ5JQAkf.css（均 200）；懒加载 chunk GamesPage-BqJikZRb.js / HomePage-C2LbUx9E.js / MePage-B39egV1q.js / PointsPage-ZboYByKI.js 均 200；CSS 含 --grad-brand / --grad-text / #070812 / #4f46e5 / glass-bar
 - 公网 /api/health 200；/api/status 200（version=1.0.0 / stage=M4 / V1.0 / tests 700/700 / flags 23）
 - 新 API 进程（pid 73328）日志：level 50/60 与 5xx = 0（已有 EADDRINUSE 记录来自更早的 97964/27375，非本次实例）
+
+## 2027-01-01 07:42 · Design v2 收尾部署（admin 令牌同步 + 全路由验收）
+
+- 基线：main @ 0c6157f + 本批未提交改动（apps/admin/src/index.css 令牌同步 Aurora v2；scripts/design-v2-acceptance-browser.ts 扩展至 21 路由；docs/evidence/design-v2 新增 4 张截图）
+- 备份（.runtime/backups/）：dist-pre-designv2b-20270101-074223.tar.gz（472,103 B）、pglite-pre-designv2b-20270101-074223.tar.gz（6,547,429 B）、git-commit-pre-designv2b-20270101-074223.txt
+- 停旧 API 链 28042/28067/28161/28197；bot（33881）与 cloudflared（63838/63841）未动；未改 .env/.pglite/线上开关（23/23）
+- 构建：web assets/index-BHksyKkP.js + assets/index-CQ5JQAkf.css（与上次一致，未改 web 源码）；admin assets/index-DpKOY4xn.js（348.80 kB）+ assets/index-C24IQu5X.css（42.43 kB，新令牌）
+- 启动：新 API wrapper 54125 / listener 54192（.runtime/api.pid=54125）；无新迁移
+- 公网：/ 200（web index-BHksyKkP.js / index-CQ5JQAkf.css）；/admin/ 200（admin /admin/assets/index-DpKOY4xn.js 与 index-C24IQu5X.css 均 200，CSS 含 --background:#f4f5fb/#070812、--primary:#4f46e5/#818cf8、--grad-primary）；/api/health 200；/api/status 200（version 1.0.0 / stage M4 / V1.0 / tests 700/700 / schema 0020 / flags 23 / pglite healthy / telegram live）；新 API 进程 0 error / 0 5xx
+- 浏览器验收（隔离 4011 + 临时构建）：21 条路由 × 浅/深色 = 2/2 组、326 断言 PASS（新增 /notifications、/games/history、/achievements、/rewards、/campaigns、/feedback、/support、/share）；新增截图 games-dark-390.png、points-dark-390.png、puzzles-light-390.png、tasks-light-390.png
+- 回归：pnpm test 71 文件 700 passed / 0 failed / 0 skipped；pnpm typecheck 退出 0

@@ -286,7 +286,7 @@ const routes: RouteSpec[] = [
     path: '/games',
     ready: '[data-testid="game-card-parity"]',
     label: '游戏大厅',
-    screenshots: { light: 'games-light-390.png' },
+    screenshots: { light: 'games-light-390.png', dark: 'games-dark-390.png' },
     assert: async (page) => {
       for (const testId of ['game-card-hash-racing', 'entry-duel', 'entry-team', 'entry-stages', 'entry-chest']) {
         await page.waitForSelector(`[data-testid="${testId}"]`, { timeout: 15000 });
@@ -332,6 +332,7 @@ const routes: RouteSpec[] = [
     path: '/puzzles',
     ready: '[data-testid="puzzle-card"]',
     label: '每日哈希解谜（实际解谜路由 /puzzles）',
+    screenshots: { light: 'puzzles-light-390.png' },
     assert: async (page) => {
       const text = await page.locator('body').innerText();
       check(text.includes('每日哈希解谜'), '解谜页标题存在');
@@ -388,6 +389,7 @@ const routes: RouteSpec[] = [
     path: '/points',
     ready: 'h1:has-text("积分中心")',
     label: '积分中心',
+    screenshots: { dark: 'points-dark-390.png' },
     assert: async (page) => {
       await page.waitForSelector('[data-testid="growth-card"]', { timeout: 15000 });
       const text = await page.locator('body').innerText();
@@ -399,6 +401,7 @@ const routes: RouteSpec[] = [
     path: '/tasks',
     ready: 'h1:has-text("任务中心")',
     label: '任务中心',
+    screenshots: { light: 'tasks-light-390.png' },
     assert: async (page) => {
       await page.waitForSelector('[data-testid="growth-card"]', { timeout: 15000 });
       const text = await page.locator('body').innerText();
@@ -425,6 +428,78 @@ const routes: RouteSpec[] = [
       await page.waitForSelector('h1:has-text("我的好友")', { timeout: 15000 });
       const text = await page.locator('body').innerText();
       check(text.includes('通过你的邀请加入的好友') || text.includes('还没有好友加入'), '好友页展示真实空态或列表');
+    },
+  },
+  {
+    path: '/notifications',
+    ready: 'h1:has-text("通知")',
+    label: '通知',
+    assert: async (page) => {
+      const text = await page.locator('body').innerText();
+      check(text.includes('通知'), '通知页标题存在');
+    },
+  },
+  {
+    path: '/games/history',
+    ready: 'h2:has-text("挑战历史")',
+    label: '挑战历史',
+    assert: async (page) => {
+      const text = await page.locator('body').innerText();
+      check(text.includes('挑战历史'), '挑战历史页标题存在');
+    },
+  },
+  {
+    path: '/achievements',
+    ready: 'h1:has-text("成就")',
+    label: '成就',
+    assert: async (page) => {
+      const text = await page.locator('body').innerText();
+      check(text.includes('成就'), '成就页标题存在');
+    },
+  },
+  {
+    path: '/rewards',
+    ready: 'h1:has-text("内部权益")',
+    label: '内部权益',
+    assert: async (page) => {
+      const text = await page.locator('body').innerText();
+      check(text.includes('内部权益'), '权益页标题存在');
+    },
+  },
+  {
+    path: '/campaigns',
+    ready: 'h1:has-text("活动中心")',
+    label: '活动中心',
+    assert: async (page) => {
+      const text = await page.locator('body').innerText();
+      check(text.includes('活动中心'), '活动中心页标题存在');
+    },
+  },
+  {
+    path: '/feedback',
+    ready: 'h1:has-text("用户反馈")',
+    label: '用户反馈',
+    assert: async (page) => {
+      const text = await page.locator('body').innerText();
+      check(text.includes('用户反馈'), '用户反馈页标题存在');
+    },
+  },
+  {
+    path: '/support',
+    ready: 'h1:has-text("客服中心")',
+    label: '客服中心',
+    assert: async (page) => {
+      const text = await page.locator('body').innerText();
+      check(text.includes('客服中心'), '客服中心页标题存在');
+    },
+  },
+  {
+    path: '/share',
+    ready: 'h1:has-text("邀请好友")',
+    label: '邀请好友',
+    assert: async (page) => {
+      const text = await page.locator('body').innerText();
+      check(text.includes('邀请好友'), '邀请好友页标题存在');
     },
   },
 ];
@@ -477,7 +552,7 @@ try {
   browser = await chromium.launch({ executablePath: CHROME, headless: true });
 
   for (const scheme of ['light', 'dark'] as const) {
-    await runCheck(`390×844 真实 Chrome · ${scheme === 'light' ? '浅色' : '深色'}：13 条路由无横向溢出 / 无 console error / 关键元素与对比度`, async () => {
+    await runCheck(`390×844 真实 Chrome · ${scheme === 'light' ? '浅色' : '深色'}：${routes.length} 条路由无横向溢出 / 无 console error / 关键元素与对比度`, async () => {
       const { context, page } = await newWebContext(browser!, scheme);
       const errors = attachErrorTrackers(page);
       try {
