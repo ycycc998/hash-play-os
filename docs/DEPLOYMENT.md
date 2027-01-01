@@ -106,6 +106,18 @@ docker compose -f deploy/docker-compose.yml up -d
 5. 填写 `RELEASE_TAG` / `RELEASE_PUBLISHED_AT` 后重启，`/api/status.lastRelease` 才会显示发布信息（不填就是 null，不伪造）。
 6. 备份演练：`deploy/backup.sh` 生成备份，再按 ROLLBACK.md 演练一次恢复。
 
+## 3.1 质量门禁一键脚本（M5-OPS01，发布前必跑）
+
+一条命令按序执行：`typecheck` → `test` → `/tmp` 前端构建（校验线上 `dist` 未变）→ 禁词扫描（web/admin/api `src`）→ 独立 PGlite 迁移幂等（`0000..最新` 重复执行）→ 隔离 4010 + 独立库 + `/tmp` 构建的 390×844 浅/深色真实 Chrome 验收。任一项失败退出非 0，并输出每项 PASS/FAIL 与耗时。
+
+```bash
+pnpm_config_verify_deps_before_run=false pnpm quality-gate   # 等价 node scripts/quality-gate.mjs
+```
+
+- **不触碰线上**：不访问/不重启 4000，不读写 `.env` / `.pglite` / `apps/*/dist`，不改任何线上开关；浏览器验收使用隔离端口 4010（运行前需空闲）与 `artifacts/tmp-pglite-m5f3`。
+- 日志与摘要：`artifacts/quality-gate/<step>.log`、`artifacts/quality-gate/summary.json`（已忽略，不提交）。
+- 完整用法、环境变量（`QUALITY_GATE_BROWSER_SCRIPT` / `QUALITY_GATE_WEB_OUT` / `QUALITY_GATE_ADMIN_OUT` / `CHROME_PATH` 等）、禁词黑名单豁免口径与失败处理见 [M5_OPS01_QUALITY_GATE.md](M5_OPS01_QUALITY_GATE.md)。
+
 ## 4. 运维小抄
 | 场景 | 操作 |
 | --- | --- |

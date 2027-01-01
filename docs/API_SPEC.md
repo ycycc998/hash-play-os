@@ -931,6 +931,7 @@ interface EquippedCosmetics { avatar: string | null; frame: string | null; badge
   "metrics": { "windowSeconds": 300, "requestCount": 42, "p95LatencyMs": 12, "error5xxCount": 0 },
   "featureFlags": { "total": 23, "enabled": 0, "pendingApproval": 1 },
   "activity24h": { "activeUsers": 0, "newUsers": 0, "gameRounds": 0, "openRiskAlerts": 0 },
+  "v11": { "seasonsActive": 0, "seasonClaims24h": 0, "streakActiveUsers24h": 0, "leaderboardOptInCount": 0 },
   "telegram": { "mode": "standby", "connected": false, "botUsername": "hashtoy_bot" },
   "generatedAt": "2026-12-31T00:00:00.000Z"
 }
@@ -940,13 +941,43 @@ interface EquippedCosmetics { avatar: string | null; frame: string | null; badge
   - `metrics`：进程内最近 300 秒真实请求滑窗（仅匿名耗时/状态码，不存 URL/IP/用户）；`p95LatencyMs` 为最近邻秩 P95（整数毫秒），`error5xxCount` 为窗口内 5xx 数。
   - `featureFlags`：`total` 为全部 flag；`enabled` 按有效启用（含审批门禁）计数；`pendingApproval` 为 `requiresApproval=true` 且无批准记录（`approvedBy/approvedAt`）的数量。
   - `activity24h`：`activeUsers` = `users.last_seen_at` 在近 24h 内的用户数；`newUsers` = 近 24h 新建用户数；`gameRounds` = 近 24h 游戏局数；`openRiskAlerts` = 当前 `risk_alerts.status='open'` 数（真实查询，无数据为 0）。
+  - `v11`（V1.1 M5-B12 追加；全部为真实表匿名聚合计数，无数据返回 0，不随 `v11.*` 开关变化、只读不写库）：
+    - `v11.seasonsActive`：当前生效中的 active 赛季数（`seasons.status='active'` 且 `starts_at <= now < ends_at`；唯一 active 约束下为 0/1；种子 draft 赛季不计）。
+    - `v11.seasonClaims24h`：近 24h `user_season_claims.claimed_at` 记录数。
+    - `v11.streakActiveUsers24h`：仍处于有效连签的用户数（Asia/Phnom_Penh 自然日：`user_streaks.last_claim_date` 为今日或昨日且 `current_streak > 0`，与 `GET /api/streak` 活跃判定一致；断签不计）。
+    - `v11.leaderboardOptInCount`：已开启榜单展示的用户数（`user_privacy_settings.leaderboard_opt_in = true`）。
   - 响应不含任何 token/环境变量密钥/`telegramId`/用户 ID/`serverSeed`/pending seed/密码哈希。
+
+#### 响应字段白名单（DSH 监控台仅可依赖以下字段）
+
+| 路径 | 类型 | 说明 |
+| --- | --- | --- |
+| `status` | `'ok'` | 正常；降级为 `503` 的 `{ status:'degraded', database:'error', generatedAt }` |
+| `version` / `stage` | string | 应用版本 / 当前阶段常量（来自 shared-types） |
+| `schemaVersion` | string \| null | `_migrations` 最新已应用迁移文件名 |
+| `uptimeSeconds` | number | 进程运行秒数 |
+| `database` | `{ healthy, engine, pool }` | 引擎（pglite/postgres/unknown）与 pg.Pool 计数（PGlite 为 null） |
+| `metrics` | `{ windowSeconds, requestCount, p95LatencyMs, error5xxCount }` | 近 300s 进程内匿名采样 |
+| `featureFlags` | `{ total, enabled, pendingApproval }` | 开关聚合（不返回 key 列表以外的敏感内容） |
+| `activity24h` | `{ activeUsers, newUsers, gameRounds, openRiskAlerts }` | 24h 真实计数 |
+| `v11` | `{ seasonsActive, seasonClaims24h, streakActiveUsers24h, leaderboardOptInCount }` | V1.1 真实聚合计数（恰好 4 键，均为非负整数） |
+| `telegram` | `{ mode, connected, botUsername }` | 模式与公开 bot 用户名（不含 token） |
+| `generatedAt` | string | ISO 8601 生成时间 |
+
+  白名单之外不得新增用户级字段（`userId`/`telegramId`/`username`/`nickname`/名字等一律禁止）；`v11` 节点字段名固定为上述 4 个，新增指标须同步更新本节与测试。
+
+#### 慢查询日志（M5-B12）
+
+- 复用现有 Fastify pino 日志（`request.log`），无新依赖；阈值由环境变量 `SLOW_QUERY_LOG_MS` 控制（默认 `200`，范围 `0–60000`，`0` 表示记录全部查询）。
+- 涉及逻辑查询名：`dsh.flag_gate`、`dsh.schema_version`、`dsh.feature_flags`、`dsh.activity24h`、`dsh.v11_metrics`。
+- 超过阈值写 `warn` 级结构化日志：`{ event: 'slow_query', query, durationMs, thresholdMs }`，消息 `slow query detected`；仅记录逻辑名与耗时，不记录 SQL 文本、参数、URL、IP、token 或用户标识。
 - `GET /api/status` 兼容补充（不删改旧字段）：`schemaVersion`（同上，可空）、`featureFlagsEnabled`（有效启用 flag 数）。注意 M4_SPEC 3.5 草案写作 `featureFlagsEnabledCount`，实现采用 6.13 的 `featureFlagsEnabled`。
 
 ### 交接要点
 
 - 无前端/后台页面任务；DSH 监控台按上述响应解析。部署前须设置 `DSH_READONLY_TOKEN` 并仅在需要时开启 `v10.dsh_status`（不会自动开启）。错误码与 admin 开关名称已同步（web zh/en、admin 字典、`name_v10_dsh_status`）。
 - 与草案差异（如实记录）：迁移编号 `0018_v10_dsh_status.sql`（仅 flag 种子，无新表）；服务端未配置 `DSH_READONLY_TOKEN` 时按 401 处理（不存在可用凭据）；先 token 后 flag 校验。
+- V1.1 M5-B12 扩展（如实记录）：新增 `v11` 嵌套对象承载 `v11.seasonsActive` / `v11.seasonClaims24h` / `v11.streakActiveUsers24h` / `v11.leaderboardOptInCount`（JSON 字段为 `v11.<name>`），既有字段与 `401/403/200/503/429` 语义不变；无新增迁移、无新 flag；`DshStatusResponse` 在 `packages/shared-types` 追加 `v11: DshV11Metrics`。
 
 ## V1.0 第七批后端（M4-B22，安全与性能加固，未部署）
 
