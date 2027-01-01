@@ -41,6 +41,8 @@ import { registerStageRoutes } from './routes/stages';
 import { registerChestRoutes } from './routes/chests';
 import { registerSeasonRoutes } from './routes/seasons';
 import { registerStreakRoutes } from './routes/streak';
+import { registerLeaderboardRoutes } from './routes/leaderboard';
+import { registerFeaturedRoutes } from './routes/featured';
 import { registerAuthRoutes } from './routes/auth';
 import { registerInviteRoutes } from './routes/invite';
 import { registerEventRoutes } from './routes/events';
@@ -324,6 +326,8 @@ export async function createApp(options: CreateAppOptions = {}): Promise<AppBund
   registerChestRoutes(app, ctx, requireUser, requireAdmin);
   registerSeasonRoutes(app, ctx, requireUser, requireAdmin);
   registerStreakRoutes(app, ctx, requireUser);
+  registerLeaderboardRoutes(app, ctx, requireUser);
+  registerFeaturedRoutes(app, ctx, requireUser);
 
   app.addHook('onClose', async () => {
     if (handle) await handle.close();

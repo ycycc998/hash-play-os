@@ -16,6 +16,9 @@ export const ROUTE_RATE_LIMITS = {
   teamCreate: { max: 30, timeWindow: 60_000 },
   /** V1.1 M5：赛季领取 60/min（按已认证用户） */
   seasonClaim: { max: 60, timeWindow: 60_000 },
+  /** V1.1 M5.2：真实榜单 60/min、隐私设置 30/min（按已认证用户） */
+  leaderboard: { max: 60, timeWindow: 60_000 },
+  mePrivacy: { max: 30, timeWindow: 60_000 },
 } as const;
 
 export type RouteRateLimitTier = keyof typeof ROUTE_RATE_LIMITS;
