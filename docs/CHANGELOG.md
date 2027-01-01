@@ -2,6 +2,18 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [Unreleased] — 2027-01-01 · M5 / V1.1 第二批前端：真实榜单页 + 今日精选卡片（M5-F03 / M5-F04，未部署，flag 默认关闭）
+
+### Added
+- 真实榜单页 `/leaderboard`（`apps/web/src/pages/LeaderboardPage.tsx`，`React.lazy`，受 `v11.leaderboard`）：flag 关直链显示「该功能暂未开放」且零业务请求；好友/团队滑动分段（`role=tablist/tab`，按 scope 请求 `GET /api/leaderboard?scope=friends|team`）；我的排名固定条（真实 `me.rank`/`me.score`/`total`，50 名外也显示 `#rank`，`tabular-nums`）；Top 列表（前 3 名 gold/warm/cool 渐变名次圆片 + 其余中性、`displayName` 直接展示、分数 `tabular-nums`、本人高亮与「我」徽章）；空列表「暂无排名数据」；未 opt-in（`me.optIn === false`）隐私引导卡 + 开关（`PATCH /api/me/privacy` 严格 `{ leaderboardOptIn: boolean }`，在途锁防双击，成功 toast 后重新拉取当前 scope 榜单，`PRIVACY_UPDATE_INVALID` 等错误码映射且开关不变）；仅自己时好友榜「去邀请好友」引导（`/share`）、团队榜「去团队挑战」引导（`/team`）；周期 `periodStart/periodEnd` 按 UTC+7 展示 + 口径说明「仅统计真实获得的 XP，不含管理员调整，不发放任何奖励」；`LEADERBOARD_SCOPE_INVALID`/`FEATURE_DISABLED` 用 `InlineError` + 重试。`HomePage`（`home-leaderboard-link`）与 `MePage`（`me-link-leaderboard`）入口按 `v11.leaderboard` 显隐。
+- 「今日精选」卡片（`apps/web/src/components/FeaturedTodayCard.tsx` + `apps/web/src/lib/gameMeta.ts`，受 `v11.featured`）：大厅游戏列表上方（`GamesPage`，`featured-card`）与首页快捷入口区（`HomePage`，`home-featured-card`）；玩法图标/名称（`games.<code>.name`）+ 固定奖励 `+bonusHp HP · +bonusXp XP`（数值来自响应）+ `completedToday` 已完成勾；`gameCode === null` 或请求失败整卡不渲染（无假入口）；flag 关零请求零入口；整卡 `Link` → `/games/:code`（玩法页逻辑不变）；监听 `POINTS_CHANGED_EVENT` 刷新 `GET /api/featured/today`。`GAME_META` 从 `GamesPage.tsx` 抽到 `lib/gameMeta.ts` 共用（视觉不变）。
+- i18n：web zh/en 扩展 `leaderboard.*` 与 `featured.reward`，key 全量对齐、禁词 0 命中。
+- 测试：`tests/web/v11-leaderboard.test.tsx`（15）、`tests/web/v11-featured.test.tsx`（9）；浏览器验收脚本 `scripts/m5-f03-f04-acceptance-browser.ts`（隔离 4010 + `artifacts/tmp-pglite-m5f3`）。
+
+### Verification
+- 全量 `pnpm_config_verify_deps_before_run=false pnpm test`：**84 文件 820 passed / 0 failed / 0 skipped**（既有 776 基线 + 本批 24 + 并行已提交 M5-B08/B09/B11 的 20 项）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；`pnpm_config_verify_deps_before_run=false pnpm build` 成功（新增懒加载 chunk `LeaderboardPage` / `FeaturedTodayCard`）且 `apps/*/dist` 已从 `artifacts/tmp-dist-backup` 还原（90 文件 sha256 一致）；隔离 4010 + 真实 Chrome headless **116/116 断言 PASS**（浅/深色 390×844 无溢出、console error 0、禁词 0；真实好友/对局 XP；隐私开关 PATCH 回读与未 opt-in 不泄露；团队引导；精选卡片位置/已完成勾/点击进玩法页；英文界面）；禁词扫描 `apps/web/src`、`apps/admin/src` 0 命中；证据 `docs/evidence/m5-f03-f04/`。
+- 未触碰线上 4000 / `.env` / `.pglite` / `dist` / bot / 隧道 / 线上开关；未改 `apps/api`、`database`、`packages/shared-types`；未部署、未 push。
+
 ## [Unreleased] — 2027-01-01 · M5 / V1.1 可选后端：游戏工厂白名单模板 `range_split_multi`（M5-B11，未部署，默认停用）
 
 ### Added

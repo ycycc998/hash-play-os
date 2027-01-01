@@ -1,0 +1,22 @@
+{
+  "result": "PASS",
+  "checks": 116,
+  "port": 4010,
+  "dbDir": "artifacts/tmp-pglite-m5f3",
+  "webDist": "/tmp/hash-m5f3-web-dist",
+  "adminDist": "/tmp/hash-m5f3-admin-dist",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "featuredGameCode": "parity",
+  "screenshots": [
+    "web-home-featured-390-light.png",
+    "web-leaderboard-optin-390-light.png",
+    "web-leaderboard-390-light.png",
+    "web-games-featured-390-light.png",
+    "web-leaderboard-390-dark.png",
+    "web-home-featured-390-dark.png"
+  ]
+}
+Temporary browser, API and isolated PGlite closed.

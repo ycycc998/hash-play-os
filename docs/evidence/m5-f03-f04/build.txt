@@ -1,0 +1,18 @@
+M5-F03 / M5-F04 build verification (2027-01-01, Agent 02)
+=========================================================
+1) Full build: pnpm_config_verify_deps_before_run=false pnpm build
+   - web: tsc --noEmit && vite build -> success
+     new lazy chunks: dist/assets/LeaderboardPage-BKDoPser.js (10.40 kB),
+                      dist/assets/FeaturedTodayCard-26goLn8g.js (4.44 kB)
+   - admin: tsc --noEmit && vite build -> success
+   - exit code 0 (full log: build-log.txt)
+2) apps/web/dist and apps/admin/dist were backed up to artifacts/tmp-dist-backup
+   BEFORE the build and restored afterwards; sha256 of all 90 files before/after
+   diff = empty (DIST RESTORED IDENTICAL). Overwritten build output was not kept.
+3) Temporary build output for isolated browser acceptance:
+   /tmp/hash-m5f3-web-dist, /tmp/hash-m5f3-admin-dist (deleted after verification).
+4) pnpm typecheck (all workspace packages + root tsc) exit 0.
+5) Targeted tests: tests/web/v11-leaderboard.test.tsx (15) + tests/web/v11-featured.test.tsx (9)
+   = 2 files, 24 passed / 0 failed.
+   Full pnpm test at 16:31 (after Agent 01 committed M5-B08/B09/B11):
+   84 files, 820 passed / 0 failed / 0 skipped (776 baseline + 24 this batch + 20 Agent 01).

@@ -2,6 +2,15 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-01 16:34 · M5 / V1.1 第二批前端完成：真实榜单页 `/leaderboard` + 「今日精选」卡片（M5-F03 / M5-F04，未部署，flag 默认关闭）
+
+- 榜单页（`apps/web/src/pages/LeaderboardPage.tsx`，`React.lazy` 路由 `/leaderboard`，受 `v11.leaderboard`）：flag 关直链显示「该功能暂未开放」且零业务请求；首页 `home-leaderboard-link` / 「我的」`me-link-leaderboard` 按 flag 显隐；双 tab 滑动分段（好友榜/团队榜，按 scope 请求）；我的排名固定条（真实 `me.rank`/`me.score`/`total`，50 名外也显示 `#rank`，含 `tabular-nums`）；Top 列表（前 3 名 gold/warm/cool 渐变名次圆片 + 其余中性 + `displayName` 直接展示 + 分数）；空态「暂无排名数据」；未 opt-in 展示隐私引导卡 + 开关（`PATCH /api/me/privacy` 严格 `{ leaderboardOptIn: boolean }`，在途锁防双击，成功 toast 后重新拉取当前 scope 榜单，失败展示 `PRIVACY_UPDATE_INVALID` 等错误码文案）；仅自己时好友榜「去邀请好友」引导（`/share`）、团队榜「去团队挑战」引导（`/team`）；周期 `periodStart/periodEnd` 按 UTC+7 展示 + 口径说明「仅统计真实获得的 XP，不含管理员调整，不发放任何奖励」；读取错误 `LEADERBOARD_SCOPE_INVALID`/`FEATURE_DISABLED` 用 `InlineError` + 重试。
+- 今日精选（`apps/web/src/components/FeaturedTodayCard.tsx` + `apps/web/src/lib/gameMeta.ts`，受 `v11.featured`）：大厅游戏列表上方（`GamesPage`，`featured-card`）与首页快捷入口区（`HomePage`，`home-featured-card`）渲染玩法图标/名称/固定奖励 `+bonusHp HP · +bonusXp XP`（数值来自响应，非写死）/已完成勾；`gameCode === null` 或请求失败整卡不渲染（无假入口）；flag 关零请求零入口；点击进入 `/games/:code`（玩法页逻辑不变，`GAME_META` 从 `GamesPage` 抽出到 `lib/gameMeta.ts` 共用）；监听 `POINTS_CHANGED_EVENT` 重新请求 `GET /api/featured/today`。
+- i18n：web zh/en 扩展 `leaderboard.*`（副标题、每周徽章、口径说明、我的排名、未上榜、我、XP 单位、总人数、tab 标签、隐私提示/保存中/已更新、好友/团队引导、去邀请好友、未开放、刷新）与 `featured.reward`；key 全量对齐、禁词 0 命中。
+- 测试：新增 `tests/web/v11-leaderboard.test.tsx`（15）与 `tests/web/v11-featured.test.tsx`（9），共 **24 项**；覆盖 flag 关零入口零请求、榜单三态/未 opt-in 引导与开关 PATCH 后刷新/隐私不泄露/团队未入队引导/Top50 外排名/错误码、精选卡片位置与已完成勾/`gameCode=null` 不渲染/点击进入玩法页/`POINTS_CHANGED_EVENT` 刷新、i18n 对齐与禁词。
+- 验证：定向 2 文件 **24 passed**；全量 `pnpm_config_verify_deps_before_run=false pnpm test` → **84 文件 820 passed / 0 failed / 0 skipped**（既有 776 基线 + 本批 24 + 并行 Agent 01 已提交 M5-B08/B09/B11 的 20 项）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；`pnpm_config_verify_deps_before_run=false pnpm build` 成功（新增懒加载 chunk `LeaderboardPage` / `FeaturedTodayCard`），`apps/*/dist` 已从 `artifacts/tmp-dist-backup` 还原（90 文件 sha256 一致）；隔离 4010 + `artifacts/tmp-pglite-m5f3` + 真实 Chrome headless（`scripts/m5-f03-f04-acceptance-browser.ts`）**116/116 断言 PASS**（浅/深色 390×844 无溢出、console error 0、禁词 0；真实好友/对局 XP；未 opt-in 隐私引导 → 开关 → 回读；Bob 未 opt-in 不出现在他人榜单；团队引导；精选卡片位置/已完成勾/点击进玩法页；英文界面），截图 6 张与报告归档 `docs/evidence/m5-f03-f04/`。
+- 未触碰线上 `127.0.0.1:4000` / `.env` / `.pglite` / `dist` / bot / Cloudflare 隧道 / 线上开关（23/23 保持）；未改 `apps/api`、`database`、`packages/shared-types`；未部署、未 push。
+
 ## 2027-01-01 16:30 · M5 / V1.1 可选后端完成：游戏工厂白名单模板扩展 range_split_multi（M5-B11，未部署，默认停用）
 
 - 模板 `range_split_multi`（`range_split` 多区间变体，`services/factory.ts`）：单个 option 可占多个互不相交半开区间 `[start, end)`；参数 `{ options: 2–16 唯一令牌, ranges: 2–32 × { start(0–9999), end(1–10000), option } }` 全对象 zod `.strict()`；语义校验 `start < end`、段 option ∈ options、按 start 升序无重叠无空隙精确覆盖 `[0,10000)`、每个声明 option 至少覆盖一段；权重/概率/赔率/押注/脚本/原型污染/多余字段一律 400 `FACTORY_CONFIG_INVALID`；`factoryOutcomeFor(spec, roll)` 纯函数确定性求值（越界返回 null）；1000 样本模拟 + 全量 0–9999 可达性；草稿与发布快照 `templateParams.ranges` 按 start 升序规范化；既有 4 模板口径零变化。
