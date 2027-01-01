@@ -332,3 +332,5 @@ PostgreSQL 17 方言（兼容 PGlite），全程 `CREATE TABLE/INDEX IF NOT EXIS
 | `ad_events` | `id` uuid PK、`user_id` FK users、`placement_code` FK、`event_type`、`created_at` | `event_type` ∈ `impression`/`complete`/`skip`；触发器 `ad_events_immutable` 禁止 UPDATE/DELETE；索引 `(user_id, placement_code, created_at)`、`(placement_code, created_at)` |
 
 种子：3 个停用占位广告位；flag `v10.ads`（`enabled=false`、`requires_approval=true`）。仅在内存 PGlite 与隔离 4010 临时目录验证。
+
+- `ad_placements.updated_by`（uuid，可空，引用 `admins`）：最后修改人；种子行为 `NULL`。同在 0026 内以 `ADD COLUMN IF NOT EXISTS` 添加（0026 未对任何持久库执行过）。

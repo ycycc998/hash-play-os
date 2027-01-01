@@ -2,6 +2,14 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-02 · Agent 01 M4-F11 广告后台页 + B20 广告接口对齐
+
+- 新增 `/admin/ads`（占位、列表、启停、编辑、一键关停、统计；仅 super_admin 可写）。接口调整：一键关停改 `POST .../kill-switch` 且受开关门禁，超限改 429，新增 `updatedBy`。
+- 全量 97 文件 / 930 passed / 0 failed / 0 skipped，typecheck 0，admin/web 构建到 `/tmp` 通过。
+- 4010 + 独立 PGLITE_DIR + 真实 Chrome 1440×900 走通，截图 `docs/evidence/m4-f11-ads/`，脚本 `scripts/m4-f11-ads-acceptance-browser.ts`。
+- web 主包 506 kB，超过 M4 要求的 500 kB（本批仅加两条文案，未处理）。
+- 未部署、未重启 4000、未改线上开关、未 push；未经独立验收。开启前须接线 `adFree`（D-85）。
+
 ## 2027-01-02 · Agent 01 M4-B20 广告管理骨架
 
 - `v10.ads`（默认关闭、需审批）+ 迁移 `0026` + 用户端/管理端接口 + `tests/v10-ads.test.ts`（6 项）。flag 32→33，迁移 26→27。

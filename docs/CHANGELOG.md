@@ -2,6 +2,11 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## 2027-01-02 · 广告位后台页（未部署）
+
+- 新增后台「广告位管理」`/admin/ads`；`v10.ads` 默认关闭且需审批。
+- 接口：一键关停改为 `POST /api/admin/ads/kill-switch`（受开关门禁）；超过每日上限返回 429 `AD_DAILY_CAP_REACHED`；广告位返回 `updatedBy`。
+
 ## 新增 · 广告管理骨架（2027-01-02）
 
 - `v10.ads`（默认关闭且需审批）、迁移 `0026_v10_ads.sql`、`/api/ads/*` 与 `/api/admin/ads/*`；未部署。
