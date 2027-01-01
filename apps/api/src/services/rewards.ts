@@ -30,6 +30,7 @@ import { AppError, validationError } from '../errors';
 import { writeAudit } from '../lib/audit';
 import { displayNameForUser } from '../lib/user-view';
 import { assertFeatureEnabled } from './features';
+import { isNotificationAllowed } from './notification-prefs';
 import { getPointsMe, recordLedgerEntryTx } from './points';
 
 export const REWARDS_FLAG = 'v04.rewards';
@@ -218,7 +219,7 @@ export async function redeemReward(
     }
     // title / event_pass：记录在只追加 reward_redemptions（grant_type + grant_ref）作为用户权益凭据。
 
-    if (user.notifyOptIn) {
+    if (user.notifyOptIn && (await isNotificationAllowed(txDb, userId, 'reward_redeemed'))) {
       await txDb.insert(notifications).values({
         userId,
         type: 'reward_redeemed',

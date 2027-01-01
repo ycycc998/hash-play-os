@@ -25,6 +25,7 @@ import {
 import { AppError } from '../errors';
 import { writeAudit } from '../lib/audit';
 import { assertFeatureEnabled } from './features';
+import { isNotificationAllowed } from './notification-prefs';
 import { getPointsMe, recordLedgerEntryTx } from './points';
 
 export const ACHIEVEMENTS_FLAG = 'v04.achievements';
@@ -249,7 +250,7 @@ export async function claimAchievement(
       }
     }
 
-    if (user.notifyOptIn) {
+    if (user.notifyOptIn && (await isNotificationAllowed(txDb, userId, 'achievement_unlocked'))) {
       await txDb.insert(notifications).values({
         userId,
         type: 'achievement_unlocked',
