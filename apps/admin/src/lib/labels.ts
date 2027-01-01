@@ -89,6 +89,11 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'admin.feedback.replied': '回复用户反馈',
   'admin.feedback.updated': '更新反馈状态',
   'admin.feedback.write_denied': '反馈写入被拒绝',
+  'admin.season.created': '创建赛季草稿',
+  'admin.season.updated': '更新赛季草稿',
+  'admin.season.published': '发布赛季',
+  'admin.season.ended': '结束赛季',
+  'admin.season.write_denied': '赛季写入被拒绝',
   'invite.bound': '邀请关系绑定',
 };
 
