@@ -6,6 +6,7 @@ import { Button } from '@web/components/ui/button';
 import { useNotifications } from '@web/contexts/NotificationsContext';
 import { cn } from '@web/lib/utils';
 import { BrandMark } from './BrandMark';
+import { RouteErrorBoundary } from './ErrorBoundary';
 
 function BellButton() {
   const { t } = useTranslation();
@@ -64,15 +65,17 @@ export function AppShell() {
         </header>
 
         <main className="flex-1 px-4 pt-4 pb-32">
-          <React.Suspense
-            fallback={
-              <p role="status" className="py-10 text-center text-[13px] text-muted-foreground">
-                {t('common.loading')}
-              </p>
-            }
-          >
-            <Outlet />
-          </React.Suspense>
+          <RouteErrorBoundary>
+            <React.Suspense
+              fallback={
+                <p role="status" className="py-10 text-center text-[13px] text-muted-foreground">
+                  {t('common.loading')}
+                </p>
+              }
+            >
+              <Outlet />
+            </React.Suspense>
+          </RouteErrorBoundary>
         </main>
 
         <nav
