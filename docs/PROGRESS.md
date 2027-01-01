@@ -2,6 +2,14 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-02 · Agent 02 修复 M4-F12 主包体积回归
+
+- 回归：web 主入口超过 500 kB 并触发 Vite 告警（本机复现 507.20 kB，派单记录 506.38 kB）。
+- 修复（`5da9daa`）：`en` 语言包改经 i18next backend 动态 `import()`；`zh`（默认兼 fallback）仍在主包；`main.tsx` 等语言包就绪再渲染。未改告警阈值，未删功能，未改路由。`unit.test.ts` 里依赖旧 `resources` 导出的一条断言随之改写。
+- 体积：主入口 507.20 → 460.23 kB（gzip 164.82 → 149.97 kB），新增 `en` chunk 47.27 kB，构建无 >500 kB 告警。英文用户首屏多一个请求，总下载量基本不变。
+- 实跑：全量 97 文件 934 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0；4010 独立库 + 真实 Chrome 390×844：zh/en × 浅/深色 × 9 个路由横向溢出 0、console error 0；zh 用户不请求 `en` chunk；中英切换、刷新保持、中英登录页正常；`en` chunk 加载失败回退中文。临时构建、库、脚本已清理。
+- 未覆盖：Telegram 真机、慢网、独立复验。运行中切换语言时 `en` 加载失败会停留在中文，需刷新重试。未部署、未 push。
+
 ## 2027-01-02 · Agent 03 复核 N1–N3 与 adFree 接线
 
 - 对象 `d660987`、`344ac2d`、`78b8df2`。结论 PASS；1 项低级文档缺陷 D1（D-86 未写全新误拒写法），观察项 O1–O6，见 `M4_B20_N1_ADFREE_RECHECK.md`。
