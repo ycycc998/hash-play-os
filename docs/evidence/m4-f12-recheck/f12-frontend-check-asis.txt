@@ -1,0 +1,16 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.waitForSelector: Timeout 15000ms exceeded.
+Call log:
+[2m  - waiting for locator('[data-testid="platform-user-id"]') to be visible[22m
+
+    at <anonymous> (/Users/herry/Documents/Alma/2026-12-29/chat-my7lbv6b/hash-play-os/scripts/tmp-f12-orig.ts:210:18) {
+  log: [
+    `  - waiting for locator('[data-testid="platform-user-id"]') to be visible`
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.1

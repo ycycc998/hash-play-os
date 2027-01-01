@@ -1,0 +1,52 @@
+NOTE chrome | "159.0.8154.113"
+NOTE isolated flags | ["v04.achievements:200","v04.cosmetics:200","v10.games.racing:200","v10.games.puzzle:200","v04.rewards:200"]
+PASS zh/light 26 routes overflow 0
+PASS zh/light 26 routes rendered in right language
+PASS zh/light 26 routes console error 0 | []
+NOTE zh/light 26 routes HTTP>=400 | ["404 /api/auth/dev","403 /api/events"]
+PASS zh/light 26 routes en chunk requests | 0
+PASS zh/light 26 routes SPA navigation no extra en fetch / no crash | 0
+PASS zh/dark 26 routes overflow 0
+PASS zh/dark 26 routes rendered in right language
+PASS zh/dark 26 routes console error 0 | []
+NOTE zh/dark 26 routes HTTP>=400 | ["404 /api/auth/dev","403 /api/events"]
+PASS zh/dark 26 routes en chunk requests | 0
+PASS zh/dark 26 routes SPA navigation no extra en fetch / no crash | 0
+PASS en/light 26 routes overflow 0
+PASS en/light 26 routes rendered in right language
+PASS en/light 26 routes console error 0 | []
+NOTE en/light 26 routes HTTP>=400 | ["404 /api/auth/dev","403 /api/events"]
+PASS en/light 26 routes en chunk requests | 26
+NOTE en/light 26 routes CJK chars per route | {"/me":2}
+PASS en/light 26 routes SPA navigation no extra en fetch / no crash | 0
+PASS en/dark 26 routes overflow 0
+PASS en/dark 26 routes rendered in right language
+PASS en/dark 26 routes console error 0 | []
+NOTE en/dark 26 routes HTTP>=400 | ["404 /api/auth/dev","403 /api/events"]
+PASS en/dark 26 routes en chunk requests | 26
+NOTE en/dark 26 routes CJK chars per route | {"/me":2}
+PASS en/dark 26 routes SPA navigation no extra en fetch / no crash | 0
+PASS login page zh-CN -> zh | {"en":0,"cjk":57,"overflow":0,"first":"正在进入 HASH PLAY\n\n正在验证你的 Telegram 身份…"}
+PASS login page zh-CN overflow/pageerror | ["Failed to load resource: the server responded with a status of 404 (Not Found)"]
+PASS login page en-US -> en | {"en":1,"cjk":0,"overflow":0,"first":"Entering HASH PLAY\n\nVerifying your Telegram identity…"}
+PASS login page en-US overflow/pageerror | ["Failed to load resource: the server responded with a status of 404 (Not Found)"]
+PASS login page fr-FR -> zh | {"en":0,"cjk":57,"overflow":0,"first":"正在进入 HASH PLAY\n\n正在验证你的 Telegram 身份…"}
+PASS login page fr-FR overflow/pageerror | ["Failed to load resource: the server responded with a status of 404 (Not Found)"]
+PASS zh user /me: no en request before switching | 0
+PASS switch to English loads en chunk once, page English | {"en":1,"htmlLang":"en","cjk":7,"rootLen":41966,"overflow":0,"first":"正在进入 HASH PLAY\n\n正在验证你的 Telegram 身份…","pressed":["Unequip","Unequip","Unequip","English"]}
+NOTE CJK strings right after switch | ["中文","设置已保存"]
+PASS reload keeps English (zh Telegram/browser, server pref en) | {"htmlLang":"en","cjk":2,"rootLen":41196,"overflow":0,"first":"正在进入 HASH PLAY\n\n正在验证你的 Telegram 身份…","pressed":["Unequip","Unequip","Unequip","English"]}
+PASS switch back to zh survives reload | {"htmlLang":"zh-CN","cjk":407,"rootLen":40018,"overflow":0,"first":"正在进入 HASH PLAY\n\n正在验证你的 Telegram 身份…","pressed":["卸下","卸下","卸下","中文"]}
+PASS switch flow console error 0 (expected dev-probe 404 excluded) | {"real":[],"unexpected":[],"bad":["404 /api/auth/dev","404 /api/auth/dev","404 /api/auth/dev"]}
+PASS en chunk abort: falls back to zh, no white screen | {"htmlLang":"en","cjk":404,"rootLen":40020,"overflow":0,"first":"正在进入 HASH PLAY\n\n正在验证你的 Telegram 身份…","pressed":["卸下","卸下","卸下","English"]}
+NOTE en chunk abort console | ["Failed to load resource: net::ERR_FAILED","Failed to load resource: the server responded with a status of 404 (Not Found)"]
+PASS en chunk abort: reload recovers English | {"htmlLang":"en","cjk":2,"rootLen":41196,"overflow":0,"first":"Entering HASH PLAY\n\nVerifying your Telegram identity…","pressed":["Unequip","Unequip","Unequip","English"]}
+PASS en chunk 404: falls back to zh, no white screen | {"htmlLang":"en","cjk":404,"rootLen":40020,"overflow":0,"first":"正在进入 HASH PLAY\n\n正在验证你的 Telegram 身份…","pressed":["卸下","卸下","卸下","English"]}
+NOTE en chunk 404 console | ["Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)"]
+PASS en chunk 404: reload recovers English | {"htmlLang":"en","cjk":2,"rootLen":41196,"overflow":0,"first":"Entering HASH PLAY\n\nVerifying your Telegram identity…","pressed":["Unequip","Unequip","Unequip","English"]}
+PASS runtime switch with en failing: stays zh, no white screen | {"htmlLang":"en","cjk":409,"rootLen":40790,"overflow":0,"first":"正在进入 HASH PLAY\n\n正在验证你的 Telegram 身份…","pressed":["卸下","卸下","卸下","English"]}
+NOTE after network restored, zh->en again without reload | {"enRequests":1,"htmlLang":"en","cjk":414,"rootLen":41578,"overflow":0,"first":"正在进入 HASH PLAY\n\n正在验证你的 Telegram 身份…","pressed":["卸下","卸下","卸下","English"]}
+PASS runtime failure: reload recovers English | {"htmlLang":"en","cjk":2,"rootLen":41196,"overflow":0,"first":"正在进入 HASH PLAY\n\n正在验证你的 Telegram 身份…","pressed":["Unequip","Unequip","Unequip","English"]}
+NOTE en chunk pending 8s: #root | {"rootLen":0}
+PASS after delayed en chunk arrives, page renders English
+TOTAL pass=38 fail=0

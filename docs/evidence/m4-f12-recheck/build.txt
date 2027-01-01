@@ -1,0 +1,131 @@
+$ pnpm --filter web exec vite build --outDir /tmp/hp-f12rc.0goOiD/web
+vite v8.4.6 building client environment for production...
+transforming...
+✓ 2471 modules transformed.
+rendering chunks...
+computing gzip size...
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/index.html                              1.26 kB │ gzip:   0.76 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/index-F3UD0a5u.css              72.62 kB │ gzip:  12.50 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/check-CHjkGTPZ.js                0.15 kB │ gzip:   0.15 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/chevron-right-Db77UzGb.js        0.16 kB │ gzip:   0.15 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/points-Cj4CaW6N.js               0.16 kB │ gzip:   0.13 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/clock-n0qQTv2w.js                0.19 kB │ gzip:   0.18 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/skeleton-DuDBDZIC.js             0.22 kB │ gzip:   0.18 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/lock-DO0KadZV.js                 0.23 kB │ gzip:   0.21 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/target-B2swdsAJ.js               0.25 kB │ gzip:   0.18 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/log-out-Be6v5xsY.js              0.26 kB │ gzip:   0.21 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/message-square-Coy0u7Qq.js       0.26 kB │ gzip:   0.22 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/flag-19y8qSYH.js                 0.28 kB │ gzip:   0.23 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/chart-column-BQ6JPzlF.js         0.30 kB │ gzip:   0.23 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/list-checks-Df4bX0pd.js          0.30 kB │ gzip:   0.20 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/coins-B2EPCly7.js                0.31 kB │ gzip:   0.24 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/user-plus-C7iy9B_1.js            0.34 kB │ gzip:   0.25 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/shield-check-qU2ZyDTF.js         0.35 kB │ gzip:   0.26 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/megaphone-DKRioC_A.js            0.37 kB │ gzip:   0.26 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/gift-5LYzsn66.js                 0.37 kB │ gzip:   0.27 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/v05-DAHoGsva.js                  0.39 kB │ gzip:   0.27 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/calendar-range-Bsa89zyN.js       0.44 kB │ gzip:   0.27 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/Avatar-DMqmB7XU.js               0.44 kB │ gzip:   0.31 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/star-D0ZvMsyv.js                 0.49 kB │ gzip:   0.30 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/textarea-ju_SbYs3.js             0.52 kB │ gzip:   0.35 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/trophy-zgxUDWZO.js               0.53 kB │ gzip:   0.30 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/sparkles-BfipO83s.js             0.54 kB │ gzip:   0.31 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/swords-DPSo48Ce.js               0.57 kB │ gzip:   0.32 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/puzzle-BZ_OiS_3.js               0.60 kB │ gzip:   0.29 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/PageHeader-DQK6bgQm.js           0.62 kB │ gzip:   0.38 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/badge-DuNdTb1k.js                0.90 kB │ gzip:   0.44 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/animated-number-DY8UYL4U.js      1.16 kB │ gzip:   0.67 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/CopyButton-D4K6DJa7.js           1.28 kB │ gzip:   0.74 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/v11-Czd_9WWX.js                  1.49 kB │ gzip:   0.81 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/QrImage-Dih2NmPn.js              2.01 kB │ gzip:   1.04 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/dialog-C_toAI6h.js               2.02 kB │ gzip:   0.91 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/ComingSoonPage-IKZ7ea5g.js       2.13 kB │ gzip:   0.94 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/CosmeticIcon-D4apeB2D.js         2.60 kB │ gzip:   1.02 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/SharePage-CoLUi8ew.js            2.82 kB │ gzip:   1.10 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/FeaturedTodayCard-DVM2EHGA.js    4.25 kB │ gzip:   1.85 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/AchievementsPage-BRx1AraG.js     4.47 kB │ gzip:   1.79 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/FriendsPage-Cg48Ju7M.js          4.92 kB │ gzip:   2.02 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/FeedbackPage-CVZ1f1JU.js         5.66 kB │ gzip:   2.11 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/NotificationsPage-DAEAUKxQ.js    5.98 kB │ gzip:   2.37 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/CampaignsPage-Ctw7b_6j.js        6.09 kB │ gzip:   2.29 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/PuzzlesPage-DLW0QHF3.js          6.51 kB │ gzip:   2.22 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/switch-eoHWAVZu.js               6.98 kB │ gzip:   2.85 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/dist-5LU8_BTM.js                 9.06 kB │ gzip:   3.54 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/RewardsPage-ti4RjdY1.js          9.32 kB │ gzip:   3.30 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/CollectionPage-CpgTEgd6.js       9.34 kB │ gzip:   2.55 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/ChestPage-BXh2kIJO.js            9.78 kB │ gzip:   3.30 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/LeaderboardPage-BlB72paa.js     10.40 kB │ gzip:   3.14 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/TeamPage-k4G0ewPK.js            11.16 kB │ gzip:   3.40 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/SeasonPage-xScUwoQ3.js          11.70 kB │ gzip:   3.64 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/SupportPage-D-dYSPP6.js         12.23 kB │ gzip:   3.68 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/PointsPage-D6RuH0Kl.js          13.81 kB │ gzip:   4.26 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/DuelPage-DyBZO734.js            15.56 kB │ gzip:   4.10 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/StagesPage-BeOMxtgG.js          16.71 kB │ gzip:   4.26 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/HomePage-DK1SKIuW.js            19.63 kB │ gzip:   5.64 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/MePage-BdLvByZi.js              21.58 kB │ gzip:   5.97 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/GamesPage-CfZS16Up.js           27.00 kB │ gzip:   7.84 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/dist-BrmMwfTt.js                44.81 kB │ gzip:  15.13 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/en-SZZ22AOe.js                  47.27 kB │ gzip:  15.50 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/web/assets/index-BxJyylRe.js              460.23 kB │ gzip: 149.97 kB
+
+✓ built in 232ms
+exit 0
+
+$ pnpm --filter admin exec vite build --outDir /tmp/hp-f12rc.0goOiD/admin
+vite v8.4.6 building client environment for production...
+transforming...
+✓ 2424 modules transformed.
+rendering chunks...
+computing gzip size...
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/index.html                               0.53 kB │ gzip:   0.34 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/index-CD1cNIeM.css               42.85 kB │ gzip:   8.07 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/plus-5dKctbpm.js                  0.18 kB │ gzip:   0.16 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/x-DKF8n2G3.js                     0.18 kB │ gzip:   0.17 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/reply-BAMKj-ad.js                 0.20 kB │ gzip:   0.18 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/ban-B5I8i7Ka.js                   0.21 kB │ gzip:   0.18 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/rotate-ccw-DRYwSIiE.js            0.23 kB │ gzip:   0.20 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/lock-BVeuIsAj.js                  0.23 kB │ gzip:   0.21 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/activity-DE0K8GLx.js              0.26 kB │ gzip:   0.22 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/user-check-C6-VLVtF.js            0.27 kB │ gzip:   0.22 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/link-horizontal-B3QWDnI_.js       0.30 kB │ gzip:   0.24 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/funnel-DJ07qfF8.js                0.30 kB │ gzip:   0.24 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/pencil-DsbcpavR.js                0.30 kB │ gzip:   0.24 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/trash-BUeh4waS.js                 0.37 kB │ gzip:   0.24 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/calendar-clock-DQc0S7pU.js        0.41 kB │ gzip:   0.28 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/rocket-Ciy08ZHO.js                0.48 kB │ gzip:   0.32 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/textarea-CbcPpPZU.js              0.49 kB │ gzip:   0.32 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/PageHeader-CQTJmkUR.js            0.56 kB │ gzip:   0.32 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/FeatureGate-DKTxMJ29.js           1.04 kB │ gzip:   0.63 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/Pagination-CDVg08GY.js            1.23 kB │ gzip:   0.66 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/v05-Dqo0IWU7.js                   1.89 kB │ gzip:   1.04 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/v10-5uKgu-B6.js                   1.92 kB │ gzip:   1.04 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/States-Z5LA8Sas.js                2.62 kB │ gzip:   1.25 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/GamesPage-DgQQUcHr.js             5.20 kB │ gzip:   2.31 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/ChannelsPage-DMVrOdxG.js          5.37 kB │ gzip:   1.93 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/AchievementsPage-ClYHucr2.js      5.60 kB │ gzip:   2.22 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/TagsPage-Dv3utV0F.js              6.80 kB │ gzip:   3.02 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/AuditLogsPage-C5K3Iku9.js         7.04 kB │ gzip:   2.53 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/MembershipPage-NFc43fbO.js        8.18 kB │ gzip:   3.45 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/PointsPage-D3ltMEUi.js            8.51 kB │ gzip:   3.46 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/DashboardPage-Bt7Zmzlj.js         8.84 kB │ gzip:   3.28 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/UsersPage--mzPVuzJ.js             9.01 kB │ gzip:   3.48 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/FeedbackPage-DKC0K1_C.js         10.14 kB │ gzip:   3.81 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/GrowthPage-B5-whkRh.js           10.31 kB │ gzip:   3.68 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/AdsPage-BI3qpPxy.js              10.87 kB │ gzip:   4.39 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/CosmeticsPage-BwKEyr5-.js        10.91 kB │ gzip:   3.70 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/ThirdPartyAppsPage-BSKtULkH.js   12.01 kB │ gzip:   4.80 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/RiskPage-BimlS7_B.js             13.22 kB │ gzip:   4.45 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/FeaturesPage-DYvlhRf_.js         13.68 kB │ gzip:   5.00 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/FactoryPage-LsTpZdJt.js          13.85 kB │ gzip:   4.70 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/CampaignsPage-DLbKSOMU.js        14.09 kB │ gzip:   4.88 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/SupportPage-DaJj6lnZ.js          14.47 kB │ gzip:   4.86 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/AnalyticsPage-nrMEw4Ht.js        14.77 kB │ gzip:   4.26 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/RewardsPage-PXxHZFdo.js          14.85 kB │ gzip:   4.51 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/MessagesPage-BS06uQmA.js         16.65 kB │ gzip:   5.50 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/SeasonsPage-DcaqTZar.js          18.31 kB │ gzip:   6.39 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/UserDetailPage-ByiOpWAT.js       18.52 kB │ gzip:   6.37 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/ConfirmDialog-BkIfEvGj.js        55.87 kB │ gzip:  18.74 kB
+../../../../../../../../../tmp/hp-f12rc.0goOiD/admin/assets/index-DtP5pWNe.js               358.17 kB │ gzip: 115.02 kB
+
+✓ built in 157ms
+exit 0

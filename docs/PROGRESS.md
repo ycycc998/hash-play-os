@@ -2,6 +2,13 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-02 · Agent 03 复核 M4-F12 主包体积回归修复
+
+- 对象 `5da9daa`（HEAD `c6ffcff`）。结论 PASS，见 `M4_F12_RECHECK.md`。
+- 实跑：web 主入口 460,235 bytes（修复前基线复现 507.20 kB 并带告警）、admin 主入口 358,179 bytes，修复后构建无 >500 kB 告警；全量 97 文件 / 934 passed；typecheck 0；4010 独立库 + 真实 Chrome 390×844 行为检查 38/38；原 F12 脚本副本 43/43。
+- 遗留（低）：D1 en chunk 请求挂起时英文用户白屏、无超时；D2 运行中切换时 en 加载失败，界面停在中文且同一页面内不重试；D3 `scripts/f12-frontend-check.ts` 因自托管 Telegram SDK 覆盖 mock 而原样跑不过（非本次引入）。
+- 未覆盖：Telegram 真机、真实慢网、非 Chrome 内核。未部署、未 push。
+
 ## 2027-01-02 · Agent 02 修复 M4-F12 主包体积回归
 
 - 回归：web 主入口超过 500 kB 并触发 Vite 告警（本机复现 507.20 kB，派单记录 506.38 kB）。

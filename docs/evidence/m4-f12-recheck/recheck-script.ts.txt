@@ -1,0 +1,194 @@
+import { chromium, type Page, type Route } from 'playwright-core';
+import { createTestApp, makeInitData, TEST_ADMIN_PASSWORD, TEST_ADMIN_USERNAME } from '../tests/helpers';
+
+const T = process.env.T!;
+const BASE = 'http://127.0.0.1:4010';
+const OUT = 'docs/evidence/m4-f12-recheck';
+const EN = /\/assets\/en-[\w-]+\.js$/;
+const ctx = await createTestApp({ PORT: '4010', HOST: '127.0.0.1', PGLITE_DIR: `${T}/pg`, WEB_DIST_DIR: `${T}/web`, ADMIN_DIST_DIR: `${T}/admin` });
+let pass = 0, fail = 0;
+const check = (ok: boolean, label: string, detail: unknown = '') => {
+  ok ? pass++ : fail++;
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${label}${detail === '' ? '' : ' | ' + JSON.stringify(detail)}`);
+};
+const note = (s: string, d: unknown) => console.log(`NOTE ${s} | ${JSON.stringify(d)}`);
+
+async function open(o: { id?: number; lang?: string; locale: string; scheme?: 'light' | 'dark' }) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: o.locale, colorScheme: o.scheme ?? 'light' });
+  await context.route('**/telegram-web-app.js', (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
+  if (o.id) {
+    const user = { id: o.id, first_name: 'U' + o.id, username: 'u' + o.id, language_code: o.lang };
+    await context.addInitScript(`window.Telegram={WebApp:{initData:${JSON.stringify(makeInitData(user))},initDataUnsafe:{user:${JSON.stringify(user)}},colorScheme:'${o.scheme ?? 'light'}',version:'7.0',platform:'web',ready(){},expand(){},setHeaderColor(){},setBackgroundColor(){},HapticFeedback:{impactOccurred(){},notificationOccurred(){}}}};`);
+  }
+  await context.addInitScript(`new MutationObserver(()=>{const t=document.getElementById('root')?.innerText?.trim();if(t&&!window.__first)window.__first=t}).observe(document,{subtree:true,childList:true,characterData:true});`);
+  const page = await context.newPage();
+  const s = { en: 0, errors: [] as string[], pageErrors: [] as string[], bad: [] as string[] };
+  page.on('request', (r) => { if (EN.test(r.url())) s.en++; });
+  page.on('console', (m) => { if (m.type() === 'error') s.errors.push(m.text()); });
+  page.on('pageerror', (e) => s.pageErrors.push(String(e)));
+  page.on('response', (r) => { if (r.status() >= 400) s.bad.push(`${r.status()} ${new URL(r.url()).pathname}`); });
+  return { context, page, s };
+}
+const state = (page: Page) => page.evaluate(() => {
+  const body = document.body.innerText;
+  return {
+    htmlLang: document.documentElement.lang,
+    cjk: (body.match(/[\u4e00-\u9fff]/g) ?? []).length,
+    rootLen: document.getElementById('root')!.innerHTML.length,
+    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    first: String((window as any).__first ?? '').slice(0, 60),
+    pressed: [...document.querySelectorAll('button[aria-pressed="true"]')].map((b) => (b as HTMLElement).innerText),
+  };
+});
+const go = async (page: Page, path: string) => {
+  await page.goto(BASE + path, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(250);
+};
+const langButton = (page: Page, which: 'zh' | 'en') =>
+  page.locator('button[aria-pressed]').filter({ hasText: which === 'en' ? /^(English|英文|英语)$/ : /^(中文|简体中文|Chinese)$/ });
+
+const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true });
+try {
+  await ctx.bundle.app.listen({ host: '127.0.0.1', port: 4010 });
+  note('chrome', browser.version());
+  const api = async (method: string, path: string, token?: string, body?: object) => {
+    const res = await fetch(BASE + path, { method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+    return { status: res.status, body: (await res.json().catch(() => null)) as any };
+  };
+  const admin = (await api('POST', '/api/admin/login', undefined, { username: TEST_ADMIN_USERNAME, password: TEST_ADMIN_PASSWORD })).body.token;
+  const flags: string[] = [];
+  for (const key of ['v04.achievements', 'v04.cosmetics', 'v10.games.racing', 'v10.games.puzzle', 'v04.rewards']) {
+    if (key === 'v04.rewards') await api('POST', `/api/admin/features/${key}/approve`, admin, {});
+    flags.push(`${key}:${(await api('PATCH', `/api/admin/features/${key}`, admin, { enabled: true })).status}`);
+  }
+  note('isolated flags', flags);
+
+  // 1. all routes, zh and en, light and dark
+  const routes = ['/', '/points', '/tasks', '/games', '/games/history', '/games/hash-racing', '/team', '/stages', '/chest', '/duel', '/support', '/season', '/leaderboard', '/collection', '/share', '/friends', '/achievements', '/campaigns', '/feedback', '/puzzles', '/rewards', '/rewards/history', '/me', '/notifications', '/coming-soon/x', '/nope'];
+  let uid = 990000;
+  for (const lang of ['zh', 'en'] as const) for (const scheme of ['light', 'dark'] as const) {
+    const { context, page, s } = await open({ id: ++uid, lang, locale: lang === 'zh' ? 'zh-CN' : 'en-US', scheme });
+    const over: string[] = [], blank: string[] = [], wrong: string[] = [], cjk: Record<string, number> = {};
+    for (const path of routes) {
+      await go(page, path);
+      const st = await state(page);
+      if (st.overflow > 1) over.push(`${path}:${st.overflow}`);
+      if (st.rootLen < 300) blank.push(path);
+      if (st.htmlLang !== (lang === 'zh' ? 'zh-CN' : 'en')) wrong.push(`${path}:${st.htmlLang}`);
+      if (lang === 'en' && st.cjk) cjk[path] = st.cjk;
+      if (lang === 'zh' && !st.cjk) wrong.push(`${path}:no-chinese`);
+      if (scheme === 'light' && (path === '/' || path === '/me')) await page.screenshot({ path: `${OUT}/${lang}-${path === '/' ? 'home' : 'me'}-390.png` });
+    }
+    const tag = `${lang}/${scheme} ${routes.length} routes`;
+    check(over.length === 0, `${tag} overflow 0`, over.length ? over : '');
+    check(blank.length === 0 && wrong.length === 0, `${tag} rendered in right language`, blank.length || wrong.length ? { blank, wrong } : '');
+    check(s.errors.filter((e) => !/Failed to load resource/.test(e)).length === 0 && s.pageErrors.length === 0, `${tag} console error 0`, s.errors.filter((e) => !/Failed to load resource/.test(e)).concat(s.pageErrors));
+    note(`${tag} HTTP>=400`, [...new Set(s.bad)]);
+    check(lang === 'zh' ? s.en === 0 : s.en > 0, `${tag} en chunk requests`, s.en);
+    if (lang === 'en') note(`${tag} CJK chars per route`, cjk);
+    // client-side lazy navigation without reload
+    await go(page, '/');
+    const before = s.en;
+    for (const href of ['/games', '/me', '/']) {
+      const link = page.locator(`a[href="${href}"]`).first();
+      if (await link.count()) { await link.click(); await page.waitForLoadState('networkidle'); await page.waitForTimeout(200); }
+    }
+    check(s.pageErrors.length === 0 && (await state(page)).rootLen > 300 && s.en === before, `${tag} SPA navigation no extra en fetch / no crash`, s.en - before);
+    await context.close();
+  }
+
+  // 2. login page
+  for (const [locale, lang] of [['zh-CN', 'zh'], ['en-US', 'en'], ['fr-FR', 'zh']] as const) {
+    const { context, page, s } = await open({ locale });
+    await go(page, '/');
+    const st = await state(page);
+    check(lang === 'zh' ? s.en === 0 && st.cjk > 20 : s.en === 1 && st.cjk === 0, `login page ${locale} -> ${lang}`, { en: s.en, cjk: st.cjk, overflow: st.overflow, first: st.first });
+    check(st.overflow <= 1 && s.pageErrors.length === 0, `login page ${locale} overflow/pageerror`, s.errors);
+    await page.screenshot({ path: `${OUT}/login-${locale}-390.png` });
+    await context.close();
+  }
+
+  // 3. switch zh -> en -> reload -> zh -> reload
+  {
+    const { context, page, s } = await open({ id: 991000, lang: 'zh', locale: 'zh-CN' });
+    await go(page, '/me');
+    check(s.en === 0, 'zh user /me: no en request before switching', s.en);
+    await langButton(page, 'en').click();
+    await page.waitForFunction(() => document.documentElement.lang === 'en');
+    await page.waitForTimeout(600);
+    let st = await state(page);
+    check(s.en === 1 && st.cjk < 10 && st.overflow <= 1, 'switch to English loads en chunk once, page English', { en: s.en, ...st });
+    note('CJK strings right after switch', await page.evaluate(() => document.body.innerText.match(/[\u4e00-\u9fff]+/g)));
+    await page.screenshot({ path: `${OUT}/switch-en-390.png` });
+    await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(500);
+    st = await state(page);
+    check(st.htmlLang === 'en' && st.cjk < 10 && st.pressed.includes('English'), 'reload keeps English (zh Telegram/browser, server pref en)', st);
+    await langButton(page, 'zh').click();
+    await page.waitForFunction(() => document.documentElement.lang === 'zh-CN'); await page.waitForTimeout(500);
+    await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(500);
+    st = await state(page);
+    check(st.htmlLang === 'zh-CN' && st.cjk > 20, 'switch back to zh survives reload', st);
+    const real = s.errors.filter((e) => !/Failed to load resource/.test(e)).concat(s.pageErrors);
+    const unexpected = s.bad.filter((b) => b !== '404 /api/auth/dev' && b !== '403 /api/events');
+    check(real.length === 0 && unexpected.length === 0, 'switch flow console error 0 (expected dev-probe 404 excluded)', { real, unexpected, bad: s.bad });
+    await context.close();
+  }
+
+  // 4. initial load: en chunk fails
+  for (const mode of ['abort', '404'] as const) {
+    const { context, page, s } = await open({ id: mode === 'abort' ? 992000 : 992001, lang: 'en', locale: 'en-US' });
+    const handler = (r: Route) => (mode === 'abort' ? r.abort() : r.fulfill({ status: 404, body: '' }));
+    await context.route(EN, handler);
+    await go(page, '/me');
+    let st = await state(page);
+    check(st.rootLen > 300 && st.cjk > 20 && s.pageErrors.length === 0, `en chunk ${mode}: falls back to zh, no white screen`, st);
+    note(`en chunk ${mode} console`, s.errors);
+    if (mode === 'abort') await page.screenshot({ path: `${OUT}/en-fail-fallback-390.png` });
+    await context.unroute(EN, handler);
+    await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(500);
+    st = await state(page);
+    check(st.cjk < 10 && st.htmlLang === 'en', `en chunk ${mode}: reload recovers English`, st);
+    await context.close();
+  }
+
+  // 5. runtime switch: en chunk fails
+  {
+    const { context, page, s } = await open({ id: 993000, lang: 'zh', locale: 'zh-CN' });
+    await go(page, '/me');
+    const handler = (r: Route) => r.abort();
+    await context.route(EN, handler);
+    await langButton(page, 'en').click(); await page.waitForTimeout(1500);
+    let st = await state(page);
+    check(st.rootLen > 300 && st.cjk > 20 && s.pageErrors.length === 0, 'runtime switch with en failing: stays zh, no white screen', st);
+    await page.screenshot({ path: `${OUT}/switch-en-fail-390.png` });
+    await context.unroute(EN, handler);
+    await langButton(page, 'zh').click(); await page.waitForTimeout(1200);
+    await langButton(page, 'en').click(); await page.waitForTimeout(1500);
+    st = await state(page);
+    note('after network restored, zh->en again without reload', { enRequests: s.en, ...st });
+    await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(500);
+    st = await state(page);
+    check(st.cjk < 10 && st.htmlLang === 'en', 'runtime failure: reload recovers English', st);
+    await context.close();
+  }
+
+  // 6. en chunk slow / hanging on first load
+  {
+    const { context, page } = await open({ id: 994000, lang: 'en', locale: 'en-US' });
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    await context.route(EN, async (r) => { await gate; await r.continue(); });
+    await page.goto(BASE + '/', { waitUntil: 'commit' });
+    await page.waitForTimeout(8000);
+    const st = await state(page);
+    note('en chunk pending 8s: #root', { rootLen: st.rootLen });
+    await page.screenshot({ path: `${OUT}/en-hang-8s-390.png` });
+    release(); await page.waitForTimeout(2000);
+    check((await state(page)).cjk < 10 && (await state(page)).rootLen > 300, 'after delayed en chunk arrives, page renders English');
+    await context.close();
+  }
+} finally {
+  console.log(`TOTAL pass=${pass} fail=${fail}`);
+  await browser.close();
+  await ctx.close();
+}
