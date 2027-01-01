@@ -1,0 +1,146 @@
+# M4-A03 全量回归（干净 HEAD ff8eb04，2027-01-01 UTC+7，工作树干净）
+# 命令: pnpm_config_verify_deps_before_run=false pnpm test
+$ vitest run --reporter=default --reporter=json --outputFile=artifacts/vitest-results.json && node scripts/write-test-summary.mjs
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/Users/herry/Documents/Alma/2026-12-29/chat-my7lbv6b/hash-play-os[39m
+
+{"level":30,"time":1798821296105,"pid":19577,"hostname":"herrydeMacBook-Air.local","reqId":"cf6ad0d6-d118-4703-a50b-8a3cc576f006","req":{"method":"POST","url":"/api/auth/dev","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1798821296106,"pid":19577,"hostname":"herrydeMacBook-Air.local","reqId":"cf6ad0d6-d118-4703-a50b-8a3cc576f006","res":{"statusCode":404},"responseTime":0.37108400000033726,"msg":"request completed"}
+ [32m✓[39m tests/admin-system.test.ts [2m([22m[2m26 tests[22m[2m)[22m[33m 8122[2mms[22m[39m
+     [33m[2m✓[22m[39m 413：请求体超过上限返回 PAYLOAD_TOO_LARGE，且不泄露堆栈 [33m 573[2mms[22m[39m
+     [33m[2m✓[22m[39m 默认关闭：POST /api/auth/dev 不存在（404） [33m 559[2mms[22m[39m
+     [33m[2m✓[22m[39m 显式开启：HMAC 签名正确可登录，签名错误或被篡改返回 401 INVALID_DEV_AUTH [33m 577[2mms[22m[39m
+     [33m[2m✓[22m[39m 生产模式（NODE_ENV=production）：即使 HASH_PLAY_DEV_AUTH=1 也不存在 dev 登录 [33m 652[2mms[22m[39m
+     [33m[2m✓[22m[39m 管理员封禁与邀请绑定都会写入 audit_logs 表 [33m 596[2mms[22m[39m
+ [32m✓[39m tests/cosmetics-api.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 1221[2mms[22m[39m
+ [32m✓[39m tests/v10-stages.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 1050[2mms[22m[39m
+ [32m✓[39m tests/m5-seasons.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 2353[2mms[22m[39m
+     [33m[2m✓[22m[39m 迁移应用 0021；6 个 v11 flag 默认关闭；示例赛季 draft + 7 任务合计 25 HP / 50 XP；重复执行幂等 [33m 808[2mms[22m[39m
+     [33m[2m✓[22m[39m CHECK 约束、索引、隐私/通知偏好默认值与 user_season_claims 只追加触发器 [33m 579[2mms[22m[39m
+ [32m✓[39m tests/v10-dsh.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 1969[2mms[22m[39m
+     [33m[2m✓[22m[39m 专属限流：60 次/分钟，第 61 次返回 429 RATE_LIMITED；豁免全局限流 [33m 802[2mms[22m[39m
+ [32m✓[39m tests/v10-team.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 1436[2mms[22m[39m
+ [32m✓[39m tests/v10-verify-tamper.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 1008[2mms[22m[39m
+ [32m✓[39m tests/features-api.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 1638[2mms[22m[39m
+     [33m[2m✓[22m[39m 0003/0004 幂等，保留配置与批准、规则种子与引擎一致 [33m 579[2mms[22m[39m
+ [32m✓[39m tests/web/web-app.test.tsx [2m([22m[2m27 tests[22m[2m)[22m[33m 2357[2mms[22m[39m
+     [33m[2m✓[22m[39m 探测到 /api/auth/dev 返回 400 时显示开发登录卡片，并可用 dev 签名完成登录 [33m 362[2mms[22m[39m
+     [33m[2m✓[22m[39m 静默登录邀请状态 rejected：仅 rejected 提示拒绝 [33m 321[2mms[22m[39m
+     [33m[2m✓[22m[39m 展示大二维码、链接、绑定说明，并提供 Telegram 分享与复制 [33m 312[2mms[22m[39m
+     [33m[2m✓[22m[39m 展示好友列表：用户名掩码、加入时间、来源渠道，不展示完整用户名 [33m 341[2mms[22m[39m
+     [33m[2m✓[22m[39m 显示未读红点与通知内容；单条已读与全部已读调用 POST /api/notifications/read [33m 337[2mms[22m[39m
+     [33m[2m✓[22m[39m 通知开关、昵称修改调用 PATCH /api/me/settings；退出登录清 token 并停留在已退出页 [33m 387[2mms[22m[39m
+ [32m✓[39m tests/v10-factory.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 1016[2mms[22m[39m
+ [32m✓[39m tests/admin/admin-app.test.tsx [2m([22m[2m18 tests[22m[2m)[22m[33m 2123[2mms[22m[39m
+     [33m[2m✓[22m[39m 未登录访问受保护页面 → 跳转 /admin/login；登录后回到原页面，使用独立 sessionStorage key [33m 402[2mms[22m[39m
+     [33m[2m✓[22m[39m 已管理会话收到 401 → 清除管理会话并跳转登录页，不影响用户 token key [33m 335[2mms[22m[39m
+     [33m[2m✓[22m[39m viewer 只读：显示只读标识，封禁按钮禁用且不弹确认框、不发 PATCH [33m 333[2mms[22m[39m
+     [33m[2m✓[22m[39m 邀请渠道页展示四种渠道的真实绑定数、近 7 天与占比 [33m 325[2mms[22m[39m
+     [33m[2m✓[22m[39m 审计日志只读：展示操作人/动作/目标/meta/IP，支持 action 与 actorType 筛选且只发 GET [33m 366[2mms[22m[39m
+ [32m✓[39m tests/v05-feedback.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 1001[2mms[22m[39m
+ [32m✓[39m tests/m5-leaderboard.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 980[2mms[22m[39m
+ [32m✓[39m tests/migrations-limit.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 1649[2mms[22m[39m
+     [33m[2m✓[22m[39m maxVersion=0008 只应用 0000–0008；之后去掉限制补齐 0009–0011 且幂等 [33m 770[2mms[22m[39m
+     [33m[2m✓[22m[39m 环境变量 MIGRATIONS_MAX 生效；非法值在任何写操作前失败 [33m 879[2mms[22m[39m
+ [32m✓[39m tests/v10-b22.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 1728[2mms[22m[39m
+     [33m[2m✓[22m[39m 路由分级限流：管理员登录 10 次/分钟（独立于全局 300/min），第 11 次 429 [33m 817[2mms[22m[39m
+ [32m✓[39m tests/auth-invite.test.ts [2m([22m[2m18 tests[22m[2m)[22m[33m 961[2mms[22m[39m
+ [32m✓[39m tests/m5-dsh-v11.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 1967[2mms[22m[39m
+     [33m[2m✓[22m[39m 接入 /api/dsh/status：SLOW_QUERY_LOG_MS=0 时经 pino 写出慢查询 warn 日志，且日志不含 token/PII [33m 1007[2mms[22m[39m
+ [32m✓[39m tests/static-hosting.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 1813[2mms[22m[39m
+     [33m[2m✓[22m[39m 404：/ 返回 JSON 404，不影响 API 与测试 [33m 655[2mms[22m[39m
+ [32m✓[39m tests/games-api.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 1579[2mms[22m[39m
+     [33m[2m✓[22m[39m 超过阈值 429 + 统一错误 + Retry-After [33m 595[2mms[22m[39m
+ [32m✓[39m tests/v05-crm.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 1624[2mms[22m[39m
+     [33m[2m✓[22m[39m 幂等重复执行；表/索引存在；新 flag 默认关闭；无敏感隐私/支付列 [33m 822[2mms[22m[39m
+ [32m✓[39m tests/v05-analytics.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 969[2mms[22m[39m
+ [32m✓[39m tests/m5-featured.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 960[2mms[22m[39m
+ [32m✓[39m tests/v10-third-party.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 1580[2mms[22m[39m
+     [33m[2m✓[22m[39m 重复执行 0023 幂等；flag 默认 false + requires_approval=true；约束与只追加触发器生效 [33m 790[2mms[22m[39m
+ [32m✓[39m tests/achievements-api.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 983[2mms[22m[39m
+ [32m✓[39m tests/m5-collection.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 920[2mms[22m[39m
+ [32m✓[39m tests/v10-chest.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 1023[2mms[22m[39m
+ [32m✓[39m tests/v10-puzzle.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 1120[2mms[22m[39m
+ [32m✓[39m tests/growth-attribution.test.ts [2m([22m[2m28 tests[22m[2m)[22m[33m 931[2mms[22m[39m
+ [32m✓[39m tests/growth-events.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 948[2mms[22m[39m
+ [32m✓[39m tests/telegram-auth.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 865[2mms[22m[39m
+ [32m✓[39m tests/v05-campaigns.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 1029[2mms[22m[39m
+ [32m✓[39m tests/m5-streak.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 956[2mms[22m[39m
+ [32m✓[39m tests/growth-funnel.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 1023[2mms[22m[39m
+ [32m✓[39m tests/points-api.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 1045[2mms[22m[39m
+ [32m✓[39m tests/m5-factory.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 1095[2mms[22m[39m
+ [32m✓[39m tests/rewards-api.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 1182[2mms[22m[39m
+ [32m✓[39m tests/admin/v10-nav.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1389[2mms[22m[39m
+     [33m[2m✓[22m[39m v10.support / v10.risk 全关：导航不渲染客服中心与风控审计入口 [33m 402[2mms[22m[39m
+     [33m[2m✓[22m[39m 直接访问 /admin/support 但 v10.support 关闭：只显示未开启说明，不发业务请求 [33m 318[2mms[22m[39m
+     [33m[2m✓[22m[39m 直接访问 /admin/factory 但 v10.factory 关闭：只显示未开启说明，不发业务请求 [33m 323[2mms[22m[39m
+     [33m[2m✓[22m[39m 直接访问 /admin/risk 且 v10.risk 关闭：不请求 /api/admin/risk [33m 315[2mms[22m[39m
+ [32m✓[39m tests/v10-duel.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 1232[2mms[22m[39m
+ [32m✓[39m tests/v10-support.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 1033[2mms[22m[39m
+ [32m✓[39m tests/v10-racing.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 1106[2mms[22m[39m
+ [32m✓[39m tests/m5-notify-prefs.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 1203[2mms[22m[39m
+ [32m✓[39m tests/growth-rewards.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 1209[2mms[22m[39m
+ [32m✓[39m tests/v10-risk.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 1049[2mms[22m[39m
+ [32m✓[39m tests/admin/v05-nav.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 1075[2mms[22m[39m
+     [33m[2m✓[22m[39m V0.5 开关全关：导航不渲染任何 V0.5 入口 [33m 410[2mms[22m[39m
+     [33m[2m✓[22m[39m 直接访问 V0.5 页面但对应开关关闭：只显示未开启说明，不发业务请求 [33m 312[2mms[22m[39m
+     [33m[2m✓[22m[39m 直接访问 /admin/tags 且 v05.crm 关闭：不请求 /api/admin/tags [33m 318[2mms[22m[39m
+ [32m✓[39m tests/web/v10-racing.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 833[2mms[22m[39m
+     [33m[2m✓[22m[39m flag 开启：5 条赛道选项、先取承诺再 play、结果与轨迹复算展示并链接验证 [33m 737[2mms[22m[39m
+ [32m✓[39m tests/admin/v11-seasons-nav.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 763[2mms[22m[39m
+     [33m[2m✓[22m[39m v11.seasons 关闭：导航不渲染赛季管理，直链 /admin/seasons 显示未开启且零业务请求 [33m 358[2mms[22m[39m
+     [33m[2m✓[22m[39m v11.seasons 开启：导航在仪表盘可见 [33m 357[2mms[22m[39m
+ [32m✓[39m tests/web/v11-streak.test.tsx [2m([22m[2m15 tests[22m[2m)[22m[33m 410[2mms[22m[39m
+ [32m✓[39m tests/admin/v04.test.tsx [2m([22m[2m13 tests[22m[2m)[22m[33m 406[2mms[22m[39m
+ [32m✓[39m tests/admin/v05-campaigns.test.tsx [2m([22m[2m14 tests[22m[2m)[22m[33m 395[2mms[22m[39m
+ [32m✓[39m tests/admin/v11-seasons.test.tsx [2m([22m[2m13 tests[22m[2m)[22m[33m 407[2mms[22m[39m
+ [32m✓[39m tests/web/rewards.test.tsx [2m([22m[2m14 tests[22m[2m)[22m[33m 345[2mms[22m[39m
+ [32m✓[39m tests/web/v10-team.test.tsx [2m([22m[2m13 tests[22m[2m)[22m[33m 329[2mms[22m[39m
+ [32m✓[39m tests/web/v10-chest.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[32m 298[2mms[22m[39m
+ [32m✓[39m tests/web/v10-duel.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[33m 446[2mms[22m[39m
+ [32m✓[39m tests/admin/v10-support.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 305[2mms[22m[39m
+ [32m✓[39m tests/admin/v10-risk.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 267[2mms[22m[39m
+ [32m✓[39m tests/admin/v05-crm.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[32m 257[2mms[22m[39m
+ [32m✓[39m tests/admin/features.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[32m 232[2mms[22m[39m
+ [32m✓[39m tests/web/v11-seasons.test.tsx [2m([22m[2m16 tests[22m[2m)[22m[32m 275[2mms[22m[39m
+ [32m✓[39m tests/admin/v10-factory.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[32m 220[2mms[22m[39m
+ [32m✓[39m tests/web/v11-leaderboard.test.tsx [2m([22m[2m15 tests[22m[2m)[22m[32m 222[2mms[22m[39m
+ [32m✓[39m tests/web/v10-support.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[32m 289[2mms[22m[39m
+ [32m✓[39m tests/web/v11-notify-prefs.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 310[2mms[22m[39m
+ [32m✓[39m tests/web/achievements.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[32m 263[2mms[22m[39m
+ [32m✓[39m tests/web/points.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 332[2mms[22m[39m
+ [32m✓[39m tests/admin/points.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[32m 216[2mms[22m[39m
+ [32m✓[39m tests/web/v10-stages.test.tsx [2m([22m[2m13 tests[22m[2m)[22m[32m 171[2mms[22m[39m
+ [32m✓[39m tests/web/v10-puzzle.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[33m 372[2mms[22m[39m
+ [32m✓[39m tests/web/cosmetics.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 902[2mms[22m[39m
+ [32m✓[39m tests/web/games-v04.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[32m 230[2mms[22m[39m
+ [32m✓[39m tests/web/v05-feedback.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[32m 133[2mms[22m[39m
+ [32m✓[39m tests/web/games.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[32m 191[2mms[22m[39m
+ [32m✓[39m tests/admin/v05-analytics.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[32m 190[2mms[22m[39m
+ [32m✓[39m tests/admin/growth.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[32m 170[2mms[22m[39m
+ [32m✓[39m tests/web/growth.test.tsx [2m([22m[2m13 tests[22m[2m)[22m[32m 151[2mms[22m[39m
+ [32m✓[39m tests/admin/v05-feedback.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 231[2mms[22m[39m
+ [32m✓[39m tests/web/v11-featured.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[32m 135[2mms[22m[39m
+ [32m✓[39m tests/web/v05-campaigns.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[32m 166[2mms[22m[39m
+ [32m✓[39m tests/web/v11-collection.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[32m 160[2mms[22m[39m
+ [32m✓[39m tests/admin/games.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 192[2mms[22m[39m
+ [32m✓[39m tests/web/home-external-link.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 91[2mms[22m[39m
+ [32m✓[39m tests/web/features.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[32m 102[2mms[22m[39m
+ [32m✓[39m tests/web/unit.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 44[2mms[22m[39m
+ [32m✓[39m tests/web/error-boundary.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 51[2mms[22m[39m
+ [32m✓[39m tests/games-engine.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/points-engine.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/bot.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/achievement-engine.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/growth-startparam.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m89 passed[39m[22m[90m (89)[39m
+[2m      Tests [22m [1m[32m858 passed[39m[22m[90m (858)[39m
+[2m   Start at [22m 23:34:46
+[2m   Duration [22m 122.15s[2m (transform 2.57s, setup 2.11s, import 27.05s, tests 75.05s, environment 11.07s)[22m
+
+JSON report written to /Users/herry/Documents/Alma/2026-12-29/chat-my7lbv6b/hash-play-os/artifacts/vitest-results.json
+
+[test-summary] PASS — 858 passed, 0 failed, 0 skipped in 89 files
+[test-summary] Wrote artifacts/test-summary.md
+TEST_EXIT=0

@@ -1,0 +1,23 @@
+# M4-A03 全量 typecheck（干净 HEAD ff8eb04，2027-01-01 UTC+7，工作树干净）
+# 命令: pnpm_config_verify_deps_before_run=false pnpm typecheck
+$ pnpm -r --if-present typecheck && tsc --noEmit -p tsconfig.json
+Scope: 9 of 10 workspace projects
+database typecheck$ tsc --noEmit
+packages/achievement-engine typecheck$ tsc --noEmit
+packages/point-engine typecheck$ tsc --noEmit
+packages/game-engine typecheck$ tsc --noEmit
+packages/achievement-engine typecheck: Done
+packages/shared-types typecheck$ tsc --noEmit
+packages/point-engine typecheck: Done
+packages/game-engine typecheck: Done
+packages/shared-types typecheck: Done
+database typecheck: Done
+apps/api typecheck$ tsc --noEmit
+apps/web typecheck$ tsc --noEmit -p tsconfig.json
+apps/admin typecheck$ tsc --noEmit -p tsconfig.json
+apps/bot typecheck$ tsc --noEmit
+apps/bot typecheck: Done
+apps/admin typecheck: Done
+apps/web typecheck: Done
+apps/api typecheck: Done
+TYPECHECK_EXIT=0

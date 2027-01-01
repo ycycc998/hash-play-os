@@ -2,8 +2,8 @@
 
 - 验收角色：Agent 03（测试与交付工程师），独立重跑与复核，不采信开发自报数字。
 - 日期：2027-01-01（Asia/Phnom_Penh，UTC+7）
-- 基线：`main` @ `cb5f00f`（V1.1 版本号收尾部署完成；已含 V0.5 M4-B08..B12、M4-F05/F06 及 `v05.growth` G01–G08）
-- 结论：**PASS**（V0.5 全部核心验收项通过；无阻塞级缺陷，未修改任何产品代码；全量 `pnpm typecheck` 与 `pnpm test` 因工作区存在另一并行窗口正在修改 M4-B21 第三方接入文件，按要求仅做定向 V0.5 测试与隔离验证并如实说明）
+- 基线：`main` @ `cb5f00f`（V1.1 版本号收尾部署完成；已含 V0.5 M4-B08..B12、M4-F05/F06 及 `v05.growth` G01–G08）；**补充回归轮 2027-01-01 23:35（UTC+7）在干净 HEAD `ff8eb04`（M4-B21 第三方接入已合并，工作树干净）上完成全量 `typecheck` 与 `pnpm test`**
+- 结论：**PASS**（V0.5 全部核心验收项通过；无阻塞级缺陷，未修改任何产品代码；第 8 项全量回归已在干净 HEAD `ff8eb04` 实测：`typecheck` 0 错、`pnpm test` 89 文件 858 通过 / 0 失败 / 0 跳过）
 
 ## 1. 隔离与红线
 
@@ -26,7 +26,7 @@
 | 5 | `v05.growth` G01–G08（`startapp` 解析、归因、`chat_type` 优先、埋点、激活发奖、待审、冲正、漏斗） | **PASS** | `A03-FLAGS-OFF`、`A03-GROWTH-G01`、`A03-GROWTH-G02-G08`、`A03-GROWTH-G03`、`A03-GROWTH-G04`、`A03-GROWTH-G06`：7 个 `v05.*` 开关默认关闭、关闭态全 `403 FEATURE_DISABLED`；`--渠道`/旧链接/未知渠道落 `other`/`chat_type` 优先与退回/`inviterPreview` 无 ID；前端白名单埋点 `202`、拒 PII/服务端事件、60/min 限流；首局固定 `+5 HP / +10 XP`、1h≥6 进 `pending_review`、日上限 10、封禁冲正、只追加 |
 | 6 | 前端 / 后台真实 Chrome headless 检查（隔离 4010 + `/tmp` 构建） | **PASS** | `artifacts/m4-a03/browser-check.ts`：**5/5 检查组、142 断言、0 FAIL**；Mini App（390×844 浅/深色）`/me`、`/campaigns`、`/feedback` 与后台（1440×900 / 390×844）6 页横向溢出全部 **0**；console error **0**、意外失败请求 **0**；XSS 未执行（`__a03fbweb=null`、`__a03adminreply=null`、`injectedImg=0`）；viewer 会话 **15 次 API 请求、nonGet=0**。证据：`docs/evidence/m4-a03/browser-results.json`、`browser-report.txt` 及 3 张截图 |
 | 7 | V0.5 定向自动化测试 | **PASS** | `pnpm_config_verify_deps_before_run=false pnpm exec vitest run`（18 个 V0.5 测试文件）→ **18 文件 177 passed / 0 failed / 0 skipped**（21.31s） |
-| 8 | 全量回归 / Typecheck（受并行改动影响说明） | **说明（并行改动隔离）** | 见 §5：8 个 workspace 包（含 `api`、`web`、`bot`、`database` 及全部引擎/共享类型包）`typecheck` **0 错**；仅 `apps/admin/src/pages/GamesPage.tsx`（3 错）与 `tests/v10-third-party.test.ts:194`（1 错）因另一窗口正在开发的 M4-B21 第三方接入改动导致失败。干净 `cb5f00f` 基线上线上 `/api/status` 已记录全量 **845/845** 通过（`2027-01-01T15:54:28.339Z`） |
+| 8 | 全量回归 / Typecheck | **PASS** | 干净 HEAD `ff8eb04`（工作树干净，含 M4-B21 合并）实测：`pnpm_config_verify_deps_before_run=false pnpm typecheck` → 9 个 workspace 包 + 根 `tsc --noEmit -p tsconfig.json` **exit 0（0 错）**；`pnpm_config_verify_deps_before_run=false pnpm test` → **89 文件 858 passed / 0 failed / 0 skipped**（122.15s，exit 0）。原始输出：`docs/evidence/m4-a03/typecheck.txt`、`docs/evidence/m4-a03/full-regression.txt`（详见 §5.2） |
 | 9 | 禁词扫描（10 个中文禁词 + 12 个英文禁词） | **PASS（附注）** | `docs/evidence/m4-a03/banned-words-scan.txt`：`apps/web/src` 与 `apps/admin/src` 中文/英文均 **0 命中**；其余 `src` 目录英文 **0 命中**，中文 4 处字面命中均为敏感词黑名单常量或合规注释（见 §5） |
 
 > 未通过项：**0 FAIL**（V0.5 范围内）。
@@ -82,11 +82,13 @@
 
 结果：**18 passed (18)，177 passed (177)，0 failed，0 skipped，耗时 21.31s**。
 
-### 5.2 Typecheck 与并行工作区改动说明
-- 验收期间 `git status` 显示另一并行窗口正在开发 M4-B21 第三方游戏接入（修改 `packages/shared-types/src/index.ts`、`packages/game-engine/src/index.ts`、`apps/api/src/app.ts`、`apps/api/src/config.ts`、`database/src/schema.ts`、`apps/admin/src/pages/GamesPage.tsx` 及新增 `third-party.ts`、`0023_v10_third_party.sql`、`tests/v10-third-party.test.ts` 等；本任务未触碰任何上述文件）。
-- `pnpm_config_verify_deps_before_run=false pnpm typecheck`：`database`、`point-engine`、`achievement-engine`、`game-engine`、`shared-types`、`apps/api`、`apps/bot`、`apps/web` **全部通过（0 错）**；仅 `apps/admin/src/pages/GamesPage.tsx`（第 65/69/110 行）因并行改动将 `game.code` 放宽为 `string` 产生 3 个 `TS2345` 错误。
-- 根 `pnpm exec tsc --noEmit -p tsconfig.json`：仅 `apps/admin/src/pages/GamesPage.tsx:40` 与 `tests/v10-third-party.test.ts:194` 共 2 处错误，均属并行 M4-B21 改动范围，**与 V0.5 无关**。
-- 因工作区存在上述未提交半成品改动，按验收要求未对当前脏工作区重跑全量 `pnpm test`；干净 `cb5f00f` 基线的线上 `/api/status` 实时记录全量 **845/845 通过**（`generatedAt: 2027-01-01T15:54:28.339Z`）。
+### 5.2 全量回归 / Typecheck（干净 HEAD `ff8eb04` 实测，PASS）
+- 首轮验收时另一并行窗口正在开发 M4-B21 第三方游戏接入（`packages/shared-types`、`packages/game-engine`、`apps/api`、`database`、`apps/admin/src/pages/GamesPage.tsx` 及 `0023_v10_third_party.sql`、`tests/v10-third-party.test.ts` 等未提交改动），按验收要求当时未对脏工作区跑全量回归，只做了 V0.5 定向测试。
+- 补充回归轮：M4-B21 已由并行窗口提交进 `main`，工作树干净（`git status -s` 为空），HEAD `ff8eb04`（`ff8eb047492ee862bf190fec836e1cba0f3f8b95`），在其上实跑：
+  - `pnpm_config_verify_deps_before_run=false pnpm typecheck` → `database`、`point-engine`、`achievement-engine`、`game-engine`、`shared-types`、`apps/api`、`apps/bot`、`apps/web`、`apps/admin` 全部 `Done`，根 `tsc --noEmit -p tsconfig.json` 通过，**exit 0，0 错误**（15.3s）。原始输出：`docs/evidence/m4-a03/typecheck.txt`。
+  - `pnpm_config_verify_deps_before_run=false pnpm test` → **Test Files 89 passed (89)，Tests 858 passed (858)，0 failed，0 skipped**（122.15s，exit 0；比 V1.1 的 845 多 13 项，来自 M4-B21 新增测试）。`[test-summary] PASS — 858 passed, 0 failed, 0 skipped in 89 files`。原始输出：`docs/evidence/m4-a03/full-regression.txt`。
+- 首轮在脏工作区看到的 `apps/admin/src/pages/GamesPage.tsx`、`tests/v10-third-party.test.ts` typecheck 错误在 `ff8eb04` 已全部消失。
+- 说明：全量回归只读运行，未触碰线上 4000 / `.pglite` / `dist` / `.env`；本轮除 `docs/M4_A03_ACCEPTANCE.md` 与 `docs/evidence/m4-a03/` 两个路径外未改动/新增任何入库文件（测试生成的 `artifacts/vitest-results.json`、`artifacts/test-summary.md` 为既有 gitignored 产物）。
 
 ### 5.3 禁词扫描与危险 DOM 汇点扫描
 原始输出见 [banned-words-scan.txt](evidence/m4-a03/banned-words-scan.txt)。
@@ -104,10 +106,10 @@
 - **观察项 1（边界行为，非缺陷）**：V0.5 `PATCH /api/admin/feedback/:id`（`apps/api/src/services/feedback.ts`）对已处于 `closed` 状态的工单仍允许管理员回复，并将状态流转回 `replied`（同步写 `support_reply` 通知与审计）；这与 `docs/API_SPEC.md`「V0.5 用户反馈」一致（未规定关闭后拒绝回复）。V1.0 演进的客服多轮工单（`support_tickets`）已强制返回 `409 TICKET_CLOSED`（见 M4-A04）。如产品要求 V0.5 旧入口也禁止对 `closed` 工单回复，可单独排期补拦截。
 - **观察项 2（构建体积提醒）**：本次隔离构建 `apps/web` 时 Vite 提示 `index-Du2kRuGo.js` 为 `502.62 kB`（略超 500 kB 阈值，gzip `162.63 kB`），系 V1.1 累计功能体积所致，非 V0.5 功能缺陷。
 - **观察项 3（验收脚本自校）**：初版 `artifacts/m4-a03/browser-check.ts` 仅开启了 4 个 CRM/统计/活动/反馈开关而未开启 `v05.growth_attribution`，导致 `--group` / `--dm` 邀请参数按关闭态隔离规则被静默忽略（`bindings=0`）；在隔离库补开 `v05.growth_attribution` 后复跑即 `5/5 checks, 142 assertions, 0 FAIL`。
-- **观察项 4（并行窗口提醒）**：`apps/admin/src/pages/GamesPage.tsx` 与 `tests/v10-third-party.test.ts` 的 typecheck 错误属于另一窗口在途 M4-B21 改动，收口提交时须由该窗口自行修复并重跑全量 `typecheck` 与 `test`。
+- **观察项 4（并行窗口，已消除）**：首轮 `apps/admin/src/pages/GamesPage.tsx` 与 `tests/v10-third-party.test.ts` 的 typecheck 错误属于当时在途的 M4-B21 改动；M4-B21 合并为 `ff8eb04` 后已在干净 HEAD 复跑，`typecheck` 0 错、全量 `pnpm test` 858/858 通过（见 §5.2）。
 
 ## 7. 交付与边界
 
-- 本次仅新增 `docs/M4_A03_ACCEPTANCE.md` 与 `docs/evidence/m4-a03/`（8 个文件），未修改任何产品代码、测试、迁移、版本文件或 `docs/TASKS.md` / `docs/PROGRESS.md` / `docs/CHANGELOG.md`；状态行由主对话补登记。
+- 首次提交（`329233a`）仅新增 `docs/M4_A03_ACCEPTANCE.md` 与 `docs/evidence/m4-a03/`（8 个文件）；补充回归轮新增 `docs/evidence/m4-a03/full-regression.txt`、`docs/evidence/m4-a03/typecheck.txt` 并更新本报告第 8 项与 §5.2，仍只涉及这两个路径。未修改任何产品代码、测试、迁移、版本文件或 `docs/TASKS.md` / `docs/PROGRESS.md` / `docs/CHANGELOG.md`；状态行由主对话补登记。
 - 临时验收脚本保存在 gitignored `artifacts/m4-a03/`，临时库与 `/tmp` 构建产物已清理；复核线上 `127.0.0.1:4000 /api/health` 正常（200）。
 - 仅本地 commit，不 push。
