@@ -10,6 +10,15 @@
 - 未包含在本次批准内（需另行书面批准）：正式域名/生产 PostgreSQL/Bot Token 重置/Telegram 真机端到端（R-23）/商业化/M5-OPS02 的 V1.0 门禁项/M4-B21 第三方接入部署与 `v10.third_party` 开启。
 - 回滚：关闭全部 6 个 `v11.*` 开关即回到 V1.0 行为，无需回滚数据库（迁移 `0021` 只加表不改旧表）。
 
+## [Unreleased] — 2027-01-02 · M4-F11（第三方部分）前端（未部署）
+
+### Added
+- 游戏大厅第三方卡片（角标/图标回退/名称回退）与受限沙盒 iframe 弹层；旧接口缺 `provider`/`entry` 时按内置处理。
+- 后台 `/admin/third-party-apps` 接入管理页（`v10.third_party` 关闭/未批准仅占位；改域名二次确认；密钥一次性展示）。
+
+### Changed
+- `THIRD_PARTY_SIGNATURE_INVALID` 用户端文案改为面向玩家的说明。
+
 ## [Unreleased] — 2027-01-01 · M4-B21 游戏大厅插件接口 + 第三方游戏接入骨架（未部署，默认关闭且需审批）
 
 ### Added

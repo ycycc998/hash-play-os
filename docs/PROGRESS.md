@@ -2,6 +2,13 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-02 · M4-F11（第三方部分）大厅第三方卡片、沙盒 iframe 与后台接入页（未部署）
+
+- 大厅：按 `provider` 分发（缺省视为 `builtin`，线上旧服务进程启动早于 B21 提交、不返回该字段，内置卡片照旧）；第三方卡片仅在 `v10.third_party` 开启时渲染；点击调 `launch` 后以 `sandbox="allow-scripts allow-same-origin"` + `referrerpolicy="no-referrer"` 打开；关闭后广播积分刷新，不上报结果。前端另外拒绝非 https 或与本站同源的 `originUrl`（同源会使该 sandbox 组合失效）。
+- 后台 `/admin/third-party-apps`：开关关闭/未批准仅占位；`super_admin` 创建/编辑/审批/启停/轮换（全部二次确认，密钥一次性展示），其他角色只读；导航项随开关显示。
+- 验证：全量 91 文件 **889 passed**；typecheck 退出 0；web/admin 构建到临时目录，线上 `dist` 哈希未变；4010 隔离环境真实 Chrome（创建→审批→启用→大厅打开→真实 HMAC 回调发放→关闭）通过，截图 `docs/evidence/m4-b21-fe/`。
+- 未做：M4-F11 的会员/订阅/广告占位（依赖 M4-B20）；未部署、未 push；Agent 03 独立验收未做。
+
 ## 2027-01-02 01:15 · 创始人批准 V1.1 内测上线（审批记录 + 上线状态复核；无新部署动作）
 
 - 审批：创始人 2027-01-02 01:07 回复「批准上线」→ 批准范围：V1.1（M5）部署内测站 + 开启 6 个 `v11.*` 开关（`docs/V11_LAUNCH_APPLICATION.md` 新增「八、创始人审批记录」、`docs/DECISIONS.md` D-82）。正式域名/生产 PostgreSQL/Bot Token 重置/R-23 真机门禁/商业化/M5-OPS02 的 V1.0 门禁项/M4-B21 第三方接入部署均未在本次批准内。
