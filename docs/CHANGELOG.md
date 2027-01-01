@@ -2,6 +2,20 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [Unreleased] — 2027-01-01 · M5 / V1.1 第一批前端：免费赛季页 + 后台赛季管理 + 7 日连签日历（M5-F01 / M5-F02，未部署，flag 默认关闭）
+
+### Added
+- Mini App 赛季页 `/season`（`apps/web/src/pages/SeasonPage.tsx`，`React.lazy`，受 `v11.seasons`）：flag 关显示「该功能暂未开放」且零业务请求；赛季头（名称/状态徽章/UTC+7 时间范围/`endsAt - serverTime` 倒计时/顶部真实 HP·XP）、进度卡（已完成 `done/total` + 已领合计）、任务列表（进度条 `progress/target` + 奖励胶囊 `+rewardHp HP · +rewardXp XP` + 未达标/已达标/可领取/已领取）、空态「暂无进行中的赛季」+ `GET /api/seasons/me` 历史只读、已结束/未开始只读；领取 `POST /api/seasons/:code/claim` body 严格 `{ taskCode }`（API_SPEC `.strict()`；在途锁防双击、成功用响应 `points` 刷新顶部 HP/XP、回填行与汇总、派发 `POINTS_CHANGED_EVENT`、错误码 `SEASON_*`/`FEATURE_DISABLED` 文案映射并回读）。`apps/web/src/lib/v11.ts`（UTC+7 格式化、倒计时、服务端时钟偏移、日历算法、进度统计）、`HomePage` 入口（`home-season-link`）与 `MePage` 入口（`me-link-season`）按 `v11.seasons` 显隐。
+- 7 日连签（`apps/web/src/components/StreakCapsule.tsx`，受 `v11.streak`）：首页成长卡下方连签胶囊（`Flame` 图标 +「已连续签到 N 天」）+ 底部 Sheet 7 日日历（已领/今日可领/未来三态文字 + `data-state`、每格基础奖励来自 `/api/tasks` 的 `daily_signin`、第 7 日额外 +3 HP / +6 XP 标注、断签与新一轮提示）；领取复用 `POST /api/tasks/daily_signin/claim`，`bonusGranted=true` 在既有 toast 后补充额外奖励、断签回 1 提示「连签已重置」、刷新 `GET /api/streak` 与 `POINTS_CHANGED_EVENT`；flag 关不渲染胶囊/日历、不请求、既有签到 UI 不变。
+- 后台赛季管理页 `/admin/seasons`（`apps/admin/src/pages/SeasonsPage.tsx` + `apps/admin/src/lib/v11.ts`，`React.lazy`，受 `v11.seasons`；`AdminLayout` 导航按 flag 显隐）：状态筛选/分页列表、真实统计（参与人数/领取次数/已发 HP·XP）、UTC+7 起止时间展示、结构化新建/编辑草稿（UTC+7 `datetime-local` → ISO 8601；本地校验任务 1–10、目标 1–100、HP 1–20、XP 1–40、时长 3–60 天）、发布/结束二次确认、`SEASON_OVERLAP` / `SEASON_INVALID_STATE` / `SEASON_ALREADY_EXISTS` 等文案映射并回读；`super_admin`/`operator` 可写，`viewer` 只读零写。
+- 功能开关：`apps/web/src/lib/features.ts` `FEATURE_KEYS` 增加 `v11.seasons`、`v11.streak`、`v11.leaderboard`、`v11.featured`、`v11.collection`、`v11.notify_prefs`（默认关闭）。
+- i18n：web zh/en 扩展 `seasons.*` / `streak.*`（倒计时、只读提示、7 条任务名与说明、日历三态、额外奖励、断签/新一轮提示、规则、最长连续等），key 全量对齐、禁词 0 命中。
+- 测试：`tests/web/v11-seasons.test.tsx`（16）、`tests/web/v11-streak.test.tsx`（15）、`tests/admin/v11-seasons.test.tsx`（13）、`tests/admin/v11-seasons-nav.test.tsx`（3）；浏览器验收脚本 `scripts/m5-f01-f02-acceptance-browser.ts`（隔离 4010）。
+
+### Verification
+- 全量 `pnpm_config_verify_deps_before_run=false pnpm test`：**79 文件 776 passed / 0 failed / 0 skipped**（M5-B01..B04 基线 713 + 本批前端新增 47 + 并行已提交 M5-B05..B07 的 16 项）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；`pnpm_config_verify_deps_before_run=false pnpm build` 成功且 `apps/*/dist` 已从 `artifacts/tmp-dist-backup` 还原（90 文件 sha256 一致）；隔离 4010 + 真实 Chrome headless **120/120 断言 PASS**（浅/深色 390×844 无溢出、console error 0、禁词 0，后台 1440）；禁词扫描 `apps/web/src`、`apps/admin/src` 0 命中；证据 `docs/evidence/m5-f01-f02/`。
+- 未触碰线上 4000 / `.env` / `.pglite` / `dist` / bot / 隧道 / 线上开关；未改 `apps/api`、`database`、`packages`；未部署、未 push。
+
 ## [Unreleased] — 2027-01-01 · M5 / V1.1 第二批后端：真实榜单 + 隐私设置 + 今日精选（M5-B05..B07，未部署，flag 默认关闭）
 
 ### Added

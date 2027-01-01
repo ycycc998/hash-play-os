@@ -2,6 +2,17 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-01 15:01 · M5 / V1.1 第一批前端完成：免费赛季页 `/season` + 后台赛季管理 `/admin/seasons` + 7 日连签日历（M5-F01 / M5-F02，未部署，flag 默认关闭）
+
+- 开关与入口：`apps/web/src/lib/features.ts` `FEATURE_KEYS` 增加 6 个 `v11.*`（与 `V11_FEATURE_FLAGS` 对齐）；`App.tsx` 懒加载路由 `/season`；`HomePage`（`home-season-link`）与 `MePage`（`me-link-season`）按 `v11.seasons` 显隐；`HomePage` 成长卡下方 `StreakCapsule` 按 `v11.streak` 显隐；flag 关不渲染入口、不发业务请求，直接访问 `/season` 显示「该功能暂未开放」。
+- 赛季页（`apps/web/src/pages/SeasonPage.tsx` + `apps/web/src/lib/v11.ts`）：赛季头（名称/状态/UTC+7 时间范围/`endsAt - serverTime` 倒计时含服务端时钟偏移/顶部真实 HP·XP）、进度卡（已完成/总数 + 已领合计）、7 类任务列表（进度条 `progress/target` + 奖励胶囊 + 未达标/已达标/可领取/已领取）、空态「暂无进行中的赛季」+ `GET /api/seasons/me` 历史只读；领取 `POST /api/seasons/:code/claim` body 严格 `{ taskCode }`（在途锁防双击、成功刷新任务/汇总/顶部 HP·XP、派发 `POINTS_CHANGED_EVENT`、错误码映射并回读；按 API_SPEC `.strict()` 不附加 `idempotencyKey`，幂等由服务端账本键保证）。
+- 连签日历（`apps/web/src/components/StreakCapsule.tsx`）：首页胶囊 `Flame` +「已连续签到 N 天」；底部 Sheet 7 日三态（已领/今日可领/未来，文字 + `data-state`）、每格基础奖励（来自 `/api/tasks` 的 `daily_signin`）、第 7 日额外 +3 HP / +6 XP 标注、断签/新一轮提示；领取复用 `POST /api/tasks/daily_signin/claim`，`bonusGranted=true` 补充额外奖励 toast，断签回 1 提示「连签已重置」，随后 `GET /api/streak` 刷新；flag 关既有签到 UI 不变。
+- 后台赛季管理（`apps/admin/src/pages/SeasonsPage.tsx` + `apps/admin/src/lib/v11.ts` + `AdminLayout` 导航按 flag 显隐）：状态筛选/分页列表、真实统计（参与人数/领取次数/已发 HP·XP）、UTC+7 时间展示、结构化新建/编辑草稿（UTC+7 → 带时区 ISO 8601，本地校验上限）、发布/结束二次确认、`SEASON_*` 文案映射与回读；`viewer` 只读零写，`super_admin`/`operator` 可写。
+- i18n：web zh/en 扩展 `seasons.*` / `streak.*`（倒计时、只读提示、7 条任务名与说明、日历三态、额外奖励、断签/新一轮提示、规则、最长连续等），key 全量对齐、禁词 0 命中。
+- 测试：新增 `tests/web/v11-seasons.test.tsx`（16）、`tests/web/v11-streak.test.tsx`（15）、`tests/admin/v11-seasons.test.tsx`（13）、`tests/admin/v11-seasons-nav.test.tsx`（3），共 **47 项**；覆盖 flag 关零入口零请求、空态/历史、领取成功刷新与防双击、错误码文案、日历三态/额外奖励/断签重置、后台列表/表单/启停/RBAC/二次确认、i18n 对齐与禁词扫描。
+- 验证：定向 4 文件 **47 passed**；全量 `pnpm_config_verify_deps_before_run=false pnpm test` → **79 文件 776 passed / 0 failed / 0 skipped**（基线 713 + 本批 47 + 并行 Agent 01 已提交 M5-B05..B07 的 16 项）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0；`pnpm_config_verify_deps_before_run=false pnpm build` 成功（`SeasonPage` / `SeasonsPage` 懒加载 chunk），`apps/web/dist`、`apps/admin/dist` 已从 `artifacts/tmp-dist-backup` 还原（90 文件 sha256 一致）；隔离 4010 + `artifacts/tmp-pglite-m5f1` + 真实 Chrome headless（`scripts/m5-f01-f02-acceptance-browser.ts`）**120/120 断言 PASS**（浅/深色 390×844 无溢出、console error 0、禁词 0；后台 1440；真实领取赛季 +3 HP 与签到 +2 HP），截图 6 张与报告归档 `docs/evidence/m5-f01-f02/`。
+- 未触碰线上 `127.0.0.1:4000` / `.env` / `.pglite` / `dist` / bot / Cloudflare 隧道 / 线上开关（23/23 保持）；未改 `apps/api`、`database`、`packages`；未部署、未 push。
+
 ## 2027-01-01 14:05 · M5 / V1.1 第二批后端完成：真实榜单 + 隐私设置 + 今日精选（M5-B05..B07，未部署，flag 默认关闭）
 
 - 榜单聚合（`services/leaderboard.ts`、`routes/leaderboard.ts`，受 `v11.leaderboard`）：`GET /api/leaderboard?scope=friends|team` 周榜（`Asia/Phnom_Penh` 周一 00:00 切周）；分数 = `point_ledger` 中 `currency='XP' AND delta>0 AND reason<>'admin_adjust'` 的 `SUM(delta)`；好友范围 = `invite_bindings.inviter_id=我` + 我，团队范围 = 同 `team_members.team_id` + 我（未入队仅我）；可见集合 = 范围 ∩ opt-in ∪ 我（本人始终可见自己，未 opt-in 用户不出现在他人结果且不参与排序）；Top50 + `me.rank`（50 名外仍给名次）+ `total` 可见真实人数；并列 `score DESC → MIN(created_at) ASC → userId ASC`；展示名 `nickname` → 名+姓 → `玩家`（不回退 username）；响应零 `telegramId`/`username`；只读零奖励；未知/缺失/多余参数 400 `LEADERBOARD_SCOPE_INVALID`；60s 进程内短缓存（隐私变更清空即时生效）；`leaderboard` 限流 60/min。
