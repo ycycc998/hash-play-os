@@ -2,6 +2,14 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-01 22:50 · M5 / V1.1 版本号收尾（校准到 1.1.0 / M5 / V1.1，未部署）
+
+- 问题：V1.1 已部署内测站（迁移 `0022`、29/29 flag、赛季 S1 `active`），但 `packages/shared-types/src/index.ts` 中 `APP_VERSION='1.0.0'`、`CURRENT_STAGE='M4 / V1.0'`，`/api/status` 与前端「我的」页/登录页仍显示 V1.0 口径。
+- 改动：`APP_VERSION → '1.1.0'`、`CURRENT_STAGE → 'M5 / V1.1'`；根 `package.json`、`database/package.json`、`packages/{shared-types,game-engine,point-engine,achievement-engine}/package.json`、`apps/{api,bot,web,admin}/package.json` 共 10 个版本号由 `1.0.0` 统一为 `1.1.0`；同步测试断言 `tests/v10-dsh.test.ts`（2 处 version）、`tests/admin-system.test.ts`（1 处 version）、`tests/web/web-app.test.tsx`（fixture version/stage + 「我的」页 `v1.1.0` / `M5 / V1.1` 2 处）。
+- 文档：`docs/TASKS.md` 顶部「当前状态快照」更新为 V1.1 口径；`docs/CHANGELOG.md` 新增 `[1.1.0]` 条目（记录 V1.1 已上内测站）；本文件新增本条。未触碰 `docs/M4_A03_ACCEPTANCE.md` 与 `docs/evidence/m4-a03/`。
+- 验证：`pnpm_config_verify_deps_before_run=false pnpm test` → **88 文件 845 passed / 0 failed / 0 skipped**（110.89s，退出 0）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0。
+- 未做（红线）：未重启 4000 API、未改 `.env` / `.pglite` / `dist` / 线上开关、未 push；`/api/status` 需待主对话重新构建部署后才会返回 `1.1.0` / `M5 / V1.1`。历史验收脚本 `scripts/ops-f08-acceptance-browser.ts`、`scripts/design-v2-acceptance-browser.ts` 中对旧口径 `v1.0.0` / `M4 / V1.0` 的断言属于当时批次的时点性证据脚本，本次未改。
+
 ## 2027-01-01 22:43 · M5 / V1.1 内测站部署（已部署内测：迁移 0022、6 个 v11.* 开关开启、免费赛季 S1 已发布）
 
 - 按 `docs/V11_ROLLOUT.md` §1–§8 执行，部署前 HEAD `4240e0a`（已记入 `.runtime/pre-v11-head.txt`），工作区干净；迁移目录 `0000..0022` 齐全且无未提交改动；旧 API 仅按 4000 端口定位 PID（listener 54192）`kill`，确认端口释放；bot（33894）与 cloudflared（63838/63841）未停未重启；未改 `.env` / `WEBAPP_URL`，未 push。

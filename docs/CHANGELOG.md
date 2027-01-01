@@ -2,6 +2,22 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [1.1.0] — 2027-01-01 · M5 / V1.1 版本号收尾（V1.1 已上内测站）
+
+V1.1（M5：连签 streak、免费赛季 S1 + 赛季任务、好友/全服榜单与今日精选、收藏、通知偏好）已部署内测站 `https://www.hashtoy.shop`（schema `0022_v11_factory_template.sql`、6 个 `v11.*` 开关开启共 29/29 flag、免费赛季 S1 `active`，详见下方 `[Unreleased] — M5 / V1.1 内测站部署` 与 `docs/PROGRESS.md` 2027-01-01 22:43 条）。本次提交把版本号与阶段口径从 V1.0 校准到 V1.1。
+
+### Changed
+- `packages/shared-types/src/index.ts`：`APP_VERSION` `1.0.0` → `1.1.0`，`CURRENT_STAGE` `M4 / V1.0` → `M5 / V1.1`（`GET /api/status`、`GET /api/dsh/status`、前端「我的」页与登录页随之一致）。
+- 版本号统一为 `1.1.0`：根 `package.json`、`database/package.json`、`packages/{shared-types,game-engine,point-engine,achievement-engine}/package.json`、`apps/{api,bot,web,admin}/package.json` 共 10 个（此前均为 `1.0.0`）。
+- 测试断言同步：`tests/v10-dsh.test.ts`（`/api/dsh/status` 与 `/api/status` 的 version）、`tests/admin-system.test.ts`（`/api/status` version）、`tests/web/web-app.test.tsx`（`STATUS_RESPONSE` fixture 与「我的」页 `v1.1.0` / `M5 / V1.1` 断言）。
+- 文档：`docs/TASKS.md` 顶部「当前状态快照」更新为 V1.1 / 0022 / 29 flag / 845 测试口径；`docs/PROGRESS.md` 追加本条记录。
+
+### Notes
+- 内测站当前运行的 API 构建于本次收尾之前，`/api/status` 仍返回 `1.0.0` / `M4 / V1.0`；需主对话重新构建部署后生效。本次未重启 4000 API、未改 `.env`/`.pglite`/`dist`/开关、未 push。
+
+### Verification
+- `pnpm_config_verify_deps_before_run=false pnpm test` → **88 文件 845 passed / 0 failed / 0 skipped**（110.89s，退出 0）；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0。
+
 ## [Unreleased] — 2027-01-01 · M5 / V1.1 内测站部署（已部署内测）
 
 ### Changed
