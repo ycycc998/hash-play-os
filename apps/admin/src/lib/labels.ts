@@ -64,6 +64,9 @@ export const AUDIT_ACTIONS = [
   'admin.notification.dispatched',
   'admin.feedback.replied',
   'admin.feedback.updated',
+  'admin.ads.placement_updated',
+  'admin.ads.all_disabled',
+  'admin.ads.write_denied',
   'invite.bound',
 ] as const;
 
@@ -106,6 +109,9 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'admin.third_party.approval_revoked': '撤销第三方应用审批（域名变更）',
   'admin.third_party.secret_rotated': '轮换第三方应用密钥',
   'admin.third_party.write_denied': '第三方应用写入被拒绝',
+  'admin.ads.placement_updated': '更新广告位',
+  'admin.ads.all_disabled': '关停全部广告位',
+  'admin.ads.write_denied': '广告位写入被拒绝',
   'invite.bound': '邀请关系绑定',
 };
 
