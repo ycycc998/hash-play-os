@@ -2,6 +2,13 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-02 02:39 · M4-B20 会员/订阅骨架 + B21 S1–S3 修复部署内测站（开关未开）
+
+- 依据：用户指示「推送并部署到内测环境」。部署代码 `f23a176`。
+- 备份：`.runtime/backups/pglite-pre-b20-20270102-023848.tar.gz`、`dist-pre-b20-20270102-023848.tar.gz`；`0024` 先在备份副本上演练通过。
+- 验证：`schemaVersion=0024_v10_membership.sql`，开启开关仍为 30（`v10.membership`、`v10.subscription` 关闭且未审批）；本次启动后日志无 error；公网 `/`、`/admin/`、`/api/status` 200；新接口未登录 401，订阅回调 403 `SUBSCRIPTION_DISABLED`；未配置 `SUBSCRIPTION_WEBHOOK_SECRET`。
+- 未做：浏览器/真机走查；M4-B20 独立验收。回滚：停 API，还原上述两个备份并检出 `c98a549`。
+
 ## 2027-01-02 · M4-B20 会员权益与合规订阅骨架 + 后台页（未部署，默认关闭）
 
 - 迁移 `0024_v10_membership.sql`；接口见 `API_SPEC.md`；后台 `/admin/membership`。用户端无界面、无购买入口；不接支付。
