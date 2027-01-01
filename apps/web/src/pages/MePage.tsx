@@ -10,6 +10,7 @@ import {
   type UserResponse,
 } from '@hash-play/shared-types';
 import {
+  Award,
   BarChart3,
   Bell,
   CalendarRange,
@@ -27,6 +28,7 @@ import {
 } from 'lucide-react';
 import { Avatar } from '@web/components/Avatar';
 import { CosmeticsSection } from '@web/components/CosmeticsSection';
+import { NotificationPrefsSection } from '@web/components/NotificationPrefsSection';
 import { PageHeader } from '@web/components/PageHeader';
 import { Badge } from '@web/components/ui/badge';
 import { Button } from '@web/components/ui/button';
@@ -125,6 +127,7 @@ export function MePage() {
   const supportEnabled = flags.enabled('v10.support');
   const seasonsEnabled = flags.enabled('v11.seasons');
   const leaderboardEnabled = flags.enabled('v11.leaderboard');
+  const collectionEnabled = flags.enabled('v11.collection');
 
   const [nickname, setNickname] = React.useState(user?.nickname ?? '');
   const [savingNickname, setSavingNickname] = React.useState(false);
@@ -387,6 +390,7 @@ export function MePage() {
               onCheckedChange={(checked) => void handleNotify(checked)}
             />
           </div>
+          <NotificationPrefsSection />
         </CardContent>
       </Card>
 
@@ -474,6 +478,16 @@ export function MePage() {
               icon={<BarChart3 className="size-[18px]" aria-hidden="true" />}
               title={t('leaderboard.title')}
               desc={t('leaderboard.subtitle')}
+            />
+          )}
+          {collectionEnabled && (
+            <MoreRow
+              to="/collection"
+              testId="me-link-collection"
+              tone="bg-grad-gold"
+              icon={<Award className="size-[18px]" aria-hidden="true" />}
+              title={t('collection.title')}
+              desc={t('collection.entryDesc')}
             />
           )}
           {campaignsEnabled && (
