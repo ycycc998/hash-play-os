@@ -1,0 +1,29 @@
+===== revert d1
+     × 声明只接受不含链接的纯文本 597ms
+     × 编辑：拒绝非法值与链接；确认后提交 34ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/v10-ads.test.ts > M4-B20 广告管理骨架（v10.ads） > 声明只接受不含链接的纯文本
+AssertionError: tg:resolve?domain=a: expected 200 to be 400 // Object.is equality
+ FAIL  tests/admin/ads.test.tsx > M4-F11 广告位后台页 > 编辑：拒绝非法值与链接；确认后提交
+AssertionError: t.me/some_channel: expected <div role="dialog" …(8)>…(3)</div> to be null
+ Test Files  2 failed (2)
+      Tests  2 failed | 15 passed (17)
+===== revert d2
+     × 限流开启时事件上报按用户计 60/min，未登录请求仍受全局 IP 限流 1245ms
+     × byUser 限流按用户取键（同 IP 互不占额度）；未登录请求仍计全局 IP 限流且只计一次 597ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/v10-ads.test.ts > M4-B20 广告管理骨架（v10.ads） > 限流开启时事件上报按用户计 60/min，未登录请求仍受全局 IP 限流
+AssertionError: expected 200 to be 429 // Object.is equality
+ FAIL  tests/v10-b22.test.ts > V1.0 M4-B22 安全与性能加固 > byUser 限流按用户取键（同 IP 互不占额度）；未登录请求仍计全局 IP 限流且只计一次
+AssertionError: expected 429 to be 200 // Object.is equality
+ Test Files  2 failed (2)
+      Tests  2 failed | 12 passed (14)
+===== revert ipguard
+     × 限流开启时事件上报按用户计 60/min，未登录请求仍受全局 IP 限流 1229ms
+     × byUser 限流按用户取键（同 IP 互不占额度）；未登录请求仍计全局 IP 限流且只计一次 603ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/v10-ads.test.ts > M4-B20 广告管理骨架（v10.ads） > 限流开启时事件上报按用户计 60/min，未登录请求仍受全局 IP 限流
+AssertionError: expected [ 401, 'UNAUTHORIZED' ] to deeply equal [ 429, 'RATE_LIMITED' ]
+ FAIL  tests/v10-b22.test.ts > V1.0 M4-B22 安全与性能加固 > byUser 限流按用户取键（同 IP 互不占额度）；未登录请求仍计全局 IP 限流且只计一次
+ Test Files  2 failed (2)
+      Tests  2 failed | 12 passed (14)

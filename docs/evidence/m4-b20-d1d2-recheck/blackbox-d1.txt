@@ -1,0 +1,55 @@
+flags v04.achievements:200 v04.cosmetics:200 v04.hash_color:200 v04.hash_flip:200 v04.lucky_wheel:200 v04.rewards:200 v05.analytics:200 v05.campaigns:200 v05.crm:200 v05.feedback:200 v05.growth_attribution:200 v05.growth_funnel:200 v05.growth_rewards:200 v10.ads:200 v10.dsh_status:200 v10.explore_chest:200 v10.factory:200 v10.games.duel:200 v10.games.puzzle:200 v10.games.racing:200 v10.hash_stages:200 v10.membership:200 v10.risk:200 v10.subscription:200 v10.support:200 v10.team_challenge:200 v10.third_party:200 v11.collection:200 v11.featured:200 v11.leaderboard:200 v11.notify_prefs:200 v11.seasons:200 v11.streak:200
+PASS 400 javascript: "javascript:alert(1)"  400
+PASS 400 data: "data:text/html,hi"  400
+PASS 400 tg: "tg:resolve?domain=a"  400
+PASS 400 tg:// "tg://resolve?domain=a"  400
+PASS 400 // "//a.example/x"  400
+PASS 400 bare domain "bet365.com"  400
+PASS 400 t.me/ "t.me/xxx"  400
+PASS 400 email "user@example.com"  400
+PASS 400 ipv4 "192.168.1.1"  400
+PASS 400 md link "[x](y)"  400
+PASS 400 md ref "[x][1]"  400
+PASS 400 html tag "<b>x</b>"  400
+PASS 400 autolink "<http://a.example>"  400
+PASS 400 fullwidth domain "ｂｅｔ３６５．ｃｏｍ"  400
+PASS 400 fullwidth t.me "ｔ．ｍｅ／abc"  400
+PASS 400 fullwidth slashes "／／evil"  400
+FAIL 400 fullwidth <> "＜b＞x"  200
+PASS 400 ideographic stop "bet365。com"  400
+PASS 400 halfwidth stop "bet365｡com"  400
+PASS 400 ZWSP domain "bet365​.com"  400
+PASS 400 ZWNJ js "java‌script:alert(1)"  400
+PASS 400 ZWJ t.me "t‍.me/abc"  400
+PASS 400 BOM md "[x]﻿(y)"  400
+PASS 400 soft hyphen "bet365.­com"  400
+PASS 400 punycode tld "a.xn--p1ai"  400
+PASS 400 JS upper spaced "JaVaScRiPt :alert(1)"  400
+--- extended probes (200 = accepted)
+PROBE 200 VS16 before dot "bet365\ufe0f.com"
+PROBE 200 VS16 after dot "bet365.\ufe0fcom"
+PROBE 200 CGJ domain "bet365\u034f.com"
+PROBE 200 CGJ t.me "t\u034f.me/abc"
+PROBE 400 VS16 js "java\ufe0fscript:alert(1)"
+PROBE 200 hangul filler "bet365.\u3164com"
+PROBE 200 VS16 slashes "/\ufe0f/evil"
+PROBE 200 ideographic ipv4 "192。168。1。1"
+PROBE 200 fullwidth scheme "ｔｇ:resolve?domain=a"
+PROBE 200 fullwidth js "ｊａｖａｓｃｒｉｐｔ:alert(1)"
+PROBE 200 data: spaced "data: text/html,hi"
+PROBE 200 cyrillic tld "пример.рф"
+PROBE 200 cn tld 在线 "例子.在线"
+PROBE 200 cn tld 。中国 "例子。中国"
+--- normal text
+PASS 200 站内推广  200
+PASS 200 本内容为站内推广，仅供展示。不发放积分！  200
+PASS 200 说明：每日 12:00 更新（UTC+7）  200
+PASS 200 [广告] 站内活动  200
+PASS 200 版本 v1.0，第1.5期，奖励说明见活动页。  200
+PASS 200 For display only. Note: no rewards, e.g. HP or XP.  200
+--- documented false positives (expect 400)
+FP 400 Note:x
+FP 400 end.No
+FP 400 Node.js
+FP 200 说明:APP：v1
+TOTAL pass=31 fail=1

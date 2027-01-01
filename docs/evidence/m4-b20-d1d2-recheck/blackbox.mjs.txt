@@ -1,0 +1,138 @@
+// 用法：node blackbox.mjs d1|d2  （目标 http://127.0.0.1:4010，TRUST_PROXY=true，用 X-Forwarded-For 模拟来源 IP）
+import { createHmac } from 'node:crypto';
+const B = 'http://127.0.0.1:4010';
+const BOT = process.env.PROBE_BOT_TOKEN, PW = process.env.PROBE_ADMIN_PASSWORD;
+let n = 0; const ip = () => `10.${(++n >> 8) & 255}.${n & 255}.7`;
+let pass = 0, fail = 0;
+const check = (name, ok, extra = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${extra ? '  ' + extra : ''}`); };
+async function call(method, url, { token, body, from = ip() } = {}) {
+  const headers = { 'x-forwarded-for': from };
+  if (token) headers.authorization = `Bearer ${token}`;
+  if (body !== undefined) headers['content-type'] = 'application/json';
+  const r = await fetch(B + url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const text = await r.text(); let json; try { json = JSON.parse(text); } catch {}
+  return { s: r.status, json, h: r.headers };
+}
+async function login(id) {
+  const p = { auth_date: String(Math.floor(Date.now() / 1000)), query_id: 'q' + id, user: JSON.stringify({ id, first_name: 'P' + id }) };
+  const dcs = Object.keys(p).sort().map((k) => `${k}=${p[k]}`).join('\n');
+  p.hash = createHmac('sha256', createHmac('sha256', 'WebAppData').update(BOT).digest()).update(dcs).digest('hex');
+  const r = await call('POST', '/api/auth/telegram', { body: { initData: new URLSearchParams(p).toString() } });
+  if (!r.json?.token) throw new Error('login failed ' + r.s + JSON.stringify(r.json));
+  return r.json.token;
+}
+const admin = (await call('POST', '/api/admin/login', { body: { username: 'admin', password: PW } })).json.token;
+const feats = (await call('GET', '/api/admin/features', { token: admin })).json;
+const on = [];
+for (const f of feats.items ?? feats.features ?? feats) {
+  if (f.requiresApproval) await call('POST', `/api/admin/features/${f.key}/approve`, { token: admin, body: {} });
+  const r = await call('PATCH', `/api/admin/features/${f.key}`, { token: admin, body: { enabled: true } });
+  on.push(`${f.key}:${r.s}`);
+}
+console.log('flags', on.join(' '));
+
+if (process.argv[2] === 'd1') {
+  const patch = (disclaimer) => call('PATCH', '/api/admin/ads/placements/home_banner', { token: admin, body: { config: { disclaimer } } });
+  const bad = {
+    // 任务点名
+    'javascript:': 'javascript:alert(1)', 'data:': 'data:text/html,hi', 'tg:': 'tg:resolve?domain=a', 'tg://': 'tg://resolve?domain=a',
+    '//': '//a.example/x', 'bare domain': 'bet365.com', 't.me/': 't.me/xxx', 'email': 'user@example.com', 'ipv4': '192.168.1.1',
+    'md link': '[x](y)', 'md ref': '[x][1]', 'html tag': '<b>x</b>', 'autolink': '<http://a.example>',
+    'fullwidth domain': 'ｂｅｔ３６５．ｃｏｍ', 'fullwidth t.me': 'ｔ．ｍｅ／abc', 'fullwidth slashes': '／／evil', 'fullwidth <>': '＜b＞x',
+    'ideographic stop': 'bet365。com', 'halfwidth stop': 'bet365｡com', 'ZWSP domain': 'bet365\u200b.com', 'ZWNJ js': 'java\u200cscript:alert(1)',
+    'ZWJ t.me': 't\u200d.me/abc', 'BOM md': '[x]\ufeff(y)', 'soft hyphen': 'bet365.\u00adcom', 'punycode tld': 'a.xn--p1ai',
+    'JS upper spaced': 'JaVaScRiPt :alert(1)',
+  };
+  const probe = {
+    // 扩展绕过尝试
+    'VS16 before dot': 'bet365\ufe0f.com', 'VS16 after dot': 'bet365.\ufe0fcom', 'CGJ domain': 'bet365\u034f.com', 'CGJ t.me': 't\u034f.me/abc',
+    'VS16 js': 'java\ufe0fscript:alert(1)', 'hangul filler': 'bet365.\u3164com', 'VS16 slashes': '/\ufe0f/evil',
+    'ideographic ipv4': '192。168。1。1', 'fullwidth scheme': 'ｔｇ:resolve?domain=a', 'fullwidth js': 'ｊａｖａｓｃｒｉｐｔ:alert(1)',
+    'data: spaced': 'data: text/html,hi', 'cyrillic tld': 'пример.рф', 'cn tld 在线': '例子.在线', 'cn tld 。中国': '例子。中国',
+  };
+  for (const [k, v] of Object.entries(bad)) { const r = await patch(v); check(`400 ${k} ${JSON.stringify(v)}`, r.s === 400, String(r.s)); }
+  console.log('--- extended probes (200 = accepted)');
+  for (const [k, v] of Object.entries(probe)) { const r = await patch(v); console.log(`PROBE ${r.s} ${k} ${JSON.stringify(v).replace(/[\ufe0f\u034f\u3164]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'))}`); }
+  console.log('--- normal text');
+  for (const v of ['站内推广', '本内容为站内推广，仅供展示。不发放积分！', '说明：每日 12:00 更新（UTC+7）', '[广告] 站内活动', '版本 v1.0，第1.5期，奖励说明见活动页。', 'For display only. Note: no rewards, e.g. HP or XP.']) {
+    const r = await patch(v); check(`200 ${v}`, r.s === 200, String(r.s));
+  }
+  console.log('--- documented false positives (expect 400)');
+  for (const v of ['Note:x', 'end.No', 'Node.js', '说明:APP：v1']) console.log(`FP ${(await patch(v)).s} ${v}`);
+}
+
+if (process.argv[2] === 'd2') {
+  const R = [
+    ['adEvent', 'POST', '/api/ads/events', 60, { placementCode: 'home_banner', eventType: 'skip' }],
+    ['gamesPlay', 'POST', `/api/games/${process.env.PROBE_GAME}/play`, 120, {}],
+    ['puzzleSubmit', 'POST', '/api/puzzles/00000000-0000-0000-0000-000000000000/submit', 30, {}],
+    ['stagePlay', 'POST', '/api/stages/1/play', 120, {}],
+    ['chestOpen', 'POST', '/api/chests/nope/open', 120, {}],
+    ['duelCreate', 'POST', '/api/duels', 60, {}],
+    ['teamCreate', 'POST', '/api/teams', 30, {}],
+    ['seasonClaim', 'POST', '/api/seasons/nope/claim', 60, {}],
+    ['leaderboard', 'GET', '/api/leaderboard', 60],
+    ['mePrivacy GET', 'GET', '/api/me/privacy', 30],
+    ['mePrivacy PATCH', 'PATCH', '/api/me/privacy', 30, {}],
+    ['notifyPrefs GET', 'GET', '/api/me/notification-prefs', 30],
+    ['notifyPrefs PATCH', 'PATCH', '/api/me/notification-prefs', 30, {}],
+    ['tpTicket', 'POST', '/api/third-party/apps/probeapp/ticket', 30, {}],
+    ['tpLaunch', 'GET', '/api/third-party/apps/probeapp/launch', 30],
+  ];
+  const A = await login(880001), Bt = await login(880002);
+  await call('PATCH', '/api/admin/ads/placements/home_banner', { token: admin, body: { enabled: true, dailyCap: 100 } });
+  const reg = await call('POST', '/api/admin/third-party-apps', { token: admin, body: { code: 'probeapp', name: 'Probe', originUrl: 'https://game.example' } });
+  const ap = await call('POST', '/api/admin/third-party-apps/probeapp/approve', { token: admin, body: {} });
+  const en = await call('PATCH', '/api/admin/third-party-apps/probeapp', { token: admin, body: { enabled: true } });
+  console.log('setup', reg.s, ap.s, en.s, JSON.stringify(reg.json).replace(/"secret":"[^"]+"/, '"secret":"***"').slice(0, 200));
+  for (const [name, m, url, max, body] of R.filter((r) => !process.env.ONLY || process.env.ONLY.split(',').includes(r[0]))) {
+    const from = ip(), st = new Set(); let early = 0;
+    for (let i = 0; i < max; i++) { const r = await call(m, url, { token: A, body, from }); st.add(r.s); if (r.s === 429) early++; }
+    const over = await call(m, url, { token: A, body, from });
+    const otherIp = await call(m, url, { token: A, body });
+    const b = await call(m, url, { token: Bt, body, from });
+    check(`${name} per-user max=${max}`, early === 0 && !st.has(401) && !st.has(403) && over.s === 429 && over.json?.code === 'RATE_LIMITED' && !!over.h.get('retry-after') && otherIp.s === 429 && b.s !== 429,
+      `A statuses=${[...st]} over=${over.s} otherIP=${otherIp.s} B=${b.s} limit=${over.h.get('x-ratelimit-limit')}`);
+  }
+  if (process.env.ONLY) { console.log(`TOTAL pass=${pass} fail=${fail}`); process.exit(0); }
+  console.log('--- unauthenticated / bad token: global IP 300, counted once');
+  const flood = async (m, url, token, body, from, count) => { const c = {}; for (let i = 0; i < count; i++) { const r = await call(m, url, { token, body, from }); c[r.s] = (c[r.s] ?? 0) + 1; } return c; };
+  for (const [name, m, url, , body] of R) {
+    for (const [label, token] of [['anon', undefined], ['bad-token', 'bogus']]) {
+      const from = ip(); const c = await flood(m, url, token, body, from, 300); const over = await call(m, url, { token, body, from });
+      check(`${name} ${label}`, c[401] === 300 && over.s === 429 && over.json?.code === 'RATE_LIMITED' && !!over.h.get('retry-after'), `${JSON.stringify(c)} 301st=${over.s}`);
+    }
+  }
+  console.log('--- HEAD on byUser GET routes');
+  for (const [name, m, url] of R.filter((r) => r[1] === 'GET')) {
+    const from = ip(); const c = await flood('HEAD', url, undefined, undefined, from, 300); const over = await call('HEAD', url, { from });
+    check(`HEAD ${name} anon counted once`, c[401] === 300 && over.s === 429, `${JSON.stringify(c)} 301st=${over.s}`);
+  }
+  console.log('--- shared IP bucket with global limiter');
+  {
+    const from = ip();
+    await flood('GET', '/api/me', undefined, undefined, from, 150); await flood('GET', '/api/leaderboard', undefined, undefined, from, 150);
+    const x = await call('GET', '/api/me', { from }), y = await call('GET', '/api/leaderboard', { from }), h = await call('GET', '/api/health', { from }), s = await call('GET', '/api/status', { from });
+    check('150 global + 150 byUser -> both 429, health/status exempt', x.s === 429 && y.s === 429 && h.s === 200 && s.s === 200, `me=${x.s} lb=${y.s} health=${h.s} status=${s.s}`);
+  }
+  console.log('--- sibling routes on shared preHandler arrays are not limited by the byUser tier');
+  {
+    const C = await login(880003), from = ip();
+    await flood('POST', '/api/duels', C, {}, from, 61);
+    const d = await flood('GET', '/api/duels/me', C, undefined, from, 100);
+    check('duels/me x100 after duelCreate exhausted', !d[429] && !d[401], JSON.stringify(d));
+  }
+  console.log('--- one user hammering past own limit still consumes the shared IP budget');
+  {
+    const C = await login(880004), D = await login(880005), from = ip();
+    const c = await flood('GET', '/api/me/privacy', C, undefined, from, 300); const d = await call('GET', '/api/me/privacy', { token: D, from });
+    console.log(`INFO C=${JSON.stringify(c)} then D(same IP)=${d.s}`);
+  }
+  console.log('--- HEAD has its own per-user bucket');
+  {
+    const C = await login(880006), from = ip();
+    await flood('GET', '/api/me/privacy', C, undefined, from, 31);
+    console.log(`INFO after GET exhausted, HEAD=${(await call('HEAD', '/api/me/privacy', { token: C, from })).s}`);
+  }
+}
+console.log(`TOTAL pass=${pass} fail=${fail}`);

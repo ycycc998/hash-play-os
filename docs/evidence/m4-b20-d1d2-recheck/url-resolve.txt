@@ -1,0 +1,8 @@
+"bet365\ufe0f.com" -> bet365.com
+"bet365.\ufe0fcom" -> bet365.com
+"bet365\u34f.com" -> bet365.com
+"t\u34f.me" -> t.me
+"bet365.\u3164com" -> bet365.com
+"192。168。1。1" -> 192.168.1.1
+"例子。中国" -> xn--fsqu00a.xn--fiqs8s
+"例子.在线" -> xn--fsqu00a.xn--3ds443g

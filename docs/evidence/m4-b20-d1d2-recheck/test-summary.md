@@ -1,0 +1,107 @@
+# HASH PLAY OS — Test Summary
+
+- Result: **PASS**
+- Generated: 2027-01-01T22:06:13.247Z
+- Test files: 97
+- Tests: 933 passed, 0 failed, 0 skipped (933 total)
+- Duration: 60999.1748046875 ms
+
+| Test file | Passed | Failed | Duration (ms) |
+| --- | ---: | ---: | ---: |
+| tests/achievement-engine.test.ts | 12 | 0 | 2.63037109375 |
+| tests/achievements-api.test.ts | 10 | 0 | 92.974365234375 |
+| tests/admin-system.test.ts | 26 | 0 | 4915.8212890625 |
+| tests/auth-invite.test.ts | 18 | 0 | 100.18115234375 |
+| tests/bot.test.ts | 6 | 0 | 3.58251953125 |
+| tests/cosmetics-api.test.ts | 8 | 0 | 87.252685546875 |
+| tests/features-api.test.ts | 13 | 0 | 742.80224609375 |
+| tests/games-api.test.ts | 13 | 0 | 741.90185546875 |
+| tests/games-engine.test.ts | 18 | 0 | 9.092529296875 |
+| tests/growth-attribution.test.ts | 28 | 0 | 109.87841796875 |
+| tests/growth-events.test.ts | 10 | 0 | 120.83984375 |
+| tests/growth-funnel.test.ts | 8 | 0 | 85.900390625 |
+| tests/growth-rewards.test.ts | 10 | 0 | 202.308837890625 |
+| tests/growth-startparam.test.ts | 16 | 0 | 2.217041015625 |
+| tests/m5-collection.test.ts | 5 | 0 | 34.194580078125 |
+| tests/m5-dsh-v11.test.ts | 7 | 0 | 892.21875 |
+| tests/m5-factory.test.ts | 6 | 0 | 179.654296875 |
+| tests/m5-featured.test.ts | 6 | 0 | 87.8173828125 |
+| tests/m5-leaderboard.test.ts | 10 | 0 | 88.812744140625 |
+| tests/m5-notify-prefs.test.ts | 9 | 0 | 119.4619140625 |
+| tests/m5-seasons.test.ts | 7 | 0 | 2268.038818359375 |
+| tests/m5-streak.test.ts | 6 | 0 | 103.115966796875 |
+| tests/migrations-limit.test.ts | 2 | 0 | 1912.970703125 |
+| tests/points-api.test.ts | 8 | 0 | 118.453125 |
+| tests/points-engine.test.ts | 6 | 0 | 3.137451171875 |
+| tests/rewards-api.test.ts | 12 | 0 | 147.90234375 |
+| tests/static-hosting.test.ts | 6 | 0 | 634.8955078125 |
+| tests/telegram-auth.test.ts | 11 | 0 | 873.390380859375 |
+| tests/v05-analytics.test.ts | 8 | 0 | 58.75732421875 |
+| tests/v05-campaigns.test.ts | 7 | 0 | 77.163818359375 |
+| tests/v05-crm.test.ts | 9 | 0 | 1673.749755859375 |
+| tests/v05-feedback.test.ts | 7 | 0 | 51.4892578125 |
+| tests/v10-ads-redlines.test.ts | 4 | 0 | 1566.1015625 |
+| tests/v10-ads.test.ts | 8 | 0 | 6401.842041015625 |
+| tests/v10-b22.test.ts | 6 | 0 | 1461.98828125 |
+| tests/v10-chest.test.ts | 10 | 0 | 1083.426513671875 |
+| tests/v10-dsh.test.ts | 5 | 0 | 806.057373046875 |
+| tests/v10-duel.test.ts | 9 | 0 | 1208.385986328125 |
+| tests/v10-factory.test.ts | 5 | 0 | 88.99560546875 |
+| tests/v10-member-perks.test.ts | 5 | 0 | 3408.09716796875 |
+| tests/v10-membership.test.ts | 8 | 0 | 5797.94970703125 |
+| tests/v10-puzzle.test.ts | 8 | 0 | 157.634521484375 |
+| tests/v10-racing.test.ts | 10 | 0 | 1120.971435546875 |
+| tests/v10-risk.test.ts | 5 | 0 | 93.00732421875 |
+| tests/v10-stages.test.ts | 6 | 0 | 110.180908203125 |
+| tests/v10-support.test.ts | 7 | 0 | 97.0732421875 |
+| tests/v10-team.test.ts | 5 | 0 | 195.437744140625 |
+| tests/v10-third-party.test.ts | 24 | 0 | 2610.85107421875 |
+| tests/v10-verify-tamper.test.ts | 6 | 0 | 18.503173828125 |
+| tests/admin/admin-app.test.tsx | 18 | 0 | 2228.579345703125 |
+| tests/admin/ads.test.tsx | 9 | 0 | 186.880859375 |
+| tests/admin/features.test.tsx | 11 | 0 | 227.7255859375 |
+| tests/admin/games.test.tsx | 4 | 0 | 106.61083984375 |
+| tests/admin/growth.test.tsx | 9 | 0 | 165.202392578125 |
+| tests/admin/m4-b20-membership.test.tsx | 5 | 0 | 92.455810546875 |
+| tests/admin/m4-b21-third-party.test.tsx | 11 | 0 | 317.49169921875 |
+| tests/admin/points.test.tsx | 9 | 0 | 205.48779296875 |
+| tests/admin/v04.test.tsx | 13 | 0 | 617.9306640625 |
+| tests/admin/v05-analytics.test.tsx | 7 | 0 | 177.794677734375 |
+| tests/admin/v05-campaigns.test.tsx | 14 | 0 | 414.273193359375 |
+| tests/admin/v05-crm.test.tsx | 9 | 0 | 304.585693359375 |
+| tests/admin/v05-feedback.test.tsx | 5 | 0 | 151.074462890625 |
+| tests/admin/v05-nav.test.tsx | 4 | 0 | 1075.7734375 |
+| tests/admin/v10-factory.test.tsx | 6 | 0 | 224.119140625 |
+| tests/admin/v10-nav.test.tsx | 5 | 0 | 1413.344482421875 |
+| tests/admin/v10-risk.test.tsx | 5 | 0 | 257.924072265625 |
+| tests/admin/v10-support.test.tsx | 5 | 0 | 264.69873046875 |
+| tests/admin/v11-seasons-nav.test.tsx | 3 | 0 | 779.892333984375 |
+| tests/admin/v11-seasons.test.tsx | 13 | 0 | 456.284423828125 |
+| tests/web/achievements.test.tsx | 9 | 0 | 187.462646484375 |
+| tests/web/cosmetics.test.tsx | 7 | 0 | 192.08837890625 |
+| tests/web/error-boundary.test.tsx | 3 | 0 | 29.478759765625 |
+| tests/web/features.test.tsx | 12 | 0 | 91.328125 |
+| tests/web/games-v04.test.tsx | 8 | 0 | 182.558349609375 |
+| tests/web/games.test.tsx | 10 | 0 | 187.428466796875 |
+| tests/web/growth.test.tsx | 13 | 0 | 161.04931640625 |
+| tests/web/home-external-link.test.tsx | 5 | 0 | 71.665771484375 |
+| tests/web/m4-b21-third-party.test.tsx | 13 | 0 | 277.638671875 |
+| tests/web/points.test.tsx | 11 | 0 | 226.824462890625 |
+| tests/web/rewards.test.tsx | 14 | 0 | 385.9931640625 |
+| tests/web/unit.test.ts | 20 | 0 | 40.362060546875 |
+| tests/web/v05-campaigns.test.tsx | 7 | 0 | 146.590576171875 |
+| tests/web/v05-feedback.test.tsx | 6 | 0 | 104.585693359375 |
+| tests/web/v10-chest.test.tsx | 12 | 0 | 289.4677734375 |
+| tests/web/v10-duel.test.tsx | 12 | 0 | 292.405517578125 |
+| tests/web/v10-puzzle.test.tsx | 9 | 0 | 185.64453125 |
+| tests/web/v10-racing.test.tsx | 6 | 0 | 856.98095703125 |
+| tests/web/v10-stages.test.tsx | 13 | 0 | 172.343017578125 |
+| tests/web/v10-support.test.tsx | 9 | 0 | 258.664306640625 |
+| tests/web/v10-team.test.tsx | 13 | 0 | 345.4697265625 |
+| tests/web/v11-collection.test.tsx | 8 | 0 | 143.483642578125 |
+| tests/web/v11-featured.test.tsx | 9 | 0 | 116.488037109375 |
+| tests/web/v11-leaderboard.test.tsx | 15 | 0 | 231.4677734375 |
+| tests/web/v11-notify-prefs.test.tsx | 7 | 0 | 213.542236328125 |
+| tests/web/v11-seasons.test.tsx | 16 | 0 | 240.432373046875 |
+| tests/web/v11-streak.test.tsx | 15 | 0 | 471.41650390625 |
+| tests/web/web-app.test.tsx | 27 | 0 | 2459.072998046875 |

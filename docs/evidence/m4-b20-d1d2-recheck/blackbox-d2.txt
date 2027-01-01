@@ -1,0 +1,61 @@
+flags v04.achievements:200 v04.cosmetics:200 v04.hash_color:200 v04.hash_flip:200 v04.lucky_wheel:200 v04.rewards:200 v05.analytics:200 v05.campaigns:200 v05.crm:200 v05.feedback:200 v05.growth_attribution:200 v05.growth_funnel:200 v05.growth_rewards:200 v10.ads:200 v10.dsh_status:200 v10.explore_chest:200 v10.factory:200 v10.games.duel:200 v10.games.puzzle:200 v10.games.racing:200 v10.hash_stages:200 v10.membership:200 v10.risk:200 v10.subscription:200 v10.support:200 v10.team_challenge:200 v10.third_party:200 v11.collection:200 v11.featured:200 v11.leaderboard:200 v11.notify_prefs:200 v11.seasons:200 v11.streak:200
+FAIL adEvent per-user max=60  A statuses=403 over=429 otherIP=429 B=403 limit=60
+FAIL gamesPlay per-user max=120  A statuses=400 over=400 otherIP=400 B=400 limit=null
+PASS puzzleSubmit per-user max=30  A statuses=400 over=429 otherIP=429 B=400 limit=30
+PASS stagePlay per-user max=120  A statuses=200,409 over=429 otherIP=429 B=200 limit=120
+PASS chestOpen per-user max=120  A statuses=400 over=429 otherIP=429 B=400 limit=120
+PASS duelCreate per-user max=60  A statuses=201 over=429 otherIP=429 B=201 limit=60
+PASS teamCreate per-user max=30  A statuses=400 over=429 otherIP=429 B=400 limit=30
+PASS seasonClaim per-user max=60  A statuses=400 over=429 otherIP=429 B=400 limit=60
+PASS leaderboard per-user max=60  A statuses=400 over=429 otherIP=429 B=400 limit=60
+PASS mePrivacy GET per-user max=30  A statuses=200 over=429 otherIP=429 B=200 limit=30
+PASS mePrivacy PATCH per-user max=30  A statuses=400 over=429 otherIP=429 B=400 limit=30
+PASS notifyPrefs GET per-user max=30  A statuses=200 over=429 otherIP=429 B=200 limit=30
+PASS notifyPrefs PATCH per-user max=30  A statuses=400 over=429 otherIP=429 B=400 limit=30
+FAIL tpTicket per-user max=30  A statuses=403 over=429 otherIP=429 B=403 limit=30
+FAIL tpLaunch per-user max=30  A statuses=403 over=429 otherIP=429 B=403 limit=30
+--- unauthenticated / bad token: global IP 300, counted once
+PASS adEvent anon  {"401":300} 301st=429
+PASS adEvent bad-token  {"401":300} 301st=429
+PASS gamesPlay anon  {"401":300} 301st=429
+PASS gamesPlay bad-token  {"401":300} 301st=429
+PASS puzzleSubmit anon  {"401":300} 301st=429
+PASS puzzleSubmit bad-token  {"401":300} 301st=429
+PASS stagePlay anon  {"401":300} 301st=429
+PASS stagePlay bad-token  {"401":300} 301st=429
+PASS chestOpen anon  {"401":300} 301st=429
+PASS chestOpen bad-token  {"401":300} 301st=429
+PASS duelCreate anon  {"401":300} 301st=429
+PASS duelCreate bad-token  {"401":300} 301st=429
+PASS teamCreate anon  {"401":300} 301st=429
+PASS teamCreate bad-token  {"401":300} 301st=429
+PASS seasonClaim anon  {"401":300} 301st=429
+PASS seasonClaim bad-token  {"401":300} 301st=429
+PASS leaderboard anon  {"401":300} 301st=429
+PASS leaderboard bad-token  {"401":300} 301st=429
+PASS mePrivacy GET anon  {"401":300} 301st=429
+PASS mePrivacy GET bad-token  {"401":300} 301st=429
+PASS mePrivacy PATCH anon  {"401":300} 301st=429
+PASS mePrivacy PATCH bad-token  {"401":300} 301st=429
+PASS notifyPrefs GET anon  {"401":300} 301st=429
+PASS notifyPrefs GET bad-token  {"401":300} 301st=429
+PASS notifyPrefs PATCH anon  {"401":300} 301st=429
+PASS notifyPrefs PATCH bad-token  {"401":300} 301st=429
+PASS tpTicket anon  {"401":300} 301st=429
+PASS tpTicket bad-token  {"401":300} 301st=429
+PASS tpLaunch anon  {"401":300} 301st=429
+PASS tpLaunch bad-token  {"401":300} 301st=429
+--- HEAD on byUser GET routes
+PASS HEAD leaderboard anon counted once  {"401":300} 301st=429
+PASS HEAD mePrivacy GET anon counted once  {"401":300} 301st=429
+PASS HEAD notifyPrefs GET anon counted once  {"401":300} 301st=429
+PASS HEAD tpLaunch anon counted once  {"401":300} 301st=429
+--- shared IP bucket with global limiter
+PASS 150 global + 150 byUser -> both 429, health/status exempt  me=429 lb=429 health=200 status=200
+--- sibling routes on shared preHandler arrays are not limited by the byUser tier
+PASS duels/me x100 after duelCreate exhausted  {"200":100}
+--- one user hammering past own limit still consumes the shared IP budget
+INFO C={"200":30,"429":270} then D(same IP)=429
+--- HEAD has its own per-user bucket
+INFO after GET exhausted, HEAD=200
+TOTAL pass=47 fail=4

@@ -1,0 +1,7 @@
+flags v04.achievements:200 v04.cosmetics:200 v04.hash_color:200 v04.hash_flip:200 v04.lucky_wheel:200 v04.rewards:200 v05.analytics:200 v05.campaigns:200 v05.crm:200 v05.feedback:200 v05.growth_attribution:200 v05.growth_funnel:200 v05.growth_rewards:200 v10.ads:200 v10.dsh_status:200 v10.explore_chest:200 v10.factory:200 v10.games.duel:200 v10.games.puzzle:200 v10.games.racing:200 v10.hash_stages:200 v10.membership:200 v10.risk:200 v10.subscription:200 v10.support:200 v10.team_challenge:200 v10.third_party:200 v11.collection:200 v11.featured:200 v11.leaderboard:200 v11.notify_prefs:200 v11.seasons:200 v11.streak:200
+setup 201 200 200 {"app":{"code":"probeapp","name":"Probe","nameKey":"thirdParty.probeapp.name","originUrl":"https://game.example","iconKey":"third_party","sortOrder":100,"enabled":false,"dailyHpCap":0,"allowedScopes":
+PASS adEvent per-user max=60  A statuses=200 over=429 otherIP=429 B=200 limit=60
+PASS gamesPlay per-user max=120  A statuses=400 over=429 otherIP=429 B=400 limit=120
+PASS tpTicket per-user max=30  A statuses=200 over=429 otherIP=429 B=200 limit=30
+PASS tpLaunch per-user max=30  A statuses=200 over=429 otherIP=429 B=200 limit=30
+TOTAL pass=4 fail=0

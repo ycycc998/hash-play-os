@@ -1,0 +1,6 @@
+S=<临时目录>   # copy/ 为仓库独立副本（无 .env、无 .pglite）
+cd $S/copy/apps/api
+exec env -i PATH="$PATH" HOME="$HOME" NODE_ENV=development HOST=127.0.0.1 PORT=4010 LOG_LEVEL=warn DATABASE_URL= \
+  PGLITE_DIR="artifacts/tmp-pglite-recheck-$1" ADMIN_USERNAME=admin ADMIN_PASSWORD="$PROBE_ADMIN_PASSWORD" BOT_TOKEN="$PROBE_BOT_TOKEN" \
+  TRUST_PROXY=true RATE_LIMIT_ENABLED=true THIRD_PARTY_ORIGIN_ALLOWLIST=https://game.example \
+  WEB_DIST_DIR=/tmp/hp-recheck-web ADMIN_DIST_DIR=/tmp/hp-recheck-admin ../../node_modules/.bin/tsx src/index.ts
