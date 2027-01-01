@@ -2,6 +2,11 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## 未发布 · 会员权益接线（2027-01-02）
+
+- 迁移 `0025`：装饰新增 `member_only`；后台可设为会员专属（仅 super_admin）。
+- 专属装饰按会员权益下发与佩戴；会员客服工单默认高优先级。
+
 ## [Unreleased] — 2027-01-02 · M4-B20 会员与订阅骨架（未部署，默认关闭且需审批）
 
 ### Added

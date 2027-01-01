@@ -34,6 +34,7 @@ const TYPE_LABELS: Record<CosmeticType, string> = {
 type DialogState =
   | { kind: 'toggle'; code: string; enabled: boolean; name: string }
   | { kind: 'create'; body: CreateCosmeticRequest; name: string }
+  | { kind: 'member'; code: string; memberOnly: boolean; name: string }
   | { kind: 'grant'; userId: string; cosmeticCode: string };
 
 export function AdminCosmeticsPage() {
@@ -166,6 +167,15 @@ export function AdminCosmeticsPage() {
           prev ? prev.map((entry) => (entry.code === res.item.code ? res.item : entry)) : prev,
         );
         setNotice(target.enabled ? '装饰已启用。' : '装饰已停用。');
+      } else if (target.kind === 'member') {
+        const res = await request<AdminCosmeticResponse>(
+          API_PATHS.adminCosmetic.replace(':code', encodeURIComponent(target.code)),
+          { method: 'PATCH', body: { memberOnly: target.memberOnly } },
+        );
+        setItems((prev) =>
+          prev ? prev.map((entry) => (entry.code === res.item.code ? res.item : entry)) : prev,
+        );
+        setNotice(target.memberOnly ? '已设为会员专属。' : '已取消会员专属。');
       } else if (target.kind === 'create') {
         const res = await request<AdminCosmeticResponse>(API_PATHS.adminCosmetics, {
           method: 'POST',
@@ -396,11 +406,27 @@ export function AdminCosmeticsPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant={item.enabled ? 'success' : 'secondary'}>{item.enabled ? '已启用' : '已停用'}</Badge>
                   <Badge variant="outline">拥有 {item.ownedCount}</Badge>
+                  {item.memberOnly ? <Badge variant="warning">会员专属</Badge> : null}
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-muted-foreground">
                 <span>排序 {item.sortOrder}</span>
+                {admin?.role === 'super_admin' ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => {
+                      setActionError('');
+                      setNotice('');
+                      setDialog({ kind: 'member', code: item.code, memberOnly: !item.memberOnly, name: item.name });
+                    }}
+                  >
+                    {item.memberOnly ? '取消会员专属' : '设为会员专属'}
+                  </Button>
+                ) : null}
                 {canManage ? (
                   <Button
                     type="button"
@@ -437,6 +463,8 @@ export function AdminCosmeticsPage() {
             ? '确认创建装饰？'
             : dialog?.kind === 'grant'
               ? '确认发放装饰？'
+              : dialog?.kind === 'member'
+                ? '确认修改会员专属？'
               : dialog?.enabled
                 ? '确认启用装饰？'
                 : '确认停用装饰？'
@@ -456,6 +484,14 @@ export function AdminCosmeticsPage() {
                 <span className="font-mono">{dialog.cosmeticCode}</span>。
               </p>
             </div>
+          ) : dialog?.kind === 'member' ? (
+            <div className="space-y-2">
+              <p>
+                {dialog.memberOnly
+                  ? `「${dialog.name}」（${dialog.code}）将仅限会员佩戴；未单独获得过它的非会员会回退默认外观。`
+                  : `「${dialog.name}」（${dialog.code}）将取消会员专属。`}
+              </p>
+            </div>
           ) : dialog ? (
             <div className="space-y-2">
               <p>
@@ -470,6 +506,8 @@ export function AdminCosmeticsPage() {
             ? '确认创建'
             : dialog?.kind === 'grant'
               ? '确认发放'
+              : dialog?.kind === 'member'
+                ? '确认修改'
               : dialog?.enabled
                 ? '确认启用'
                 : '确认停用'

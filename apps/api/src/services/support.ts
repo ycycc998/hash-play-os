@@ -30,6 +30,7 @@ import { AppError, validationError } from '../errors';
 import { writeAudit } from '../lib/audit';
 import { displayNameForUser } from '../lib/user-view';
 import { isFlagOn } from './features';
+import { usersWithPerk } from './membership';
 import type { AdminActor } from './points';
 
 /** V1.0 M4-B17：客服中心多轮工单（演进自 V0.5 feedback_tickets；默认关闭）。 */
@@ -134,6 +135,9 @@ export async function createSupportTicket(
     throw new AppError(429, ERROR_CODES.RATE_LIMITED, 'Too many support tickets');
   }
 
+  // 会员客服优先权益：建单时定级，之后由客服照常调整
+  const priority: SupportTicketPriority = (await usersWithPerk(db, [userId], 'prioritySupport', now)).has(userId) ? 'high' : 'normal';
+
   const result = await db.transaction(async (tx) => {
     const txDb = tx as unknown as Db;
     const [ticket] = await txDb
@@ -143,7 +147,7 @@ export async function createSupportTicket(
         body,
         status: 'open',
         category,
-        priority: 'normal',
+        priority,
         createdAt: now,
         updatedAt: now,
       })

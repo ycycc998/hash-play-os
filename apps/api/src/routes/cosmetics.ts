@@ -1,8 +1,8 @@
 import type { FastifyInstance, preHandlerHookHandler } from 'fastify';
 import { z } from 'zod';
-import { API_PATHS, COSMETIC_TYPES, type UpdateCosmeticsRequest } from '@hash-play/shared-types';
+import { API_PATHS, COSMETIC_TYPES, ERROR_CODES, type UpdateCosmeticsRequest } from '@hash-play/shared-types';
 import type { AppContext } from '../context';
-import { parseOrThrow } from '../errors';
+import { AppError, parseOrThrow } from '../errors';
 import { makeAdminWriteGuard } from '../lib/admin-write';
 import { makeFeatureFlagGuard } from '../lib/feature-flags';
 import {
@@ -14,6 +14,7 @@ import {
   updateAdminCosmeticEnabled,
   updateUserCosmetics,
 } from '../services/cosmetics';
+import { normalizeAdminRole } from '../services/admin';
 import { getAuthAdmin, getAuthUser, requestMeta } from '../types';
 
 const codeString = z.string().trim().min(1).max(64).regex(/^[a-z0-9_]+$/);
@@ -58,11 +59,23 @@ const createBodySchema = z
     assetKey: codeString,
     enabled: z.boolean().optional(),
     sortOrder: z.number().int().min(0).max(1000000).optional(),
+    memberOnly: z.boolean().optional(),
   })
   .strict();
 
-const updateBodySchema = z.object({ enabled: z.boolean() }).strict();
+const updateBodySchema = z
+  .object({ enabled: z.boolean().optional(), memberOnly: z.boolean().optional() })
+  .strict()
+  .refine((v) => v.enabled !== undefined || v.memberOnly !== undefined, 'At least one field is required');
 const grantBodySchema = z.object({ cosmeticCode: codeString }).strict();
+
+/** 会员专属标记与会员配置同级：仅 super_admin 可改。 */
+function requireSuperAdminForMemberOnly(role: string, memberOnly: boolean | undefined): boolean | undefined {
+  if (memberOnly !== undefined && normalizeAdminRole(role) !== 'super_admin') {
+    throw new AppError(403, ERROR_CODES.ADMIN_FORBIDDEN, 'Only super_admin can change member-only cosmetics');
+  }
+  return memberOnly;
+}
 
 export function registerCosmeticRoutes(
   app: FastifyInstance,
@@ -118,6 +131,7 @@ export function registerCosmeticRoutes(
       nameKey: body.nameKey,
       assetKey: body.assetKey,
       enabled: body.enabled ?? true,
+      memberOnly: requireSuperAdminForMemberOnly(admin.role, body.memberOnly),
       sortOrder: body.sortOrder ?? 0,
       ip: requestMeta(req).ip,
     });
@@ -132,6 +146,7 @@ export function registerCosmeticRoutes(
       admin,
       code,
       enabled: body.enabled,
+      memberOnly: requireSuperAdminForMemberOnly(admin.role, body.memberOnly),
       ip: requestMeta(req).ip,
     });
   });

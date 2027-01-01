@@ -747,6 +747,7 @@ const en = {
     noneEquipped: 'Not equipped',
     unequip: 'Unequip',
     owned: 'Owned',
+    memberOnly: 'Members',
     notOwned: 'Not owned',
     equippedBadge: 'Equipped',
     saveSuccess: 'Cosmetics updated',

@@ -34,6 +34,7 @@ import {
   EMPTY_EQUIPPED,
   effectiveEquipped,
   loadEnabledCosmeticStatusMap,
+  loadUsableMemberCosmetics,
 } from './cosmetics';
 import { trackEvent } from './events';
 
@@ -434,6 +435,8 @@ export async function listInvitedFriends(
     .limit(pageSize)
     .offset((page - 1) * pageSize);
 
+  const usable = await loadUsableMemberCosmetics(db, rows.map((row) => row.userId), statusMap);
+
   const items: InviteFriendItem[] = rows.map((row) => {
     const joined = row.joinedAt instanceof Date ? row.joinedAt : new Date(row.joinedAt ?? row.createdAt);
     return {
@@ -457,6 +460,7 @@ export async function listInvitedFriends(
               badgeCosmetic: row.badgeCosmetic,
             },
             statusMap,
+            usable.get(row.userId),
           )
         : { ...EMPTY_EQUIPPED },
     };

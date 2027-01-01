@@ -212,10 +212,10 @@ function MembershipInner({ subscriptionOn }: { subscriptionOn: boolean }) {
               {text('plan-code', '套餐编码', plan.code, (code) => setPlan({ ...plan, code }))}
               {text('plan-name', '套餐名称', plan.name, (name) => setPlan({ ...plan, name }))}
               {text('plan-tier', '等级', plan.tier, (tier) => setPlan({ ...plan, tier }))}
-              {text('plan-slots', '额外外观槽位', plan.slots, (slots) => setPlan({ ...plan, slots }))}
-              {check('cosmetics', '专属头像框/徽章')}
-              {check('support', '客服优先标签')}
-              {check('adFree', '无广告体验')}
+              {text('plan-slots', '额外外观槽位（尚未生效）', plan.slots, (slots) => setPlan({ ...plan, slots }))}
+              {check('cosmetics', '专属头像框/徽章（在装饰管理中标记会员专属）')}
+              {check('support', '客服优先（新工单标为高优先级）')}
+              {check('adFree', '无广告体验（当前没有广告，尚未生效）')}
               <Button type="submit" className="sm:col-span-2">创建套餐</Button>
             </form>
           )}

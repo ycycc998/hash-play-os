@@ -464,6 +464,7 @@ export const cosmeticItems = pgTable('cosmetic_items', {
   assetKey: text('asset_key').notNull(),
   enabled: boolean('enabled').notNull().default(true),
   sortOrder: integer('sort_order').notNull().default(0),
+  memberOnly: boolean('member_only').notNull().default(false),
 });
 export const userCosmetics = pgTable(
   'user_cosmetics',

@@ -319,3 +319,5 @@ PostgreSQL 17 方言（兼容 PGlite），全程 `CREATE TABLE/INDEX IF NOT EXIS
 
 种子：`feature_flags` 新增 `v10.third_party`（`enabled=false`、`requires_approval=true`、`ON CONFLICT DO NOTHING`）。本地验证仅用内存 PGlite 与 `artifacts/tmp-pglite-m4b21`（4010），未对运行中 `.pglite` 执行迁移。
 
+
+> `0025_v10_member_cosmetics.sql`：`cosmetic_items.member_only boolean NOT NULL DEFAULT false`（会员专属装饰，见 D-84）。

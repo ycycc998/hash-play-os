@@ -82,7 +82,8 @@ export function CosmeticsSection() {
     for (const item of data.owned) if (!itemByCode.has(item.code)) itemByCode.set(item.code, item);
   }
   const ownedSet = new Set<string>(data ? data.owned.map((item) => item.code) : []);
-  for (const item of data?.catalog ?? []) if (item.owned) ownedSet.add(item.code);
+  // 服务端只下发当前可用的会员专属装饰，因此目录里的 memberOnly 项即可佩戴
+  for (const item of data?.catalog ?? []) if (item.owned || item.memberOnly) ownedSet.add(item.code);
 
   const patchSlot = async (slot: CosmeticType, nextCode: string | null) => {
     if (!enabled || busyRef.current) return;
@@ -182,6 +183,7 @@ export function CosmeticsSection() {
               >
                 <CosmeticIcon type={slot} assetKey={item.assetKey} title={nameFor(item)} className="size-5" />
                 <span>{nameFor(item)}</span>
+                {item.memberOnly && <span className="text-[11px] opacity-80">{t('cosmetics.memberOnly')}</span>}
                 {saving && <Loader2 className="size-3 animate-spin" aria-hidden="true" />}
                 {!owned && (
                   <span className="text-[11px] text-muted-foreground">{t('cosmetics.notOwned')}</span>

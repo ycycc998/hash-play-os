@@ -24,26 +24,32 @@ import {
 import { AppError, validationError } from '../errors';
 import { writeAudit } from '../lib/audit';
 import { assertFeatureEnabled, isFlagOn } from './features';
+import { usersWithPerk } from './membership';
 
 export const COSMETICS_FLAG = 'v04.cosmetics';
 export const EMPTY_EQUIPPED: EquippedCosmetics = { avatar: null, frame: null, badge: null };
 
-type ItemStatus = { type: string; enabled: boolean };
+type ItemStatus = { type: string; enabled: boolean; memberOnly: boolean };
 type EquippedSource = {
+  id: string;
   avatarCosmetic: string | null;
   frameCosmetic: string | null;
   badgeCosmetic: string | null;
 };
 
 export function effectiveEquipped(
-  user: EquippedSource,
+  user: Omit<EquippedSource, 'id'>,
   itemMap: Map<string, ItemStatus>,
+  /** 该用户可用的会员专属装饰（见 loadUsableMemberCosmetics）；缺省即全部回退 */
+  usableMemberCodes?: ReadonlySet<string>,
 ): EquippedCosmetics {
   const pick = (slot: CosmeticType, code: string | null): string | null => {
     if (!code) return null;
     const item = itemMap.get(code);
     // 未找到 / 类型不符 / 已禁用：回退默认（null），但不修改用户已选键
-    return item && item.enabled && item.type === slot ? code : null;
+    if (!item || !item.enabled || item.type !== slot) return null;
+    // 会员到期后回退默认，用户的选择保留在库里，续期即恢复
+    return !item.memberOnly || usableMemberCodes?.has(code) ? code : null;
   };
   return {
     avatar: pick('avatar', user.avatarCosmetic ?? null),
@@ -52,9 +58,27 @@ export function effectiveEquipped(
   };
 }
 
+/** 每个用户可用的会员专属装饰：单独获得过，或当前持有 exclusiveCosmetics 权益。 */
+export async function loadUsableMemberCosmetics(
+  db: Db,
+  userIds: string[],
+  itemMap: Map<string, ItemStatus>,
+): Promise<Map<string, Set<string>>> {
+  const codes = [...itemMap].filter(([, item]) => item.memberOnly).map(([code]) => code);
+  const usable = new Map<string, Set<string>>();
+  if (codes.length === 0 || userIds.length === 0) return usable;
+  const owned = await db
+    .select()
+    .from(userCosmetics)
+    .where(and(inArray(userCosmetics.userId, userIds), inArray(userCosmetics.cosmeticCode, codes)));
+  for (const row of owned) usable.set(row.userId, (usable.get(row.userId) ?? new Set()).add(row.cosmeticCode));
+  for (const userId of await usersWithPerk(db, userIds, 'exclusiveCosmetics')) usable.set(userId, new Set(codes));
+  return usable;
+}
+
 async function loadItemStatusMap(db: Db): Promise<Map<string, ItemStatus>> {
-  const rows = await db.select({ code: cosmeticItems.code, type: cosmeticItems.type, enabled: cosmeticItems.enabled }).from(cosmeticItems);
-  return new Map(rows.map((r) => [r.code, { type: r.type, enabled: r.enabled }]));
+  const rows = await db.select({ code: cosmeticItems.code, type: cosmeticItems.type, enabled: cosmeticItems.enabled, memberOnly: cosmeticItems.memberOnly }).from(cosmeticItems);
+  return new Map(rows.map((r) => [r.code, { type: r.type, enabled: r.enabled, memberOnly: r.memberOnly }]));
 }
 
 /** 本人当前有效佩戴（flag 关闭时一律全 null，不暴露未开放能力）。 */
@@ -65,10 +89,12 @@ export async function getUserEquipped(db: Db, user: EquippedSource): Promise<Equ
   );
   if (codes.length === 0) return { ...EMPTY_EQUIPPED };
   const rows = await db
-    .select({ code: cosmeticItems.code, type: cosmeticItems.type, enabled: cosmeticItems.enabled })
+    .select({ code: cosmeticItems.code, type: cosmeticItems.type, enabled: cosmeticItems.enabled, memberOnly: cosmeticItems.memberOnly })
     .from(cosmeticItems)
     .where(inArray(cosmeticItems.code, codes));
-  return effectiveEquipped(user, new Map(rows.map((r) => [r.code, { type: r.type, enabled: r.enabled }])));
+  const itemMap = new Map(rows.map((r) => [r.code, { type: r.type, enabled: r.enabled, memberOnly: r.memberOnly }]));
+  const usable = await loadUsableMemberCosmetics(db, [user.id], itemMap);
+  return effectiveEquipped(user, itemMap, usable.get(user.id));
 }
 
 export async function loadEnabledCosmeticStatusMap(db: Db): Promise<Map<string, ItemStatus>> {
@@ -84,6 +110,7 @@ function toCosmeticItem(row: CosmeticItemRow) {
     assetKey: row.assetKey,
     enabled: row.enabled,
     sortOrder: row.sortOrder,
+    memberOnly: row.memberOnly,
   };
 }
 
@@ -102,24 +129,23 @@ export async function listUserCosmetics(db: Db, userId: string): Promise<Cosmeti
     .orderBy(userCosmetics.acquiredAt, userCosmetics.cosmeticCode);
   const ownedSet = new Set(ownedRows.map((r) => r.cosmeticCode));
   const itemByCode = new Map(allItems.map((r) => [r.code, r]));
-  const statusMap = new Map(allItems.map((r) => [r.code, { type: r.type, enabled: r.enabled }]));
+  const statusMap = new Map(allItems.map((r) => [r.code, { type: r.type, enabled: r.enabled, memberOnly: r.memberOnly }]));
+  const usable = (await loadUsableMemberCosmetics(db, [userId], statusMap)).get(userId);
 
   const catalog: CosmeticCatalogItem[] = allItems
-    .filter((r) => r.enabled)
+    // 用不了的会员专属装饰不下发：用户端不出现锁定态或引导购买
+    .filter((r) => r.enabled && (!r.memberOnly || usable?.has(r.code)))
     .map((r) => ({ ...toCosmeticItem(r), owned: ownedSet.has(r.code) }));
 
-  const owned: OwnedCosmeticItem[] = ownedRows
-    .map((row) => {
-      const item = itemByCode.get(row.cosmeticCode);
-      if (!item) return null;
-      return { ...toCosmeticItem(item), acquiredAt: row.acquiredAt.toISOString() };
-    })
-    .filter((x): x is OwnedCosmeticItem => x !== null);
+  const owned: OwnedCosmeticItem[] = ownedRows.flatMap((row) => {
+    const item = itemByCode.get(row.cosmeticCode);
+    return item ? [{ ...toCosmeticItem(item), acquiredAt: row.acquiredAt.toISOString() }] : [];
+  });
 
   return {
     catalog,
     owned,
-    equipped: effectiveEquipped(user, statusMap),
+    equipped: effectiveEquipped(user, statusMap, usable),
   };
 }
 
@@ -175,14 +201,16 @@ export async function updateUserCosmetics(
           ),
         )
         .limit(1);
-      if (!owned) throw new AppError(403, ERROR_CODES.COSMETIC_NOT_OWNED, 'Cosmetic is not owned');
+      const memberAccess = !owned && item.memberOnly && (await usersWithPerk(txDb, [userId], 'exclusiveCosmetics')).has(userId);
+      if (!owned && !memberAccess) throw new AppError(403, ERROR_CODES.COSMETIC_NOT_OWNED, 'Cosmetic is not owned');
       patch[columnFor[slot]] = code;
     }
 
     if (Object.keys(patch).length === 0) throw validationError('At least one cosmetic slot is required');
     const [updated] = await txDb.update(users).set(patch).where(eq(users.id, userId)).returning();
     const statusMap = await loadItemStatusMap(txDb);
-    return { equipped: effectiveEquipped(updated!, statusMap) };
+    const usable = await loadUsableMemberCosmetics(txDb, [userId], statusMap);
+    return { equipped: effectiveEquipped(updated!, statusMap, usable.get(userId)) };
   });
 }
 
@@ -220,6 +248,7 @@ export async function createAdminCosmetic(
     assetKey: string;
     enabled: boolean;
     sortOrder: number;
+    memberOnly?: boolean;
     ip?: string | null;
   },
 ): Promise<AdminCosmeticResponse> {
@@ -246,6 +275,7 @@ export async function createAdminCosmetic(
         assetKey: input.assetKey,
         enabled: input.enabled,
         sortOrder: input.sortOrder,
+        memberOnly: input.memberOnly ?? false,
       })
       .returning();
     await writeAudit(txDb, {
@@ -255,7 +285,7 @@ export async function createAdminCosmetic(
       action: 'admin.cosmetic.created',
       targetType: 'cosmetic',
       targetId: input.code,
-      meta: { type: input.type, assetKey: input.assetKey, enabled: input.enabled },
+      meta: { type: input.type, assetKey: input.assetKey, enabled: input.enabled, memberOnly: input.memberOnly ?? false },
       ip: input.ip ?? null,
     });
     return row!;
@@ -265,7 +295,7 @@ export async function createAdminCosmetic(
 
 export async function updateAdminCosmeticEnabled(
   db: Db,
-  input: { admin: { id: string; username: string }; code: string; enabled: boolean; ip?: string | null },
+  input: { admin: { id: string; username: string }; code: string; enabled?: boolean; memberOnly?: boolean; ip?: string | null },
 ): Promise<AdminCosmeticResponse> {
   const updated = await db.transaction(async (tx) => {
     const txDb = tx as unknown as Db;
@@ -277,7 +307,7 @@ export async function updateAdminCosmeticEnabled(
     if (!existing) throw new AppError(404, ERROR_CODES.COSMETIC_NOT_FOUND, 'Cosmetic not found');
     const [row] = await txDb
       .update(cosmeticItems)
-      .set({ enabled: input.enabled })
+      .set({ enabled: input.enabled ?? existing.enabled, memberOnly: input.memberOnly ?? existing.memberOnly })
       .where(eq(cosmeticItems.code, input.code))
       .returning();
     await writeAudit(txDb, {
@@ -287,7 +317,7 @@ export async function updateAdminCosmeticEnabled(
       action: 'admin.cosmetic.updated',
       targetType: 'cosmetic',
       targetId: input.code,
-      meta: { from: existing.enabled, to: input.enabled },
+      meta: { from: existing.enabled, to: row!.enabled, memberOnlyFrom: existing.memberOnly, memberOnlyTo: row!.memberOnly },
       ip: input.ip ?? null,
     });
     return row!;

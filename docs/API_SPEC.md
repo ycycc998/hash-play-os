@@ -1341,3 +1341,8 @@ RBAC：全部管理员（含 viewer）可读；写操作仅 `super_admin`/`opera
 3. **关闭与刷新**：用户关闭 iframe 后无需前端上报结果（第三方服务端已通过 HMAC 回调自动上报完成并触发固定限额 HP/XP）；前端可轻刷积分/任务状态。
 4. **后台页（M4-F11）**：`v10.third_party` 关闭或未批准时仅展示「需审批，默认关闭」，不加载任何外部脚本；开启后用 `GET /api/admin/third-party-apps` 列表展示（无 `secret` 字段），`operator`/`viewer` 只读，`super_admin` 可创建（弹窗一次性展示 `secret` 提醒保存，关闭不再可见）、审批、启停、轮换密钥。编辑应用时若 `originUrl` 有变化，**保存前**须二次确认：「修改域名会清除审批、停用应用并更换密钥，旧密钥立即失效」，取消则不发请求；保存成功后按创建时的方式一次性弹窗展示响应里的 `secret`。
 
+
+### 会员专属装饰（0025，D-84）
+
+- `POST /api/admin/cosmetics` 可带 `memberOnly`；`PATCH /api/admin/cosmetics/:code` 接受 `enabled` 和/或 `memberOnly`。设置 `memberOnly` 仅 super_admin。
+- `GET /api/cosmetics` 只返回调用者可用的专属装饰（`memberOnly: true`）。

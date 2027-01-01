@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { and, desc, eq, gt, lte } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, lte } from 'drizzle-orm';
 import { membershipPlans, subscriptionOrders, userMemberships, users, type Db } from '@hash-play/database';
 import {
   ERROR_CODES,
@@ -90,6 +90,30 @@ export async function membershipMe(db: Db, userId: string, now = new Date()): Pr
     .orderBy(desc(membershipPlans.tier), desc(userMemberships.endsAt))
     .limit(1);
   return row ? { membership: membershipView(row.membership, now), plan: planView(row.plan) } : { membership: null, plan: null };
+}
+
+/**
+ * 当前持有某项布尔权益的用户。v10.membership 未生效时恒为空（所有权益即时失效）；
+ * 套餐停用只阻止新授予，不收回已授予的会员。
+ */
+export async function usersWithPerk(
+  db: Db,
+  userIds: string[],
+  perk: 'exclusiveCosmetics' | 'prioritySupport',
+  now = new Date(),
+): Promise<Set<string>> {
+  if (userIds.length === 0 || !(await isFlagOn(db, MEMBERSHIP_FLAG))) return new Set();
+  const rows = await db
+    .select({ userId: userMemberships.userId, perks: membershipPlans.perks })
+    .from(userMemberships)
+    .innerJoin(membershipPlans, eq(membershipPlans.code, userMemberships.planCode))
+    .where(and(
+      inArray(userMemberships.userId, userIds),
+      eq(userMemberships.status, 'active'),
+      lte(userMemberships.startsAt, now),
+      gt(userMemberships.endsAt, now),
+    ));
+  return new Set(rows.filter((row) => (row.perks as MembershipPerks)[perk] === true).map((row) => row.userId));
 }
 
 export async function listPlans(db: Db, onlyEnabled = false) {

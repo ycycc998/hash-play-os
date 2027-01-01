@@ -92,3 +92,11 @@
 | D-81 | M4-B21 大厅插件接口与第三方游戏接入骨架：`GameModule` 向后兼容追加 `provider`（`'builtin'\|'third_party'`）、`entry`（`'route'\|'ticket'`）、`category`、`badgeKey`、`iconKey`（`AdminGameModule.code` 维持 `GameCode`）；内置 7 款定义收敛至 `packages/game-engine` 的 `BUILTIN_GAMES` 唯一真源；`GET /api/games` 由 `lobbyModules()` 合并内置 + 已启用且已审批且 origin 在白名单内的第三方应用，按 `sortOrder, code` 排序。迁移 `0023_v10_third_party.sql` 建 `third_party_apps` / `third_party_tickets` / `third_party_rounds`（只追加触发器）并种 `v10.third_party`（默认 `false`、`requires_approval=true`）。票据只存 `sha256(ticket)`、300s 有效、一次性、零会话/身份透传；回调采用 HTTPS 服务端到服务端 `x-third-party-secret`（库内只存 `sha256(secret)` 恒定时间比对）+ `HMAC_SHA256` 规范串 + `±300s` 时间窗 + `nonce` 防重放 + `(app_code, idempotency_key)` 幂等，strict schema 仅允许 `session_completed`；固定奖励 `+1 HP / +2 XP` 受 `daily_hp_cap`（默认 0、硬上限 20）约束；CSP `frame-src` 仅注入 `THIRD_PARTY_ORIGIN_ALLOWLIST`（默认空 = 仅同源）；pino 日志脱敏 `x-third-party-secret` | 满足「新增游戏不改大厅前端」与红线隔离（默认关且需审批、无资金/扣分、零 PII/token 透传、防重放与幂等、随时熔断） | `features-api` / `v10-duel` / `m5-seasons` 迁移计数 23→24、flag 数 29→30 同步；新增 `docs/THIRD_PARTY_GAME_INTEGRATION.md` 与 `tests/v10-third-party.test.ts`；未触碰线上 4000 / `.pglite` / `dist` / 开关；前端卡片与 iframe 由 Agent 02 后续接入 |
 | D-82 | 2027-01-02 创始人书面批准 V1.1（M5）内测上线（回复「批准上线」）：授权将 V1.1 部署到内测站并开启 6 个 `v11.*` 开关（`v11.streak`/`v11.seasons`/`v11.leaderboard`/`v11.featured`/`v11.collection`/`v11.notify_prefs`），接受观察项 R-26/R-27/R-28 | 上线申请书 `docs/V11_LAUNCH_APPLICATION.md` 第五节第 1、2 项获批；V1.1 已通过 M5-A01..A05 独立验收（845/845 测试、质量门禁 6/6、双库迁移幂等） | 批准范围仅限内测站（`https://www.hashtoy.shop`，本机 4000）；正式域名/生产 PostgreSQL/Bot Token 重置/Telegram 真机门禁 R-23/商业化/M5-OPS02 的 V1.0 门禁项、M4-B21 第三方接入部署与 `v10.third_party` 开启均不在此次批准内，需另行书面批准；回滚：关闭全部 `v11.*` 即回到 V1.0 行为（迁移 0021 只加表不改旧表） |
 | D-83 | M4-B20 先做会员与订阅：权益仅声明不接线；无价格与支付网关、无用户端购买入口；订阅 `cancelled`/`refunded` 立即终止会员；取消/退款先到时落单以拒绝后续开通 | M4_SPEC 6.8/6.9；用户 2027-01-02 要求先做会员与订阅 | 仅开发，启用仍需创始人书面批准 + 法务与平台政策审核 |
+
+## D-84 会员权益接线范围（2027-01-02）
+
+- 生效条件：`v10.membership` 开启且已审批、会员记录在有效期内、套餐声明了对应权益。关闭开关立即全部失效；停用套餐只阻止新授予。
+- `exclusiveCosmetics`：`cosmetic_items.member_only`（仅 super_admin 可标记）。单独获得过的照常可用；会员到期回退默认但保留所选。用不了的专属装饰不下发给用户端（不做锁定态、不引导购买），且不计入收藏进度。
+- `prioritySupport`：会员新建工单优先级为 `high`；已有工单不变。
+- `adFree`（当前无广告）、`extraCosmeticSlots`（当前无额外槽位玩法）不生效，后台已标注。
+- 权益均为外观与服务类，不涉及 HP/XP、胜率、邀请收益。

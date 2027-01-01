@@ -747,6 +747,7 @@ const zh = {
     noneEquipped: '未佩戴',
     unequip: '卸下',
     owned: '已拥有',
+    memberOnly: '会员专属',
     notOwned: '未拥有',
     equippedBadge: '佩戴中',
     saveSuccess: '佩戴已更新',

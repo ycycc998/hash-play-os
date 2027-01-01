@@ -73,6 +73,8 @@ export async function getCollection(db: Db, userId: string): Promise<CollectionR
   for (const item of cosCatalog) {
     const type = toCosmeticType(item.type);
     if (!type) continue;
+    // 会员专属是限时使用权，不计入收藏，除非单独获得过
+    if (item.memberOnly && !ownedCodes.has(item.code)) continue;
     cosmeticCollectionItems.push({
       code: item.code,
       type,

@@ -1245,6 +1245,8 @@ export interface CosmeticItem {
   assetKey: string;
   enabled: boolean;
   sortOrder: number;
+  /** 会员专属：拥有 exclusiveCosmetics 权益（或已单独获得）才可佩戴 */
+  memberOnly?: boolean;
 }
 export interface CosmeticCatalogItem extends CosmeticItem { owned: boolean }
 export interface OwnedCosmeticItem extends CosmeticItem { acquiredAt: string }
@@ -1269,6 +1271,7 @@ export interface CreateCosmeticRequest {
   assetKey: string;
   enabled?: boolean;
   sortOrder?: number;
+  memberOnly?: boolean;
 }
 export interface AdminCosmeticResponse { item: AdminCosmeticItem }
 export interface UpdateAdminCosmeticRequest { enabled: boolean }
