@@ -128,7 +128,7 @@ function NotificationPrefsInner() {
   if (loading && !prefs) {
     return (
       <div
-        data-testid="notify-prefs"
+        data-testid="notify-prefs-loading"
         className="space-y-2 border-t border-border/60 pt-4"
         aria-busy="true"
         aria-label={t('notifyPrefs.loading')}
