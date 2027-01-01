@@ -97,6 +97,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'admin.third_party.created': '创建第三方游戏应用',
   'admin.third_party.updated': '更新第三方游戏应用',
   'admin.third_party.approved': '审批第三方游戏应用',
+  'admin.third_party.approval_revoked': '撤销第三方应用审批（域名变更）',
   'admin.third_party.secret_rotated': '轮换第三方应用密钥',
   'admin.third_party.write_denied': '第三方应用写入被拒绝',
   'invite.bound': '邀请关系绑定',

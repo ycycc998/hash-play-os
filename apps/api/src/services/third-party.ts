@@ -442,7 +442,8 @@ export async function updateThirdPartyApp(
   if (body.dailyHpCap !== undefined) updates.dailyHpCap = body.dailyHpCap;
   if (body.allowedScopes !== undefined) updates.allowedScopes = body.allowedScopes;
   if (body.enabled !== undefined) {
-    if (body.enabled && !isAppApproved(before)) {
+    const changesOrigin = updates.originUrl !== undefined && updates.originUrl !== before.originUrl;
+    if (body.enabled && (changesOrigin || !isAppApproved(before))) {
       await writeAudit(db, {
         ...ADMIN_ACTOR(admin),
         action: 'admin.third_party.write_denied',
@@ -456,8 +457,30 @@ export async function updateThirdPartyApp(
   }
   const viewAfter = await db.transaction(async (tx) => {
     const txDb = tx as unknown as Db;
+    // 锁行后判定域名是否变化，避免与并发审批交错
+    const [current] = await txDb.select().from(thirdPartyApps).where(eq(thirdPartyApps.code, code)).for('update');
+    // 批准是针对具体域名的：改域名即清除批准并停用，须重新审批后才能启用
+    const originChanged = updates.originUrl !== undefined && updates.originUrl !== current!.originUrl;
+    const revoked = originChanged && (isAppApproved(current!) || current!.enabled);
+    if (originChanged) Object.assign(updates, { approvedBy: null, approvedAt: null, enabled: false });
     const [after] = await txDb.update(thirdPartyApps).set(updates).where(eq(thirdPartyApps.code, code)).returning();
     const next = thirdPartyAppView(after!);
+    if (revoked) {
+      await writeAudit(txDb, {
+        ...ADMIN_ACTOR(admin),
+        action: 'admin.third_party.approval_revoked',
+        targetType: 'third_party_app',
+        targetId: code,
+        meta: {
+          reason: 'ORIGIN_CHANGED',
+          previousOriginUrl: current!.originUrl,
+          originUrl: next.originUrl,
+          previousApprovedBy: current!.approvedBy,
+          previousApprovedAt: current!.approvedAt?.toISOString() ?? null,
+          wasEnabled: current!.enabled,
+        },
+      });
+    }
     await writeAudit(txDb, {
       ...ADMIN_ACTOR(admin),
       action: 'admin.third_party.updated',

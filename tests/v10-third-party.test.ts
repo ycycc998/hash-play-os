@@ -842,4 +842,66 @@ describe('M4-B21 第三方游戏接入 API + 大厅合并（隔离内存 PGlite�
     }
     expect(await rewardRows(user.userId)).toHaveLength(0);
   });
+
+  it('修改已批准应用的 originUrl：清除批准、自动停用、写审计，重新批准后才能启用', async () => {
+    // 上一用例关闭了总开关，这里重新打开
+    const on = await call('PATCH', `/api/admin/features/${THIRD_PARTY_FLAG}`, { token: superAdminToken, payload: { enabled: true } });
+    expect(on.statusCode).toBe(200);
+    const secret = await freshSecret();
+    const user = await loginTelegram(ctx, { id: 960009, username: 'ivan_tp' });
+    const patch = (payload: Record<string, unknown>) =>
+      call('PATCH', '/api/admin/third-party-apps/demo_game', { token: superAdminToken, payload });
+    const revocations = async () =>
+      (await ctx.bundle.db.select().from(auditLogs).where(eq(auditLogs.action, 'admin.third_party.approval_revoked'))).filter(
+        (l) => l.targetId === 'demo_game',
+      );
+
+    // 域名未变（仅尾部斜杠）不撤销批准
+    const same = await patch({ originUrl: `${ALLOWED_ORIGIN}/` });
+    expect(same.json().app).toMatchObject({ enabled: true, approvedAt: expect.any(String) });
+    // 非白名单域名被拒，批准与启用状态不变
+    expect((await patch({ originUrl: 'https://not-allowlisted.example.net' })).statusCode).toBe(400);
+    // 改域名同时要求启用：整个请求拒绝
+    const both = await patch({ originUrl: SECOND_ALLOWED_ORIGIN, enabled: true });
+    expect(both.statusCode).toBe(403);
+    expect(both.json().code).toBe('THIRD_PARTY_NOT_ALLOWED');
+    const [untouched] = await ctx.bundle.db.select().from(thirdPartyApps).where(eq(thirdPartyApps.code, 'demo_game'));
+    expect(untouched).toMatchObject({ originUrl: ALLOWED_ORIGIN, enabled: true });
+    expect(await revocations()).toHaveLength(0);
+
+    const body = roundBody(await ticketFor(user), 'moved');
+    const moved = await patch({ originUrl: SECOND_ALLOWED_ORIGIN });
+    expect(moved.statusCode, moved.body).toBe(200);
+    expect(moved.json().app).toMatchObject({
+      originUrl: SECOND_ALLOWED_ORIGIN,
+      enabled: false,
+      approvedBy: null,
+      approvedAt: null,
+    });
+    const logs = await revocations();
+    expect(logs).toHaveLength(1);
+    expect(logs[0]!.meta).toMatchObject({
+      reason: 'ORIGIN_CHANGED',
+      previousOriginUrl: ALLOWED_ORIGIN,
+      originUrl: SECOND_ALLOWED_ORIGIN,
+      wasEnabled: true,
+    });
+
+    // 旧批准失效：不能直接启用，已签发票据不能领奖，也不再签发新票据
+    expect((await patch({ enabled: true })).statusCode).toBe(403);
+    const callback = await call('POST', '/api/third-party/apps/demo_game/callback', {
+      payload: body,
+      headers: signCallback(secret, body),
+    });
+    expect(callback.statusCode).toBe(403);
+    expect((await call('POST', '/api/third-party/apps/demo_game/ticket', { token: user.token })).statusCode).toBe(403);
+    expect(await rewardRows(user.userId)).toHaveLength(0);
+
+    const approved = await call('POST', '/api/admin/third-party-apps/demo_game/approve', {
+      token: superAdminToken,
+      payload: {},
+    });
+    expect(approved.statusCode).toBe(200);
+    expect((await patch({ enabled: true })).json().app).toMatchObject({ enabled: true, originUrl: SECOND_ALLOWED_ORIGIN });
+  });
 });
