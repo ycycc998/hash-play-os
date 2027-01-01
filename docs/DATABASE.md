@@ -305,3 +305,15 @@ PostgreSQL 17 方言（兼容 PGlite），`CREATE TABLE/INDEX IF NOT EXISTS` / `
 - 既有 `game_factory_drafts` 行（4 种旧模板）与 `game_rule_versions` 快照不受影响；新模板发布仍写 `game_modules(enabled=false)` 与不可变 `game_rule_versions` 快照。
 - 本地验证仅用测试内存 PGlite，未对运行中 `.pglite` 执行迁移。
 
+## M4-B21 迁移（`0023_v10_third_party.sql`，未应用到运行库）
+
+PostgreSQL 17 方言（兼容 PGlite），全程 `CREATE TABLE/INDEX IF NOT EXISTS`、`CREATE OR REPLACE FUNCTION`、`DROP TRIGGER IF EXISTS`、`ON CONFLICT DO NOTHING` 幂等；不改写 0000–0022。无任何资金/充值/提现/扣分/隐私列。
+
+| 表 | 主键 / 字段 | 约束与用途 |
+| --- | --- | --- |
+| `third_party_apps` | `code` PK；`name`、`name_key`、`origin_url`、`secret_hash`、`icon_key`、`sort_order`、`enabled`（默认 `false`）、`daily_hp_cap`（默认 `0`）、`allowed_scopes`、`created_by`/`approved_by`/`approved_at`/`created_at`/`updated_at` | `code ~ '^[a-z][a-z0-9_]{1,31}$'`；`origin_url` 仅 `https://host[:port]` 且禁 `localhost`；`secret_hash` 64 位小写 hex（只存 SHA-256 哈希）；`daily_hp_cap BETWEEN 0 AND 20`；`allowed_scopes <@ ARRAY['session_completed']`；`approved_by`/`approved_at` 同空或同非空；索引 `(enabled, sort_order, code)` |
+| `third_party_tickets` | `id` uuid PK；`app_code` FK、`user_id` FK、`nonce`（存 `sha256(ticket)` 64 位小写 hex，UNIQUE）、`expires_at`、`used_at`、`created_at` | 一次性短时票据（300s），不存明文 ticket；`expires_at > created_at`；索引 `(app_code, user_id, created_at DESC)` |
+| `third_party_rounds` | `id` uuid PK；`app_code`、`user_id`、`ticket_id`、`game_round_external_id`、`idempotency_key`、`nonce`、`status`（`granted`/`capped`）、`granted_hp`/`granted_xp`、`created_at` | 唯一 `(app_code, idempotency_key)` 与 `(app_code, nonce)`；`granted_hp 0..20`、`granted_xp 0..40`；**触发器 `third_party_rounds_immutable` 禁止 UPDATE/DELETE（只追加）**，`mapDbError` 映射 409 `BAD_REQUEST` |
+
+种子：`feature_flags` 新增 `v10.third_party`（`enabled=false`、`requires_approval=true`、`ON CONFLICT DO NOTHING`）。本地验证仅用内存 PGlite 与 `artifacts/tmp-pglite-m4b21`（4010），未对运行中 `.pglite` 执行迁移。
+

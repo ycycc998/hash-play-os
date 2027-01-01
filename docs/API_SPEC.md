@@ -1285,3 +1285,43 @@ RBAC：全部管理员（含 viewer）可读；写操作仅 `super_admin`/`opera
 - 既有 4 种模板（`mod_bucket` / `range_split` / `wheel_sector` / `coin_flip`）校验与求值口径零变化；`FACTORY_TEMPLATE_TYPES` 追加 `range_split_multi`（既有 4 项顺序不变）；`FactoryRangeSplitMultiParams` / `FactoryRangeSplitMultiSegment` 类型已导出。
 - 后台 UI（`/admin/factory`）：模板下拉新增「多区间分割（range_split_multi）」；输入选项令牌 + 区间段文本 `start-end:option`（逗号/换行分隔，如 `0-2000:low, 2000-5000:high, 5000-7000:low, 7000-10000:high`），由 `parseFactoryRanges` 解析为标准 `ranges` 数组提交；非法文本透传由后端 400 拒绝。
 
+## V1.0 M4-B21 · 大厅插件接口 & 第三方游戏接入骨架（`v10.third_party`，默认关闭且需审批）
+
+> 完整外部接入规范与新增内置游戏步骤见 [THIRD_PARTY_GAME_INTEGRATION.md](THIRD_PARTY_GAME_INTEGRATION.md)。迁移：`database/migrations/0023_v10_third_party.sql`。红线：仅免费娱乐，严禁资金/扣分/转账/充值/提现；不向第三方透传会话 `token`、`initData`、`telegramId`、`userId`。
+
+### `/api/games` 新增字段（向后兼容）
+
+旧字段（`code`, `name`, `nameKey`, `enabled`, `rulesVersion`, `sortOrder`, `rules`）语义不变，仅追加：
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `provider` | `'builtin' \| 'third_party'` | 内置 7 款为 `'builtin'`；第三方为 `'third_party'` |
+| `entry` | `'route' \| 'ticket'` | `'route'` = 前端路由 `/games/:code`；`'ticket'` = 用一次性票据在沙盒 iframe 打开 |
+| `category` | `'classic' \| 'hash' \| 'third_party'` | 分类标签 |
+| `badgeKey` | `string \| null` | 第三方固定 `'games.badge.thirdParty'`（zh「第三方」/ en「Third-party」）；内置 `null` |
+| `iconKey` | `string` | 内置 = 游戏 code；第三方 = 运营配置的 `iconKey` |
+
+`GET /api/games` 自动合并内置模块（`BUILTIN_GAMES` 注册表 + `game_modules`）与第三方应用（仅当 `v10.third_party` 生效、应用已审批且 `enabled=true` 且 `originUrl` 在 `THIRD_PARTY_ORIGIN_ALLOWLIST` 内），按 `sortOrder ASC, code ASC` 排序。
+
+### 新增接口（均受 `v10.third_party` 门禁）
+
+| 方法与路径 | 鉴权 | 说明 |
+| --- | --- | --- |
+| `POST /api/third-party/apps/:code/ticket` | 用户 token | 返回 `{ appCode, ticket, expiresAt }`（`no-store`，300s 有效，一次使用，零身份/会话字段） |
+| `GET /api/third-party/apps/:code/launch` | 用户 token | 返回 `{ appCode, name, nameKey, originUrl, ticket, expiresAt }`（`no-store`，供 iframe 打开） |
+| `POST /api/third-party/apps/:code/callback` | HMAC 签名 | 请求头 `x-third-party-secret/timestamp/nonce/signature`；strict body 仅允许 `{ event: 'session_completed', ticket, gameRoundExternalId, idempotencyKey }`；固定 `+1 HP / +2 XP`，受 `daily_hp_cap` 约束（超限 200 `status: 'capped'`）；幂等重试 `duplicate: true`；冲突 409 `IDEMPOTENCY_CONFLICT` |
+| `GET /api/admin/third-party-apps` | 全部管理员 | 返回 `{ items: ThirdPartyApp[] }`（绝不含 `secret` / `secretHash`） |
+| `POST /api/admin/third-party-apps` | `super_admin` | 创建应用（默认 `enabled=false` 未审批；校验 `https://` 且在白名单）；`201 { app, secret }`（明文仅返回一次） |
+| `PATCH /api/admin/third-party-apps/:code` | `super_admin` | 修改元数据/启停；未审批应用设 `enabled=true` 返回 `403 THIRD_PARTY_NOT_ALLOWED` + 审计 |
+| `POST /api/admin/third-party-apps/:code/approve` | `super_admin` | 记录审批人/时间（不自动启用） |
+| `POST /api/admin/third-party-apps/:code/rotate-secret` | `super_admin` | 轮换密钥（`200 { app, secret }`，旧密钥立刻失效） |
+
+新增错误码：`THIRD_PARTY_NOT_ALLOWED`（403）、`THIRD_PARTY_SIGNATURE_INVALID`（401），已同步 web zh/en 与 admin 错误字典。CSP `frame-src` 仅包含 `'self'` 与 `THIRD_PARTY_ORIGIN_ALLOWLIST`（默认空 = 仅同源）。
+
+### Agent 02 交接要点（大厅第三方卡片 + 沙盒 iframe + 后台占位页 M4-F11）
+
+1. **大厅卡片渲染**：`GET /api/games` 按 `entry` 与 `provider` 分发，不再硬编码游戏名单；`provider === 'third_party'` 时展示角标 `t(item.badgeKey)`（「第三方」/「Third-party」）和图标 `item.iconKey`，文案优先 `t(item.nameKey)`，缺 key 回退 `item.name`。
+2. **点击打开**：`entry === 'route'` → 跳 `/games/:code`；`entry === 'ticket'` → 调 `GET /api/third-party/apps/:code/launch`（禁用按钮防双击），以受限 `iframe` 打开 `${originUrl}?ticket=${encodeURIComponent(ticket)}`（必须 `sandbox="allow-scripts allow-same-origin"`、`referrerpolicy="no-referrer"`，**禁止** `allow-top-navigation` / `allow-popups` / `allow-modals` / `allow-downloads`）。绝不把平台 token / initData / telegramId 传入 iframe。
+3. **关闭与刷新**：用户关闭 iframe 后无需前端上报结果（第三方服务端已通过 HMAC 回调自动上报完成并触发固定限额 HP/XP）；前端可轻刷积分/任务状态。
+4. **后台页（M4-F11）**：`v10.third_party` 关闭或未批准时仅展示「需审批，默认关闭」，不加载任何外部脚本；开启后用 `GET /api/admin/third-party-apps` 列表展示（无 `secret` 字段），`operator`/`viewer` 只读，`super_admin` 可创建（弹窗一次性展示 `secret` 提醒保存，关闭不再可见）、审批、启停、轮换密钥。
+

@@ -2,6 +2,28 @@
 
 格式参考 Keep a Changelog；版本号遵循 `MAJOR.MINOR.PATCH`。所有日期为 Asia/Phnom_Penh。
 
+## [Unreleased] — 2027-01-01 · M4-B21 游戏大厅插件接口 + 第三方游戏接入骨架（未部署，默认关闭且需审批）
+
+### Added
+- 游戏大厅插件接口：`GET /api/games` 的 `GameModule` 向后兼容追加 `provider`（`'builtin' | 'third_party'`）、`entry`（`'route' | 'ticket'`）、`category`、`badgeKey`、`iconKey`；内置游戏定义收敛为 `packages/game-engine` 的 `BUILTIN_GAMES` / `BUILTIN_GAME_LIST` 唯一真源（`ruleDefinition` 由其导出，判定/选项零变化）；`services/games.ts` 新增 adapter 与 `lobbyModules()`，自动合并内置 7 款与已启用且已审批且 origin 在白名单内的第三方应用（`sortOrder ASC, code ASC`）。
+- 迁移 `database/migrations/0023_v10_third_party.sql`（幂等，不改 0000–0022）：`third_party_apps`、`third_party_tickets`（只存 `sha256(ticket)`）、`third_party_rounds`（只追加触发器 `third_party_rounds_immutable`，`(app_code, idempotency_key)` / `(app_code, nonce)` 唯一）；种子 flag `v10.third_party`（`enabled=false`、`requires_approval=true`）。`database/src/schema.ts` 同步三张表。
+- 用户端 API（受 `v10.third_party` 门禁）：`POST /api/third-party/apps/:code/ticket`、`GET /api/third-party/apps/:code/launch` —— 300s 一次性 opaque 票据（库内只存哈希，不透传 token/initData/telegramId/userId）。
+- 回调 API：`POST /api/third-party/apps/:code/callback` —— `x-third-party-secret/timestamp/nonce/signature`，`sha256(secret)` 与 `HMAC_SHA256` 恒定时间校验 + ±300s 时间窗 + nonce 防重放 + strict body 仅 `event:'session_completed'` + 幂等 `(app_code, idempotency_key)`；固定 `+1 HP / +2 XP`（reason `third_party_complete`）受 `daily_hp_cap`（默认 0，硬上限 20/日/用户）约束，超限 200 `status:'capped'`；任何扣分/转账/充值/金额/userId 字段 400。
+- 管理端 API：`GET/POST /api/admin/third-party-apps`、`PATCH /api/admin/third-party-apps/:code`、`POST .../:code/approve`、`POST .../:code/rotate-secret`（读全部角色；写仅 `super_admin`，其余先审计 `admin.third_party.write_denied` 再 403；创建/轮换明文 `secret` 仅返回一次，不落库不入日志；审计不含密钥/哈希）。
+- 错误码 `THIRD_PARTY_NOT_ALLOWED`（403）、`THIRD_PARTY_SIGNATURE_INVALID`（401），同步 web zh/en 与 admin 文案；admin 审计动作标签与开关名 `name_v10_third_party`；web i18n `games.badge.thirdParty`、`games.thirdParty.rules`。
+- 文档：`docs/THIRD_PARTY_GAME_INTEGRATION.md`（外部接入规范 + iframe sandbox 建议 + HMAC 签名算法 + 验收清单 + 红线 + 如何新增内置游戏）；`docs/API_SPEC.md` 新章节（含 Agent 02 交接要点）；`docs/DATABASE.md`、`docs/DECISIONS.md`（D-81）、`docs/TASKS.md`、`docs/PROGRESS.md`、`.env.example`（`THIRD_PARTY_ORIGIN_ALLOWLIST`）。
+- 测试：新增 `tests/v10-third-party.test.ts`（13 项）；契约计数同步（迁移 23→24、flag 29→30、pendingApproval 1→2）。
+
+### Security
+- `THIRD_PARTY_ORIGIN_ALLOWLIST`（逗号分隔严格 `https://host[:port]`，默认空=拒绝一切第三方 origin，非法条目启动失败）；CSP `frame-src 'self' <allowlist>`；pino redact `x-third-party-secret`；`thirdPartyTicket` 30/min（按用户）、`thirdPartyCallback` 120/min（按 IP）限流。仅免费娱乐：无资金/扣分/转账/充值/提现接口，不向第三方透传会话 token / `initData` / `telegramId`。
+
+### Notes
+- 未部署、未对运行库/`.pglite` 应用迁移 0023、未开启任何线上开关（`v10.third_party` 默认关闭且需审批，需创始人批准 + 供应商安全/合规审核）；前端大厅第三方卡片/iframe 与后台占位页由 Agent 02（M4-F11）后续接入，接入前不要开启 `v10.third_party`。
+- 内置游戏实际为 7 款（`GAME_CODES` 7 项；旧文档「8 款」含每日解谜），大厅合并测试按「7 款内置 + 1 个启用第三方 = 8 项」断言。
+
+### Verification
+- 定向 `tests/v10-third-party.test.ts` + `tests/features-api.test.ts` + `tests/games-api.test.ts` + `tests/games-engine.test.ts` → 4 文件 **56 passed**；全量 `pnpm_config_verify_deps_before_run=false pnpm test` → **89 文件 858 passed / 0 failed / 0 skipped**；`pnpm_config_verify_deps_before_run=false pnpm typecheck` 退出 0。
+
 ## [1.1.0] — 2027-01-01 · M5 / V1.1 版本号收尾（V1.1 已上内测站）
 
 V1.1（M5：连签 streak、免费赛季 S1 + 赛季任务、好友/全服榜单与今日精选、收藏、通知偏好）已部署内测站 `https://www.hashtoy.shop`（schema `0022_v11_factory_template.sql`、6 个 `v11.*` 开关开启共 29/29 flag、免费赛季 S1 `active`，详见下方 `[Unreleased] — M5 / V1.1 内测站部署` 与 `docs/PROGRESS.md` 2027-01-01 22:43 条）。本次提交把版本号与阶段口径从 V1.0 校准到 V1.1。
