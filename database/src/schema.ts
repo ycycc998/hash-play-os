@@ -926,8 +926,109 @@ export const userChestOpenings = pgTable(
   ],
 );
 
+/** V1.1 M5-B01：免费赛季（0021）。周期 14 天，同一时间最多 1 个 active；仅固定 HP/XP 奖励。 */
+export const seasons = pgTable(
+  'seasons',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    code: text('code').notNull(),
+    name: text('name').notNull(),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    status: text('status').notNull().default('draft'),
+    createdBy: uuid('created_by').references(() => admins.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [
+    uniqueIndex('seasons_code_uq').on(t.code),
+    index('seasons_status_starts_idx').on(t.status, t.startsAt),
+  ],
+);
+
+export const seasonTasks = pgTable(
+  'season_tasks',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    seasonId: uuid('season_id')
+      .notNull()
+      .references(() => seasons.id),
+    code: text('code').notNull(),
+    metric: text('metric').notNull(),
+    target: integer('target').notNull(),
+    rewardHp: integer('reward_hp').notNull(),
+    rewardXp: integer('reward_xp').notNull(),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [
+    uniqueIndex('season_tasks_season_code_uq').on(t.seasonId, t.code),
+    index('season_tasks_season_sort_idx').on(t.seasonId, t.sortOrder, t.code),
+  ],
+);
+
+/** 赛季任务领取记录：只追加（触发器 user_season_claims_immutable 禁止 UPDATE/DELETE） */
+export const userSeasonClaims = pgTable(
+  'user_season_claims',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    seasonId: uuid('season_id')
+      .notNull()
+      .references(() => seasons.id),
+    taskId: uuid('task_id')
+      .notNull()
+      .references(() => seasonTasks.id),
+    claimedAt: timestamp('claimed_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.taskId] }),
+    index('user_season_claims_season_idx').on(t.seasonId),
+    index('user_season_claims_user_claimed_idx').on(t.userId, t.claimedAt),
+  ],
+);
+
+/** V1.1 7 日连签状态（按 Asia/Phnom_Penh 自然日推进；断签重置 current，longest 只增不减） */
+export const userStreaks = pgTable('user_streaks', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id),
+  currentStreak: integer('current_streak').notNull().default(0),
+  longestStreak: integer('longest_streak').notNull().default(0),
+  lastClaimDate: date('last_claim_date'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
+});
+
+/** V1.1 隐私设置（榜单默认不展示：leaderboard_opt_in 默认 false） */
+export const userPrivacySettings = pgTable('user_privacy_settings', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id),
+  leaderboardOptIn: boolean('leaderboard_opt_in').notNull().default(false),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
+});
+
+/** V1.1 通知分类偏好（默认全开；system_enabled 固定 true） */
+export const userNotificationPrefs = pgTable('user_notification_prefs', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id),
+  taskEnabled: boolean('task_enabled').notNull().default(true),
+  socialEnabled: boolean('social_enabled').notNull().default(true),
+  seasonEnabled: boolean('season_enabled').notNull().default(true),
+  systemEnabled: boolean('system_enabled').notNull().default(true),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
+});
+
 export const schema = {
   featureFlags,
+  seasons,
+  seasonTasks,
+  userSeasonClaims,
+  userStreaks,
+  userPrivacySettings,
+  userNotificationPrefs,
   teams,
   teamMembers,
   teamChallengeDefinitions,
@@ -1020,4 +1121,12 @@ export type ChestPoolRow = typeof chestPools.$inferSelect;
 export type ChestCommitmentRow = typeof chestCommitments.$inferSelect;
 export type UserChestOpeningRow = typeof userChestOpenings.$inferSelect;
 export type GameFactoryDraftRow = typeof gameFactoryDrafts.$inferSelect;
+export type SeasonRow = typeof seasons.$inferSelect;
+export type NewSeasonRow = typeof seasons.$inferInsert;
+export type SeasonTaskRow = typeof seasonTasks.$inferSelect;
+export type NewSeasonTaskRow = typeof seasonTasks.$inferInsert;
+export type UserSeasonClaimRow = typeof userSeasonClaims.$inferSelect;
+export type UserStreakRow = typeof userStreaks.$inferSelect;
+export type UserPrivacySettingRow = typeof userPrivacySettings.$inferSelect;
+export type UserNotificationPrefRow = typeof userNotificationPrefs.$inferSelect;
 export type AdminRole = 'super_admin' | 'operator' | 'viewer';
