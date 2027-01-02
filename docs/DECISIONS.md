@@ -132,3 +132,11 @@
 - `v10.membership` 关闭或未审批时权益失效，会员照常收到广告位。**同时开启广告时须留意这一依赖。**
 - `v10.ads` 门禁在前：关闭时会员与非会员一律 403，口径不变。
 - 事件上报同样拒收：`adFree` 用户调 `POST /api/ads/events` 返回 403 `AD_PLACEMENT_DISABLED`，不落库（取代此前「只改下发」）。此前已记录的事件保留；后台广告位管理与统计口径不变。
+
+## D-88 创始人批准内测站开启 v10.ads（2027-01-02）
+
+- 依据：创始人 2027-01-02 09:50（Asia/Phnom_Penh）在 Alma 对话指示「开启 v10.ads 广告开关」，记为对 `v10.ads` 的创始人批准。
+- 批准范围：仅内测站（`https://www.hashtoy.shop`，本机 4000）部署迁移 `0026` 并批准、开启 `v10.ads`。三个广告位（`home_banner` / `rewarded_slot` / `interstitial_slot`）全部保持停用，不下发广告；`v10.membership` / `v10.subscription` 不在批准范围内。启用任何广告位、接入广告供应商、正式域名开放均需另行批准。
+- D-85 要求的法务与平台政策审核：本次未由 Agent 代为确认，也没有审核记录。
+- `v10.membership` 关闭时 `adFree` 不生效（D-87），启用广告位前须留意。
+- 回滚：后台停用 `v10.ads`（`PATCH /api/admin/features/v10.ads {"enabled":false}`）即可停止用户端广告接口。

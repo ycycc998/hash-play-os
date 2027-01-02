@@ -2,6 +2,17 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-02 10:04 · 开启 v10.ads（内测站，创始人批准）
+
+- 部署 `f2610e8`（此前运行 `07ee529`）：干净 worktree 构建 web/admin，仅重启 API；启动时应用迁移 `0026_v10_ads.sql`。批准记录见 D-88。
+- 备份（`.runtime/backups/`）：`pglite-pre-ads-20270102-100333.tar.gz`（及 `.info`）、`dist-pre-ads-20270102-095650.tar.gz`。注意 `git-commit-pre-ads-20270102-095650.txt` 记的是部署目标 `f2610e8`，回滚代码应检出 `07ee529`。
+- 开关：部署前 `v10.ads` 关闭、未审批；`approve` 后 `enabled` 仍 false，再 `PATCH` 启用。开关总数 33，已启用 30 → 31，其余 32 个状态未变；仅 `v10.membership`、`v10.subscription` 关闭。审计有 `admin.feature.approved` 与 `admin.feature.updated`。
+- 广告位：3 个全部 `enabled=false`、`dailyCap=0`、`provider=none`；统计均为 0。开关关闭时广告位管理接口返回 403，所以停用状态是启用开关后立即复核的。
+- 验证：`/api/status` schema `0026`、开关 31、tests 944/944（02:55Z 生成的结果文件，本次未重跑）、database healthy；匿名 `/api/ads/placements` 401；本地 `/`、`/admin/`、`/admin/ads` 与新资产 200；公网 `/`、`/admin/`、`/api/health`、`/api/status` 200；本次启动后新增日志无 level 50/60。
+- **异常（部署前已存在）**：bot 进程未运行，`.runtime/bot.log` 末尾为 `getUpdates` 401 Unauthorized（文件时间 02:21）；`/api/status` 的 `telegram.connected` 只反映配置，不代表 bot 存活。本次未处理。
+- 回滚：先在后台停用 `v10.ads`。需整体回退时：停 API（按 4000 端口找 PID）→ 用上述备份还原 `.pglite`（会丢弃备份点之后的数据）与两个 `dist` → 检出 `07ee529` → 起 API。
+- 未覆盖：浏览器走查、Telegram 真机、管理后台页面实操、法务与平台政策审核。未 push。
+
 ## 2027-01-02 · Agent 01 无广告会员的事件上报拒收
 
 - `adFree` 有效会员调 `POST /api/ads/events` 返回 403 `AD_PLACEMENT_DISABLED`、不落库（D-87 更新）。
