@@ -1,0 +1,139 @@
+// 临时：M4-F12 D1/D2 浏览器验证（4010 + 独立库 + /tmp 构建）
+import { rmSync, mkdirSync } from 'node:fs';
+import { chromium, type Page, type Route } from 'playwright-core';
+import { createTestApp, makeInitData } from '../tests/helpers';
+
+const BASE = 'http://127.0.0.1:4010';
+const DB = 'artifacts/tmp-pglite-f12d';
+const OUT = 'docs/evidence/m4-f12-d';
+const EN = '**/assets/en-*.js';
+rmSync(DB, { recursive: true, force: true });
+mkdirSync(OUT, { recursive: true });
+const ctx = await createTestApp({ PORT: '4010', HOST: '127.0.0.1', PGLITE_DIR: DB, WEB_DIST_DIR: '/tmp/hash-f12-web', ADMIN_DIST_DIR: '/tmp/hash-f12-admin' });
+let pass = 0, fail = 0;
+const check = (ok: unknown, label: string) => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'} ${label}`); };
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true });
+console.log('Chrome', browser.version());
+let nextId = 990000;
+
+async function open(lang: string) {
+  const profile = { id: ++nextId, first_name: 'U', username: `u${nextId}`, language_code: lang };
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  for (const url of ['https://telegram.org/**', `${BASE}/telegram-web-app.js`])
+    await context.route(url, (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
+  await context.addInitScript({ content: `window.Telegram={WebApp:{initData:${JSON.stringify(makeInitData(profile))},initDataUnsafe:{user:${JSON.stringify(profile)}},colorScheme:'light',version:'7.0',platform:'web',ready(){},expand(){},setHeaderColor(){},setBackgroundColor(){}}};` });
+  const page = await context.newPage();
+  const log = { en: 0, patch: 0, errors: [] as string[] };
+  page.on('request', (r) => { if (/\/assets\/en-.*\.js/.test(r.url())) log.en++; if (r.method() === 'PATCH') log.patch++; });
+  page.on('pageerror', (e) => log.errors.push(String(e)));
+  return { context, page, log };
+}
+const state = (page: Page) => page.evaluate(() => ({
+  lang: document.documentElement.lang,
+  h1: document.querySelector('h1')?.textContent ?? '',
+  root: document.getElementById('root')!.childElementCount,
+  zh: [...document.querySelectorAll('button')].find((b) => b.textContent === '中文')?.getAttribute('aria-pressed'),
+  en: [...document.querySelectorAll('button')].find((b) => b.textContent === 'English')?.getAttribute('aria-pressed'),
+}));
+const consistent = async (page: Page, l: 'zh' | 'en', label: string) => {
+  const s = await state(page);
+  check(s.lang === (l === 'zh' ? 'zh-CN' : 'en') && s.h1 === (l === 'zh' ? '我的' : 'Me') && s[l] === 'true' && s[l === 'zh' ? 'en' : 'zh'] === 'false', `${label}: 一致为 ${l} ${JSON.stringify(s)}`);
+};
+const serverLang = (page: Page) => page.evaluate(async () => {
+  const token = Object.values(sessionStorage).find((v) => v.length > 20 && !v.startsWith('{'));
+  return (await (await fetch('/api/me', { headers: { authorization: `Bearer ${token}` } })).json()).user?.languageCode;
+});
+const click = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();
+const untilH1 = (page: Page, text: string) => page.waitForFunction((t) => document.querySelector('h1')?.textContent === t, text, { timeout: 15000 });
+
+try {
+  await ctx.bundle.app.listen({ host: '127.0.0.1', port: 4010 });
+
+  { // D1 首屏挂起
+    const { context, page, log } = await open('en');
+    const held: Route[] = [];
+    await page.route(EN, (r) => { held.push(r); });
+    const t0 = Date.now();
+    await page.goto(`${BASE}/me`, { waitUntil: 'commit' });
+    await page.waitForSelector('h1', { timeout: 15000 });
+    console.log(`首个 h1 出现于 ${Date.now() - t0} ms`);
+    await sleep(8000 - (Date.now() - t0));
+    await consistent(page, 'zh', 'D1 挂起 8 秒');
+    check((await state(page)).root > 0, 'D1 挂起 8 秒不白屏');
+    await page.screenshot({ path: `${OUT}/d1-hang-8s-390.png` });
+    for (const r of held) await r.continue();
+    await untilH1(page, 'Me');
+    await consistent(page, 'en', 'D1 放行后');
+    check(log.en === 1 && log.errors.length === 0, `D1 en 请求 ${log.en} 次，pageerror ${log.errors.length}`);
+    await context.close();
+  }
+
+  for (const kind of ['abort', '404'] as const) { // D2 运行中切换失败 → 同页重试
+    const { context, page, log } = await open('zh');
+    await page.goto(`${BASE}/me`, { waitUntil: 'networkidle' });
+    await page.route(EN, (r) => (kind === 'abort' ? r.abort() : r.fulfill({ status: 404, body: '' })));
+    await click(page, 'English');
+    await page.getByText('网络连接失败，请检查网络后重试').waitFor();
+    await consistent(page, 'zh', `D2 ${kind} 失败后`);
+    check(log.patch === 0 && (await serverLang(page)) === 'zh', `D2 ${kind} 服务端偏好仍 zh，PATCH ${log.patch}`);
+    if (kind === 'abort') await page.screenshot({ path: `${OUT}/d2-fail-390.png` });
+    await page.unroute(EN);
+    await click(page, 'English');
+    await untilH1(page, 'Me').catch(() => {});
+    await consistent(page, 'en', `D2 ${kind} 同页重试`);
+    check(log.en === 2 && (await serverLang(page)) === 'en', `D2 ${kind} en 请求 ${log.en} 次，服务端 en`);
+    check(log.errors.length === 0, `D2 ${kind} pageerror 0`);
+    await context.close();
+  }
+
+  { // 切换时请求挂起
+    const { context, page, log } = await open('zh');
+    await page.goto(`${BASE}/me`, { waitUntil: 'networkidle' });
+    const held: Route[] = [];
+    await page.route(EN, (r) => { held.push(r); });
+    await click(page, 'English');
+    await page.getByText('网络连接失败，请检查网络后重试').waitFor({ timeout: 12000 });
+    await consistent(page, 'zh', '切换挂起超时后');
+    check(await page.getByRole('button', { name: 'English' }).isEnabled() && log.patch === 0, '切换挂起超时后按钮可用、无 PATCH');
+    for (const r of held) await r.continue();
+    await sleep(1000);
+    await consistent(page, 'zh', '超时后包迟到不自行切换');
+    await click(page, 'English');
+    await untilH1(page, 'Me');
+    await consistent(page, 'en', '切换挂起后再次点击');
+    await context.close();
+  }
+
+  { // 首屏失败（偏好 en）→ 同页恢复；以及改存中文
+    const { context, page } = await open('en');
+    await page.route(EN, (r) => r.abort());
+    await page.goto(`${BASE}/me`, { waitUntil: 'networkidle' });
+    await consistent(page, 'zh', '首屏失败（偏好 en）');
+    await click(page, '中文');
+    await page.getByText('设置已保存').waitFor();
+    check((await serverLang(page)) === 'zh', '界面回退中文时可把偏好改存为 zh');
+    await page.unroute(EN);
+    await click(page, 'English');
+    await untilH1(page, 'Me');
+    await consistent(page, 'en', '首屏失败后同页切英文');
+    await context.close();
+  }
+
+  { // 正常路径
+    const { context, page, log } = await open('zh');
+    await page.goto(`${BASE}/me`, { waitUntil: 'networkidle' });
+    check(log.en === 0, 'zh 首屏不请求 en');
+    await click(page, 'English'); await untilH1(page, 'Me'); await consistent(page, 'en', 'zh→en');
+    await page.reload({ waitUntil: 'networkidle' }); await untilH1(page, 'Me'); await consistent(page, 'en', '刷新保持 en');
+    await click(page, '中文'); await untilH1(page, '我的'); await consistent(page, 'zh', 'en→zh');
+    await page.reload({ waitUntil: 'networkidle' }); await untilH1(page, '我的'); await consistent(page, 'zh', '刷新保持 zh');
+    check(log.errors.length === 0, '正常路径 pageerror 0');
+    await context.close();
+  }
+} finally {
+  console.log(`TOTAL ${pass} PASS / ${fail} FAIL`);
+  await browser.close();
+  await ctx.close();
+  rmSync(DB, { recursive: true, force: true });
+}

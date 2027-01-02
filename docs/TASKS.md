@@ -245,7 +245,7 @@ M4-F07 验证实跑（收口）：好友对战页已按 M4-B14 契约补齐（�
 
 | ID | 任务 | 负责 | 状态 | 备注 |
 | --- | --- | --- | --- | --- |
-| M4-F12 | 前端性能优化：路由级懒加载代码分割、首屏体积检查与暗色/浅色视觉回归 | Agent 02 | PASS（Agent 03 已独立复核主包回归修复） | web/admin 除登录与 404 外全部路由改为 `React.lazy` + 外壳内 `Suspense`；`vite build`（输出 `/tmp`）无 >500 kB chunk 警告：web 主入口 450,229 bytes（原 581.32 kB）、admin 主入口 343,402 bytes（原 573.64 kB）；`scripts/f12-frontend-check.ts` 4010 隔离环境真实 Chrome **43 项 PASS**（web 10 路由 × 浅/深色 × 390×844 横向溢出 delta 0；admin 5 路由 1440 溢出 0；console error 0）；证据见 [verification](evidence/m4-f12/verification.md)；2027-01-02 修复主包回归（507.20→460.23 kB，`en` 语言包按需加载，`5da9daa`，未部署，见 PROGRESS）；2027-01-02 Agent 03 复核 PASS，遗留低级项 D1–D3 见 [M4_F12_RECHECK](M4_F12_RECHECK.md) |
+| M4-F12 | 前端性能优化：路由级懒加载代码分割、首屏体积检查与暗色/浅色视觉回归 | Agent 02 | PASS（Agent 03 已独立复核主包回归修复） | web/admin 除登录与 404 外全部路由改为 `React.lazy` + 外壳内 `Suspense`；`vite build`（输出 `/tmp`）无 >500 kB chunk 警告：web 主入口 450,229 bytes（原 581.32 kB）、admin 主入口 343,402 bytes（原 573.64 kB）；`scripts/f12-frontend-check.ts` 4010 隔离环境真实 Chrome **43 项 PASS**（web 10 路由 × 浅/深色 × 390×844 横向溢出 delta 0；admin 5 路由 1440 溢出 0；console error 0）；证据见 [verification](evidence/m4-f12/verification.md)；2027-01-02 修复主包回归（507.20→460.23 kB，`en` 语言包按需加载，`5da9daa`，未部署，见 PROGRESS）；2027-01-02 Agent 03 复核 PASS，遗留低级项 D1–D3 见 [M4_F12_RECHECK](M4_F12_RECHECK.md)；2027-01-02 Agent 02 修复 D1、D2、D3（98 文件 941 passed、typecheck 0、主入口 460,840 bytes、4010 浏览器 27/27、原脚本 43/43），未部署、未 push、待独立复核，见 [M4_F12_D_FIX](M4_F12_D_FIX.md) |
 
 M4-F12 验证实跑：`pnpm_config_verify_deps_before_run=false pnpm test` 52 文件 551 passed / 0 failed / 0 skipped；`pnpm typecheck` 退出 0；web/admin 临时构建（`/tmp`，随后删除）均通过且线上 `dist` 未变；禁词扫描 0 命中。未触碰线上 4000、`.env`、`.pglite`、`dist`、bot、隧道与线上开关，未 push。
 

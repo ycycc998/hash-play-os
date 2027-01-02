@@ -1,0 +1,30 @@
+Chrome 159.0.8154.113
+首个 h1 出现于 3447 ms
+PASS D1 挂起 8 秒: 一致为 zh {"lang":"zh-CN","h1":"我的","root":2,"zh":"true","en":"false"}
+PASS D1 挂起 8 秒不白屏
+PASS D1 放行后: 一致为 en {"lang":"en","h1":"Me","root":2,"zh":"false","en":"true"}
+PASS D1 en 请求 1 次，pageerror 0
+PASS D2 abort 失败后: 一致为 zh {"lang":"zh-CN","h1":"我的","root":2,"zh":"true","en":"false"}
+PASS D2 abort 服务端偏好仍 zh，PATCH 0
+PASS D2 abort 同页重试: 一致为 en {"lang":"en","h1":"Me","root":2,"zh":"false","en":"true"}
+PASS D2 abort en 请求 2 次，服务端 en
+PASS D2 abort pageerror 0
+PASS D2 404 失败后: 一致为 zh {"lang":"zh-CN","h1":"我的","root":2,"zh":"true","en":"false"}
+PASS D2 404 服务端偏好仍 zh，PATCH 0
+PASS D2 404 同页重试: 一致为 en {"lang":"en","h1":"Me","root":2,"zh":"false","en":"true"}
+PASS D2 404 en 请求 2 次，服务端 en
+PASS D2 404 pageerror 0
+PASS 切换挂起超时后: 一致为 zh {"lang":"zh-CN","h1":"我的","root":2,"zh":"true","en":"false"}
+PASS 切换挂起超时后按钮可用、无 PATCH
+PASS 超时后包迟到不自行切换: 一致为 zh {"lang":"zh-CN","h1":"我的","root":2,"zh":"true","en":"false"}
+PASS 切换挂起后再次点击: 一致为 en {"lang":"en","h1":"Me","root":2,"zh":"false","en":"true"}
+PASS 首屏失败（偏好 en）: 一致为 zh {"lang":"zh-CN","h1":"我的","root":2,"zh":"true","en":"false"}
+PASS 界面回退中文时可把偏好改存为 zh
+PASS 首屏失败后同页切英文: 一致为 en {"lang":"en","h1":"Me","root":2,"zh":"false","en":"true"}
+PASS zh 首屏不请求 en
+PASS zh→en: 一致为 en {"lang":"en","h1":"Me","root":2,"zh":"false","en":"true"}
+PASS 刷新保持 en: 一致为 en {"lang":"en","h1":"Me","root":2,"zh":"false","en":"true"}
+PASS en→zh: 一致为 zh {"lang":"zh-CN","h1":"我的","root":2,"zh":"true","en":"false"}
+PASS 刷新保持 zh: 一致为 zh {"lang":"zh-CN","h1":"我的","root":2,"zh":"true","en":"false"}
+PASS 正常路径 pageerror 0
+TOTAL 27 PASS / 0 FAIL
