@@ -1,0 +1,20 @@
+import sys,subprocess,pathlib,re
+p=pathlib.Path('apps/web/src/pages/MePage.tsx'); orig=p.read_text()
+cur="const currentLanguage: LanguageCode = normalizeLanguage(i18n.language);"
+guard="if ((lang === currentLanguage && lang === saved) || savingLanguage) return;"
+cases=[
+ ('M1 选中态与 currentLanguage 改回读 user.languageCode',cur,"const currentLanguage: LanguageCode = normalizeLanguage(user.languageCode);"),
+ ('M2 仅按钮选中态读 user.languageCode',"const active = currentLanguage === option.value;","const active = normalizeLanguage(user.languageCode) === option.value;"),
+ ('M3 点「中文」不改存偏好（只比界面语言）',guard,"if (lang === currentLanguage || savingLanguage) return;"),
+ ('M4 点 English 不重试（只比已存偏好）',guard,"if (lang === saved || savingLanguage) return;"),
+ ('还原后',cur,cur),
+]
+for name,a,b in cases:
+    assert orig.count(a)==1,name
+    p.write_text(orig.replace(a,b))
+    r=subprocess.run('pnpm exec vitest run tests/web/web-app.test.tsx tests/web/i18n-load.test.ts',shell=True,capture_output=True,text=True,env={**__import__('os').environ,'NO_COLOR':'1','FORCE_COLOR':'0'})
+    out=r.stdout+r.stderr
+    print('##',name,'| exit',r.returncode)
+    for l in out.splitlines():
+        if re.match(r'\s+(×|Tests )',l) or l.startswith(' FAIL ') or l.startswith('AssertionError') or l.startswith('TestingLibraryElementError'): print(l)
+p.write_text(orig)

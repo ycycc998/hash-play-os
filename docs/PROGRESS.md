@@ -2,6 +2,12 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-02 · Agent 02 补 M4-F12 T1 单测
+
+- `web-app.test.tsx` 新增 2 个用例，覆盖“已存偏好 en、语言包加载失败回退中文”时的按钮选中态、点「中文」存 zh、点 English 重试。业务代码未改。
+- 反向验证：在临时副本里改坏 `MePage.tsx` 的 4 处写法，新用例全部抓到，还原后 36/36。
+- 实跑：全量 98 文件 / 943 passed，typecheck 0。未部署、未 push。报告 `M4_F12_T1_COVERAGE.md`。
+
 ## 2027-01-02 · Agent 03 复核 M4-F12 D1–D3 修复
 
 - 对象 `e37873f`、`e92d37e`、`60e8ba8`。结论 PASS，见 `M4_F12_D_RECHECK.md`。
