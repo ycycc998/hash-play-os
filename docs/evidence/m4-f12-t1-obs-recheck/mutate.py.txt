@@ -1,0 +1,26 @@
+import os, re, subprocess, pathlib
+env = dict(os.environ, NO_COLOR='1', FORCE_COLOR='0', pnpm_config_verify_deps_before_run='false')
+T='tests/web/web-app-i18n-fallback.test.tsx'
+I='apps/web/src/i18n/index.ts'; M='apps/web/src/pages/MePage.tsx'
+fin="      .finally(() => inFlight.delete(code));"
+muts=[
+ ('M1 inFlight 不 delete', I, fin, "      ;"),
+ ('M2 只在成功时 delete', I, fin, "      .then((ok) => {\n        if (ok) inFlight.delete(code);\n        return ok;\n      });"),
+ ('M3 reloadResources 换成 loadLanguages（i18next 记住失败）', I, "i18n.reloadResources([code], ['translation'])", "i18n.loadLanguages(code)"),
+ ('M4 选中态改回读服务端偏好', M, "normalizeLanguage(i18n.language);", "normalizeLanguage(user.languageCode);"),
+ ('M5 点当前显示语言时不存偏好', M, "(lang === currentLanguage && lang === saved)", "(lang === currentLanguage)"),
+ ('M6 （改测试）去掉按用例 resetModules', T, "  vi.resetModules();\n", ""),
+]
+def run(args):
+    r=subprocess.run(f'pnpm exec vitest run {args}',shell=True,capture_output=True,text=True,env=env)
+    print('$ vitest run',args,'| exit',r.returncode)
+    for l in (r.stdout+r.stderr).splitlines():
+        if re.match(r'\s+(×|Tests )',l) or l.startswith((' FAIL ','AssertionError','TestingLibraryElementError','Error:')): print(l)
+for name,p,a,b in muts:
+    f=pathlib.Path(p); o=f.read_text(); assert o.count(a)==1,(name,o.count(a))
+    f.write_text(o.replace(a,b))
+    try:
+        print('\n##',name,'|',p); run(T)
+        if p!=T: run(T+' -t "回退状态下点 English"')
+    finally: f.write_text(o)
+print('\n## 还原后'); run(f'{T} tests/web/web-app.test.tsx tests/web/i18n-load.test.ts')

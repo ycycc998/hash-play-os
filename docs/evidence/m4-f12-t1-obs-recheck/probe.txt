@@ -1,0 +1,18 @@
+
+## 探针：每用例 i18n 实例 | exit 0
+PROBE renders=1 distinct=1
+PROBE renders=2 distinct=2
+      Tests  2 passed (2)
+
+## 探针：去掉 resetModules | exit 0
+PROBE renders=1 distinct=1
+PROBE renders=2 distinct=1
+      Tests  2 passed (2)
+
+## M1 + 去掉 resetModules（对照） | exit 1
+     × 回退状态下点 English 重新请求语言包并切到英文 1041ms
+      Tests  1 failed | 1 passed (2)
+AssertionError: expected "en" to be called 1 times, but got 0 times
+
+## 还原后 | exit 0
+      Tests  2 passed (2)

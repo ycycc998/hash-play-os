@@ -1,0 +1,19 @@
+import os, re, subprocess, pathlib
+env=dict(os.environ,NO_COLOR='1',FORCE_COLOR='0',pnpm_config_verify_deps_before_run='false')
+T=pathlib.Path('tests/web/web-app-i18n-fallback.test.tsx'); I=pathlib.Path('apps/web/src/i18n/index.ts')
+t,i=T.read_text(),I.read_text()
+fin="      .finally(() => inFlight.delete(code));"; ret="  return { i18n, calls, loader, zhButton, enButton };"
+def run(name):
+    r=subprocess.run(f'pnpm exec vitest run {T}',shell=True,capture_output=True,text=True,env=env)
+    print('\n##',name,'| exit',r.returncode)
+    for l in (r.stdout+r.stderr).splitlines():
+        if re.match(r'\s+(×|Tests )',l) or l.startswith(('PROBE','AssertionError')): print(l)
+try:
+    assert t.count(ret)==1 and i.count(fin)==1
+    p=t.replace(ret,"  const g = globalThis as { __seen?: unknown[] };\n  (g.__seen ??= []).push(i18n);\n  process.stdout.write(`PROBE renders=${g.__seen.length} distinct=${new Set(g.__seen).size}\\n`);\n"+ret)
+    T.write_text(p); run('探针：每用例 i18n 实例')
+    T.write_text(p.replace("  vi.resetModules();\n","")); run('探针：去掉 resetModules')
+    I.write_text(i.replace(fin,"      ;")); T.write_text(t.replace("  vi.resetModules();\n","")); run('M1 + 去掉 resetModules（对照）')
+finally:
+    T.write_text(t); I.write_text(i)
+run('还原后')

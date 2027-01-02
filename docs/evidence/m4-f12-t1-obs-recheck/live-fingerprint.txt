@@ -1,0 +1,14 @@
+# 复核前
+COMMAND   PID  USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+node    31019 herry   97u  IPv4 0xc517fda2ebf3e0b6      0t0  TCP 127.0.0.1:4000 (LISTEN)
+.env a49fe235641d2b2d9c73bc33e87f386483637cf9  -
+apps/web/dist 817fa03b92477c15a051f549e749e79693164e0a  -
+apps/admin/dist eed791f59dba477d3f5cb733360e7d45047e8dc4  -
+.pglite 2c94791e6ef35d35258028e31d066dc465b6db01  -
+# 复核后
+COMMAND   PID  USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+node    31019 herry   97u  IPv4 0xc517fda2ebf3e0b6      0t0  TCP 127.0.0.1:4000 (LISTEN)
+.env a49fe235641d2b2d9c73bc33e87f386483637cf9  -
+apps/web/dist 817fa03b92477c15a051f549e749e79693164e0a  -
+apps/admin/dist eed791f59dba477d3f5cb733360e7d45047e8dc4  -
+.pglite 2c94791e6ef35d35258028e31d066dc465b6db01  -

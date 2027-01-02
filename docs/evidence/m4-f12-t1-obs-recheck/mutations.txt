@@ -1,0 +1,71 @@
+
+## M1 inFlight 不 delete | apps/web/src/i18n/index.ts
+$ vitest run tests/web/web-app-i18n-fallback.test.tsx | exit 1
+     × 回退状态下点 English 重新请求语言包并切到英文 1054ms
+      Tests  1 failed | 1 passed (2)
+ FAIL  tests/web/web-app-i18n-fallback.test.tsx > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+AssertionError: 点 English 后应重新请求 en 语言包（失败的请求是否仍留在缓存里？）: expected "en" to be called 2 times, but got 1 times
+$ vitest run tests/web/web-app-i18n-fallback.test.tsx -t "回退状态下点 English" | exit 1
+     × 回退状态下点 English 重新请求语言包并切到英文 1675ms
+      Tests  1 failed | 1 skipped (2)
+ FAIL  tests/web/web-app-i18n-fallback.test.tsx > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+AssertionError: 点 English 后应重新请求 en 语言包（失败的请求是否仍留在缓存里？）: expected "en" to be called 2 times, but got 1 times
+
+## M2 只在成功时 delete | apps/web/src/i18n/index.ts
+$ vitest run tests/web/web-app-i18n-fallback.test.tsx | exit 1
+     × 回退状态下点 English 重新请求语言包并切到英文 1052ms
+      Tests  1 failed | 1 passed (2)
+ FAIL  tests/web/web-app-i18n-fallback.test.tsx > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+AssertionError: 点 English 后应重新请求 en 语言包（失败的请求是否仍留在缓存里？）: expected "en" to be called 2 times, but got 1 times
+$ vitest run tests/web/web-app-i18n-fallback.test.tsx -t "回退状态下点 English" | exit 1
+     × 回退状态下点 English 重新请求语言包并切到英文 1675ms
+      Tests  1 failed | 1 skipped (2)
+ FAIL  tests/web/web-app-i18n-fallback.test.tsx > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+AssertionError: 点 English 后应重新请求 en 语言包（失败的请求是否仍留在缓存里？）: expected "en" to be called 2 times, but got 1 times
+
+## M3 reloadResources 换成 loadLanguages（i18next 记住失败） | apps/web/src/i18n/index.ts
+$ vitest run tests/web/web-app-i18n-fallback.test.tsx | exit 1
+     × 回退状态下点 English 重新请求语言包并切到英文 1045ms
+      Tests  1 failed | 1 passed (2)
+ FAIL  tests/web/web-app-i18n-fallback.test.tsx > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+AssertionError: 点 English 后应重新请求 en 语言包（失败的请求是否仍留在缓存里？）: expected "en" to be called 2 times, but got 1 times
+$ vitest run tests/web/web-app-i18n-fallback.test.tsx -t "回退状态下点 English" | exit 1
+     × 回退状态下点 English 重新请求语言包并切到英文 1706ms
+      Tests  1 failed | 1 skipped (2)
+ FAIL  tests/web/web-app-i18n-fallback.test.tsx > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+AssertionError: 点 English 后应重新请求 en 语言包（失败的请求是否仍留在缓存里？）: expected "en" to be called 2 times, but got 1 times
+
+## M4 选中态改回读服务端偏好 | apps/web/src/pages/MePage.tsx
+$ vitest run tests/web/web-app-i18n-fallback.test.tsx | exit 1
+     × 回退状态下选中态是中文，点「中文」把偏好存为 zh 640ms
+     × 回退状态下点 English 重新请求语言包并切到英文 36ms
+      Tests  2 failed (2)
+ FAIL  tests/web/web-app-i18n-fallback.test.tsx > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下选中态是中文，点「中文」把偏好存为 zh
+Error: expect(element).toHaveAttribute("aria-pressed", "true") // element.getAttribute("aria-pressed") === "true"
+ FAIL  tests/web/web-app-i18n-fallback.test.tsx > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+Error: expect(element).toHaveAttribute("aria-pressed", "true") // element.getAttribute("aria-pressed") === "true"
+$ vitest run tests/web/web-app-i18n-fallback.test.tsx -t "回退状态下点 English" | exit 1
+     × 回退状态下点 English 重新请求语言包并切到英文 641ms
+      Tests  1 failed | 1 skipped (2)
+ FAIL  tests/web/web-app-i18n-fallback.test.tsx > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+Error: expect(element).toHaveAttribute("aria-pressed", "true") // element.getAttribute("aria-pressed") === "true"
+
+## M5 点当前显示语言时不存偏好 | apps/web/src/pages/MePage.tsx
+$ vitest run tests/web/web-app-i18n-fallback.test.tsx | exit 1
+     × 回退状态下选中态是中文，点「中文」把偏好存为 zh 1656ms
+      Tests  1 failed | 1 passed (2)
+ FAIL  tests/web/web-app-i18n-fallback.test.tsx > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下选中态是中文，点「中文」把偏好存为 zh
+TestingLibraryElementError: Unable to find an element with the text: 设置已保存. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+$ vitest run tests/web/web-app-i18n-fallback.test.tsx -t "回退状态下点 English" | exit 0
+      Tests  1 passed | 1 skipped (2)
+
+## M6 （改测试）去掉按用例 resetModules | tests/web/web-app-i18n-fallback.test.tsx
+$ vitest run tests/web/web-app-i18n-fallback.test.tsx | exit 0
+      Tests  2 passed (2)
+
+## 还原后
+$ vitest run tests/web/web-app-i18n-fallback.test.tsx tests/web/web-app.test.tsx tests/web/i18n-load.test.ts | exit 0
+      Tests  36 passed (36)
+apps/web/src/i18n/index.ts 与 HEAD 一致
+apps/web/src/pages/MePage.tsx 与 HEAD 一致
+tests/web/web-app-i18n-fallback.test.tsx 与 HEAD 一致
