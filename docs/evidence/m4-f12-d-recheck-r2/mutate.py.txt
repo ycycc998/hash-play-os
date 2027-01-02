@@ -1,0 +1,47 @@
+import sys,shutil,subprocess,re
+S='/private/tmp/claude-501/s/392440642566/scratchpad'; base=S+'/copy2/apps/web/src/'
+I='i18n/index.ts'; M='pages/MePage.tsx'
+muts={
+ 'M1 首屏超时改 60 秒':(I,'FIRST_RENDER_TIMEOUT_MS = 2500','FIRST_RENDER_TIMEOUT_MS = 600000'),
+ 'M2 reloadResources 换 loadLanguages':(I,"i18n.reloadResources([code], ['translation'])","i18n.loadLanguages([code])"),
+ 'M3 去掉迟到包作废判断':(I,'if (wanted === code && i18n.language !== code)','if (i18n.language !== code)'),
+ 'M4 去掉 languageChanging 监听':(I,"wanted = code as LanguageCode;\n","\n"),
+ 'M5 切换前不等语言包':(M,'if (!(await withTimeout(loadLanguage(lang), SWITCH_TIMEOUT_MS, false))) {','if (false && (await withTimeout(loadLanguage(lang), SWITCH_TIMEOUT_MS, false))) {'),
+ 'M6 手动切换去掉超时':(M,'await withTimeout(loadLanguage(lang), SWITCH_TIMEOUT_MS, false)','await loadLanguage(lang)'),
+ 'M7 按钮选中态读服务端偏好':(M,'normalizeLanguage(i18n.language);','normalizeLanguage(user.languageCode);'),
+}
+def restore():
+  for f in (I,M): shutil.copy(S+'/orig/'+f, base+f)
+def run(name):
+  p=subprocess.run('pnpm exec vitest run tests/web/i18n-load.test.ts tests/web/web-app.test.tsx',shell=True,cwd=S+'/copy2',capture_output=True,text=True,env={**__import__('os').environ,'pnpm_config_verify_deps_before_run':'false','NO_COLOR':'1'})
+  out=p.stdout+p.stderr
+  print(name,'| exit',p.returncode,'|',' ; '.join(l.strip() for l in out.splitlines() if re.match(r'\s*Tests  ',l)))
+  for l in sorted(set(l.strip() for l in out.splitlines() if l.strip().startswith(('FAIL ','×')))): print('    ',l[:200])
+  sys.stdout.flush()
+for n,(f,a,b) in muts.items():
+  restore(); t=open(base+f).read(); assert t.count(a)==1,(n,t.count(a)); open(base+f,'w').write(t.replace(a,b)); run(n)
+restore(); run('还原')
+
+# ---- M1b / M7 重跑 ----
+import sys,shutil,subprocess,re
+S='/private/tmp/claude-501/s/392440642566/scratchpad'; base=S+'/copy2/apps/web/src/'
+I='i18n/index.ts'; M='pages/MePage.tsx'
+muts={
+ 'M1b i18nReady 去掉超时兜底':(I,"""withTimeout(
+  applyLanguage(detectInitialLanguage()),
+  FIRST_RENDER_TIMEOUT_MS,
+  undefined,
+);""","applyLanguage(detectInitialLanguage());"),
+ 'M7 按钮选中态读服务端偏好（重跑）':(M,'normalizeLanguage(i18n.language);','normalizeLanguage(user.languageCode);'),
+}
+def restore():
+  for f in (I,M): shutil.copy(S+'/orig/'+f, base+f)
+def run(name):
+  p=subprocess.run('pnpm exec vitest run tests/web/i18n-load.test.ts tests/web/web-app.test.tsx',shell=True,cwd=S+'/copy2',capture_output=True,text=True,env={**__import__('os').environ,'pnpm_config_verify_deps_before_run':'false','NO_COLOR':'1'})
+  out=p.stdout+p.stderr
+  print(name,'| exit',p.returncode,'|',' ; '.join(l.strip() for l in out.splitlines() if re.match(r'\s*Tests  ',l)))
+  for l in sorted(set(l.strip() for l in out.splitlines() if l.strip().startswith(('FAIL ','×')))): print('    ',l[:200])
+  sys.stdout.flush()
+for n,(f,a,b) in muts.items():
+  restore(); t=open(base+f).read(); assert t.count(a)==1,(n,t.count(a)); open(base+f,'w').write(t.replace(a,b)); run(n)
+restore(); run('还原')

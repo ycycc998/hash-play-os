@@ -1,0 +1,44 @@
+M1 首屏超时改 60 秒 | exit 0 | Tests  34 passed (34)
+M2 reloadResources 换 loadLanguages | exit 1 | Tests  3 failed | 31 passed (34)
+     FAIL  tests/web/i18n-load.test.ts > 首屏语言包兜底 > 加载失败保持中文，下一次切换重新请求并成功
+     FAIL  tests/web/i18n-load.test.ts > 首屏语言包兜底 > 挂起期间直接 changeLanguage 选中文，迟到的 en 包同样不抢占
+     FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 语言包加载失败时不保存偏好、界面与选中态保持一致，再次点击可重试
+     × 加载失败保持中文，下一次切换重新请求并成功 10ms
+     × 挂起期间直接 changeLanguage 选中文，迟到的 en 包同样不抢占 30006ms
+     × 语言包加载失败时不保存偏好、界面与选中态保持一致，再次点击可重试 1129ms
+M3 去掉迟到包作废判断 | exit 1 | Tests  2 failed | 32 passed (34)
+     FAIL  tests/web/i18n-load.test.ts > 首屏语言包兜底 > 挂起期间改选中文，迟到的 en 包不再抢占界面
+     FAIL  tests/web/i18n-load.test.ts > 首屏语言包兜底 > 挂起期间直接 changeLanguage 选中文，迟到的 en 包同样不抢占
+     × 挂起期间改选中文，迟到的 en 包不再抢占界面 5ms
+     × 挂起期间直接 changeLanguage 选中文，迟到的 en 包同样不抢占 2ms
+M4 去掉 languageChanging 监听 | exit 1 | Tests  1 failed | 33 passed (34)
+     FAIL  tests/web/i18n-load.test.ts > 首屏语言包兜底 > 挂起期间直接 changeLanguage 选中文，迟到的 en 包同样不抢占
+     × 挂起期间直接 changeLanguage 选中文，迟到的 en 包同样不抢占 6ms
+M5 切换前不等语言包 | exit 1 | Tests  1 failed | 33 passed (34)
+     FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 语言包加载失败时不保存偏好、界面与选中态保持一致，再次点击可重试
+     × 语言包加载失败时不保存偏好、界面与选中态保持一致，再次点击可重试 1041ms
+M6 手动切换去掉超时 | exit 0 | Tests  34 passed (34)
+M7 按钮选中态读服务端偏好 | exit 1 | Tests  1 failed | 33 passed (34)
+     FAIL  tests/web/web-app.test.tsx > 登录落地页与 dev 登录开关探测 > 探测到 /api/auth/dev 返回 400 时显示开发登录卡片，并可用 dev 签名完成登录
+     × 探测到 /api/auth/dev 返回 400 时显示开发登录卡片，并可用 dev 签名完成登录 1154ms
+还原 | exit 0 | Tests  34 passed (34)
+--- M0 业务代码整体回退到 382aaac（保留新测试）
+      Tests  6 failed | 28 passed (34)
+     × en 包挂起时超时后按中文就绪，到达后切英文 31ms
+     × 加载失败保持中文，下一次切换重新请求并成功 3ms
+     × 挂起期间改选中文，迟到的 en 包不再抢占界面 5ms
+     × 挂起期间直接 changeLanguage 选中文，迟到的 en 包同样不抢占 3ms
+     × 英文首屏正常加载时直接以英文就绪 3ms
+     × 语言包加载失败时不保存偏好、界面与选中态保持一致，再次点击可重试 5ms
+ FAIL  tests/web/i18n-load.test.ts > 首屏语言包兜底 > en 包挂起时超时后按中文就绪，到达后切英文
+ FAIL  tests/web/i18n-load.test.ts > 首屏语言包兜底 > 加载失败保持中文，下一次切换重新请求并成功
+ FAIL  tests/web/i18n-load.test.ts > 首屏语言包兜底 > 挂起期间改选中文，迟到的 en 包不再抢占界面
+ FAIL  tests/web/i18n-load.test.ts > 首屏语言包兜底 > 挂起期间直接 changeLanguage 选中文，迟到的 en 包同样不抢占
+ FAIL  tests/web/i18n-load.test.ts > 首屏语言包兜底 > 英文首屏正常加载时直接以英文就绪
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 语言包加载失败时不保存偏好、界面与选中态保持一致，再次点击可重试
+ Test Files  2 failed (2)
+M1b i18nReady 去掉超时兜底 | exit 1 | Tests  1 failed | 33 passed (34)
+     FAIL  tests/web/i18n-load.test.ts > 首屏语言包兜底 > en 包挂起时超时后按中文就绪，到达后切英文
+     × en 包挂起时超时后按中文就绪，到达后切英文 25ms
+M7 按钮选中态读服务端偏好（重跑） | exit 0 | Tests  34 passed (34)
+还原 | exit 0 | Tests  34 passed (34)

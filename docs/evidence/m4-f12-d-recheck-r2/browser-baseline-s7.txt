@@ -1,0 +1,5 @@
+chrome 159.0.8154.113
+NOTE S7 已登出；此时 auth 调用 0
+PASS S7 语言包迟到后应保持登出：新增 /api/auth/telegram 0，登出页仍在 true，PATCH 1，storage=[]
+NOTE S7 页面文本：HASH PLAY / Invite friends, play together / You are signed out / Tap the button below to sign in again. / Sign in again / HASH PLAY · v1.1.0
+TOTAL 1 PASS / 0 FAIL

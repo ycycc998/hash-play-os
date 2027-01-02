@@ -1,0 +1,64 @@
+chrome 159.0.8154.113
+PASS S1 en 挂起时出现中文标题，导航起 3091 ms
+PASS S1 8 秒时不白屏 {"lang":"zh-CN","h1":"我的","zh":"true","en":"false","root":330}
+PASS S1 放行后切英文
+PASS S1 终态英文，en 请求 1，pageerror 0
+PASS S2 en 延迟 1500 ms 不闪中文 ["Me"]
+PASS S3 abort 第 1 次失败（1055 ms）后一致为中文，PATCH 0，en 请求累计 1
+PASS S3 abort 第 2 次失败（43 ms）后一致为中文，PATCH 0，en 请求累计 2
+PASS S3 abort 不刷新重试成功，en 请求累计 3
+PASS S3 abort 重试后界面/按钮/lang/服务端为 en
+PASS S3 abort pageerror 
+PASS S3 404 第 1 次失败（997 ms）后一致为中文，PATCH 0，en 请求累计 1
+PASS S3 404 第 2 次失败（43 ms）后一致为中文，PATCH 0，en 请求累计 2
+PASS S3 404 不刷新重试成功，en 请求累计 3
+PASS S3 404 重试后界面/按钮/lang/服务端为 en
+PASS S3 404 pageerror 
+PASS S3 500 第 1 次失败（1002 ms）后一致为中文，PATCH 0，en 请求累计 1
+PASS S3 500 第 2 次失败（35 ms）后一致为中文，PATCH 0，en 请求累计 2
+PASS S3 500 不刷新重试成功，en 请求累计 3
+PASS S3 500 重试后界面/按钮/lang/服务端为 en
+PASS S3 500 pageerror 
+PASS S3 hang 第 1 次失败（9333 ms）后一致为中文，PATCH 0，en 请求累计 1
+PASS S3 hang 第 2 次失败（25 ms）后一致为中文，PATCH 0，en 请求累计 1
+PASS S3 hang 超时失败后迟到的包不擅自切换
+PASS S3 hang 不刷新重试成功，en 请求累计 1
+PASS S3 hang 重试后界面/按钮/lang/服务端为 en
+PASS S3 hang pageerror 
+PASS S4 zh 首屏不请求 en
+PASS S4 zh→en
+PASS S4 刷新保持 en
+PASS S4 en→zh
+PASS S4 刷新保持 zh
+PASS S5 登录页 zh-CN -> zh-CN（真实自托管 SDK）
+PASS S5 登录页 en-US -> en（真实自托管 SDK）
+PASS S5 登录页 fr-FR -> zh-CN（真实自托管 SDK）
+PASS S5 登录页 en 包 hang 时显示中文（2856 ms）
+PASS S5 登录页放行后切英文
+PASS S5 登录页 en 包 abort 时显示中文（118 ms）
+PASS S5 登录页 en 包 404 时显示中文（148 ms）
+FAIL S6 同一任务内连点 5 次：PATCH 5，en 请求 1
+PASS S6 连续来回点 6 次后一致 server=en {"lang":"en","h1":"Me","zh":"false","en":"true","root":690}
+NOTE S7 已登出；此时 auth 调用 0
+FAIL S7 语言包迟到后应保持登出：新增 /api/auth/telegram 1，登出页仍在 false，PATCH 0，storage=[["hp_user_token","<redacted>
+NOTE S7 页面文本：HASH PLAY / 首页 / 成长等级 / L1 / 0 HP / 0 XP / 今日已得 0 HP · 0 XP / 0% / XP / 0 → 100 XP · 0% / 下一级累计 XP 100 / 积分中心 / 任务中心 / R2 / R2 / 未设置用户名 / 平台 USER ID / f7a53003-
+NOTE S8 返回后按钮可点 true，点中文后 PATCH 0
+FAIL S8 最后一次选择为中文应保持中文：server=en PATCH=["{\"languageCode\":\"en\"}"] {"lang":"en","h1":"Me","zh":"false","en":"true","root":669}
+PASS S10 PATCH 500 后界面与偏好仍为中文
+PASS S10 PATCH 恢复后重试成功
+PASS S11 服务端 en、检测 zh、包挂起：界面与按钮为中文
+PASS S11 点中文改存 zh
+PASS S11 迟到的包不抢占
+FAIL S12 检测 en、服务端 zh、/me 先于 en 包：停在中文
+FAIL S12 检测 en、服务端 zh、en 包先于 /me：最终中文
+FAIL S12 检测 zh、服务端 en：登录后切英文
+PASS S13 首屏 abort：中文且按钮为中文，偏好仍 en，en 请求 2
+PASS S13 首屏 abort 后不刷新点 English 恢复，en 请求 3
+PASS S13 abort 恢复后一致
+PASS S13 首屏 404：中文且按钮为中文，偏好仍 en，en 请求 2
+PASS S13 首屏 404 后不刷新点 English 恢复，en 请求 3
+PASS S13 404 恢复后一致
+PASS S13 首屏 500：中文且按钮为中文，偏好仍 en，en 请求 2
+PASS S13 首屏 500 后不刷新点 English 恢复，en 请求 3
+PASS S13 500 恢复后一致
+TOTAL 53 PASS / 6 FAIL

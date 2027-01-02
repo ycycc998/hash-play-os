@@ -1,0 +1,10 @@
+Sat Jan  2 09:56:48 +07 2027
+COMMAND   PID  USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+node    31019 herry   97u  IPv4 0xc517fda2ebf3e0b6      0t0  TCP 127.0.0.1:4000 (LISTEN)
+4946204e6c3b4a22877882faf25c53ca2b8397b5  apps/web/dist/index.html
+5b524bbe7c49f716fe9415d26a5a7390cf5fa29c  apps/admin/dist/index.html
+68765d822d84caa3b8a8b7e9f5844412654a99ab  .env
+1798834374 apps/web/dist/index.html
+1798834374 apps/admin/dist/index.html
+1798622318 .env
+ M tests/web/web-app.test.tsx

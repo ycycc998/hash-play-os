@@ -1,0 +1,5 @@
+web/assets/en-SZZ22AOe.js                  47.27 kB │ gzip:  15.50 kB
+web/assets/index-C2FxKBWQ.js              460.84 kB │ gzip: 150.24 kB
+✓ built in 333ms
+admin/assets/index-DtP5pWNe.js               358.17 kB │ gzip: 115.02 kB
+✓ built in 261ms

@@ -1,0 +1,15 @@
+run 1 exit 0 secs 311 load { 20.50 19.73 11.28 }
+ Test Files  98 passed (98)
+      Tests  941 passed (941)
+run 2 exit 0 secs 229 load { 9.85 16.37 11.97 }
+ Test Files  98 passed (98)
+      Tests  941 passed (941)
+run 3 exit 0 secs 258 load { 51.59 38.22 22.24 }
+ Test Files  98 passed (98)
+      Tests  941 passed (941)
+run 4 exit 0 secs 361 load { 14.38 34.46 28.13 }
+ Test Files  98 passed (98)
+      Tests  941 passed (941)
+run 5 exit 0 secs 399 load { 23.36 23.84 24.51 }
+ Test Files  98 passed (98)
+      Tests  941 passed (941)

@@ -1,0 +1,296 @@
+/** 第二轮独立复核（D1-D3）浏览器检查。只记录实测值，P/F 由断言给出。 */
+import { rmSync } from 'node:fs';
+import { chromium, type Route, type Page, type BrowserContext } from 'playwright-core';
+import { createTestApp, makeInitData } from '../tests/helpers';
+import zh from '../apps/web/src/i18n/locales/zh';
+import en from '../apps/web/src/i18n/locales/en';
+
+const W = process.env.W!;
+const OUT = process.env.OUT!;
+const PORT = 4010;
+const BASE = `http://127.0.0.1:${PORT}`;
+const DB = `${W}/pglite`;
+const only = process.env.ONLY?.split(',');
+
+const ctx = await createTestApp({
+  PORT: String(PORT), HOST: '127.0.0.1', PGLITE_DIR: DB,
+  WEB_DIST_DIR: `${W}/${process.env.WEB ?? "web"}`, ADMIN_DIST_DIR: `${W}/admin`,
+});
+await ctx.bundle.app.listen({ host: '127.0.0.1', port: PORT });
+const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true });
+console.log('chrome', browser.version());
+
+let pass = 0, fail = 0;
+const ok = (c: unknown, label: string) => { if (c) pass++; else fail++; console.log(`${c ? 'PASS' : 'FAIL'} ${label}`); };
+const note = (s: string) => console.log(`NOTE ${s}`);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+type Mode = 'pass' | 'hang' | 'abort' | '404' | '500' | number;
+let uid = 770000;
+
+async function serverToken(profile: any) {
+  const r = await fetch(`${BASE}/api/auth/telegram`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ initData: makeInitData(profile) }) });
+  return ((await r.json()) as any).token as string;
+}
+const serverLang = async (token: string) => ((await (await fetch(`${BASE}/api/me`, { headers: { authorization: `Bearer ${token}` } })).json()) as any).user.languageCode;
+
+async function setup(opts: { tg?: string; saved?: string; locale?: string; anonymous?: boolean; stored?: boolean } = {}) {
+  const profile = { id: ++uid, first_name: 'R2', language_code: opts.tg ?? 'zh' };
+  let token = '';
+  if (!opts.anonymous) {
+    token = await serverToken(profile);
+    if (opts.saved) await fetch(`${BASE}/api/me/settings`, { method: 'PATCH', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify({ languageCode: opts.saved }) });
+  }
+  const context: BrowserContext = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: opts.locale ?? 'zh-CN' });
+  const state = { mode: 'pass' as Mode, held: [] as Route[], enRequests: 0, patches: [] as string[], auths: 0, errors: [] as string[], meDelay: 0 };
+  await context.route('**/assets/en-*.js', async (route) => {
+    state.enRequests++;
+    const m = state.mode;
+    if (m === 'pass') return route.continue();
+    if (m === 'hang') { state.held.push(route); return; }
+    if (m === 'abort') return route.abort();
+    if (m === '404' || m === '500') return route.fulfill({ status: Number(m), body: 'x' });
+    await sleep(m); return route.continue().catch(() => {});
+  });
+  await context.route(`${BASE}/api/me`, async (route) => { if (state.meDelay) await sleep(state.meDelay); await route.continue().catch(() => {}); });
+  if (!opts.anonymous) {
+    await context.route(`${BASE}/telegram-web-app.js`, (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
+    await context.addInitScript({ content: `window.Telegram={WebApp:{initData:${JSON.stringify(makeInitData(profile))},initDataUnsafe:{user:${JSON.stringify(profile)}},colorScheme:'light',version:'7.0',platform:'web',ready(){},expand(){},setHeaderColor(){},setBackgroundColor(){},HapticFeedback:{impactOccurred(){},notificationOccurred(){}}}};` });
+  }
+  if (opts.stored) await context.addInitScript({ content: `if(!sessionStorage.getItem('hp_user_token'))sessionStorage.setItem('hp_user_token',${JSON.stringify(token)});` });
+  const page = await context.newPage();
+  page.on('pageerror', (e) => state.errors.push(String(e)));
+  page.on('request', (r) => {
+    const p = new URL(r.url()).pathname;
+    if (r.method() === 'PATCH' && p === '/api/me/settings') state.patches.push(r.postData() ?? '');
+    if (p === '/api/auth/telegram') state.auths++;
+  });
+  const release = async () => { state.mode = 'pass'; for (const r of state.held.splice(0)) await r.continue().catch(() => {}); };
+  return { context, page, state, token, release };
+}
+
+const btn = (p: Page, n: '中文' | 'English') => p.getByRole('button', { name: n, exact: true });
+async function snap(page: Page) {
+  return page.evaluate(() => ({
+    lang: document.documentElement.lang,
+    h1: document.querySelector('h1')?.textContent ?? '',
+    zh: [...document.querySelectorAll('button[aria-pressed]')].find((b) => b.textContent === '中文')?.getAttribute('aria-pressed'),
+    en: [...document.querySelectorAll('button[aria-pressed]')].find((b) => b.textContent === 'English')?.getAttribute('aria-pressed'),
+    root: document.getElementById('root')?.innerText.length ?? 0,
+  }));
+}
+const isZh = (s: any) => s.lang === 'zh-CN' && s.h1 === zh.me.title && s.zh === 'true' && s.en === 'false';
+const isEn = (s: any) => s.lang === 'en' && s.h1 === en.me.title && s.zh === 'false' && s.en === 'true';
+const h1 = (p: Page, t: string, ms = 10000) => p.waitForFunction((x) => document.querySelector('h1')?.textContent === x, t, { timeout: ms }).then(() => true, () => false);
+const gotoMe = (p: Page) => p.goto(`${BASE}/me`, { waitUntil: 'commit' });
+
+const cases: Record<string, () => Promise<void>> = {};
+
+cases.S1 = async () => {
+  const s = await setup({ tg: 'en' }); s.state.mode = 'hang';
+  const t0 = Date.now(); await gotoMe(s.page);
+  ok(await h1(s.page, zh.me.title), `S1 en 挂起时出现中文标题，导航起 ${Date.now() - t0} ms`);
+  await sleep(Math.max(0, 8000 - (Date.now() - t0)));
+  const a = await snap(s.page);
+  ok(a.root > 100 && isZh(a), `S1 8 秒时不白屏 ${JSON.stringify(a)}`);
+  await s.page.screenshot({ path: `${OUT}/d1-hang-8s-390.png` });
+  await s.release();
+  ok(await h1(s.page, en.me.title), 'S1 放行后切英文');
+  ok(isEn(await snap(s.page)) && s.state.enRequests === 1 && !s.state.errors.length, `S1 终态英文，en 请求 ${s.state.enRequests}，pageerror ${s.state.errors.length}`);
+  await s.context.close();
+};
+
+cases.S2 = async () => {
+  const s = await setup({ tg: 'en' }); s.state.mode = 1500;
+  await s.context.addInitScript({ content: `window.__h=[];new MutationObserver(()=>{const t=document.querySelector('h1')?.textContent;if(t&&window.__h.at(-1)!==t)window.__h.push(t)}).observe(document,{subtree:true,childList:true,characterData:true});` });
+  await gotoMe(s.page); await h1(s.page, en.me.title); await sleep(500);
+  const h = await s.page.evaluate(() => (window as any).__h);
+  ok(h.length === 1 && h[0] === en.me.title, `S2 en 延迟 1500 ms 不闪中文 ${JSON.stringify(h)}`);
+  await s.context.close();
+};
+
+for (const mode of ['abort', '404', '500', 'hang'] as const) {
+  cases[`S3-${mode}`] = async () => {
+    const s = await setup(); await gotoMe(s.page); await h1(s.page, zh.me.title);
+    s.state.mode = mode;
+    for (const round of [1, 2]) {
+      const t0 = Date.now();
+      await btn(s.page, 'English').click();
+      await s.page.getByText(zh.errors.NETWORK_ERROR).first().waitFor({ timeout: 12000 });
+      const ms = Date.now() - t0;
+      await s.page.waitForFunction(() => !(document.querySelector('button[aria-pressed]') as HTMLButtonElement).disabled);
+      const a = await snap(s.page);
+      ok(isZh(a) && s.state.patches.length === 0 && (await serverLang(s.token)) === 'zh', `S3 ${mode} 第 ${round} 次失败（${ms} ms）后一致为中文，PATCH ${s.state.patches.length}，en 请求累计 ${s.state.enRequests}`);
+    }
+    if (mode === '404') await s.page.screenshot({ path: `${OUT}/d2-fail-390.png` });
+    await s.release(); await sleep(300);
+    if (mode === 'hang') ok(isZh(await snap(s.page)) && s.state.patches.length === 0, 'S3 hang 超时失败后迟到的包不擅自切换');
+    await btn(s.page, 'English').click();
+    ok(await h1(s.page, en.me.title), `S3 ${mode} 不刷新重试成功，en 请求累计 ${s.state.enRequests}`);
+    ok(isEn(await snap(s.page)) && (await serverLang(s.token)) === 'en', `S3 ${mode} 重试后界面/按钮/lang/服务端为 en`);
+    ok(!s.state.errors.length, `S3 ${mode} pageerror ${s.state.errors.join('|')}`);
+    await s.context.close();
+  };
+}
+
+cases.S4 = async () => {
+  const s = await setup(); await gotoMe(s.page); await h1(s.page, zh.me.title);
+  ok(s.state.enRequests === 0, 'S4 zh 首屏不请求 en');
+  await btn(s.page, 'English').click(); await h1(s.page, en.me.title); await sleep(200);
+  ok(isEn(await snap(s.page)) && (await serverLang(s.token)) === 'en', 'S4 zh→en');
+  await s.page.reload(); await h1(s.page, en.me.title); await sleep(500);
+  ok(isEn(await snap(s.page)), 'S4 刷新保持 en');
+  await btn(s.page, '中文').click(); await h1(s.page, zh.me.title); await sleep(200);
+  ok(isZh(await snap(s.page)) && (await serverLang(s.token)) === 'zh', 'S4 en→zh');
+  await s.page.reload(); await h1(s.page, zh.me.title); await sleep(500);
+  ok(isZh(await snap(s.page)), 'S4 刷新保持 zh');
+  await s.context.close();
+};
+
+cases.S5 = async () => {
+  for (const [locale, t, lang] of [['zh-CN', zh.auth.openTitle, 'zh-CN'], ['en-US', en.auth.openTitle, 'en'], ['fr-FR', zh.auth.openTitle, 'zh-CN']] as const) {
+    const s = await setup({ anonymous: true, locale }); await s.page.goto(BASE);
+    const seen = await s.page.getByText(t).first().waitFor().then(() => true, () => false);
+    ok(seen && (await snap(s.page)).lang === lang, `S5 登录页 ${locale} -> ${lang}（真实自托管 SDK）`);
+    await s.context.close();
+  }
+  for (const mode of ['hang', 'abort', '404'] as const) {
+    const s = await setup({ anonymous: true, locale: 'en-US' }); s.state.mode = mode;
+    const t0 = Date.now(); await s.page.goto(BASE, { waitUntil: 'commit' });
+    const seen = await s.page.getByText(zh.auth.openTitle).first().waitFor({ timeout: 8000 }).then(() => true, () => false);
+    ok(seen, `S5 登录页 en 包 ${mode} 时显示中文（${Date.now() - t0} ms）`);
+    if (mode === 'hang') { await s.release(); ok(await s.page.getByText(en.auth.openTitle).first().waitFor().then(() => true, () => false), 'S5 登录页放行后切英文'); }
+    await s.context.close();
+  }
+};
+
+cases.S6 = async () => {
+  const s = await setup(); await gotoMe(s.page); await h1(s.page, zh.me.title);
+  s.state.mode = 1000;
+  const box = (await btn(s.page, 'English').boundingBox())!;
+  for (let i = 0; i < 5; i++) await s.page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { delay: 0 });
+  await h1(s.page, en.me.title); await sleep(800);
+  ok(s.state.patches.length === 1 && s.state.enRequests === 1, `S6 鼠标连点 5 次：PATCH ${s.state.patches.length}，en 请求 ${s.state.enRequests}`);
+  for (let i = 0; i < 6; i++) await btn(s.page, i % 2 ? 'English' : '中文').click();
+  await sleep(1000);
+  const a = await snap(s.page), srv = await serverLang(s.token);
+  ok((srv === 'zh' ? isZh(a) : isEn(a)), `S6 连续来回点 6 次后一致 server=${srv} ${JSON.stringify(a)}`);
+  await s.context.close();
+};
+
+// 切换等待语言包期间登出
+cases.S7 = async () => {
+  const s = await setup(); await gotoMe(s.page); await h1(s.page, zh.me.title);
+  const authsBefore = s.state.auths;
+  s.state.mode = 'hang';
+  await btn(s.page, 'English').click(); await sleep(300);
+  await s.page.getByRole('button', { name: zh.me.logout, exact: true }).click();
+  await s.page.getByRole('dialog').getByRole('button', { name: zh.me.logoutConfirm, exact: true }).click();
+  await s.page.getByText(zh.auth.loggedOutTitle).first().waitFor();
+  note(`S7 已登出；此时 auth 调用 ${s.state.auths - authsBefore}`);
+  await s.release(); await sleep(2500);
+  const stillOut = await s.page.getByText(/你已退出登录|signed out|logged out/i).count();
+  const token = await s.page.evaluate(() => JSON.stringify(Object.entries(sessionStorage)));
+  ok(s.state.auths === authsBefore && stillOut > 0, `S7 语言包迟到后应保持登出：新增 /api/auth/telegram ${s.state.auths - authsBefore}，登出页仍在 ${stillOut > 0}，PATCH ${s.state.patches.length}，storage=${token.slice(0, 60)}`);
+  note(`S7 页面文本：${(await s.page.evaluate(() => document.body.innerText)).replace(/\n+/g, ' / ').slice(0, 160)}`);
+  await s.page.screenshot({ path: `${OUT}/s7-after-logout-390.png` });
+  await s.context.close();
+};
+
+// 切换挂起时离开我的页再回来，改点「中文」
+cases.S8 = async () => {
+  const s = await setup(); await gotoMe(s.page); await h1(s.page, zh.me.title);
+  s.state.mode = 'hang';
+  await btn(s.page, 'English').click(); await sleep(300);
+  await s.page.locator('a[href="/"]').first().click(); await sleep(300);
+  await s.page.locator('a[href="/me"]').first().click(); await h1(s.page, zh.me.title);
+  const enabled = await btn(s.page, '中文').isEnabled();
+  await btn(s.page, '中文').click(); await sleep(300);
+  note(`S8 返回后按钮可点 ${enabled}，点中文后 PATCH ${s.state.patches.length}`);
+  await s.release(); await sleep(2000);
+  const a = await snap(s.page);
+  ok(isZh(a) && (await serverLang(s.token)) === 'zh', `S8 最后一次选择为中文应保持中文：server=${await serverLang(s.token)} PATCH=${JSON.stringify(s.state.patches)} ${JSON.stringify(a)}`);
+  await s.context.close();
+};
+
+cases.S10 = async () => {
+  const s = await setup(); await gotoMe(s.page); await h1(s.page, zh.me.title);
+  let bad = true;
+  await s.context.route('**/api/me/settings', (r) => bad ? r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":{"code":"INTERNAL_ERROR","message":"x"}}' }) : r.continue());
+  await btn(s.page, 'English').click();
+  await s.page.getByText(zh.errors.INTERNAL_ERROR).first().waitFor();
+  ok(isZh(await snap(s.page)) && (await serverLang(s.token)) === 'zh', 'S10 PATCH 500 后界面与偏好仍为中文');
+  bad = false; await btn(s.page, 'English').click();
+  ok(await h1(s.page, en.me.title) && (await serverLang(s.token)) === 'en', 'S10 PATCH 恢复后重试成功');
+  await s.context.close();
+};
+
+cases.S11 = async () => {
+  const s = await setup({ tg: 'zh', saved: 'en', stored: true }); s.state.mode = 'hang';
+  await gotoMe(s.page); await h1(s.page, zh.me.title);
+  ok(isZh(await snap(s.page)), 'S11 服务端 en、检测 zh、包挂起：界面与按钮为中文');
+  await btn(s.page, '中文').click(); await sleep(800);
+  ok((await serverLang(s.token)) === 'zh', 'S11 点中文改存 zh');
+  await s.release(); await sleep(800);
+  ok(isZh(await snap(s.page)), 'S11 迟到的包不抢占');
+  await s.context.close();
+};
+
+cases.S12 = async () => {
+  const a = await setup({ tg: 'en', saved: 'zh', stored: true }); a.state.mode = 3500;
+  await gotoMe(a.page); await sleep(6000);
+  ok(isZh(await snap(a.page)), 'S12 检测 en、服务端 zh、/me 先于 en 包：停在中文');
+  await a.context.close();
+  const b = await setup({ tg: 'en', saved: 'zh', stored: true }); b.state.meDelay = 1500;
+  await gotoMe(b.page); await sleep(4000);
+  ok(isZh(await snap(b.page)), 'S12 检测 en、服务端 zh、en 包先于 /me：最终中文');
+  await b.context.close();
+  const c = await setup({ tg: 'zh', saved: 'en', stored: true }); c.state.meDelay = 1500;
+  await gotoMe(c.page); ok(await h1(c.page, en.me.title), 'S12 检测 zh、服务端 en：登录后切英文');
+  await c.context.close();
+};
+
+cases.S13 = async () => {
+  for (const mode of ['abort', '404', '500'] as const) {
+    const s = await setup({ tg: 'en', saved: 'en' }); s.state.mode = mode;
+    await gotoMe(s.page); await h1(s.page, zh.me.title); await sleep(800);
+    const a = await snap(s.page);
+    ok(isZh(a) && (await serverLang(s.token)) === 'en' && !s.state.errors.length, `S13 首屏 ${mode}：中文且按钮为中文，偏好仍 en，en 请求 ${s.state.enRequests}`);
+    s.state.mode = 'pass';
+    await btn(s.page, 'English').click();
+    ok(await h1(s.page, en.me.title, 5000), `S13 首屏 ${mode} 后不刷新点 English 恢复，en 请求 ${s.state.enRequests}`);
+    await sleep(300); ok(isEn(await snap(s.page)), `S13 ${mode} 恢复后一致`);
+    await s.context.close();
+  }
+};
+
+// 对照：没有挂起中的切换时登出
+cases.S7c = async () => {
+  const s = await setup(); await gotoMe(s.page); await h1(s.page, zh.me.title);
+  const n = s.state.auths;
+  await s.page.getByRole('button', { name: zh.me.logout, exact: true }).click();
+  await s.page.getByRole('dialog').getByRole('button', { name: zh.me.logoutConfirm, exact: true }).click();
+  await s.page.getByText(zh.auth.loggedOutTitle).first().waitFor(); await sleep(2000);
+  ok(s.state.auths === n && (await s.page.getByText(zh.auth.loggedOutTitle).count()) > 0, 'S7c 对照：普通登出保持登出');
+  await s.context.close();
+};
+
+// 重新打开小程序（新会话、重新 Telegram 登录）后手动选择是否保留
+cases.S14 = async () => {
+  const s = await setup({ tg: 'zh' }); await gotoMe(s.page); await h1(s.page, zh.me.title);
+  await btn(s.page, 'English').click(); await h1(s.page, en.me.title); await sleep(300);
+  note(`S14 切换后服务端=${await serverLang(s.token)}`);
+  await s.page.evaluate(() => sessionStorage.clear()); await s.page.reload(); await sleep(2000);
+  note(`S14 清 sessionStorage 重开后（Telegram 语言 zh）：服务端=${await serverLang(s.token)} 界面=${(await snap(s.page)).lang}`);
+  await s.context.close();
+};
+
+try {
+  for (const [name, fn] of Object.entries(cases)) {
+    if (only && !only.includes(name)) continue;
+    try { await fn(); } catch (e) { fail++; console.log(`FAIL ${name} 异常 ${String(e).slice(0, 300)}`); }
+  }
+  console.log(`TOTAL ${pass} PASS / ${fail} FAIL`);
+} finally {
+  await browser.close(); await ctx.close(); rmSync(DB, { recursive: true, force: true });
+}

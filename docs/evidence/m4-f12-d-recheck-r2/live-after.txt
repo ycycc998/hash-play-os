@@ -1,0 +1,20 @@
+Sat Jan  2 10:24:06 +07 2027
+COMMAND   PID  USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+node    12527 herry  113u  IPv4 0x525190cefcdc0fc0      0t0  TCP 127.0.0.1:4000 (LISTEN)
+f76f4f012e3a69ea83178ab40d57a61fa14baf6a  apps/web/dist/index.html
+4b99c2e554ee5d484a03254fbd2b7bf423f95012  apps/admin/dist/index.html
+68765d822d84caa3b8a8b7e9f5844412654a99ab  .env
+1798859016 apps/web/dist/index.html
+1798859016 apps/admin/dist/index.html
+1798622318 .env
+ M apps/web/src/i18n/locales/en.ts
+ M apps/web/src/i18n/locales/zh.ts
+ M apps/web/src/lib/features.ts
+ M apps/web/src/pages/GamesPage.tsx
+ M apps/web/src/pages/HomePage.tsx
+ M apps/web/src/pages/PointsPage.tsx
+ M tests/web/web-app.test.tsx
+?? apps/web/src/components/AdsSlot.tsx
+?? docs/evidence/m4-b20-adfree-events-recheck/
+?? docs/evidence/m4-f12-d-recheck-r2/
+?? tests/web/ads-slot.test.tsx
