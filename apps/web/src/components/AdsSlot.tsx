@@ -21,6 +21,8 @@ import { isApiError } from '@web/lib/api';
  * interstitial 广告位本期不渲染。
  */
 export type AdsSlotType = 'banner' | 'rewarded_placeholder';
+// 类型之外再做运行时白名单：类型被放宽时 interstitial 仍不渲染
+const RENDERABLE: readonly string[] = ['banner', 'rewarded_placeholder'];
 
 type Request = ReturnType<typeof useAuth>['request'];
 
@@ -69,7 +71,11 @@ export function AdsSlot({ slotType }: { slotType: AdsSlotType }) {
   const { i18n } = useTranslation();
   const userId = user?.id;
   // 没有 IntersectionObserver 就无法确认曝光，也就无法计入每日上限，因此不展示
-  const on = flags.enabled(AD_FLAG) && !!userId && typeof IntersectionObserver === 'function';
+  const on =
+    RENDERABLE.includes(slotType) &&
+    flags.enabled(AD_FLAG) &&
+    !!userId &&
+    typeof IntersectionObserver === 'function';
   const key = `${userId}:${sessionVersion}`;
   const [loaded, setLoaded] = React.useState<{ key: string; session: AdsSession; item: PublicAdPlacement }>();
 
@@ -107,14 +113,28 @@ export function AdsSlot({ slotType }: { slotType: AdsSlotType }) {
   return <AdCard key={`${key}:${item.code}`} item={item} session={session} request={request} />;
 }
 
+/** 卡片移除前，若焦点在卡内，移到页面主区域，避免落到 body */
+function keepFocus(card: HTMLElement | null) {
+  if (!card?.contains(document.activeElement)) return;
+  const target = card.closest('main') ?? card.parentElement;
+  if (!target) return;
+  if (!target.hasAttribute('tabindex')) {
+    target.setAttribute('tabindex', '-1');
+    target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true });
+  }
+  target.focus({ preventScroll: true });
+}
+
 function AdCard({ item, session, request }: { item: PublicAdPlacement; session: AdsSession; request: Request }) {
   const { t } = useTranslation();
   const ref = React.useRef<HTMLElement>(null);
   const impression = React.useRef<Promise<boolean> | null>(null);
   const [hidden, setHidden] = React.useState(() => session.hidden.has(item.code));
   const titleId = React.useId();
+  const title = t(item.slotType === 'rewarded_placeholder' ? 'ads.rewardedTitle' : 'ads.bannerTitle');
 
   const hide = React.useCallback(() => {
+    keepFocus(ref.current);
     session.hidden.add(item.code);
     setHidden(true);
   }, [session, item.code]);
@@ -179,7 +199,7 @@ function AdCard({ item, session, request }: { item: PublicAdPlacement; session: 
         <button
           type="button"
           onClick={close}
-          aria-label={t('ads.close')}
+          aria-label={`${t('ads.close')} ${t('ads.label')} · ${title}`}
           className="apple-press -my-2 -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           <X className="size-4" aria-hidden="true" />
@@ -187,7 +207,7 @@ function AdCard({ item, session, request }: { item: PublicAdPlacement; session: 
       </div>
       <div className="mt-2 rounded-[16px] border border-dashed border-border bg-[var(--surface-2)] px-3.5 py-3">
         <h2 id={titleId} className="text-[15px] leading-snug font-semibold">
-          {t(item.slotType === 'rewarded_placeholder' ? 'ads.rewardedTitle' : 'ads.bannerTitle')}
+          {title}
         </h2>
         <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
           {t(item.slotType === 'rewarded_placeholder' ? 'ads.rewardedBody' : 'ads.bannerBody')}
