@@ -1,0 +1,30 @@
+import subprocess, pathlib, re, sys
+root = pathlib.Path(sys.argv[1])
+TESTS = 'tests/v10-ads-disclaimer.test.ts tests/v10-ads.test.ts tests/v10-ads-redlines.test.ts tests/web/ads-disclaimer.test.tsx tests/web/ads-slot.test.tsx tests/admin/ads.test.tsx'.split()
+T='packages/shared-types/src/index.ts'; S='apps/api/src/services/ads.ts'; R='apps/api/src/routes/ads.ts'; W='apps/web/src/components/AdsSlot.tsx'; A='apps/admin/src/pages/AdsPage.tsx'
+M = [
+ ('M1 门禁不再要求英文', T, "return AD_LANGUAGES.filter((lang) => {", "return (['zh'] as AdLanguage[]).filter((lang) => {"),
+ ('M2 公共接口英文位下发中文', S, "disclaimerEn: config.disclaimerEn ?? null", "disclaimerEn: config.disclaimer ?? null"),
+ ('M3 前端缺当前语言回落中文', W, "item[AD_DISCLAIMER_FIELDS[lang]]?.trim();", "(item[AD_DISCLAIMER_FIELDS[lang]] || item.disclaimer)?.trim();"),
+ ('M4 门禁按 新旧 config 合并判定', S, "patch.config ?? (before.config as AdPlacementConfig)", "{ ...(before.config as AdPlacementConfig), ...patch.config }"),
+ ('M5 门禁不做纯文本检查', T, "|| text.length > AD_LIMITS.maxDisclaimerLength || !isPlainTextAdDisclaimer(text);", "|| text.length > AD_LIMITS.maxDisclaimerLength;"),
+ ('M6 接口不校验英文纯文本', R, "disclaimerEn: disclaimer.optional()", "disclaimerEn: z.string().optional()"),
+ ('M7 后台编辑不回填英文', A, "disclaimerEn: item.config.disclaimerEn ?? '',", "disclaimerEn: '',"),
+ ('M8 后台跳过英文前端校验', A, "if (invalid(disclaimerEn)) return", "if (false) return"),
+ ('M9 声明改为 HTML 注入渲染', W, 'className="mt-2.5 text-[12px] leading-relaxed break-words text-muted-foreground">\n        {disclaimer}\n      </p>', 'className="mt-2.5 text-[12px] leading-relaxed break-words text-muted-foreground" dangerouslySetInnerHTML={{ __html: disclaimer }} />'),
+]
+def run():
+    p = subprocess.run(['pnpm','exec','vitest','run',*TESTS], cwd=root, capture_output=True, text=True)
+    out = re.sub(r'\x1b\[[0-9;]*m','',p.stdout+p.stderr)
+    line = [l.strip() for l in out.splitlines() if l.strip().startswith('Tests ')]
+    return p.returncode, line[-1] if line else out[-400:]
+print('基线', *run(), flush=True)
+for name, f, a, b in M:
+    path = root/f; src = path.read_text()
+    assert src.count(a)==1, (name, src.count(a))
+    try:
+        path.write_text(src.replace(a,b)); rc, line = run()
+    finally:
+        path.write_text(src)
+    print(name, '→', '拦住' if rc else '漏过', line, flush=True)
+print('还原后', *run())

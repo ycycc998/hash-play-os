@@ -1,0 +1,8 @@
+      Tests  1034 passed (1034)
+   Start at  13:36:58
+   Duration  294.51s (transform 3.03s, setup 3.87s, import 46.43s, tests 209.11s, environment 23.05s)
+
+JSON report written to /private/tmp/claude-501/s/601567219891/scratchpad/copy/artifacts/vitest-results.json
+
+[test-summary] PASS — 1034 passed, 0 failed, 0 skipped in 105 files
+[test-summary] Wrote artifacts/test-summary.md

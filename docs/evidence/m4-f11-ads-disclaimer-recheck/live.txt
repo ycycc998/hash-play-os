@@ -1,0 +1,11 @@
+== 复核开始时
+COMMAND   PID  USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+node    50574 herry   95u  IPv4 0xbd2f0340a85ce4fe      0t0  TCP 127.0.0.1:4000 (LISTEN)
+  PID STARTED                      COMMAND
+50574 Sat Jan  2 11:16:45 2027     /Users/herry/.local/share/ai-tools/node-v24.22.1-darwin-arm64/bin/node --require /Users/herry/Documents/Alma/2026-12-29/chat-my7lbv6b/hash-play-os/node_modules/.pnpm/tsx@4.23.16/node_modules/tsx/dist/preflight.cjs --import file:///Users/herry/Documents/Alma/2026-12-29/chat-my7lbv6b/hash-play-os/node_modules/.pnpm/tsx@4.23.16/node_modules/tsx/dist/loader.mjs src/index.ts
+== 复核结束时（13:42 另一方发布 be42e77，本复核未操作 4000）
+COMMAND   PID  USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+node    41234 herry   78u  IPv4 0xc8a5c0500c9a408c      0t0  TCP 127.0.0.1:4000 (LISTEN)
+  PID STARTED
+41234 Sat Jan  2 13:42:32 2027    
+index-CXB2AGCW.js

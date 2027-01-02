@@ -1,0 +1,82 @@
+PASS 开启 v10.ads
+PASS a home_banner 全缺 启用被拒且仍停用 [400,"AD_DISCLAIMER_REQUIRED",false]
+PASS a home_banner 仅中文 启用被拒且仍停用 [400,"AD_DISCLAIMER_REQUIRED",false]
+PASS a home_banner 仅英文 启用被拒且仍停用 [400,"AD_DISCLAIMER_REQUIRED",false]
+PASS a rewarded_slot 全缺 启用被拒且仍停用 [400,"AD_DISCLAIMER_REQUIRED",false]
+PASS a rewarded_slot 仅中文 启用被拒且仍停用 [400,"AD_DISCLAIMER_REQUIRED",false]
+PASS a rewarded_slot 仅英文 启用被拒且仍停用 [400,"AD_DISCLAIMER_REQUIRED",false]
+PASS a interstitial_slot 全缺 启用被拒且仍停用 [400,"AD_DISCLAIMER_REQUIRED",false]
+PASS a interstitial_slot 仅中文 启用被拒且仍停用 [400,"AD_DISCLAIMER_REQUIRED",false]
+PASS a interstitial_slot 仅英文 启用被拒且仍停用 [400,"AD_DISCLAIMER_REQUIRED",false]
+PASS a home_banner 两份齐全可启用
+PASS a rewarded_slot 两份齐全可启用
+PASS a interstitial_slot 两份齐全可启用
+PASS a 启用中整体替换去掉声明被拒 [] 400
+PASS a 启用中整体替换去掉声明被拒 ["disclaimer"] 400
+PASS a 启用中整体替换去掉声明被拒 ["disclaimerEn"] 400
+PASS e disclaimer 标签 400 400
+PASS e disclaimer 链接 400 400
+PASS e disclaimer 裸域名 400 400
+PASS e disclaimer t.me 400 400
+PASS e disclaimer Markdown 400 400
+PASS e disclaimer 201字 400 400
+PASS e disclaimer 空白 400 400
+PASS e disclaimer 数字 400 400
+PASS e disclaimer null 400 400
+PASS e disclaimerEn 标签 400 400
+PASS e disclaimerEn 链接 400 400
+PASS e disclaimerEn 裸域名 400 400
+PASS e disclaimerEn t.me 400 400
+PASS e disclaimerEn Markdown 400 400
+PASS e disclaimerEn 201字 400 400
+PASS e disclaimerEn 空白 400 400
+PASS e disclaimerEn 数字 400 400
+PASS e disclaimerEn null 400 400
+PASS e 未知字段 disclaimerKm 400
+PASS e 被拒后配置未变
+NOTE 探针 disclaimer 仅 U+200B 零宽 时启用 {"status":200,"enabled":true}
+NOTE 探针 disclaimerEn 仅 U+200B 零宽 时启用 {"status":200,"enabled":true}
+NOTE 探针 disclaimer 仅 U+3164 韩文填充 时启用 {"status":200,"enabled":true}
+NOTE 探针 disclaimerEn 仅 U+3164 韩文填充 时启用 {"status":200,"enabled":true}
+NOTE 探针 disclaimer 仅 U+2800 盲文空格 时启用 {"status":200,"enabled":true}
+NOTE 探针 disclaimerEn 仅 U+2800 盲文空格 时启用 {"status":200,"enabled":true}
+NOTE c 公共接口单条 {"code":"home_banner","slotType":"banner","dailyCap":5,"remainingToday":5,"languages":[],"disclaimer":"本位置为站内推广占位，不含第三方广告。","disclaimerEn":"In-house promotion slot. No third-party ads."}
+NOTE c Accept-Language en/zh 响应是否一致 true
+PASS c 两种声明分字段下发、不串位
+PASS c 不含 provider/enabled/updatedBy
+PASS b 旧配置读作中文、英文为 null {"code":"home_banner","slotType":"banner","dailyCap":5,"remainingToday":5,"languages":[],"disclaimer":"本位置为站内推广占位，不含第三方广告。","disclaimerEn":null}
+PASS b 旧配置后台仍原样（不改写）
+PASS b 旧启用位改配额被拒
+PASS b 旧启用位可停用
+PASS b 停用后补齐前不能再启用
+PASS b 一键关停不受门禁限制
+PASS f 未登录 401
+PASS f 用户令牌不能改
+PASS f operator 写 403、读 200 403
+PASS f viewer 写 403、读 200 403
+PASS g 广告事件不写积分账本 [{"ledger":0}]
+PASS g 授予 adFree
+PASS g adFree 下发为空 {"items":[]}
+PASS d zh-light 声明为当前语言且另一种不在页面 "本位置为站内推广占位，不含第三方广告。"
+PASS h zh-light 无溢出、卡内无 iframe/script/img/a {"overflow":0,"card":0,"ext":0,"dark":false,"cls":""}
+PASS h zh-light console error 0、跨源 0 {"errors":[],"cross":[],"devProbe":1,"events":1}
+PASS d zh-dark 声明为当前语言且另一种不在页面 "本位置为站内推广占位，不含第三方广告。"
+PASS h zh-dark 无溢出、卡内无 iframe/script/img/a {"overflow":0,"card":0,"ext":0,"dark":true,"cls":"dark"}
+PASS h zh-dark console error 0、跨源 0 {"errors":[],"cross":[],"devProbe":1,"events":1}
+PASS d en-light 声明为当前语言且另一种不在页面 "In-house promotion slot. No third-party ads."
+PASS h en-light 无溢出、卡内无 iframe/script/img/a {"overflow":0,"card":0,"ext":0,"dark":false,"cls":""}
+PASS h en-light console error 0、跨源 0 {"errors":[],"cross":[],"devProbe":1,"events":1}
+PASS d en-dark 声明为当前语言且另一种不在页面 "In-house promotion slot. No third-party ads."
+PASS h en-dark 无溢出、卡内无 iframe/script/img/a {"overflow":0,"card":0,"ext":0,"dark":true,"cls":"dark"}
+PASS h en-dark console error 0、跨源 0 {"errors":[],"cross":[],"devProbe":1,"events":1}
+PASS h zh 200 字无空格声明无横向溢出 0
+PASS h en 200 字无空格声明无横向溢出 0
+PASS e 直写库的 HTML 按纯文本渲染
+PASS d 旧数据 en 界面整卡不渲染、无上报、无中文声明 {"n":0,"events":0}
+PASS b 旧数据 zh 界面显示中文声明 1
+PASS f 后台缺英文启用：显示中文原因
+PASS f 两个输入框、回填中文
+PASS f 英文链接前端拦截
+PASS f 后台补齐后启用成功
+PASS f 后台页面无 pageerror []
+结果：73 PASS / 0 FAIL

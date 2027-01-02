@@ -1,0 +1,11 @@
+== web (git archive 797fe90)
+rendering chunks...
+../../../build/web/assets/index-BM4Okszs.css              72.74 kB │ gzip:  12.52 kB
+../../../build/web/assets/index-CXB2AGCW.js              462.01 kB │ gzip: 150.70 kB
+✓ built in 437ms
+462010 index-CXB2AGCW.js
+== admin
+rendering chunks...
+../../../build/admin/assets/index-CD1cNIeM.css               42.85 kB │ gzip:   8.07 kB
+../../../build/admin/assets/index-BeXfcIJk.js               358.31 kB │ gzip: 115.07 kB
+✓ built in 301ms
