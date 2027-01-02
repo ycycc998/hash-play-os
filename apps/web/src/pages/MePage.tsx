@@ -148,6 +148,15 @@ export function MePage() {
     setNickname(user?.nickname ?? '');
   }, [user?.nickname]);
 
+  // 登出或离开本页时递增：仍在等语言包的切换据此作废。
+  const languageEpochRef = React.useRef(0);
+  React.useEffect(
+    () => () => {
+      languageEpochRef.current += 1;
+    },
+    [],
+  );
+
   if (!user) return null;
 
   // 按钮选中态跟随实际界面语言：语言包加载失败时不会显示成已切换。
@@ -204,9 +213,13 @@ export function MePage() {
     const saved = normalizeLanguage(user.languageCode);
     if ((lang === currentLanguage && lang === saved) || savingLanguage) return;
     setSavingLanguage(true);
+    const epoch = languageEpochRef.current;
     try {
       // 先拿到语言包再保存偏好，失败时什么都不改，再点一次即重试。
-      if (!(await withTimeout(loadLanguage(lang), SWITCH_TIMEOUT_MS, false))) {
+      const loaded = await withTimeout(loadLanguage(lang), SWITCH_TIMEOUT_MS, false);
+      // 等待期间已登出或离开本页（可能已改选别的语言）：放弃，不发请求也不提示。
+      if (languageEpochRef.current !== epoch) return;
+      if (!loaded) {
         toast(t('errors.NETWORK_ERROR'), 'error');
         return;
       }
@@ -260,6 +273,8 @@ export function MePage() {
   };
 
   const handleLogout = async () => {
+    // 登出请求返回前本页仍在、token 未清，这里先作废待定的语言切换。
+    languageEpochRef.current += 1;
     setLoggingOut(true);
     try {
       await logout();
