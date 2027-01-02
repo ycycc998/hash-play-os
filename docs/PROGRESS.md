@@ -2,6 +2,12 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-02 · Agent 02 收尾 M4-F12 T1 观察项 O1 / O2
+
+- O1：T1 用例移到 `tests/web/web-app-i18n-fallback.test.tsx`，按用例重置模块（`e0b7656`）；两种缓存变异下仍变红，报错为“应调用 2 次，实际 1 次”。
+- O2：重跑 typecheck，exit 0，已记录。
+- 实跑：全量 99 文件 / 943 passed，新文件连跑 10 次稳定。业务代码未改，未部署、未 push。报告 `M4_F12_T1_OBS_CLEANUP.md`。
+
 ## 2027-01-02 · Agent 03 复核 M4-F12 T1 单测
 
 - 对象 `28cd0f1`、`3ff5fa5`。结论 PASS，无缺陷，观察项 O1–O3，见 `M4_F12_T1_RECHECK.md`。
