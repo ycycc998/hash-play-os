@@ -2,6 +2,13 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-02 · Agent 02 M4-F11 用户端站内广告位渲染（未部署）
+
+- 新增 `AdsSlot`：首页横幅、游戏结果页与任务领取后的占位卡；`interstitial` 不渲染；不发 HP/XP、不发 `complete`。
+- `tests/v10-ads-redlines.test.ts` 原断言「用户端不调用广告接口」，改为仅允许 `AdsSlot.tsx`，并把该文件纳入外链/SDK/禁词扫描。
+- 实跑数字与浏览器检查见 `docs/evidence/m4-ads-web/verification.md`。
+- 未做：Telegram 真机、Agent 03 独立验收；未部署、未改线上开关与广告位、未 push。
+
 ## 2027-01-02 · Agent 03 复核 adFree 事件上报拒收
 
 - 对象 `f2610e8`。结论 PASS，无功能缺陷与绕过路径；低级 F1（开发方条目缺实跑数字）、F2（测试抓不到只拒单一广告位、移到上限之后、忽略到期或总开关的改坏），见 `M4_B20_ADFREE_EVENTS_RECHECK.md`。

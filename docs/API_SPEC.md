@@ -1374,3 +1374,15 @@ RBAC：全部管理员（含 viewer）可读；写操作仅 `super_admin`/`opera
 3. 广告位只有迁移种入的 3 个（`home_banner`、`rewarded_slot`、`interstitial_slot`），没有新建/删除接口。
 4. **用户端不得渲染任何广告容器、不得调用广告接口、不得加载广告 SDK。** 本批只做后台页。
 5. 以上后台页已由 Agent 01 完成：`/admin/ads`（`pages/AdsPage.tsx`，文案 `lib/ads-i18n.ts`；后台固定显示中文，en 字典逐键对齐备用）。开关关闭时导航隐藏，直接访问显示占位页。
+
+### 用户端广告位渲染实现说明（Agent 02 已做，M4-F11；未部署）
+
+取代上节交接要点第 4 条中「用户端不渲染、不调用」的旧口径：仅 `apps/web/src/components/AdsSlot.tsx` 调用广告接口。
+
+- 请求：`v10.ads` 开启且已登录时，首个广告位挂载时 `GET /api/ads/placements`，按「用户 + 会话」缓存在内存。flag 关闭时零请求零容器。401 后该用户不再重试（刷新页面恢复）；403 `AD_PLACEMENT_DISABLED` 缓存为空；网络/5xx 下次进入页面再试。
+- 位置：`banner` 在首页末尾（快捷入口分组之后）；`rewarded_placeholder` 在游戏结果「再来一次」之下、任务页本次领取成功后的页末；`interstitial` **本期不渲染**，不弹窗、不发事件。
+- 不渲染条件：接口未下发（停用或 adFree）、`dailyCap=0`、`remainingToday=0`、`languages` 非空且不含当前界面语言、**`disclaimer` 为空**（每张卡必须带声明）、运行环境没有 `IntersectionObserver`。
+- 内容：本地固定文案 + 接口 `disclaimer`（React 文本节点）。无图片、链接、脚本、iframe，不发 HP/XP，文案写明无奖励。
+- 事件：卡片过半进入视口（扣除顶栏、底部导航）发一次 `impression`；关闭发 `skip`（仅当本次 `impression` 成功，且在其后发出），本会话内不再展示。**不发 `complete`**（占位内容没有可完成的行为）。429 `AD_DAILY_CAP_REACHED` 或 403 `AD_PLACEMENT_DISABLED` 收起该广告位；其它错误静默。
+- 已知限制：缓存期间跨自然日（UTC+7）或后台改配置，需刷新页面才重新读取；重新挂载（换页返回、切换语言）算一次新的展示。
+
