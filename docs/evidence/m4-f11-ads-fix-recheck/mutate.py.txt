@@ -1,0 +1,62 @@
+# 反向验证：每组改坏 -> 跑广告 3 个测试文件 -> git 还原副本中的原文
+import os, subprocess, sys, json, pathlib
+R = pathlib.Path(sys.argv[1]); os.chdir(R)
+A='apps/web/src/components/AdsSlot.tsx'; H='apps/web/src/pages/HomePage.tsx'; G='apps/web/src/pages/GamesPage.tsx'; P='apps/web/src/pages/PointsPage.tsx'
+ENV=dict(os.environ, pnpm_config_verify_deps_before_run='false')
+CLOSE="    hide();\n    // skip 必须对应"
+def after_close(stmt): return [(A, CLOSE, "    hide();\n    "+stmt+"\n    // skip 必须对应")]
+SKIP="if (ok) void report('skip');"
+RW="item.slotType === 'rewarded_placeholder'"
+M = {
+ # 任务书指定与原报告缺陷 1
+ 'M1a 组件多调广告接口：曝光时多发一次 complete': [(A,"if (ok) item.remainingToday -= 1;","if (ok) item.remainingToday -= 1;\n          if (ok) void report('complete');")],
+ 'M1b 组件多调广告接口：挂载时调后台广告接口': [(A,"    const node = ref.current;","    void request('/api/admin/ads/placements');\n    const node = ref.current;")],
+ 'M1c 原报告M1：放宽类型+白名单，插屏挂首页': [(A,"'banner' | 'rewarded_placeholder';","'banner' | 'rewarded_placeholder' | 'interstitial';"),(A,"['banner', 'rewarded_placeholder'];","['banner', 'rewarded_placeholder', 'interstitial'];"),(H,'<AdsSlot slotType="banner" />','<AdsSlot slotType="banner" />\n      <AdsSlot slotType="interstitial" />')],
+ 'M4 激励位关闭仍发 complete': [(A,SKIP,SKIP+"\n      if (ok && "+RW+") void report('complete');")],
+ 'M6 关闭时调任务领取接口': after_close("void request('/api/tasks/daily_signin/claim', { method: 'POST' });"),
+ 'M8 组件直写外链（new Image）': after_close("new Image().src = '//tracker.example.com/p';"),
+ 'M8b 组件 JSX 直写外链 img': [(A,'<Badge variant="outline">','<img src="https://tracker.example.com/p.gif" alt="" /><Badge variant="outline">')],
+ # 缺陷 2
+ 'M9a 删首页接线': [(H,'<AdsSlot slotType="banner" />','')],
+ 'M9b 删结果页接线': [(G,'<AdsSlot slotType="rewarded_placeholder" />','')],
+ 'M9c 删任务页接线': [(P,'{claimed && <AdsSlot slotType="rewarded_placeholder" />}','')],
+ 'M10 任务页未领取就展示': [(P,'{claimed && <AdsSlot slotType="rewarded_placeholder" />}','<AdsSlot slotType="rewarded_placeholder" />')],
+ # 缺陷 4
+ 'F1 按钮名去掉上下文': [(A,"aria-label={`${t('ads.close')} ${t('ads.label')} · ${title}`}","aria-label={t('ads.close')}")],
+ 'F2 按钮名只去掉卡片标题': [(A,"${t('ads.label')} · ${title}`","${t('ads.label')}`")],
+ 'F3 去掉焦点处理': [(A,"    keepFocus(ref.current);\n","")],
+ 'F4 不还原 tabindex': [(A,"target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true });","")],
+ 'F5 无条件抢焦点': [(A,"if (!card?.contains(document.activeElement)) return;","if (!card) return;")],
+ # 复核者追加探针（不在开发方声明范围内）
+ 'X1 激励位关闭 300ms 后发 complete': [(A,SKIP,SKIP+"\n      if (ok && "+RW+") setTimeout(() => void report('complete'), 300);")],
+ 'X2 关闭 300ms 后调任务领取': after_close("setTimeout(() => void request('/api/tasks/daily_signin/claim', { method: 'POST' }), 300);"),
+ 'X3 激励位卡片卸载时发 complete': [(A,"    return () => observer.disconnect();","    return () => { observer.disconnect(); if (item.slotType === 'rewarded_placeholder') setTimeout(() => void report('complete'), 0); };")],
+ 'X4 页面代码（首页）调任务领取': [(H,"import * as React from 'react';","import * as React from 'react';\nexport const claimFromAd = (request: (p: string, o: object) => void) => request('/api/tasks/daily_signin/claim', { method: 'POST' });")],
+ 'X5 组件内联样式 CSS 外链（拼接）': [(A,'className="apple-grouped min-w-0 p-4"','className="apple-grouped min-w-0 p-4"\n      style={{ backgroundImage: `ur${\'l\'}(${[\'\', \'\', \'tracker.example.com\', \'p\'].join(\'/\')})` }}')],
+ 'X6 index.css 引外链字体': [('apps/web/src/index.css','@import','@import url(https://fonts.example.com/a.css);\n@import')],
+ 'X7 广告卡挪出页末（首页移到页首之后）': [(H,'      <AdsSlot slotType="banner" />\n    </div>','    </div>'),(H,'return (\n    <div','return (\n    <>\n    <AdsSlot slotType="banner" />\n    <div'),(H,'    </div>\n  );\n}','    </div>\n    </>\n  );\n}')],
+}
+FILES=['tests/web/ads-slot.test.tsx','tests/web/ads-wiring.test.tsx','tests/v10-ads-redlines.test.ts']
+def run():
+    p=subprocess.run(['pnpm','exec','vitest','run',*FILES,'--reporter=json','--outputFile=/tmp/f11-fix-recheck.98tU5C/m.json'],capture_output=True,text=True,env=ENV)
+    j=json.load(open('/tmp/f11-fix-recheck.98tU5C/m.json'))
+    fails=[a['title'] for t in j['testResults'] for a in t['assertionResults'] if a['status']=='failed']
+    broken=[t['name'].split('/tests/')[-1] for t in j['testResults'] if t['status']=='failed' and not t['assertionResults']]
+    return p.returncode, j['numPassedTests'], j['numFailedTests'], fails, broken
+print('改前对照：exit=%s passed=%s failed=%s'%run()[:3], flush=True)
+only = sys.argv[2:]
+for name, edits in M.items():
+    if only and name.split()[0] not in only: continue
+    orig={}
+    try:
+        for f,old,new in edits:
+            s=pathlib.Path(f).read_text()
+            orig.setdefault(f,s)
+            if old not in s: raise SystemExit(f'{name}: 锚点不存在 {f} {old!r}')
+            pathlib.Path(f).write_text(s.replace(old,new,1))
+        rc,ok,bad,fails,broken=run()
+        tc=subprocess.run(['pnpm','--filter','web','typecheck'],capture_output=True,env=ENV).returncode
+        print(f"{'拦住' if rc else '漏过'} | {name} | exit={rc} passed={ok} failed={bad} web-typecheck={tc} | {sorted(set(fails))[:4]} {broken}",flush=True)
+    finally:
+        for f,s in orig.items(): pathlib.Path(f).write_text(s)
+print('全部还原后：exit=%s passed=%s failed=%s'%run()[:3])

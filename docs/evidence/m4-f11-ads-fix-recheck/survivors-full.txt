@@ -1,0 +1,15 @@
+已打入 X1 激励位关闭 300ms 后发 complete
+已打入 X3 激励位卡片卸载时发 complete
+已打入 X4 页面代码（首页）调任务领取
+已打入 X5 组件内联样式 CSS 外链（拼接）
+== 4 个漏过探针同时打入: exit=0
+ Test Files  103 passed (103)
+      Tests  1005 passed (1005)
+[test-summary] PASS — 1005 passed, 0 failed, 0 skipped in 103 files
+[test-summary] Wrote artifacts/test-summary.md
+== 全部还原后: exit=0
+ Test Files  103 passed (103)
+      Tests  1005 passed (1005)
+[test-summary] PASS — 1005 passed, 0 failed, 0 skipped in 103 files
+[test-summary] Wrote artifacts/test-summary.md
+还原后 repo2 的 web 源码与测试和 repo 一致

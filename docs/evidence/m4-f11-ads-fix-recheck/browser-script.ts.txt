@@ -1,0 +1,146 @@
+/** M4-F11 缺陷修复复核：4010 隔离实例 + 独立 PGlite + headless Chrome 390×844。只记录实测值。 */
+import { rmSync } from 'node:fs';
+import { sql } from 'drizzle-orm';
+import { chromium, type Page } from 'playwright-core';
+import { queryRows } from '@hash-play/database';
+import { createTestApp, makeInitData, loginTelegram, TEST_ADMIN_PASSWORD, TEST_ADMIN_USERNAME } from '../tests/helpers';
+import zh from '../apps/web/src/i18n/locales/zh';
+import en from '../apps/web/src/i18n/locales/en';
+
+const ROOT = '/tmp/f11-fix-recheck.98tU5C';
+const BASE = 'http://127.0.0.1:4010';
+const DB = `${ROOT}/repo/artifacts/tmp-pglite-f11-fix-recheck`;
+rmSync(DB, { recursive: true, force: true });
+const ctx = await createTestApp({ PGLITE_DIR: DB, WEB_DIST_DIR: `${ROOT}/repo/apps/web/dist` });
+const db = ctx.bundle.db;
+let pass = 0, fail = 0;
+const check = (name: string, ok: boolean, extra: unknown = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${extra === '' ? '' : ' ' + JSON.stringify(extra)}`); };
+const note = (name: string, v: unknown) => console.log(`NOTE ${name} ${JSON.stringify(v)}`);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const api = async (method: string, path: string, token?: string, body?: object) => {
+  const res = await fetch(BASE + path, { method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  return { status: res.status, body: (await res.json()) as any };
+};
+await ctx.bundle.app.listen({ host: '127.0.0.1', port: 4010 });
+const admin = (await api('POST', '/api/admin/login', undefined, { username: TEST_ADMIN_USERNAME, password: TEST_ADMIN_PASSWORD })).body.token as string;
+const adm = async (method: string, path: string, body?: object) => { const r = await api(method, path, admin, body); if (r.status >= 300) throw new Error(`${path} ${r.status} ${JSON.stringify(r.body)}`); return r.body; };
+await api('POST', '/api/admin/features/v10.ads/approve', admin, {});
+await adm('PATCH', '/api/admin/features/v10.ads', { enabled: true });
+const DISCLAIMER = '本位置为站内自营占位，不含第三方广告。';
+for (const code of ['home_banner', 'rewarded_slot', 'interstitial_slot']) await adm('PATCH', `/api/admin/ads/placements/${code}`, { enabled: true, dailyCap: 10, config: { disclaimer: DISCLAIMER } });
+
+const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true });
+let nextId = 992000;
+let devProbe = 0;
+async function session(lang: 'zh' | 'en', scheme: 'light' | 'dark', touch = false) {
+  const profile = { id: ++nextId, first_name: 'QA', language_code: lang === 'zh' ? 'zh-hans' : 'en' };
+  const me = await loginTelegram(ctx, profile);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme, reducedMotion: 'reduce', hasTouch: touch, isMobile: touch });
+  await context.route(`${BASE}/telegram-web-app.js`, (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
+  await context.addInitScript({ content: `window.Telegram={WebApp:{initData:${JSON.stringify(makeInitData(profile))},initDataUnsafe:{user:${JSON.stringify(profile)}},colorScheme:'${scheme}',version:'7.0',platform:'web',ready(){},expand(){},setHeaderColor(){},setBackgroundColor(){},HapticFeedback:{impactOccurred(){},notificationOccurred(){}}}};` });
+  await context.addInitScript({ content: 'window.__name=(f)=>f;' });
+  const page = await context.newPage();
+  const log = { sent: [] as string[], errors: [] as string[], cross: [] as string[] };
+  page.on('pageerror', (e) => log.errors.push(e.message));
+  // 登录页的开发登录探测（devAuth.ts，未开启时固定 404）与本改动无关，单独计数
+  page.on('console', (m) => { if (m.type() !== 'error') return; if (m.location().url === `${BASE}/api/auth/dev` && m.text().includes('404')) devProbe++; else log.errors.push(`${m.text()} ${m.location().url}`); });
+  page.on('request', (r) => {
+    const u = r.url();
+    if (!u.startsWith(BASE) && !u.startsWith('data:') && !u.startsWith('blob:')) log.cross.push(u);
+    if (new URL(u).pathname === '/api/ads/events') { const b = r.postDataJSON(); log.sent.push(`${b.placementCode}:${b.eventType}`); }
+  });
+  return { context, page, log };
+}
+const card = (p: Page) => p.locator('[data-testid^="ad-slot-"]');
+const settle = () => sleep(700);
+const nav = async (p: Page, path: string) => { await p.evaluate((x) => { history.pushState({}, '', x); dispatchEvent(new PopStateEvent('popstate')); }, path); await settle(); };
+const open = async (p: Page, path: string) => { await p.goto(BASE + path, { waitUntil: 'networkidle' }); await settle(); };
+const center = async (p: Page) => { await card(p).evaluate((e) => e.scrollIntoView({ block: 'center' })); await settle(); };
+const overflow = (p: Page) => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+const focusState = (p: Page) => p.evaluate(() => {
+  const a = document.activeElement as HTMLElement; const main = document.querySelector('main')!; const s = getComputedStyle(main);
+  return { active: a.tagName, isMain: a === main, tabindex: main.getAttribute('tabindex'), focusVisible: main.matches(':focus-visible'), outline: `${s.outlineStyle} ${s.outlineWidth}`, scrollY: Math.round(scrollY), maxScroll: document.documentElement.scrollHeight - innerHeight };
+});
+const shot = (p: Page, n: string) => p.screenshot({ path: `${ROOT}/shots/${n}.png`, animations: 'disabled' });
+
+// 三处位置：进入方式
+const places = (p: Page, dict: typeof zh) => [
+  { name: 'home', code: 'home_banner', title: dict.ads.bannerTitle, reach: () => open(p, '/') },
+  { name: 'game-result', code: 'rewarded_slot', title: dict.ads.rewardedTitle, reach: async () => { await open(p, '/games/parity'); await p.locator('button[aria-pressed]').first().click(); await p.getByRole('button', { name: dict.games.start, exact: true }).click(); } },
+  { name: 'tasks', code: 'rewarded_slot', title: dict.ads.rewardedTitle, reach: async () => { await open(p, '/tasks'); await p.getByRole('button', { name: dict.points.claim, exact: true }).first().click(); } },
+];
+
+try {
+  // 键盘 / 鼠标 / 触摸三种关闭方式 × 三处位置 × 两种语言（整页刷新会清掉本会话的关闭记录）
+  for (const [lang, scheme] of [['zh', 'light'], ['zh', 'dark'], ['en', 'light'], ['en', 'dark']] as const) {
+    const dict = lang === 'zh' ? zh : en;
+    for (const how of ['keyboard', 'mouse', 'touch'] as const) {
+      const s = await session(lang, scheme, how === 'touch'); const p = s.page;
+      for (const place of places(p, dict)) {
+        const tag = `${lang}-${scheme}-${how} ${place.name}`;
+        await place.reach(); await card(p).waitFor(); await center(p);
+        const name = `${dict.ads.close} ${dict.ads.label} · ${place.title}`;
+        const btn = p.getByRole('button', { name, exact: true });
+        check(`${tag} 占位卡渲染（标题/声明）`, (await card(p).innerText()).includes(place.title) && (await card(p).innerText()).includes(DISCLAIMER) && (await card(p).count()) === 1);
+        check(`${tag} 关闭按钮可读名称`, (await btn.count()) === 1, name);
+        if (how === 'keyboard' && place.name === 'home') note(`${tag} 读屏树`, await card(p).ariaSnapshot());
+        check(`${tag} 横向溢出 0`, (await overflow(p)) <= 0, await overflow(p));
+        if (how === 'keyboard' && place.name === 'home') await shot(p, `card-${lang}-${scheme}`);
+        const y = await p.evaluate(() => Math.round(scrollY));
+        if (how === 'keyboard') { await btn.focus(); await p.keyboard.press('Enter'); }
+        else if (how === 'mouse') await btn.click();
+        else await btn.tap();
+        await settle();
+        const f = await focusState(p);
+        check(`${tag} 关闭后卡片移除、焦点在 <main>`, (await card(p).count()) === 0 && f.isMain, f);
+        // 卡片移除使页面变短时，浏览器会把滚动位置钳到新的最大值
+        check(`${tag} 聚焦未使页面跳动`, f.scrollY === Math.min(y, f.maxScroll), { before: y, after: f.scrollY, max: f.maxScroll });
+        check(`${tag} 事件为 impression→skip`, s.log.sent.slice(-2).join() === `${place.code}:impression,${place.code}:skip`, s.log.sent.slice(-2));
+        check(`${tag} 关闭后横向溢出 0`, (await overflow(p)) <= 0);
+        if (how !== 'touch' && place.name === 'home') await shot(p, `after-close-${how}-${lang}-${scheme}`);
+        await p.keyboard.press('Tab');
+        const t = await p.evaluate(() => { const a = document.activeElement as HTMLElement; return { tag: a.tagName, inMain: !!a.closest('main') && a.tagName !== 'MAIN', text: (a.textContent || a.getAttribute('aria-label') || '').slice(0, 30), tabindex: document.querySelector('main')!.getAttribute('tabindex'), scrollY: Math.round(scrollY) }; });
+        check(`${tag} Tab 离开后 main 的 tabindex 撤掉`, t.tabindex === null, t);
+      }
+      check(`${lang}-${scheme}-${how} console error 0`, s.log.errors.length === 0, s.log.errors);
+      check(`${lang}-${scheme}-${how} 跨源请求 0`, s.log.cross.length === 0, s.log.cross);
+      await s.context.close();
+    }
+  }
+
+  // 焦点不在卡内时关闭不抢焦点（脚本直接触发 click，不移动焦点）
+  {
+    const s = await session('zh', 'light'); const p = s.page; await open(p, '/'); await center(p);
+    await card(p).locator('button').evaluate((b: HTMLElement) => b.click()); await settle();
+    const f = await focusState(p);
+    check('焦点不在卡内时关闭：不抢焦点', (await card(p).count()) === 0 && f.active === 'BODY' && f.tabindex === null, f);
+    await s.context.close();
+  }
+  // 上报被拒（429）导致收起：焦点在卡内时同样移到 main
+  {
+    const s = await session('zh', 'light'); const p = s.page; let release!: () => void; const gate = new Promise<void>((r) => (release = r));
+    await p.route(`${BASE}/api/ads/events`, async (r) => { await gate; await r.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ code: 'AD_DAILY_CAP_REACHED', message: 'x', requestId: 'x' }) }); });
+    await open(p, '/'); await card(p).locator('button').focus(); await center(p); release(); await settle();
+    const f = await focusState(p);
+    check('上报 429 收起且焦点在卡内：焦点移到 <main>', (await card(p).count()) === 0 && f.isMain, f);
+    note('429 场景 console（预期的资源加载失败）', s.log.errors);
+    await s.context.close();
+  }
+  // 关闭后焦点停在 main 时换页：不应遗留 tabindex 或异常
+  {
+    const s = await session('zh', 'light'); const p = s.page; await open(p, '/'); await center(p);
+    await card(p).locator('button').click(); await settle(); await nav(p, '/me');
+    note('关闭后换页时的焦点状态', await focusState(p));
+    check('关闭后换页 console error 0', s.log.errors.length === 0, s.log.errors);
+    await s.context.close();
+  }
+
+  const total = await queryRows<any>(db, sql`SELECT placement_code, event_type, count(*)::int n FROM ad_events GROUP BY 1,2 ORDER BY 1,2`);
+  check('隔离库无 complete / interstitial 事件', !total.some((r) => r.event_type === 'complete' || r.placement_code === 'interstitial_slot'), total);
+} catch (e) { fail++; console.log('FAIL 脚本中断', String(e).slice(0, 1500)); }
+finally {
+  console.log(`NOTE 单独计数的 /api/auth/dev 404: ${devProbe}`);
+  console.log(`结果：${pass} PASS / ${fail} FAIL`);
+  await browser.close(); await ctx.close(); rmSync(DB, { recursive: true, force: true });
+}
+process.exit(0);

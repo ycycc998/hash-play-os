@@ -1,0 +1,324 @@
+PASS zh-light-keyboard home 占位卡渲染（标题/声明）
+PASS zh-light-keyboard home 关闭按钮可读名称 "关闭 广告位 · 站内自营占位"
+NOTE zh-light-keyboard home 读屏树 "- region \"站内自营占位\":\n  - text: 广告位\n  - button \"关闭 广告位 · 站内自营占位\"\n  - heading \"站内自营占位\" [level=2]\n  - paragraph: 本站自营的占位内容，不含第三方广告。\n  - paragraph: 本位置为站内自营占位，不含第三方广告。"
+PASS zh-light-keyboard home 横向溢出 0 0
+PASS zh-light-keyboard home 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":true,"outline":"auto 1px","scrollY":734,"maxScroll":734}
+PASS zh-light-keyboard home 聚焦未使页面跳动 {"before":929,"after":734,"max":734}
+PASS zh-light-keyboard home 事件为 impression→skip ["home_banner:impression","home_banner:skip"]
+PASS zh-light-keyboard home 关闭后横向溢出 0
+PASS zh-light-keyboard home Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"积分中心","tabindex":null,"scrollY":0}
+PASS zh-light-keyboard game-result 占位卡渲染（标题/声明）
+PASS zh-light-keyboard game-result 关闭按钮可读名称 "关闭 广告位 · 站内占位广告"
+PASS zh-light-keyboard game-result 横向溢出 0 0
+PASS zh-light-keyboard game-result 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":true,"outline":"auto 1px","scrollY":250,"maxScroll":250}
+PASS zh-light-keyboard game-result 聚焦未使页面跳动 {"before":441,"after":250,"max":250}
+PASS zh-light-keyboard game-result 事件为 impression→skip ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS zh-light-keyboard game-result 关闭后横向溢出 0
+PASS zh-light-keyboard game-result Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"游戏大厅","tabindex":null,"scrollY":0}
+PASS zh-light-keyboard tasks 占位卡渲染（标题/声明）
+PASS zh-light-keyboard tasks 关闭按钮可读名称 "关闭 广告位 · 站内占位广告"
+PASS zh-light-keyboard tasks 横向溢出 0 0
+PASS zh-light-keyboard tasks 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":true,"outline":"auto 1px","scrollY":784,"maxScroll":784}
+PASS zh-light-keyboard tasks 聚焦未使页面跳动 {"before":976,"after":784,"max":784}
+PASS zh-light-keyboard tasks 事件为 impression→skip ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS zh-light-keyboard tasks 关闭后横向溢出 0
+PASS zh-light-keyboard tasks Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"积分中心","tabindex":null,"scrollY":0}
+PASS zh-light-keyboard console error 0 []
+PASS zh-light-keyboard 跨源请求 0 []
+PASS zh-light-mouse home 占位卡渲染（标题/声明）
+PASS zh-light-mouse home 关闭按钮可读名称 "关闭 广告位 · 站内自营占位"
+PASS zh-light-mouse home 横向溢出 0 0
+PASS zh-light-mouse home 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":false,"outline":"none 3px","scrollY":734,"maxScroll":734}
+PASS zh-light-mouse home 聚焦未使页面跳动 {"before":929,"after":734,"max":734}
+PASS zh-light-mouse home 事件为 impression→skip ["home_banner:impression","home_banner:skip"]
+PASS zh-light-mouse home 关闭后横向溢出 0
+PASS zh-light-mouse home Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"积分中心","tabindex":null,"scrollY":0}
+PASS zh-light-mouse game-result 占位卡渲染（标题/声明）
+PASS zh-light-mouse game-result 关闭按钮可读名称 "关闭 广告位 · 站内占位广告"
+PASS zh-light-mouse game-result 横向溢出 0 0
+PASS zh-light-mouse game-result 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":false,"outline":"none 3px","scrollY":250,"maxScroll":250}
+PASS zh-light-mouse game-result 聚焦未使页面跳动 {"before":441,"after":250,"max":250}
+PASS zh-light-mouse game-result 事件为 impression→skip ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS zh-light-mouse game-result 关闭后横向溢出 0
+PASS zh-light-mouse game-result Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"游戏大厅","tabindex":null,"scrollY":0}
+PASS zh-light-mouse tasks 占位卡渲染（标题/声明）
+PASS zh-light-mouse tasks 关闭按钮可读名称 "关闭 广告位 · 站内占位广告"
+PASS zh-light-mouse tasks 横向溢出 0 0
+PASS zh-light-mouse tasks 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":false,"outline":"none 3px","scrollY":784,"maxScroll":784}
+PASS zh-light-mouse tasks 聚焦未使页面跳动 {"before":976,"after":784,"max":784}
+PASS zh-light-mouse tasks 事件为 impression→skip ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS zh-light-mouse tasks 关闭后横向溢出 0
+PASS zh-light-mouse tasks Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"积分中心","tabindex":null,"scrollY":0}
+PASS zh-light-mouse console error 0 []
+PASS zh-light-mouse 跨源请求 0 []
+PASS zh-light-touch home 占位卡渲染（标题/声明）
+PASS zh-light-touch home 关闭按钮可读名称 "关闭 广告位 · 站内自营占位"
+PASS zh-light-touch home 横向溢出 0 0
+PASS zh-light-touch home 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":false,"outline":"none 3px","scrollY":734,"maxScroll":734}
+PASS zh-light-touch home 聚焦未使页面跳动 {"before":929,"after":734,"max":734}
+PASS zh-light-touch home 事件为 impression→skip ["home_banner:impression","home_banner:skip"]
+PASS zh-light-touch home 关闭后横向溢出 0
+PASS zh-light-touch home Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"积分中心","tabindex":null,"scrollY":0}
+PASS zh-light-touch game-result 占位卡渲染（标题/声明）
+PASS zh-light-touch game-result 关闭按钮可读名称 "关闭 广告位 · 站内占位广告"
+PASS zh-light-touch game-result 横向溢出 0 0
+PASS zh-light-touch game-result 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":false,"outline":"none 3px","scrollY":250,"maxScroll":250}
+PASS zh-light-touch game-result 聚焦未使页面跳动 {"before":441,"after":250,"max":250}
+PASS zh-light-touch game-result 事件为 impression→skip ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS zh-light-touch game-result 关闭后横向溢出 0
+PASS zh-light-touch game-result Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"游戏大厅","tabindex":null,"scrollY":0}
+PASS zh-light-touch tasks 占位卡渲染（标题/声明）
+PASS zh-light-touch tasks 关闭按钮可读名称 "关闭 广告位 · 站内占位广告"
+PASS zh-light-touch tasks 横向溢出 0 0
+PASS zh-light-touch tasks 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":false,"outline":"none 3px","scrollY":784,"maxScroll":784}
+PASS zh-light-touch tasks 聚焦未使页面跳动 {"before":976,"after":784,"max":784}
+PASS zh-light-touch tasks 事件为 impression→skip ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS zh-light-touch tasks 关闭后横向溢出 0
+PASS zh-light-touch tasks Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"积分中心","tabindex":null,"scrollY":0}
+PASS zh-light-touch console error 0 []
+PASS zh-light-touch 跨源请求 0 []
+PASS zh-dark-keyboard home 占位卡渲染（标题/声明）
+PASS zh-dark-keyboard home 关闭按钮可读名称 "关闭 广告位 · 站内自营占位"
+NOTE zh-dark-keyboard home 读屏树 "- region \"站内自营占位\":\n  - text: 广告位\n  - button \"关闭 广告位 · 站内自营占位\"\n  - heading \"站内自营占位\" [level=2]\n  - paragraph: 本站自营的占位内容，不含第三方广告。\n  - paragraph: 本位置为站内自营占位，不含第三方广告。"
+PASS zh-dark-keyboard home 横向溢出 0 0
+PASS zh-dark-keyboard home 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":true,"outline":"auto 1px","scrollY":734,"maxScroll":734}
+PASS zh-dark-keyboard home 聚焦未使页面跳动 {"before":929,"after":734,"max":734}
+PASS zh-dark-keyboard home 事件为 impression→skip ["home_banner:impression","home_banner:skip"]
+PASS zh-dark-keyboard home 关闭后横向溢出 0
+PASS zh-dark-keyboard home Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"积分中心","tabindex":null,"scrollY":0}
+PASS zh-dark-keyboard game-result 占位卡渲染（标题/声明）
+PASS zh-dark-keyboard game-result 关闭按钮可读名称 "关闭 广告位 · 站内占位广告"
+PASS zh-dark-keyboard game-result 横向溢出 0 0
+PASS zh-dark-keyboard game-result 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":true,"outline":"auto 1px","scrollY":250,"maxScroll":250}
+PASS zh-dark-keyboard game-result 聚焦未使页面跳动 {"before":441,"after":250,"max":250}
+PASS zh-dark-keyboard game-result 事件为 impression→skip ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS zh-dark-keyboard game-result 关闭后横向溢出 0
+PASS zh-dark-keyboard game-result Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"游戏大厅","tabindex":null,"scrollY":0}
+PASS zh-dark-keyboard tasks 占位卡渲染（标题/声明）
+PASS zh-dark-keyboard tasks 关闭按钮可读名称 "关闭 广告位 · 站内占位广告"
+PASS zh-dark-keyboard tasks 横向溢出 0 0
+PASS zh-dark-keyboard tasks 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":true,"outline":"auto 1px","scrollY":784,"maxScroll":784}
+PASS zh-dark-keyboard tasks 聚焦未使页面跳动 {"before":976,"after":784,"max":784}
+PASS zh-dark-keyboard tasks 事件为 impression→skip ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS zh-dark-keyboard tasks 关闭后横向溢出 0
+PASS zh-dark-keyboard tasks Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"积分中心","tabindex":null,"scrollY":0}
+PASS zh-dark-keyboard console error 0 []
+PASS zh-dark-keyboard 跨源请求 0 []
+PASS zh-dark-mouse home 占位卡渲染（标题/声明）
+PASS zh-dark-mouse home 关闭按钮可读名称 "关闭 广告位 · 站内自营占位"
+PASS zh-dark-mouse home 横向溢出 0 0
+PASS zh-dark-mouse home 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":false,"outline":"none 3px","scrollY":734,"maxScroll":734}
+PASS zh-dark-mouse home 聚焦未使页面跳动 {"before":929,"after":734,"max":734}
+PASS zh-dark-mouse home 事件为 impression→skip ["home_banner:impression","home_banner:skip"]
+PASS zh-dark-mouse home 关闭后横向溢出 0
+PASS zh-dark-mouse home Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"积分中心","tabindex":null,"scrollY":0}
+PASS zh-dark-mouse game-result 占位卡渲染（标题/声明）
+PASS zh-dark-mouse game-result 关闭按钮可读名称 "关闭 广告位 · 站内占位广告"
+PASS zh-dark-mouse game-result 横向溢出 0 0
+PASS zh-dark-mouse game-result 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":false,"outline":"none 3px","scrollY":250,"maxScroll":250}
+PASS zh-dark-mouse game-result 聚焦未使页面跳动 {"before":441,"after":250,"max":250}
+PASS zh-dark-mouse game-result 事件为 impression→skip ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS zh-dark-mouse game-result 关闭后横向溢出 0
+PASS zh-dark-mouse game-result Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"游戏大厅","tabindex":null,"scrollY":0}
+PASS zh-dark-mouse tasks 占位卡渲染（标题/声明）
+PASS zh-dark-mouse tasks 关闭按钮可读名称 "关闭 广告位 · 站内占位广告"
+PASS zh-dark-mouse tasks 横向溢出 0 0
+PASS zh-dark-mouse tasks 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":false,"outline":"none 3px","scrollY":784,"maxScroll":784}
+PASS zh-dark-mouse tasks 聚焦未使页面跳动 {"before":976,"after":784,"max":784}
+PASS zh-dark-mouse tasks 事件为 impression→skip ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS zh-dark-mouse tasks 关闭后横向溢出 0
+PASS zh-dark-mouse tasks Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"积分中心","tabindex":null,"scrollY":0}
+PASS zh-dark-mouse console error 0 []
+PASS zh-dark-mouse 跨源请求 0 []
+PASS zh-dark-touch home 占位卡渲染（标题/声明）
+PASS zh-dark-touch home 关闭按钮可读名称 "关闭 广告位 · 站内自营占位"
+PASS zh-dark-touch home 横向溢出 0 0
+PASS zh-dark-touch home 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":false,"outline":"none 3px","scrollY":734,"maxScroll":734}
+PASS zh-dark-touch home 聚焦未使页面跳动 {"before":929,"after":734,"max":734}
+PASS zh-dark-touch home 事件为 impression→skip ["home_banner:impression","home_banner:skip"]
+PASS zh-dark-touch home 关闭后横向溢出 0
+PASS zh-dark-touch home Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"积分中心","tabindex":null,"scrollY":0}
+PASS zh-dark-touch game-result 占位卡渲染（标题/声明）
+PASS zh-dark-touch game-result 关闭按钮可读名称 "关闭 广告位 · 站内占位广告"
+PASS zh-dark-touch game-result 横向溢出 0 0
+PASS zh-dark-touch game-result 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":false,"outline":"none 3px","scrollY":250,"maxScroll":250}
+PASS zh-dark-touch game-result 聚焦未使页面跳动 {"before":441,"after":250,"max":250}
+PASS zh-dark-touch game-result 事件为 impression→skip ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS zh-dark-touch game-result 关闭后横向溢出 0
+PASS zh-dark-touch game-result Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"游戏大厅","tabindex":null,"scrollY":0}
+PASS zh-dark-touch tasks 占位卡渲染（标题/声明）
+PASS zh-dark-touch tasks 关闭按钮可读名称 "关闭 广告位 · 站内占位广告"
+PASS zh-dark-touch tasks 横向溢出 0 0
+PASS zh-dark-touch tasks 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":false,"outline":"none 3px","scrollY":784,"maxScroll":784}
+PASS zh-dark-touch tasks 聚焦未使页面跳动 {"before":976,"after":784,"max":784}
+PASS zh-dark-touch tasks 事件为 impression→skip ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS zh-dark-touch tasks 关闭后横向溢出 0
+PASS zh-dark-touch tasks Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"积分中心","tabindex":null,"scrollY":0}
+PASS zh-dark-touch console error 0 []
+PASS zh-dark-touch 跨源请求 0 []
+PASS en-light-keyboard home 占位卡渲染（标题/声明）
+PASS en-light-keyboard home 关闭按钮可读名称 "Close Ad space · In-house placeholder"
+NOTE en-light-keyboard home 读屏树 "- region \"In-house placeholder\":\n  - text: Ad space\n  - button \"Close Ad space · In-house placeholder\"\n  - heading \"In-house placeholder\" [level=2]\n  - paragraph: Our own placeholder content. No third-party ads.\n  - paragraph: 本位置为站内自营占位，不含第三方广告。"
+PASS en-light-keyboard home 横向溢出 0 0
+PASS en-light-keyboard home 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":true,"outline":"auto 1px","scrollY":822,"maxScroll":822}
+PASS en-light-keyboard home 聚焦未使页面跳动 {"before":1038,"after":822,"max":822}
+PASS en-light-keyboard home 事件为 impression→skip ["home_banner:impression","home_banner:skip"]
+PASS en-light-keyboard home 关闭后横向溢出 0
+PASS en-light-keyboard home Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"Points center","tabindex":null,"scrollY":0}
+PASS en-light-keyboard game-result 占位卡渲染（标题/声明）
+PASS en-light-keyboard game-result 关闭按钮可读名称 "Close Ad space · In-house placeholder ad"
+PASS en-light-keyboard game-result 横向溢出 0 0
+PASS en-light-keyboard game-result 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":true,"outline":"auto 1px","scrollY":250,"maxScroll":250}
+PASS en-light-keyboard game-result 聚焦未使页面跳动 {"before":462,"after":250,"max":250}
+PASS en-light-keyboard game-result 事件为 impression→skip ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS en-light-keyboard game-result 关闭后横向溢出 0
+PASS en-light-keyboard game-result Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"Game lobby","tabindex":null,"scrollY":0}
+PASS en-light-keyboard tasks 占位卡渲染（标题/声明）
+PASS en-light-keyboard tasks 关闭按钮可读名称 "Close Ad space · In-house placeholder ad"
+PASS en-light-keyboard tasks 横向溢出 0 0
+PASS en-light-keyboard tasks 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":true,"outline":"auto 1px","scrollY":888,"maxScroll":888}
+PASS en-light-keyboard tasks 聚焦未使页面跳动 {"before":1101,"after":888,"max":888}
+PASS en-light-keyboard tasks 事件为 impression→skip ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS en-light-keyboard tasks 关闭后横向溢出 0
+PASS en-light-keyboard tasks Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"Points center","tabindex":null,"scrollY":0}
+PASS en-light-keyboard console error 0 []
+PASS en-light-keyboard 跨源请求 0 []
+PASS en-light-mouse home 占位卡渲染（标题/声明）
+PASS en-light-mouse home 关闭按钮可读名称 "Close Ad space · In-house placeholder"
+PASS en-light-mouse home 横向溢出 0 0
+PASS en-light-mouse home 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":false,"outline":"none 3px","scrollY":822,"maxScroll":822}
+PASS en-light-mouse home 聚焦未使页面跳动 {"before":1038,"after":822,"max":822}
+PASS en-light-mouse home 事件为 impression→skip ["home_banner:impression","home_banner:skip"]
+PASS en-light-mouse home 关闭后横向溢出 0
+PASS en-light-mouse home Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"Points center","tabindex":null,"scrollY":0}
+PASS en-light-mouse game-result 占位卡渲染（标题/声明）
+PASS en-light-mouse game-result 关闭按钮可读名称 "Close Ad space · In-house placeholder ad"
+PASS en-light-mouse game-result 横向溢出 0 0
+PASS en-light-mouse game-result 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":false,"outline":"none 3px","scrollY":250,"maxScroll":250}
+PASS en-light-mouse game-result 聚焦未使页面跳动 {"before":462,"after":250,"max":250}
+PASS en-light-mouse game-result 事件为 impression→skip ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS en-light-mouse game-result 关闭后横向溢出 0
+PASS en-light-mouse game-result Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"Game lobby","tabindex":null,"scrollY":0}
+PASS en-light-mouse tasks 占位卡渲染（标题/声明）
+PASS en-light-mouse tasks 关闭按钮可读名称 "Close Ad space · In-house placeholder ad"
+PASS en-light-mouse tasks 横向溢出 0 0
+PASS en-light-mouse tasks 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":false,"outline":"none 3px","scrollY":888,"maxScroll":888}
+PASS en-light-mouse tasks 聚焦未使页面跳动 {"before":1101,"after":888,"max":888}
+PASS en-light-mouse tasks 事件为 impression→skip ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS en-light-mouse tasks 关闭后横向溢出 0
+PASS en-light-mouse tasks Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"Points center","tabindex":null,"scrollY":0}
+PASS en-light-mouse console error 0 []
+PASS en-light-mouse 跨源请求 0 []
+PASS en-light-touch home 占位卡渲染（标题/声明）
+PASS en-light-touch home 关闭按钮可读名称 "Close Ad space · In-house placeholder"
+PASS en-light-touch home 横向溢出 0 0
+PASS en-light-touch home 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":false,"outline":"none 3px","scrollY":822,"maxScroll":822}
+PASS en-light-touch home 聚焦未使页面跳动 {"before":1038,"after":822,"max":822}
+PASS en-light-touch home 事件为 impression→skip ["home_banner:impression","home_banner:skip"]
+PASS en-light-touch home 关闭后横向溢出 0
+PASS en-light-touch home Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"Points center","tabindex":null,"scrollY":0}
+PASS en-light-touch game-result 占位卡渲染（标题/声明）
+PASS en-light-touch game-result 关闭按钮可读名称 "Close Ad space · In-house placeholder ad"
+PASS en-light-touch game-result 横向溢出 0 0
+PASS en-light-touch game-result 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":false,"outline":"none 3px","scrollY":250,"maxScroll":250}
+PASS en-light-touch game-result 聚焦未使页面跳动 {"before":462,"after":250,"max":250}
+PASS en-light-touch game-result 事件为 impression→skip ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS en-light-touch game-result 关闭后横向溢出 0
+PASS en-light-touch game-result Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"Game lobby","tabindex":null,"scrollY":0}
+PASS en-light-touch tasks 占位卡渲染（标题/声明）
+PASS en-light-touch tasks 关闭按钮可读名称 "Close Ad space · In-house placeholder ad"
+PASS en-light-touch tasks 横向溢出 0 0
+PASS en-light-touch tasks 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":false,"outline":"none 3px","scrollY":888,"maxScroll":888}
+PASS en-light-touch tasks 聚焦未使页面跳动 {"before":1101,"after":888,"max":888}
+PASS en-light-touch tasks 事件为 impression→skip ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS en-light-touch tasks 关闭后横向溢出 0
+PASS en-light-touch tasks Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"Points center","tabindex":null,"scrollY":0}
+PASS en-light-touch console error 0 []
+PASS en-light-touch 跨源请求 0 []
+PASS en-dark-keyboard home 占位卡渲染（标题/声明）
+PASS en-dark-keyboard home 关闭按钮可读名称 "Close Ad space · In-house placeholder"
+NOTE en-dark-keyboard home 读屏树 "- region \"In-house placeholder\":\n  - text: Ad space\n  - button \"Close Ad space · In-house placeholder\"\n  - heading \"In-house placeholder\" [level=2]\n  - paragraph: Our own placeholder content. No third-party ads.\n  - paragraph: 本位置为站内自营占位，不含第三方广告。"
+PASS en-dark-keyboard home 横向溢出 0 0
+PASS en-dark-keyboard home 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":true,"outline":"auto 1px","scrollY":822,"maxScroll":822}
+PASS en-dark-keyboard home 聚焦未使页面跳动 {"before":1038,"after":822,"max":822}
+PASS en-dark-keyboard home 事件为 impression→skip ["home_banner:impression","home_banner:skip"]
+PASS en-dark-keyboard home 关闭后横向溢出 0
+PASS en-dark-keyboard home Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"Points center","tabindex":null,"scrollY":0}
+PASS en-dark-keyboard game-result 占位卡渲染（标题/声明）
+PASS en-dark-keyboard game-result 关闭按钮可读名称 "Close Ad space · In-house placeholder ad"
+PASS en-dark-keyboard game-result 横向溢出 0 0
+PASS en-dark-keyboard game-result 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":true,"outline":"auto 1px","scrollY":250,"maxScroll":250}
+PASS en-dark-keyboard game-result 聚焦未使页面跳动 {"before":462,"after":250,"max":250}
+PASS en-dark-keyboard game-result 事件为 impression→skip ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS en-dark-keyboard game-result 关闭后横向溢出 0
+PASS en-dark-keyboard game-result Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"Game lobby","tabindex":null,"scrollY":0}
+PASS en-dark-keyboard tasks 占位卡渲染（标题/声明）
+PASS en-dark-keyboard tasks 关闭按钮可读名称 "Close Ad space · In-house placeholder ad"
+PASS en-dark-keyboard tasks 横向溢出 0 0
+PASS en-dark-keyboard tasks 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":true,"outline":"auto 1px","scrollY":888,"maxScroll":888}
+PASS en-dark-keyboard tasks 聚焦未使页面跳动 {"before":1101,"after":888,"max":888}
+PASS en-dark-keyboard tasks 事件为 impression→skip ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS en-dark-keyboard tasks 关闭后横向溢出 0
+PASS en-dark-keyboard tasks Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"Points center","tabindex":null,"scrollY":0}
+PASS en-dark-keyboard console error 0 []
+PASS en-dark-keyboard 跨源请求 0 []
+PASS en-dark-mouse home 占位卡渲染（标题/声明）
+PASS en-dark-mouse home 关闭按钮可读名称 "Close Ad space · In-house placeholder"
+PASS en-dark-mouse home 横向溢出 0 0
+PASS en-dark-mouse home 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":false,"outline":"none 3px","scrollY":822,"maxScroll":822}
+PASS en-dark-mouse home 聚焦未使页面跳动 {"before":1038,"after":822,"max":822}
+PASS en-dark-mouse home 事件为 impression→skip ["home_banner:impression","home_banner:skip"]
+PASS en-dark-mouse home 关闭后横向溢出 0
+PASS en-dark-mouse home Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"Points center","tabindex":null,"scrollY":0}
+PASS en-dark-mouse game-result 占位卡渲染（标题/声明）
+PASS en-dark-mouse game-result 关闭按钮可读名称 "Close Ad space · In-house placeholder ad"
+PASS en-dark-mouse game-result 横向溢出 0 0
+PASS en-dark-mouse game-result 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":false,"outline":"none 3px","scrollY":250,"maxScroll":250}
+PASS en-dark-mouse game-result 聚焦未使页面跳动 {"before":462,"after":250,"max":250}
+PASS en-dark-mouse game-result 事件为 impression→skip ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS en-dark-mouse game-result 关闭后横向溢出 0
+PASS en-dark-mouse game-result Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"Game lobby","tabindex":null,"scrollY":0}
+PASS en-dark-mouse tasks 占位卡渲染（标题/声明）
+PASS en-dark-mouse tasks 关闭按钮可读名称 "Close Ad space · In-house placeholder ad"
+PASS en-dark-mouse tasks 横向溢出 0 0
+PASS en-dark-mouse tasks 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":false,"outline":"none 3px","scrollY":888,"maxScroll":888}
+PASS en-dark-mouse tasks 聚焦未使页面跳动 {"before":1101,"after":888,"max":888}
+PASS en-dark-mouse tasks 事件为 impression→skip ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS en-dark-mouse tasks 关闭后横向溢出 0
+PASS en-dark-mouse tasks Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"Points center","tabindex":null,"scrollY":0}
+PASS en-dark-mouse console error 0 []
+PASS en-dark-mouse 跨源请求 0 []
+PASS en-dark-touch home 占位卡渲染（标题/声明）
+PASS en-dark-touch home 关闭按钮可读名称 "Close Ad space · In-house placeholder"
+PASS en-dark-touch home 横向溢出 0 0
+PASS en-dark-touch home 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":false,"outline":"none 3px","scrollY":822,"maxScroll":822}
+PASS en-dark-touch home 聚焦未使页面跳动 {"before":1038,"after":822,"max":822}
+PASS en-dark-touch home 事件为 impression→skip ["home_banner:impression","home_banner:skip"]
+PASS en-dark-touch home 关闭后横向溢出 0
+PASS en-dark-touch home Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"Points center","tabindex":null,"scrollY":0}
+PASS en-dark-touch game-result 占位卡渲染（标题/声明）
+PASS en-dark-touch game-result 关闭按钮可读名称 "Close Ad space · In-house placeholder ad"
+PASS en-dark-touch game-result 横向溢出 0 0
+PASS en-dark-touch game-result 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":false,"outline":"none 3px","scrollY":250,"maxScroll":250}
+PASS en-dark-touch game-result 聚焦未使页面跳动 {"before":462,"after":250,"max":250}
+PASS en-dark-touch game-result 事件为 impression→skip ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS en-dark-touch game-result 关闭后横向溢出 0
+PASS en-dark-touch game-result Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"Game lobby","tabindex":null,"scrollY":0}
+PASS en-dark-touch tasks 占位卡渲染（标题/声明）
+PASS en-dark-touch tasks 关闭按钮可读名称 "Close Ad space · In-house placeholder ad"
+PASS en-dark-touch tasks 横向溢出 0 0
+PASS en-dark-touch tasks 关闭后卡片移除、焦点在 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":false,"outline":"none 3px","scrollY":888,"maxScroll":888}
+PASS en-dark-touch tasks 聚焦未使页面跳动 {"before":1101,"after":888,"max":888}
+PASS en-dark-touch tasks 事件为 impression→skip ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS en-dark-touch tasks 关闭后横向溢出 0
+PASS en-dark-touch tasks Tab 离开后 main 的 tabindex 撤掉 {"tag":"A","inMain":true,"text":"Points center","tabindex":null,"scrollY":0}
+PASS en-dark-touch console error 0 []
+PASS en-dark-touch 跨源请求 0 []
+PASS 焦点不在卡内时关闭：不抢焦点 {"active":"BODY","isMain":false,"tabindex":null,"focusVisible":false,"outline":"none 3px","scrollY":734,"maxScroll":734}
+PASS 上报 429 收起且焦点在卡内：焦点移到 <main> {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":true,"outline":"auto 1px","scrollY":734,"maxScroll":734}
+NOTE 429 场景 console（预期的资源加载失败） ["Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4010/api/ads/events"]
+NOTE 关闭后换页时的焦点状态 {"active":"MAIN","isMain":true,"tabindex":"-1","focusVisible":false,"outline":"none 3px","scrollY":0,"maxScroll":762}
+PASS 关闭后换页 console error 0 []
+PASS 隔离库无 complete / interstitial 事件 [{"placement_code":"home_banner","event_type":"impression","n":14},{"placement_code":"home_banner","event_type":"skip","n":14},{"placement_code":"rewarded_slot","event_type":"impression","n":24},{"placement_code":"rewarded_slot","event_type":"skip","n":24}]
+NOTE 单独计数的 /api/auth/dev 404: 39
+结果：316 PASS / 0 FAIL

@@ -1,0 +1,5 @@
+ Test Files  103 passed (103)
+      Tests  1005 passed (1005)
+   Duration  170.62s (transform 2.42s, setup 2.56s, import 30.89s, tests 116.26s, environment 12.85s)
+[test-summary] PASS — 1005 passed, 0 failed, 0 skipped in 103 files
+[test-summary] Wrote artifacts/test-summary.md

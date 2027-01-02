@@ -1,0 +1,13 @@
+23	3	apps/web/src/components/AdsSlot.tsx
+4	0	docs/CHANGELOG.md
+16	0	docs/M4_F11_ADS_WEB_RECHECK.md
+6	0	docs/PROGRESS.md
+1	1	docs/TASKS.md
+31	0	tests/v10-ads-redlines.test.ts
+89	3	tests/web/ads-slot.test.tsx
+119	0	tests/web/ads-wiring.test.tsx
+
+tests/ 中被删除的行：
+-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: zh.ads.close })); });
+-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: zh.ads.close })); });
+-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: zh.ads.close })); });
