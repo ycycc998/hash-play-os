@@ -108,9 +108,12 @@ async function newWebContext(
     viewport: { width: 390, height: 844 },
     colorScheme,
   });
-  await context.route('https://telegram.org/**', (route) =>
-    route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }),
-  );
+  // 应用自托管 /telegram-web-app.js，真实 SDK 会覆盖下面注入的 mock window.Telegram，这里一并置空。
+  for (const url of ['https://telegram.org/**', `${BASE}/telegram-web-app.js`]) {
+    await context.route(url, (route) =>
+      route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }),
+    );
+  }
   const initData = makeInitData(profile);
   await context.addInitScript({
     content: `window.Telegram = { WebApp: {
