@@ -70,6 +70,7 @@ interface Editing {
   provider: AdProvider;
   languages: AdLanguage[];
   disclaimer: string;
+  disclaimerEn: string;
 }
 
 const placementPath = (code: string) => API_PATHS.adminAdPlacement.replace(':code', code);
@@ -139,9 +140,10 @@ function AdsInner() {
     const cap = Number(editing.dailyCap);
     const disclaimer = editing.disclaimer.trim();
     if (!/^\d+$/.test(editing.dailyCap) || cap > AD_LIMITS.maxDailyCap) return setActionError(t.invalidCap);
-    if (disclaimer.length > AD_LIMITS.maxDisclaimerLength || !isPlainTextAdDisclaimer(disclaimer)) {
-      return setActionError(t.invalidDisclaimer);
-    }
+    const disclaimerEn = editing.disclaimerEn.trim();
+    const invalid = (text: string) => text.length > AD_LIMITS.maxDisclaimerLength || !isPlainTextAdDisclaimer(text);
+    if (invalid(disclaimer)) return setActionError(t.invalidDisclaimer);
+    if (invalid(disclaimerEn)) return setActionError(t.invalidDisclaimerEn);
     ask({
       title: t.saveTitle,
       description: `${editing.code} · ${t.dailyCap} ${cap}`,
@@ -150,7 +152,11 @@ function AdsInner() {
       body: {
         dailyCap: cap,
         provider: editing.provider,
-        config: { languages: editing.languages, ...(disclaimer ? { disclaimer } : {}) },
+        config: {
+          languages: editing.languages,
+          ...(disclaimer ? { disclaimer } : {}),
+          ...(disclaimerEn ? { disclaimerEn } : {}),
+        },
       },
     });
   };
@@ -250,6 +256,7 @@ function AdsInner() {
                                   provider: item.provider as AdProvider,
                                   languages: item.config.languages ?? [],
                                   disclaimer: item.config.disclaimer ?? '',
+                                  disclaimerEn: item.config.disclaimerEn ?? '',
                                 });
                               }}
                             >
@@ -297,6 +304,11 @@ function AdsInner() {
               <div className="space-y-1 sm:col-span-2">
                 <Label htmlFor="ad-disclaimer">{t.disclaimer}</Label>
                 <Input id="ad-disclaimer" value={editing.disclaimer} onChange={(e) => setEditing({ ...editing, disclaimer: e.target.value })} />
+              </div>
+              <div className="space-y-1 sm:col-span-2">
+                <Label htmlFor="ad-disclaimer-en">{t.disclaimerEn}</Label>
+                <Input id="ad-disclaimer-en" lang="en" value={editing.disclaimerEn} onChange={(e) => setEditing({ ...editing, disclaimerEn: e.target.value })} />
+                <p className="text-[12px] text-muted-foreground">{t.disclaimerHint}</p>
               </div>
               <div className="flex gap-2 sm:col-span-2">
                 <Button type="submit">{t.save}</Button>

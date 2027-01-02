@@ -1065,6 +1065,7 @@ const en = {
     SUBSCRIPTION_DISABLED: 'Subscriptions are not available',
     AD_PLACEMENT_DISABLED: 'Ads are not available',
     AD_DAILY_CAP_REACHED: 'Daily display limit reached',
+    AD_DISCLAIMER_REQUIRED: 'Ad disclaimer is incomplete',
     SUBSCRIPTION_SIGNATURE_INVALID: 'Invalid subscription signature',
     SUBSCRIPTION_INVALID_STATE: 'This subscription cannot change to that state',
     DSH_UNAUTHORIZED: 'DSH read-only credential is missing or invalid.',

@@ -33,7 +33,7 @@ const codeParams = z.object({ code }).strict();
 // 纯文本声明：拒绝标签与链接，避免借配置注入脚本或外链素材
 const disclaimer = z.string().trim().min(1).max(AD_LIMITS.maxDisclaimerLength)
   .refine(isPlainTextAdDisclaimer, { message: 'Plain text without links only' });
-const config = z.object({ languages: z.array(z.enum(AD_LANGUAGES)).max(AD_LANGUAGES.length).optional(), disclaimer: disclaimer.optional() }).strict();
+const config = z.object({ languages: z.array(z.enum(AD_LANGUAGES)).max(AD_LANGUAGES.length).optional(), disclaimer: disclaimer.optional(), disclaimerEn: disclaimer.optional() }).strict();
 const updateBody = z
   .object({
     enabled: z.boolean().optional(),

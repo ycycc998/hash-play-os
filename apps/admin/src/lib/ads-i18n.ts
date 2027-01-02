@@ -25,7 +25,9 @@ const zh = {
   dailyCap: '每人每日展示上限',
   languages: '语言',
   allLanguages: '不限',
-  disclaimer: '声明（纯文本，不含链接）',
+  disclaimer: '中文声明（纯文本，不含链接）',
+  disclaimerEn: '英文声明（纯文本，不含链接）',
+  disclaimerHint: '启用广告位前两份声明都要填写。',
   status: '状态',
   enabled: '已启用',
   disabled: '已停用',
@@ -42,7 +44,8 @@ const zh = {
   saveTitle: '确认保存配置',
   empty: '还没有广告位',
   invalidCap: '每日展示上限须为 0–100 的整数',
-  invalidDisclaimer: '声明最多 200 字，且不能包含标签或链接',
+  invalidDisclaimer: '中文声明最多 200 字，且不能包含标签或链接',
+  invalidDisclaimerEn: '英文声明最多 200 个字符，且不能包含标签或链接',
 };
 
 const en: typeof zh = {
@@ -71,7 +74,9 @@ const en: typeof zh = {
   dailyCap: 'Daily impressions per user',
   languages: 'Languages',
   allLanguages: 'All',
-  disclaimer: 'Disclaimer (plain text, no links)',
+  disclaimer: 'Chinese disclaimer (plain text, no links)',
+  disclaimerEn: 'English disclaimer (plain text, no links)',
+  disclaimerHint: 'Both disclaimers are required before a placement can be enabled.',
   status: 'Status',
   enabled: 'Enabled',
   disabled: 'Disabled',
@@ -88,7 +93,8 @@ const en: typeof zh = {
   saveTitle: 'Save this configuration?',
   empty: 'No placements yet',
   invalidCap: 'Daily limit must be a whole number from 0 to 100',
-  invalidDisclaimer: 'Disclaimer is limited to 200 characters without tags or links',
+  invalidDisclaimer: 'Chinese disclaimer is limited to 200 characters without tags or links',
+  invalidDisclaimerEn: 'English disclaimer is limited to 200 characters without tags or links',
 };
 
 export const adMessages = { zh, en };

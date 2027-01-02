@@ -3,6 +3,7 @@ import { adEvents, adPlacements, admins, type Db } from '@hash-play/database';
 import {
   AD_FLAG,
   ERROR_CODES,
+  missingAdDisclaimers,
   type AdEventType,
   type AdPlacement,
   type AdPlacementConfig,
@@ -72,6 +73,7 @@ export async function publicPlacements(db: Db, userId: string): Promise<AdsPlace
       remainingToday: Math.max(0, row.dailyCap - impressions),
       languages: config.languages ?? [],
       disclaimer: config.disclaimer ?? null,
+      disclaimerEn: config.disclaimerEn ?? null,
     });
   }
   return { items };
@@ -118,6 +120,13 @@ export async function updatePlacement(db: Db, admin: Actor, code: string, patch:
   return db.transaction(async (tx) => {
     const [before] = await tx.select().from(adPlacements).where(eq(adPlacements.code, code)).for('update');
     if (!before) throw notFound();
+    // 按更新后的结果判定：启用中的广告位必须中英声明齐全（停用、一键关停不受限）
+    if (patch.enabled ?? before.enabled) {
+      const missing = missingAdDisclaimers(patch.config ?? (before.config as AdPlacementConfig));
+      if (missing.length > 0) {
+        throw new AppError(400, ERROR_CODES.AD_DISCLAIMER_REQUIRED, `Enabled ad placement requires a valid disclaimer for: ${missing.join(', ')}`);
+      }
+    }
     const previous = await getPlacement(tx as unknown as Db, code);
     await tx.update(adPlacements).set({ ...patch, updatedAt: new Date(), updatedBy: admin.id }).where(eq(adPlacements.code, code));
     const next = await getPlacement(tx as unknown as Db, code);

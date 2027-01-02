@@ -88,6 +88,7 @@ export const ERROR_CODES = {
   SUBSCRIPTION_DISABLED: 'SUBSCRIPTION_DISABLED',
   AD_PLACEMENT_DISABLED: 'AD_PLACEMENT_DISABLED',
   AD_DAILY_CAP_REACHED: 'AD_DAILY_CAP_REACHED',
+  AD_DISCLAIMER_REQUIRED: 'AD_DISCLAIMER_REQUIRED',
   SUBSCRIPTION_SIGNATURE_INVALID: 'SUBSCRIPTION_SIGNATURE_INVALID',
   SUBSCRIPTION_INVALID_STATE: 'SUBSCRIPTION_INVALID_STATE',
   DSH_UNAUTHORIZED: 'DSH_UNAUTHORIZED',
@@ -2464,7 +2465,18 @@ export function isPlainTextAdDisclaimer(value: string): boolean {
     || /(?:\d{1,3}\.){3}\d{1,3}/.test(dotted) // IPv4
   );
 }
-export interface AdPlacementConfig { languages?: AdLanguage[]; disclaimer?: string }
+/** `disclaimer` 为中文声明（沿用旧字段，旧数据按中文读），`disclaimerEn` 为英文声明 */
+export interface AdPlacementConfig { languages?: AdLanguage[]; disclaimer?: string; disclaimerEn?: string }
+
+export const AD_DISCLAIMER_FIELDS = { zh: 'disclaimer', en: 'disclaimerEn' } as const satisfies Record<AdLanguage, keyof AdPlacementConfig>;
+
+/** 缺失或不合规（超长、含标签或链接）声明的语言；非空时广告位不得启用 */
+export function missingAdDisclaimers(config: AdPlacementConfig): AdLanguage[] {
+  return AD_LANGUAGES.filter((lang) => {
+    const text = config[AD_DISCLAIMER_FIELDS[lang]]?.trim();
+    return !text || text.length > AD_LIMITS.maxDisclaimerLength || !isPlainTextAdDisclaimer(text);
+  });
+}
 export interface AdPlacement {
   code: string; slotType: AdSlotType; provider: string; dailyCap: number; enabled: boolean;
   config: AdPlacementConfig; updatedAt: string;
@@ -2474,7 +2486,11 @@ export interface AdPlacement {
 export interface PublicAdPlacement {
   code: string; slotType: AdSlotType; dailyCap: number; remainingToday: number;
   /** 空数组 = 不限语言 */
-  languages: AdLanguage[]; disclaimer: string | null;
+  languages: AdLanguage[];
+  /** 中文声明 */
+  disclaimer: string | null;
+  /** 英文声明；界面语言对应的声明为空时客户端不展示 */
+  disclaimerEn?: string | null;
 }
 export interface AdsPlacementsResponse { items: PublicAdPlacement[] }
 export interface AdsEventRequest { placementCode: string; eventType: AdEventType }

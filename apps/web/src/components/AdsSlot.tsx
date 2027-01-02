@@ -2,6 +2,7 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import {
+  AD_DISCLAIMER_FIELDS,
   AD_FLAG,
   API_PATHS,
   ERROR_CODES,
@@ -98,7 +99,7 @@ export function AdsSlot({ slotType }: { slotType: AdsSlotType }) {
           !current.hidden.has(p.code) &&
           p.dailyCap > 0 &&
           p.remainingToday > 0 &&
-          !!p.disclaimer?.trim(), // 每张卡必须带声明，没有声明就不展示
+          !!(p.disclaimer?.trim() || p.disclaimerEn?.trim()), // 一份声明都没有就不展示
       );
       if (item) setLoaded({ key, session: current, item });
     });
@@ -109,8 +110,12 @@ export function AdsSlot({ slotType }: { slotType: AdsSlotType }) {
 
   if (!on || !loaded || loaded.key !== key || loaded.item.slotType !== slotType) return null;
   const { item, session } = loaded;
-  if (item.languages.length > 0 && !item.languages.includes(normalizeLanguage(i18n.language))) return null;
-  return <AdCard key={`${key}:${item.code}`} item={item} session={session} request={request} />;
+  const lang = normalizeLanguage(i18n.language);
+  if (item.languages.length > 0 && !item.languages.includes(lang)) return null;
+  // 每张卡必须带当前界面语言的声明，缺了就不展示（不回退到另一种语言）
+  const disclaimer = item[AD_DISCLAIMER_FIELDS[lang]]?.trim();
+  if (!disclaimer) return null;
+  return <AdCard key={`${key}:${item.code}`} item={item} disclaimer={disclaimer} session={session} request={request} />;
 }
 
 /** 卡片移除前，若焦点在卡内，移到页面主区域，避免落到 body */
@@ -125,7 +130,7 @@ function keepFocus(card: HTMLElement | null) {
   target.focus({ preventScroll: true });
 }
 
-function AdCard({ item, session, request }: { item: PublicAdPlacement; session: AdsSession; request: Request }) {
+function AdCard({ item, disclaimer, session, request }: { item: PublicAdPlacement; disclaimer: string; session: AdsSession; request: Request }) {
   const { t } = useTranslation();
   const ref = React.useRef<HTMLElement>(null);
   const impression = React.useRef<Promise<boolean> | null>(null);
@@ -214,7 +219,7 @@ function AdCard({ item, session, request }: { item: PublicAdPlacement; session: 
         </p>
       </div>
       <p data-testid="ad-disclaimer" className="mt-2.5 text-[12px] leading-relaxed break-words text-muted-foreground">
-        {item.disclaimer}
+        {disclaimer}
       </p>
     </section>
   );
