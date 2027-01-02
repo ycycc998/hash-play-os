@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { users, type Db, type UserRow } from '@hash-play/database';
 import {
   ERROR_CODES,
@@ -56,6 +56,7 @@ export async function getUserByTelegramId(db: Db, telegramId: number): Promise<U
  * Telegram 登录 / 注册核心流程：
  * - telegram_id 唯一决定身份（同一 tg 账号永远映射同一个平台 USER ID）
  * - 已存在：更新资料与 last_seen_at，不更换邀请码、不更换已绑定邀请关系
+ * - 语言跟随 Telegram，但用户在应用内手动选过后以手动选择为准
  * - 已存在但尚未绑定：本次携带有效 ref 时允许一次性绑定（首绑）
  * - 新用户：生成专属邀请码并建号；若带有效 ref 则绑定邀请
  * - 被封禁用户拒绝登录（403 USER_BANNED）
@@ -84,7 +85,8 @@ export async function loginWithTelegram(
         username: data.username,
         firstName: data.firstName,
         lastName: data.lastName,
-        languageCode: data.languageCode,
+        // 在语句内判断，避免与并发的语言设置请求互相覆盖。
+        languageCode: sql`case when ${users.languageManual} then ${users.languageCode} else ${data.languageCode} end`,
         lastSeenAt: now,
       })
       .where(eq(users.id, existing.id))
@@ -162,7 +164,10 @@ export async function updateUserSettings(
 ): Promise<UserRow> {
   const patch: Partial<typeof users.$inferInsert> = {};
   if (input.notifyOptIn !== undefined) patch.notifyOptIn = input.notifyOptIn;
-  if (input.languageCode !== undefined) patch.languageCode = input.languageCode as LanguageCode;
+  if (input.languageCode !== undefined) {
+    patch.languageCode = input.languageCode as LanguageCode;
+    patch.languageManual = true;
+  }
   if (input.nickname !== undefined) {
     patch.nickname = input.nickname === null ? null : input.nickname.trim();
   }

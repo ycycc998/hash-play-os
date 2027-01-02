@@ -29,6 +29,8 @@ export const users = pgTable(
     lastName: text('last_name'),
     nickname: text('nickname'),
     languageCode: text('language_code').notNull().default('zh'),
+    /** 用户在应用内手动选过语言；为 true 时 Telegram 登录不覆盖 languageCode */
+    languageManual: boolean('language_manual').notNull().default(false),
     status: text('status').notNull().default('active'),
     inviteCode: text('invite_code').notNull(),
     invitedBy: uuid('invited_by').references((): AnyPgColumn => users.id),
