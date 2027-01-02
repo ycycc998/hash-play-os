@@ -2,6 +2,10 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-02 · Agent 02 文档小修：M4-F11 复核缺陷 F1
+
+- `evidence/m4-ads-web/verification.md` 已注明 968 实为 967（多出的一条当时未提交），`M4_F11_ADS_FIX_RECHECK.md` F1 标为已修。只改文档，未跑测试。
+
 ## 2027-01-02 · Agent 03 复核 M4-F11 广告缺陷 1/2/4 修复
 
 - 对象 `ac328d1..ace51cf`。结论 PASS；1 项低级文档缺陷（原缺陷 3 的数字差交代不完整），观察项 5 项（延迟发 `complete` 等测试盲区、键盘关闭后 `<main>` 描边），见 `M4_F11_ADS_FIX_RECHECK.md`。

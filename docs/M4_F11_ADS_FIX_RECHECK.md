@@ -67,6 +67,8 @@ X1、X3、X4、X5 同时打入后跑全量，仍是 1005 passed；还原后全�
 
 **F1（低，文档）原缺陷 3 的处理交代不完整。** 修复记录只写「缺陷 3（数字差）与 5 未处理」，没有给出原因或结论；`docs/evidence/m4-ads-web/verification.md` 仍写全量 968，没有任何更正标注。复现：`grep -n 968 docs/evidence/m4-ads-web/verification.md`。原因只能从原复核报告缺陷 3 里查到。建议在 `verification.md` 加一行：该提交实跑为 967，968 含一条未提交的用例。
 
+已修（2027-01-02）：`docs/evidence/m4-ads-web/verification.md`「自动化」段已加更正标注（`b58d19b` 实跑 967，968 含一条当时未提交的用例；原数字保留）。
+
 ## 观察项（不算缺陷）
 
 - **N1 延迟或卸载时发 `complete` 抓不到（X1、X3）。** 组件用例在 `afterEach` 里同步检查事件，异步发出的请求在检查之后才到。当前组件没有这种代码，`complete` 也只写 `ad_events`、不发奖励。建议在检查前用假定时器或等待一轮。

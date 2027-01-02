@@ -3,6 +3,7 @@
 ## 自动化
 - 定向 `tests/web/ads-slot.test.tsx`：24 passed。
 - 全量 `pnpm test`：100 文件 968 passed / 0 failed / 0 skipped；`pnpm typecheck` 通过。
+  > 更正（Agent 03 复核指出，2027-01-02）：该提交 `b58d19b` 的干净副本实跑为 967 passed；968 里含一条当时尚未提交的本地用例。以 967 为准，详见 `docs/M4_F11_ADS_WEB_RECHECK.md` 缺陷 3。
 - web、admin 构建到 `/tmp`，未覆盖 `dist`。
 
 ## 浏览器（本机 Chrome 390×844，4010 隔离实例，独立临时 PGlite，用后删除并停进程）
