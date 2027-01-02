@@ -2,6 +2,16 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-02 13:42 · 发布执行：main `797fe90` 部署内测站（d18n）
+
+- 范围：广告声明中英双份（缺陷 5，D-90）、M4-F11 缺陷 1/2/4 修复、M4-F12 语言切换前端修复。无新迁移，schema 仍为 `0027_user_language_manual.sql`。上述条目中的「未部署」自此过时。
+- 操作：仅按 4000 端口停旧 API（PID 50574），备份后构建并起新 API（listener 41234）；bot 与 cloudflared 未动，未改 `.env`、开关、广告位，未 push。
+- 备份（`.runtime/backups/`）：`pglite-pre-d18n-1342.tar.gz`、`dist-pre-d18n-1342.tar.gz`；部署前 HEAD 记于 `.runtime/pre-d18n-head.txt`（`797fe90`）。
+- 构建：web `index-CXB2AGCW.js`（462,010 bytes）/ `index-BM4Okszs.css`，admin `index-BeXfcIJk.js` / `index-CD1cNIeM.css`；无 >500 kB 告警。
+- 验证：本地与公网 `/`、`/admin/`、`/api/status` 200，页面引用新资产；tests 1036/1036、telegram connected、database healthy；开关 31/33（`v10.membership`、`v10.subscription` 关）；三个广告位均 `enabled=false`；新 API 日志 0 条 error / 5xx。未做浏览器走查与真机验证。
+- 回滚：停 4000 → 解包 `dist-pre-d18n-1342.tar.gz` → 后端退回 11:16 旧进程启动时的提交 `ac328d1`（`git checkout ac328d1 -- apps/api packages/shared-types`；**不是** `pre-d18n-head.txt` 里的 `797fe90`）→ 起 API。本次无迁移，通常无需还原 `.pglite`（还原会丢失备份之后的数据）。
+- 备注：`.runtime/bot.pid`（12-30 写入）已过时，运行中的 bot 进程为 46848。
+
 ## 2027-01-02 · Agent 02 M4-F11 广告位声明中英双份（缺陷 5，未部署）
 
 - 后台可分别填中英声明；两份齐全才能启用；用户端按界面语言显示，缺则不展示（D-90）。无迁移。
