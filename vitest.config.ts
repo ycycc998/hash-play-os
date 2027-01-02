@@ -12,6 +12,7 @@ export default defineConfig({
       '@hash-play/point-engine': r('./packages/point-engine/src/index.ts'),
       '@hash-play/database': r('./database/src/index.ts'),
       'react-router-dom': r('./apps/web/node_modules/react-router-dom'),
+      i18next: r('./apps/web/node_modules/i18next'),
       '@web': r('./apps/web/src'),
       '@admin': r('./apps/admin/src'),
     },

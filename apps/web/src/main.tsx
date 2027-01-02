@@ -10,7 +10,7 @@ if (!container) throw new Error('Root element #root not found');
 
 const root = createRoot(container);
 
-// 等首屏语言包就绪再渲染，避免英文用户先闪一屏中文。
+// 等首屏语言包就绪再渲染，避免英文用户先闪一屏中文；i18nReady 自带超时，不会一直白屏。
 void i18nReady.finally(() => {
   root.render(
     <StrictMode>

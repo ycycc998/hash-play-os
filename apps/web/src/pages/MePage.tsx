@@ -47,7 +47,13 @@ import { Switch } from '@web/components/ui/switch';
 import { useToast } from '@web/components/ui/toast';
 import { useAuth } from '@web/contexts/AuthContext';
 import { useFeatureFlags } from '@web/contexts/FeatureFlagsContext';
-import { applyLanguage, normalizeLanguage } from '@web/i18n';
+import {
+  applyLanguage,
+  loadLanguage,
+  normalizeLanguage,
+  SWITCH_TIMEOUT_MS,
+  withTimeout,
+} from '@web/i18n';
 import { errorMessageKey } from '@web/lib/errors';
 import { getTelegramUser } from '@web/lib/telegram';
 import {
@@ -144,7 +150,8 @@ export function MePage() {
 
   if (!user) return null;
 
-  const currentLanguage: LanguageCode = normalizeLanguage(user.languageCode);
+  // 按钮选中态跟随实际界面语言：语言包加载失败时不会显示成已切换。
+  const currentLanguage: LanguageCode = normalizeLanguage(i18n.language);
   const photoUrl = getTelegramUser()?.photo_url ?? null;
   const nicknameChanged = nickname.trim() !== (user.nickname ?? '');
 
@@ -194,12 +201,18 @@ export function MePage() {
   };
 
   const handleLanguage = async (lang: LanguageCode) => {
-    if (lang === currentLanguage || savingLanguage) return;
+    const saved = normalizeLanguage(user.languageCode);
+    if ((lang === currentLanguage && lang === saved) || savingLanguage) return;
     setSavingLanguage(true);
     try {
+      // 先拿到语言包再保存偏好，失败时什么都不改，再点一次即重试。
+      if (!(await withTimeout(loadLanguage(lang), SWITCH_TIMEOUT_MS, false))) {
+        toast(t('errors.NETWORK_ERROR'), 'error');
+        return;
+      }
       const res = await patchSettings({ languageCode: lang });
       updateUser(res.user);
-      applyLanguage(res.user.languageCode);
+      await applyLanguage(res.user.languageCode);
       toast(t('me.settingSaved'), 'success');
     } catch (error) {
       toast(t(errorMessageKey(error)), 'error');

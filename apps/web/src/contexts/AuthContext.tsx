@@ -118,7 +118,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const me = await apiRequest<MeResponse>(API_PATHS.me, { token: resp.token });
       setUser(me.user);
       setInvite(me.invite);
-      applyLanguage(me.user.languageCode);
+      void applyLanguage(me.user.languageCode);
       setErrorCode(null);
       setStatus('authenticated');
       setSessionVersion((n) => n + 1);
@@ -285,7 +285,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const me = await apiRequest<MeResponse>(API_PATHS.me, { token: stored });
           setUser(me.user);
           setInvite(me.invite);
-          applyLanguage(me.user.languageCode);
+          void applyLanguage(me.user.languageCode);
           setStatus('authenticated');
         } catch (error) {
           tokenRef.current = null;
@@ -320,7 +320,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             const me = await apiRequest<MeResponse>(API_PATHS.me, { token: stored });
             setUser(me.user);
             setInvite(me.invite);
-            applyLanguage(me.user.languageCode);
+            void applyLanguage(me.user.languageCode);
             setStatus('authenticated');
             return;
           } catch (error) {

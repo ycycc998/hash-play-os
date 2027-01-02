@@ -9,7 +9,7 @@ import type {
   UserPublic,
 } from '@hash-play/shared-types';
 import App from '@web/App';
-import i18n from '@web/i18n';
+import i18n, { localeLoaders } from '@web/i18n';
 import { USER_TOKEN_KEY } from '@web/lib/storage';
 import { errorResponse, installFetch, jsonResponse, lastCallTo, noContentResponse } from '../frontend-helpers';
 
@@ -745,6 +745,44 @@ describe('我的页（F06）', () => {
     expect(lastCallTo(calls, '/api/me/settings', 'PATCH')?.body).toEqual({ languageCode: 'en' });
     expect(screen.getByRole('navigation', { name: 'Home' })).toBeInTheDocument();
     expect(i18n.language).toBe('en');
+  });
+
+  it('语言包加载失败时不保存偏好、界面与选中态保持一致，再次点击可重试', async () => {
+    sessionStorage.setItem(USER_TOKEN_KEY, 'test-token');
+    window.history.pushState({}, '', '/me');
+    let currentUser = makeUser();
+    const calls = installFetch((call) => {
+      if (call.url === '/api/auth/dev') return errorResponse(404, 'NOT_FOUND');
+      if (call.url === '/api/me') return jsonResponse({ user: currentUser, invite: makeInvite() });
+      if (call.url.startsWith('/api/notifications')) return jsonResponse(EMPTY_NOTIFICATIONS);
+      if (call.url === '/api/me/settings' && call.method === 'PATCH') {
+        currentUser = { ...currentUser, languageCode: 'en' };
+        return jsonResponse({ user: currentUser });
+      }
+      return undefined;
+    });
+    i18n.removeResourceBundle('en', 'translation');
+    const loader = vi.spyOn(localeLoaders, 'en').mockRejectedValueOnce(new Error('chunk 404'));
+
+    render(<App />);
+    expect(await screen.findByText('个人设置')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'English' }));
+
+    expect(await screen.findByText('网络连接失败，请检查网络后重试')).toBeInTheDocument();
+    expect(lastCallTo(calls, '/api/me/settings', 'PATCH')).toBeUndefined();
+    expect(screen.getByRole('button', { name: '中文' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'false');
+    expect(document.documentElement.lang).toBe('zh-CN');
+    expect(i18n.language).toBe('zh');
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'English' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'English' }));
+
+    expect(await screen.findByText('Settings')).toBeInTheDocument();
+    expect(loader).toHaveBeenCalledTimes(2);
+    expect(lastCallTo(calls, '/api/me/settings', 'PATCH')?.body).toEqual({ languageCode: 'en' });
+    expect(screen.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
+    expect(document.documentElement.lang).toBe('en');
   });
 
   it('未绑定邀请人时可输入邀请码绑定，成功后刷新邀请关系', async () => {
