@@ -131,4 +131,4 @@
 - `GET /api/ads/placements`：调用者有生效中的 `adFree` 时返回 `{ items: [] }`。判定复用会员模块 `usersWithPerk`（D-84 口径）：`v10.membership` 开启且已审批、记录 `active` 且在起止时间内、任一持有套餐声明 `adFree`；停用套餐不收回已授予会员。
 - `v10.membership` 关闭或未审批时权益失效，会员照常收到广告位。**同时开启广告时须留意这一依赖。**
 - `v10.ads` 门禁在前：关闭时会员与非会员一律 403，口径不变。
-- 只改下发。事件上报、后台广告位管理与统计不变：`adFree` 用户若直接调 `POST /api/ads/events` 仍会记录（客户端拿不到广告位就不应上报）。
+- 事件上报同样拒收：`adFree` 用户调 `POST /api/ads/events` 返回 403 `AD_PLACEMENT_DISABLED`，不落库（取代此前「只改下发」）。此前已记录的事件保留；后台广告位管理与统计口径不变。

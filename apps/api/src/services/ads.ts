@@ -89,6 +89,8 @@ export async function recordAdEvent(db: Db, userId: string, code: string, eventT
     // 事务内复核开关（持共享锁），关停提交后不能再写入
     await assertFeatureEnabled(scoped, AD_FLAG, true).catch(() => { throw disabled(); });
     if (!placement?.enabled) throw disabled();
+    // 无广告会员拿不到广告位，直接上报同样拒收（D-87）
+    if ((await usersWithPerk(scoped, [userId], 'adFree')).has(userId)) throw disabled();
     const { impressions, outcomes } = await todayCounts(scoped, userId, code);
     if (eventType === 'impression' && impressions >= placement.dailyCap) {
       throw new AppError(429, ERROR_CODES.AD_DAILY_CAP_REACHED, 'Daily cap reached for this placement');

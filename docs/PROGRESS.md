@@ -2,6 +2,11 @@
 
 > 以 Asia/Phnom_Penh 本地时间记。每条只写「确实完成并有证据」的事。
 
+## 2027-01-02 · Agent 01 无广告会员的事件上报拒收
+
+- `adFree` 有效会员调 `POST /api/ads/events` 返回 403 `AD_PLACEMENT_DISABLED`、不落库（D-87 更新）。
+- 实跑数字见本条提交时的全量测试与 typecheck。未部署、未开 `v10.ads`、未 push；未经独立复核。
+
 ## 2027-01-02 · Agent 03 复核 M4-F12 T1 观察项 O1 / O2
 
 - 对象 `e0b7656`、`eeb5c75`、`20e728a`。结论 PASS，无缺陷，见 `M4_F12_T1_OBS_RECHECK.md`。

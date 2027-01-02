@@ -205,6 +205,12 @@ describe('M4-B20 广告管理骨架（v10.ads）', () => {
     await grant('other', { adFree: false, prioritySupport: true }, plain.userId);
     expect(await codes()).toEqual([]);
     expect(await codes(plain.token)).toEqual(['home_banner']);
+    // 直接上报同样拒收且不落库；普通用户照常记录
+    for (const eventType of ['impression', 'complete', 'skip']) {
+      const res = await send(eventType);
+      expect([res.statusCode, res.json().code], eventType).toEqual([403, 'AD_PLACEMENT_DISABLED']);
+    }
+    expect(await ctx.bundle.db.select().from(adEvents)).toHaveLength(0);
 
     // 套餐停用只阻止新授予，已授予的会员仍生效
     await call('PATCH', '/api/admin/membership/plans/noads', admin, { enabled: false });
@@ -216,6 +222,7 @@ describe('M4-B20 广告管理骨架（v10.ads）', () => {
     expect((await call('GET', '/api/admin/ads/placements', admin)).json().items).toHaveLength(3);
     expect((await patch('home_banner', { dailyCap: 6 })).statusCode).toBe(200);
     expect((await stats()).impressions).toBe(0);
+    expect((await send('impression', plain.token)).json().accepted).toBe(true);
 
     await ctx.bundle.db.update(userMemberships).set({ startsAt: sql`now() - interval '2 days'`, endsAt: sql`now() - interval '1 day'` }).where(eq(userMemberships.id, id));
     expect(await codes()).toEqual(['home_banner']);
@@ -227,6 +234,7 @@ describe('M4-B20 广告管理骨架（v10.ads）', () => {
     await call('PATCH', '/api/admin/features/v10.membership', admin, { enabled: true });
     await call('POST', `/api/admin/membership/grants/${id}/cancel`, admin, {});
     expect(await codes()).toEqual(['home_banner']);
+    expect((await send('impression')).json().accepted).toBe(true);
 
     // v10.ads 关闭时会员与非会员一律 403
     await grant('noads2', { adFree: true }, user.userId);
