@@ -140,3 +140,10 @@
 - D-85 要求的法务与平台政策审核：本次未由 Agent 代为确认，也没有审核记录。
 - `v10.membership` 关闭时 `adFree` 不生效（D-87），启用广告位前须留意。
 - 回滚：后台停用 `v10.ads`（`PATCH /api/admin/features/v10.ads {"enabled":false}`）即可停止用户端广告接口。
+
+## D-89 手动选择的界面语言优先于 Telegram（2027-01-02）
+
+- 依据：用户 2027-01-02 对复核项 O1 的决定「保留手动选择的语言」。
+- 决定：迁移 `0027` 增加 `users.language_manual`。`PATCH /api/me/settings` 带 `languageCode` 时置真；此后 Telegram 登录不再用 `language_code` 覆盖。未手动选过的用户照旧跟随 Telegram。
+- 限制：历史选择无法识别（默认 false），需再选一次；点击当前已选中的语言不发请求，不算手动选择；暂无「恢复跟随 Telegram」入口。
+- 回滚：只回滚代码即可，旧代码忽略该列。

@@ -173,6 +173,7 @@
 ```
 - `nickname`：字符串 1–32 字符（禁止控制字符），或 `null` 清除昵称；不传则不改。
 - `languageCode`：`zh | en`。
+- 传 `languageCode` 即记为手动选择，之后 Telegram 登录不再用 `language_code` 覆盖（D-89）。
 - 响应 `200 { "user": UserPublic }`。
 - 错误：`400 VALIDATION_ERROR`（空 body、空昵称、超长、非法语言、未知字段）、`401`。
 
