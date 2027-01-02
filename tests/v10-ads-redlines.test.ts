@@ -104,7 +104,7 @@ describe('广告位红线', () => {
       const list = async () => (await call('GET', '/api/admin/ads/placements', admin)).json().items;
       expect((await list())[0].updatedBy).toBeNull();
       for (const code of ['home_banner', 'rewarded_slot']) {
-        await call('PATCH', `/api/admin/ads/placements/${code}`, admin, { enabled: true, dailyCap: 3 });
+        await call('PATCH', `/api/admin/ads/placements/${code}`, admin, { enabled: true, dailyCap: 3, config: { disclaimer: '站内推广', disclaimerEn: 'In-house promotion.' } });
       }
       expect((await list())[0].updatedBy).toBe(TEST_ADMIN_USERNAME);
       for (const id of [781001, 781002, 781003]) {

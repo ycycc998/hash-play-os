@@ -85,7 +85,7 @@ describe('M4-F11 广告位后台页', () => {
     render(<AdsPage />);
     fireEvent.click((await row()).getByRole('button', { name: '编辑' }));
     const cap = screen.getByLabelText('每人每日展示上限');
-    const note = screen.getByLabelText('声明（纯文本，不含链接）');
+    const note = screen.getByLabelText('中文声明（纯文本，不含链接）');
     const save = () => fireEvent.click(screen.getByRole('button', { name: '保存' }));
     for (const value of ['', '-1', '101', '1.5']) {
       fireEvent.change(cap, { target: { value } });
@@ -110,6 +110,47 @@ describe('M4-F11 广告位后台页', () => {
       '/api/admin/ads/placements/home_banner',
       { method: 'PATCH', body: { dailyCap: 3, provider: 'none', config: { languages: ['zh'], disclaimer: '站内推广' } } },
     ]]));
+  });
+
+  it('中英声明两个输入框：回填已有值、英文同样校验、一起提交', async () => {
+    m.request.mockImplementation(async (path: string) =>
+      path.startsWith('/api/admin/ads/stats')
+        ? { days: 7, items: [] }
+        : { items: [{ ...placement, config: { disclaimer: '旧声明', disclaimerEn: 'Old note.' } }] });
+    render(<AdsPage />);
+    fireEvent.click((await row()).getByRole('button', { name: '编辑' }));
+    const note = screen.getByLabelText<HTMLInputElement>(adMessages.zh.disclaimer);
+    const noteEn = screen.getByLabelText<HTMLInputElement>(adMessages.zh.disclaimerEn);
+    expect([note.value, noteEn.value]).toEqual(['旧声明', 'Old note.']);
+    const save = () => fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    for (const value of ['see https://x.example', 'bet365.com', '<b>x</b>', 'a'.repeat(201)]) {
+      fireEvent.change(noteEn, { target: { value } });
+      save();
+      expect(screen.queryByRole('dialog'), value).toBeNull();
+      expect(screen.getByRole('alert').textContent).toBe(adMessages.zh.invalidDisclaimerEn);
+    }
+    fireEvent.change(note, { target: { value: ' 站内推广 ' } });
+    fireEvent.change(noteEn, { target: { value: ' In-house promotion. ' } });
+    save();
+    fireEvent.click(dialog().getByRole('button', { name: '确认' }));
+    await waitFor(() => expect(writes()).toEqual([[
+      '/api/admin/ads/placements/home_banner',
+      { method: 'PATCH', body: { dailyCap: 0, provider: 'none', config: { languages: [], disclaimer: '站内推广', disclaimerEn: 'In-house promotion.' } } },
+    ]]));
+  });
+
+  it('启用被服务端以声明不全拒绝时显示中文原因', async () => {
+    const { ApiError } = await import('@admin/lib/api');
+    const { ERROR_MESSAGES } = await import('@admin/lib/errors');
+    render(<AdsPage />);
+    const enable = (await row()).getByRole('button', { name: '启用' });
+    m.request.mockImplementation(async (path: string, options?: { method?: string }) => {
+      if (options?.method) throw new ApiError(400, 'AD_DISCLAIMER_REQUIRED', 'x');
+      return path.startsWith('/api/admin/ads/stats') ? { days: 7, items: [] } : { items: [placement] };
+    });
+    fireEvent.click(enable);
+    fireEvent.click(dialog().getByRole('button', { name: '确认' }));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain(ERROR_MESSAGES.AD_DISCLAIMER_REQUIRED));
   });
 
   it('zh/en 逐键对齐且无空文案', () => {

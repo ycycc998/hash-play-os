@@ -35,7 +35,7 @@ async function intersect(ratio = 1) {
 }
 
 const banner = (over: Partial<PublicAdPlacement> = {}): PublicAdPlacement => ({
-  code: 'home_banner', slotType: 'banner', dailyCap: 3, remainingToday: 3, languages: [], disclaimer: '本位置为站内自营占位。', ...over,
+  code: 'home_banner', slotType: 'banner', dailyCap: 3, remainingToday: 3, languages: [], disclaimer: '本位置为站内自营占位。', disclaimerEn: 'In-house placeholder only.', ...over,
 });
 
 let flagOn: boolean;

@@ -18,6 +18,7 @@ const send = (eventType: string, token = user.token, placementCode = 'home_banne
   call('POST', '/api/ads/events', token, { placementCode, eventType });
 const placements = async (token = user.token) => (await call('GET', '/api/ads/placements', token)).json().items;
 const stats = async (query = '') => (await call('GET', `/api/admin/ads/stats${query}`, admin)).json().items.find((i: { code: string }) => i.code === 'home_banner');
+const notes = { disclaimer: '站内推广', disclaimerEn: 'In-house promotion.' };
 const audits = (action: string) => ctx.bundle.db.select().from(auditLogs).where(eq(auditLogs.action, action));
 
 beforeEach(async () => {
@@ -55,9 +56,9 @@ describe('M4-B20 广告管理骨架（v10.ads）', () => {
   it('开启后只下发已启用广告位的必要字段；停用广告位拒收事件', async () => {
     await enableFlag();
     expect(await placements()).toEqual([]);
-    expect((await patch('home_banner', { enabled: true, dailyCap: 2, provider: 'house', config: { languages: ['zh'], disclaimer: '站内推广' } })).statusCode).toBe(200);
+    expect((await patch('home_banner', { enabled: true, dailyCap: 2, provider: 'house', config: { languages: ['zh'], ...notes } })).statusCode).toBe(200);
     expect(await placements()).toEqual([
-      { code: 'home_banner', slotType: 'banner', dailyCap: 2, remainingToday: 2, languages: ['zh'], disclaimer: '站内推广' },
+      { code: 'home_banner', slotType: 'banner', dailyCap: 2, remainingToday: 2, languages: ['zh'], ...notes },
     ]);
     for (const code of ['interstitial_slot', 'no_such_slot']) {
       expect((await send('impression', user.token, code)).json().code).toBe('AD_PLACEMENT_DISABLED');
@@ -66,7 +67,7 @@ describe('M4-B20 广告管理骨架（v10.ads）', () => {
 
   it('频次上限按用户、按日，且并发下成立；complete/skip 须有对应展示；统计等于真实记录', async () => {
     await enableFlag();
-    await patch('home_banner', { enabled: true, dailyCap: 2 });
+    await patch('home_banner', { enabled: true, dailyCap: 2, config: notes });
     expect((await send('complete')).json()).toEqual({ accepted: false, reason: 'no_impression' });
 
     const burst = await Promise.all(Array.from({ length: 5 }, () => send('impression')));
@@ -107,8 +108,8 @@ describe('M4-B20 广告管理骨架（v10.ads）', () => {
 
   it('一键关停全部广告位并留审计；开关关闭期间同样 403', async () => {
     await enableFlag();
-    await patch('home_banner', { enabled: true, dailyCap: 5 });
-    await patch('rewarded_slot', { enabled: true, dailyCap: 5 });
+    await patch('home_banner', { enabled: true, dailyCap: 5, config: notes });
+    await patch('rewarded_slot', { enabled: true, dailyCap: 5, config: notes });
     expect(await audits('admin.ads.placement_updated')).toHaveLength(2);
     const off = await call('POST', '/api/admin/ads/kill-switch', admin);
     expect(off.json()).toEqual({ disabled: ['home_banner', 'rewarded_slot'] });
@@ -166,7 +167,7 @@ describe('M4-B20 广告管理骨架（v10.ads）', () => {
     ctx = await createTestApp({ RATE_LIMIT_ENABLED: 'true', RATE_LIMIT_MAX: '100', RATE_LIMIT_WINDOW_SECONDS: '60' });
     admin = (await call('POST', '/api/admin/login', undefined, { username: TEST_ADMIN_USERNAME, password: TEST_ADMIN_PASSWORD })).json().token;
     await enableFlag();
-    await patch('home_banner', { enabled: true, dailyCap: 100 });
+    await patch('home_banner', { enabled: true, dailyCap: 100, config: notes });
     // 换不同来源 IP，避免上面的准备请求占用全局额度
     const from = (remoteAddress: string, token?: string) => ctx.bundle.app.inject({
       method: 'POST', url: '/api/ads/events', remoteAddress, headers: token ? authHeader(token) : {},
@@ -188,7 +189,7 @@ describe('M4-B20 广告管理骨架（v10.ads）', () => {
 
   it('adFree 会员不下发广告位；过期、取消、停用会员总开关后恢复；后台与统计不受影响', async () => {
     await enableFlag();
-    await patch('home_banner', { enabled: true, dailyCap: 5 });
+    await patch('home_banner', { enabled: true, dailyCap: 5, config: notes });
     const plain = await loginTelegram(ctx, { id: 780021 });
     const grant = async (code: string, perks: object, userId: string) => {
       expect((await call('POST', '/api/admin/membership/plans', admin, { code, name: code, tier: 1, perks })).statusCode).toBe(201);

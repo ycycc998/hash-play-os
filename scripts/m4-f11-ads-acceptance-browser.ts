@@ -46,7 +46,8 @@ try {
   const row = page.getByTestId('ad-row-home_banner');
   await row.getByRole('button', { name: '编辑' }).click();
   await page.getByLabel('每人每日展示上限').fill('3');
-  await page.getByLabel('声明（纯文本，不含链接）').fill('站内推广');
+  await page.getByLabel('中文声明（纯文本，不含链接）').fill('站内推广');
+  await page.getByLabel('英文声明（纯文本，不含链接）').fill('In-house promotion.');
   await page.getByRole('button', { name: '保存' }).click();
   await page.getByRole('dialog').getByRole('button', { name: '确认' }).click();
   await page.getByRole('dialog').waitFor({ state: 'detached' });
