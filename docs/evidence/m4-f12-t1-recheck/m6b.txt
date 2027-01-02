@@ -1,0 +1,25 @@
+## M6b 只缓存失败结果 | web-app -t 回退状态下点 English
+       × 回退状态下点 English 重新请求语言包并切到英文 1422ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+TestingLibraryElementError: Unable to find an element with the text: Settings. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+      Tests  1 failed | 29 skipped (30)
+## M6b 只缓存失败结果 | web-app -t T1
+       × 回退状态下点 English 重新请求语言包并切到英文 1044ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+AssertionError: expected "en" to be called 1 times, but got 0 times
+      Tests  1 failed | 1 passed | 28 skipped (30)
+## M6b 只缓存失败结果 | web-app 
+     × 语言包加载失败时不保存偏好、界面与选中态保持一致，再次点击可重试 1047ms
+       × 回退状态下选中态是中文，点「中文」把偏好存为 zh 1034ms
+       × 回退状态下点 English 重新请求语言包并切到英文 1045ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 语言包加载失败时不保存偏好、界面与选中态保持一致，再次点击可重试
+TestingLibraryElementError: Unable to find an element with the text: Settings. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下选中态是中文，点「中文」把偏好存为 zh
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+AssertionError: expected "en" to be called 1 times, but got 0 times
+      Tests  3 failed | 27 passed (30)
+## 还原后 web-app + i18n-load
+      Tests  36 passed (36)

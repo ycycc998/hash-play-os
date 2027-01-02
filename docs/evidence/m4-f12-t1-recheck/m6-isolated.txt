@@ -1,0 +1,7 @@
+## M6 下单跑 T1
+       × 回退状态下选中态是中文，点「中文」把偏好存为 zh 1373ms
+       × 回退状态下点 English 重新请求语言包并切到英文 1048ms
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下选中态是中文，点「中文」把偏好存为 zh
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+AssertionError: expected "en" to be called 1 times, but got 0 times
+      Tests  2 failed | 28 skipped (30)

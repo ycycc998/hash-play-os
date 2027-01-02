@@ -1,0 +1,81 @@
+## M1 currentLanguage/选中态改回读 user.languageCode | exit 1
+       × 回退状态下选中态是中文，点「中文」把偏好存为 zh 19ms
+       × 回退状态下点 English 重新请求语言包并切到英文 17ms
+      Tests  2 failed | 34 passed (36)
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下选中态是中文，点「中文」把偏好存为 zh
+Error: expect(element).toHaveAttribute("aria-pressed", "true") // element.getAttribute("aria-pressed") === "true"
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+Error: expect(element).toHaveAttribute("aria-pressed", "true") // element.getAttribute("aria-pressed") === "true"
+## M2 仅 aria-pressed 读 user.languageCode | exit 1
+       × 回退状态下选中态是中文，点「中文」把偏好存为 zh 21ms
+       × 回退状态下点 English 重新请求语言包并切到英文 14ms
+      Tests  2 failed | 34 passed (36)
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下选中态是中文，点「中文」把偏好存为 zh
+Error: expect(element).toHaveAttribute("aria-pressed", "true") // element.getAttribute("aria-pressed") === "true"
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+Error: expect(element).toHaveAttribute("aria-pressed", "true") // element.getAttribute("aria-pressed") === "true"
+## M3 点「中文」不存偏好（只比界面语言） | exit 1
+       × 回退状态下选中态是中文，点「中文」把偏好存为 zh 1032ms
+      Tests  1 failed | 35 passed (36)
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下选中态是中文，点「中文」把偏好存为 zh
+TestingLibraryElementError: Unable to find an element with the text: 设置已保存. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+## M4 点「中文」只切界面、跳过 PATCH | exit 1
+       × 回退状态下选中态是中文，点「中文」把偏好存为 zh 1036ms
+      Tests  1 failed | 35 passed (36)
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下选中态是中文，点「中文」把偏好存为 zh
+TestingLibraryElementError: Unable to find an element with the text: 设置已保存. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+## M5 点 English 不重试（只比已存偏好） | exit 1
+       × 回退状态下点 English 重新请求语言包并切到英文 1030ms
+      Tests  1 failed | 35 passed (36)
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+TestingLibraryElementError: Unable to find an element with the text: Settings. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+## M6 失败结果被缓存，不再重新请求语言包 | exit 1
+     × 语言包加载失败时不保存偏好、界面与选中态保持一致，再次点击可重试 1040ms
+       × 回退状态下选中态是中文，点「中文」把偏好存为 zh 1051ms
+       × 回退状态下点 English 重新请求语言包并切到英文 1047ms
+     × 加载失败保持中文，下一次切换重新请求并成功 3ms
+      Tests  4 failed | 32 passed (36)
+ FAIL  tests/web/i18n-load.test.ts > 首屏语言包兜底 > 加载失败保持中文，下一次切换重新请求并成功
+AssertionError: expected "vi.fn()" to be called 2 times, but got 1 times
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 语言包加载失败时不保存偏好、界面与选中态保持一致，再次点击可重试
+TestingLibraryElementError: Unable to find an element with the text: 网络连接失败，请检查网络后重试. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下选中态是中文，点「中文」把偏好存为 zh
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+AssertionError: expected "en" to be called 1 times, but got 0 times
+## M7 PATCH 发当前界面语言而非所点语言 | exit 1
+     × 切换语言调用 PATCH { languageCode }，界面文案切换为英文 1040ms
+     × 语言包加载失败时不保存偏好、界面与选中态保持一致，再次点击可重试 67ms
+       × 回退状态下点 English 重新请求语言包并切到英文 1035ms
+      Tests  3 failed | 33 passed (36)
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 切换语言调用 PATCH { languageCode }，界面文案切换为英文
+TestingLibraryElementError: Unable to find an element with the text: Settings. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 语言包加载失败时不保存偏好、界面与选中态保持一致，再次点击可重试
+AssertionError: expected { languageCode: 'zh' } to deeply equal { languageCode: 'en' }
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+TestingLibraryElementError: Unable to find an element with the text: Settings. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+## 还原后 | exit 0
+      Tests  36 passed (36)
+## 对照：旧测试文件 + M1 | exit 0
+      Tests  34 passed (34)
+## 对照：旧测试文件 + M3 | exit 0
+      Tests  34 passed (34)
+## 单跑 T1 第 1 次 | exit 0
+      Tests  2 passed | 28 skipped (30)
+## 单跑 T1 第 2 次 | exit 0
+      Tests  2 passed | 28 skipped (30)
+## 单跑 T1 第 3 次 | exit 0
+      Tests  2 passed | 28 skipped (30)
+## 单跑 T1 第 4 次 | exit 0
+      Tests  2 passed | 28 skipped (30)
+## 单跑 T1 第 5 次 | exit 0
+      Tests  2 passed | 28 skipped (30)
+## 单跑 T1 第 6 次 | exit 0
+      Tests  2 passed | 28 skipped (30)
+## 单跑 T1 第 7 次 | exit 0
+      Tests  2 passed | 28 skipped (30)
+## 单跑 T1 第 8 次 | exit 0
+      Tests  2 passed | 28 skipped (30)
+## 单跑 T1 第 9 次 | exit 0
+      Tests  2 passed | 28 skipped (30)
+## 单跑 T1 第 10 次 | exit 0
+      Tests  2 passed | 28 skipped (30)
