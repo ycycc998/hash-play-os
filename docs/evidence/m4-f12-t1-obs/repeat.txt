@@ -1,0 +1,11 @@
+# 临时副本（git archive e0b7656），vitest run 单跑新文件 10 次
+第 1 次 exit=0  Tests 2 passed (2)
+第 2 次 exit=0  Tests 2 passed (2)
+第 3 次 exit=0  Tests 2 passed (2)
+第 4 次 exit=0  Tests 2 passed (2)
+第 5 次 exit=0  Tests 2 passed (2)
+第 6 次 exit=0  Tests 2 passed (2)
+第 7 次 exit=0  Tests 2 passed (2)
+第 8 次 exit=0  Tests 2 passed (2)
+第 9 次 exit=0  Tests 2 passed (2)
+第 10 次 exit=0  Tests 2 passed (2)

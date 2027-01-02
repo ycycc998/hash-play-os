@@ -1,0 +1,38 @@
+import os, re, subprocess, pathlib, sys
+copy, repo = map(pathlib.Path, sys.argv[1:3])
+os.chdir(copy)
+env = dict(os.environ, NO_COLOR='1', FORCE_COLOR='0', pnpm_config_verify_deps_before_run='false')
+src = pathlib.Path('apps/web/src/i18n/index.ts')
+orig = src.read_text()
+clean = "      .finally(() => inFlight.delete(code));"
+muts = [
+ ('A 只缓存失败结果', "      .then((ok) => {\n        if (ok) inFlight.delete(code);\n        return ok;\n      });"),
+ ('B inFlight 不 delete', "      ;"),
+]
+def run(title, args):
+    r = subprocess.run(f'pnpm exec vitest run {args}', shell=True, capture_output=True, text=True, env=env)
+    print('##', title, '| vitest run', args, '| exit', r.returncode)
+    for l in (r.stdout + r.stderr).splitlines():
+        if re.match(r'\s+(×|Tests )', l) or l.startswith((' FAIL ', 'AssertionError', 'TestingLibraryElementError', 'Error:')):
+            print(l)
+def show(rev, path):
+    return subprocess.check_output(['git', '-C', str(repo), 'show', f'{rev}:{path}'], text=True)
+old, new = 'tests/web/web-app.test.tsx', 'tests/web/web-app-i18n-fallback.test.tsx'
+def both(stage, target):
+    for name, repl in muts:
+        assert orig.count(clean) == 1
+        src.write_text(orig.replace(clean, repl))
+        try:
+            run(f'{stage} · {name}', f'{target} -t T1')
+            run(f'{stage} · {name}', f'{target} -t "回退状态下点 English"')
+            run(f'{stage} · {name}', target)
+        finally:
+            src.write_text(orig)
+new_old_file = pathlib.Path(old).read_text()
+new_text = pathlib.Path(new).read_text()
+pathlib.Path(old).write_text(show('89b4668', old)); pathlib.Path(new).unlink()
+both('改造前', old)
+pathlib.Path(old).write_text(new_old_file); pathlib.Path(new).write_text(new_text)
+both('改造后', new)
+run('还原后', f'{new} {old} tests/web/i18n-load.test.ts')
+print('i18n/index.ts 与 HEAD 一致:', src.read_text() == show('HEAD', str(src)))

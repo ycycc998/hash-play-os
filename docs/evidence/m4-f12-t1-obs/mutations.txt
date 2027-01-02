@@ -1,0 +1,75 @@
+## 改造前 · A 只缓存失败结果 | vitest run tests/web/web-app.test.tsx -t T1 | exit 1
+       × 回退状态下点 English 重新请求语言包并切到英文 1044ms
+      Tests  1 failed | 1 passed | 28 skipped (30)
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+AssertionError: expected "en" to be called 1 times, but got 0 times
+## 改造前 · A 只缓存失败结果 | vitest run tests/web/web-app.test.tsx -t "回退状态下点 English" | exit 1
+       × 回退状态下点 English 重新请求语言包并切到英文 1422ms
+      Tests  1 failed | 29 skipped (30)
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+TestingLibraryElementError: Unable to find an element with the text: Settings. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+## 改造前 · A 只缓存失败结果 | vitest run tests/web/web-app.test.tsx | exit 1
+     × 语言包加载失败时不保存偏好、界面与选中态保持一致，再次点击可重试 1046ms
+       × 回退状态下选中态是中文，点「中文」把偏好存为 zh 1045ms
+       × 回退状态下点 English 重新请求语言包并切到英文 1044ms
+      Tests  3 failed | 27 passed (30)
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 语言包加载失败时不保存偏好、界面与选中态保持一致，再次点击可重试
+TestingLibraryElementError: Unable to find an element with the text: Settings. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下选中态是中文，点「中文」把偏好存为 zh
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+AssertionError: expected "en" to be called 1 times, but got 0 times
+## 改造前 · B inFlight 不 delete | vitest run tests/web/web-app.test.tsx -t T1 | exit 1
+       × 回退状态下选中态是中文，点「中文」把偏好存为 zh 1373ms
+       × 回退状态下点 English 重新请求语言包并切到英文 1049ms
+      Tests  2 failed | 28 skipped (30)
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下选中态是中文，点「中文」把偏好存为 zh
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+AssertionError: expected "en" to be called 1 times, but got 0 times
+## 改造前 · B inFlight 不 delete | vitest run tests/web/web-app.test.tsx -t "回退状态下点 English" | exit 1
+       × 回退状态下点 English 重新请求语言包并切到英文 1379ms
+      Tests  1 failed | 29 skipped (30)
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+AssertionError: expected "en" to be called 1 times, but got 0 times
+## 改造前 · B inFlight 不 delete | vitest run tests/web/web-app.test.tsx | exit 1
+     × 语言包加载失败时不保存偏好、界面与选中态保持一致，再次点击可重试 1031ms
+       × 回退状态下选中态是中文，点「中文」把偏好存为 zh 1047ms
+       × 回退状态下点 English 重新请求语言包并切到英文 1049ms
+      Tests  3 failed | 27 passed (30)
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 语言包加载失败时不保存偏好、界面与选中态保持一致，再次点击可重试
+TestingLibraryElementError: Unable to find an element with the text: 网络连接失败，请检查网络后重试. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下选中态是中文，点「中文」把偏好存为 zh
+ FAIL  tests/web/web-app.test.tsx > 我的页（F06） > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+AssertionError: expected "en" to be called 1 times, but got 0 times
+## 改造后 · A 只缓存失败结果 | vitest run tests/web/web-app-i18n-fallback.test.tsx -t T1 | exit 1
+     × 回退状态下点 English 重新请求语言包并切到英文 1047ms
+      Tests  1 failed | 1 passed (2)
+ FAIL  tests/web/web-app-i18n-fallback.test.tsx > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+AssertionError: 点 English 后应重新请求 en 语言包（失败的请求是否仍留在缓存里？）: expected "en" to be called 2 times, but got 1 times
+## 改造后 · A 只缓存失败结果 | vitest run tests/web/web-app-i18n-fallback.test.tsx -t "回退状态下点 English" | exit 1
+     × 回退状态下点 English 重新请求语言包并切到英文 1659ms
+      Tests  1 failed | 1 skipped (2)
+ FAIL  tests/web/web-app-i18n-fallback.test.tsx > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+AssertionError: 点 English 后应重新请求 en 语言包（失败的请求是否仍留在缓存里？）: expected "en" to be called 2 times, but got 1 times
+## 改造后 · A 只缓存失败结果 | vitest run tests/web/web-app-i18n-fallback.test.tsx | exit 1
+     × 回退状态下点 English 重新请求语言包并切到英文 1045ms
+      Tests  1 failed | 1 passed (2)
+ FAIL  tests/web/web-app-i18n-fallback.test.tsx > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+AssertionError: 点 English 后应重新请求 en 语言包（失败的请求是否仍留在缓存里？）: expected "en" to be called 2 times, but got 1 times
+## 改造后 · B inFlight 不 delete | vitest run tests/web/web-app-i18n-fallback.test.tsx -t T1 | exit 1
+     × 回退状态下点 English 重新请求语言包并切到英文 1050ms
+      Tests  1 failed | 1 passed (2)
+ FAIL  tests/web/web-app-i18n-fallback.test.tsx > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+AssertionError: 点 English 后应重新请求 en 语言包（失败的请求是否仍留在缓存里？）: expected "en" to be called 2 times, but got 1 times
+## 改造后 · B inFlight 不 delete | vitest run tests/web/web-app-i18n-fallback.test.tsx -t "回退状态下点 English" | exit 1
+     × 回退状态下点 English 重新请求语言包并切到英文 1667ms
+      Tests  1 failed | 1 skipped (2)
+ FAIL  tests/web/web-app-i18n-fallback.test.tsx > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+AssertionError: 点 English 后应重新请求 en 语言包（失败的请求是否仍留在缓存里？）: expected "en" to be called 2 times, but got 1 times
+## 改造后 · B inFlight 不 delete | vitest run tests/web/web-app-i18n-fallback.test.tsx | exit 1
+     × 回退状态下点 English 重新请求语言包并切到英文 1046ms
+      Tests  1 failed | 1 passed (2)
+ FAIL  tests/web/web-app-i18n-fallback.test.tsx > 已存偏好 en、语言包加载失败回退中文（T1） > 回退状态下点 English 重新请求语言包并切到英文
+AssertionError: 点 English 后应重新请求 en 语言包（失败的请求是否仍留在缓存里？）: expected "en" to be called 2 times, but got 1 times
+## 还原后 | vitest run tests/web/web-app-i18n-fallback.test.tsx tests/web/web-app.test.tsx tests/web/i18n-load.test.ts | exit 0
+      Tests  36 passed (36)
+i18n/index.ts 与 HEAD 一致: True
