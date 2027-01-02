@@ -6,8 +6,10 @@ import {
   type AuthTelegramResponse,
   type InviteOverview,
   type InviterPreview,
+  type LanguageCode,
   type MeResponse,
   type UserPublic,
+  type UserResponse,
 } from '@hash-play/shared-types';
 import { useToast } from '@web/components/ui/toast';
 import { applyLanguage } from '@web/i18n';
@@ -44,6 +46,10 @@ interface AuthContextValue {
   refreshMe: () => Promise<void>;
   updateUser: (user: UserPublic) => void;
   updateInvite: (invite: InviteOverview) => void;
+  /** 保存界面语言并切换；按调用顺序发送，返回 false 表示已被后来的选择或登出取代 */
+  saveLanguage: (lang: LanguageCode) => Promise<boolean>;
+  /** 是否还有未返回的语言保存（离开页面后仍然有效） */
+  isSavingLanguage: () => boolean;
   signInWithTelegram: () => Promise<void>;
   loginWithDev: (input: DevLoginInput) => Promise<void>;
   handleFatalAuthError: (error: unknown) => boolean;
@@ -53,6 +59,10 @@ interface AuthContextValue {
 }
 
 const AuthContext = React.createContext<AuthContextValue | null>(null);
+
+function newLanguageQueue() {
+  return { latest: 0, pending: 0, tail: Promise.resolve() };
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
@@ -72,6 +82,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const tokenRef = React.useRef<string | null>(null);
   const reauthRef = React.useRef<Promise<void> | null>(null);
   const bootRef = React.useRef<Promise<void> | null>(null);
+  const loggingOutRef = React.useRef(false);
+  const logoutCountRef = React.useRef(0);
+  const languageQueueRef = React.useRef(newLanguageQueue());
 
   /** 统一处理会改变页面状态的登录错误；返回 true 表示已切换到对应状态页 */
   const handleFatalAuthError = React.useCallback((error: unknown): boolean => {
@@ -214,7 +227,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (isApiError(error)) {
           if (error.code === 'USER_BANNED') {
             handleFatalAuthError(error);
-          } else if (error.status === 401) {
+          } else if (
+            error.status === 401 &&
+            // 登出中、或请求所属会话已经结束：迟到的 401 不能把用户重新登录回来。
+            !loggingOutRef.current &&
+            (tokenRef.current === token || reauthRef.current)
+          ) {
             await reloginAfterUnauthorized();
           }
         }
@@ -232,6 +250,43 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const updateUser = React.useCallback((next: UserPublic) => setUser(next), []);
   const updateInvite = React.useCallback((next: InviteOverview) => setInvite(next), []);
+
+  const saveLanguage = React.useCallback(
+    (lang: LanguageCode): Promise<boolean> => {
+      const queue = languageQueueRef.current;
+      const seq = ++queue.latest;
+      const logoutCount = logoutCountRef.current;
+      const loggedOut = () => logoutCountRef.current !== logoutCount;
+      queue.pending += 1;
+      // 串行发送：服务端最后写入的一定是最后一次选择。
+      const run = queue.tail.then(async () => {
+        if (loggedOut()) return false;
+        try {
+          const res = await request<UserResponse>(API_PATHS.meSettings, {
+            method: 'PATCH',
+            body: { languageCode: lang },
+          });
+          if (loggedOut()) return false;
+          // 被取代的结果也要记下（它就是服务端现状），但不再切换界面。
+          setUser(res.user);
+          if (seq !== queue.latest) return false;
+          await applyLanguage(res.user.languageCode);
+          return true;
+        } catch (error) {
+          if (loggedOut() || seq !== queue.latest) return false;
+          throw error;
+        }
+      });
+      queue.tail = run.then(
+        () => void (queue.pending -= 1),
+        () => void (queue.pending -= 1),
+      );
+      return run;
+    },
+    [request],
+  );
+
+  const isSavingLanguage = React.useCallback(() => languageQueueRef.current.pending > 0, []);
 
   const loginWithDev = React.useCallback(
     async (input: DevLoginInput): Promise<void> => {
@@ -256,6 +311,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = React.useCallback(async (): Promise<void> => {
     const token = tokenRef.current;
+    loggingOutRef.current = true;
+    logoutCountRef.current += 1;
+    // 旧会话挂着的请求不应挡住下次登录后的语言保存。
+    languageQueueRef.current = newLanguageQueue();
     if (token) {
       try {
         await apiRequest<void>(API_PATHS.authLogout, { method: 'POST', token, responseType: 'void' });
@@ -264,6 +323,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     }
     tokenRef.current = null;
+    loggingOutRef.current = false;
     clearStoredToken();
     setUser(null);
     setInvite(null);
@@ -381,6 +441,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       refreshMe,
       updateUser,
       updateInvite,
+      saveLanguage,
+      isSavingLanguage,
       signInWithTelegram: () => loginWithTelegram({ announce: true }),
       loginWithDev,
       handleFatalAuthError,
@@ -402,6 +464,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       refreshMe,
       updateUser,
       updateInvite,
+      saveLanguage,
+      isSavingLanguage,
       loginWithTelegram,
       loginWithDev,
       handleFatalAuthError,

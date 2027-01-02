@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-// M4-F12 F1 / F2：等 en 语言包期间登出或离开「我的」，这次切换应作废。
+// M4-F12 F1 / F2：等 en 语言包期间登出或离开「我的」，这次切换应作废；
+// PATCH 已发出未返回时改选或登出，最后一次操作为准。
 // 与 web-app-i18n-fallback 一样，每个用例换全新的 i18next 实例，让 en 包重新处于未加载状态。
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -47,7 +48,13 @@ function deferred<T>() {
 const tick = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 /** Telegram 环境下停在 /me，en 语言包挂起，由用例决定何时放行或失败。 */
-async function renderPendingMePage(options: { logoutGate?: Promise<void> } = {}) {
+async function renderPendingMePage(
+  options: {
+    logoutGate?: Promise<void>;
+    /** 按发送顺序给每个 PATCH 指定响应时机与状态码 */
+    patchReplies?: Array<Promise<number>>;
+  } = {},
+) {
   vi.resetModules();
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('zh-CN');
   const { default: base } = await vi.importActual<{ default: I18n }>('i18next');
@@ -83,6 +90,8 @@ async function renderPendingMePage(options: { logoutGate?: Promise<void> } = {})
     if (call.url.startsWith('/api/notifications')) return jsonResponse({ items: [], unreadCount: 0 });
     if (call.url === '/api/me/settings' && call.method === 'PATCH') {
       const body = call.body as { languageCode: 'zh' | 'en' };
+      const status = (await options.patchReplies?.shift()) ?? 200;
+      if (status !== 200) return errorResponse(status, status === 401 ? 'UNAUTHORIZED' : 'INTERNAL_ERROR');
       currentUser = { ...currentUser, languageCode: body.languageCode };
       return jsonResponse({ user: currentUser });
     }
@@ -106,7 +115,8 @@ async function renderPendingMePage(options: { logoutGate?: Promise<void> } = {})
   };
   const patches = () => calls.filter((c) => c.url === '/api/me/settings' && c.method === 'PATCH');
   const logins = () => calls.filter((c) => c.url === '/api/auth/telegram');
-  return { i18n, loader, release, fail, patches, logins };
+  const server = () => currentUser.languageCode;
+  return { i18n, loader, release, fail, patches, logins, server };
 }
 
 async function confirmLogout() {
@@ -193,5 +203,96 @@ describe('等语言包期间离开「我的」（F2）', () => {
 
     expect(patches()).toHaveLength(0);
     expect(screen.queryByText('网络连接失败，请检查网络后重试')).not.toBeInTheDocument();
+  });
+});
+
+/** en 的 PATCH 已发出、还没返回。 */
+async function renderSendingMePage(options: { logoutGate?: Promise<void>; replies?: number } = {}) {
+  const replies = Array.from({ length: options.replies ?? 1 }, () => deferred<number>());
+  const page = await renderPendingMePage({ ...options, patchReplies: replies.map((r) => r.promise) });
+  await page.release();
+  await waitFor(() => expect(page.patches()).toHaveLength(1));
+  const reply = async (index: number, status = 200) => {
+    replies[index]!.resolve(status);
+    await tick();
+  };
+  return { ...page, reply };
+}
+
+const zhButton = () => screen.getByRole('button', { name: '中文' });
+const sent = (patches: Array<{ body: unknown }>) => patches.map((c) => (c.body as { languageCode: string }).languageCode);
+
+describe('PATCH 已发出未返回时改选', () => {
+  it('离开再回来改点「中文」：在旧请求之后补发 zh，界面与服务端都是中文', async () => {
+    const { i18n, reply, patches, server } = await renderSendingMePage({ replies: 2 });
+
+    await leaveAndReturn();
+    fireEvent.click(zhButton());
+    await tick();
+    expect(sent(patches())).toEqual(['en']);
+    await reply(0);
+    expect(i18n.language).toBe('zh');
+    await waitFor(() => expect(patches()).toHaveLength(2));
+    await reply(1);
+
+    expect(sent(patches())).toEqual(['en', 'zh']);
+    expect(server()).toBe('zh');
+    expect(i18n.language).toBe('zh');
+  });
+
+  it('补发的 zh 失败：提示错误，再点「中文」仍会发送', async () => {
+    const { reply, patches, server } = await renderSendingMePage({ replies: 2 });
+
+    await leaveAndReturn();
+    fireEvent.click(zhButton());
+    await reply(0);
+    await reply(1, 500);
+    await waitFor(() => expect(zhButton()).toBeEnabled());
+    expect(server()).toBe('en');
+
+    fireEvent.click(zhButton());
+    await waitFor(() => expect(server()).toBe('zh'));
+    expect(sent(patches())).toEqual(['en', 'zh', 'zh']);
+  });
+});
+
+describe('PATCH 已发出未返回时登出', () => {
+  it.each([200, 401])('登出完成后才返回 %s：保持登出，界面语言不变', async (status) => {
+    const { i18n, reply, logins } = await renderSendingMePage();
+
+    await confirmLogout();
+    expect(await screen.findByText('你已退出登录')).toBeInTheDocument();
+    await reply(0, status);
+
+    expect(logins()).toHaveLength(0);
+    expect(sessionStorage.getItem(USER_TOKEN_KEY)).toBeNull();
+    expect(screen.getByText('你已退出登录')).toBeInTheDocument();
+    expect(i18n.language).toBe('zh');
+  });
+
+  it('登出请求还没返回时收到 401：不重新登录', async () => {
+    const gate = deferred<void>();
+    const { reply, logins } = await renderSendingMePage({ logoutGate: gate.promise });
+
+    await confirmLogout();
+    await reply(0, 401);
+    expect(logins()).toHaveLength(0);
+
+    gate.resolve();
+    expect(await screen.findByText('你已退出登录')).toBeInTheDocument();
+    expect(logins()).toHaveLength(0);
+  });
+
+  it('排队中的改选随登出作废', async () => {
+    const { reply, patches, logins } = await renderSendingMePage();
+
+    await leaveAndReturn();
+    fireEvent.click(zhButton());
+    await confirmLogout();
+    expect(await screen.findByText('你已退出登录')).toBeInTheDocument();
+    await reply(0);
+
+    expect(sent(patches())).toEqual(['en']);
+    expect(logins()).toHaveLength(0);
   });
 });

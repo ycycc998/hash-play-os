@@ -48,7 +48,6 @@ import { useToast } from '@web/components/ui/toast';
 import { useAuth } from '@web/contexts/AuthContext';
 import { useFeatureFlags } from '@web/contexts/FeatureFlagsContext';
 import {
-  applyLanguage,
   loadLanguage,
   normalizeLanguage,
   SWITCH_TIMEOUT_MS,
@@ -123,7 +122,7 @@ function MoreRow({
 export function MePage() {
   const { t, i18n } = useTranslation();
   const { toast } = useToast();
-  const { user, request, updateUser, refreshMe, logout } = useAuth();
+  const { user, request, updateUser, refreshMe, logout, saveLanguage, isSavingLanguage } = useAuth();
   const flags = useFeatureFlags();
   const achievementsEnabled = flags.enabled('v04.achievements');
   const rewardsEnabled = flags.enabled('v04.rewards');
@@ -211,7 +210,9 @@ export function MePage() {
 
   const handleLanguage = async (lang: LanguageCode) => {
     const saved = normalizeLanguage(user.languageCode);
-    if ((lang === currentLanguage && lang === saved) || savingLanguage) return;
+    // 有未返回的保存时 saved 还是旧值，此时的点击是一次改选，不能当作无操作。
+    const unchanged = lang === currentLanguage && lang === saved && !isSavingLanguage();
+    if (unchanged || savingLanguage) return;
     setSavingLanguage(true);
     const epoch = languageEpochRef.current;
     try {
@@ -223,9 +224,7 @@ export function MePage() {
         toast(t('errors.NETWORK_ERROR'), 'error');
         return;
       }
-      const res = await patchSettings({ languageCode: lang });
-      updateUser(res.user);
-      await applyLanguage(res.user.languageCode);
+      if (!(await saveLanguage(lang))) return;
       toast(t('me.settingSaved'), 'success');
     } catch (error) {
       toast(t(errorMessageKey(error)), 'error');
