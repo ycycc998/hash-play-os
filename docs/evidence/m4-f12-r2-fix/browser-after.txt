@@ -7,4 +7,6 @@ PASS S8 最后一次选择为中文应保持中文：server=zh PATCH=[] {"lang":
 PASS S7c 对照：普通登出保持登出
 PASS S7b 登出请求未返回时放行语言包：PATCH 0
 PASS S7b 最终保持登出：新增 /api/auth/telegram 0，登出页 true
-TOTAL 5 PASS / 0 FAIL
+PASS S15 PATCH 在途时改选中文：server=zh PATCH=["{\"languageCode\":\"en\"}","{\"languageCode\":\"zh\"}"] {"lang":"zh-CN","h1":"我的","zh":"true","en":"false","root":336}
+PASS S16 PATCH 在途时登出，迟到的 401：新增 /api/auth/telegram 0，登出页 true
+TOTAL 7 PASS / 0 FAIL

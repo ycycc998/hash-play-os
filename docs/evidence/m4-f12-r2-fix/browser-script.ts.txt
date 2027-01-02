@@ -150,6 +150,41 @@ cases.S7b = async () => {
   await s.context.close();
 };
 
+// PATCH 已发出未返回
+async function holdPatch(s: Awaited<ReturnType<typeof setup>>) {
+  const held: Route[] = [];
+  let holding = true;
+  await s.context.route('**/api/me/settings', async (r) => { if (holding) { holding = false; held.push(r); return; } await r.continue(); });
+  await btn(s.page, 'English').click();
+  for (let i = 0; i < 50 && !held.length; i++) await sleep(100);
+  return async () => { for (const r of held.splice(0)) await r.continue().catch(() => {}); };
+}
+
+cases.S15 = async () => {
+  const s = await setup(); await gotoMe(s.page); await h1(s.page, zh.me.title);
+  const releasePatch = await holdPatch(s);
+  await s.page.locator('a[href="/"]').first().click(); await sleep(300);
+  await s.page.locator('a[href="/me"]').first().click(); await h1(s.page, zh.me.title);
+  await btn(s.page, '中文').click(); await sleep(300);
+  await releasePatch(); await sleep(2000);
+  const a = await snap(s.page), srv = await serverLang(s.token);
+  ok(isZh(a) && srv === 'zh', `S15 PATCH 在途时改选中文：server=${srv} PATCH=${JSON.stringify(s.state.patches)} ${JSON.stringify(a)}`);
+  await s.context.close();
+};
+
+cases.S16 = async () => {
+  const s = await setup(); await gotoMe(s.page); await h1(s.page, zh.me.title);
+  const n = s.state.auths;
+  const releasePatch = await holdPatch(s);
+  await s.page.getByRole('button', { name: zh.me.logout, exact: true }).click();
+  await s.page.getByRole('dialog').getByRole('button', { name: zh.me.logoutConfirm, exact: true }).click();
+  await s.page.getByText(zh.auth.loggedOutTitle).first().waitFor();
+  await releasePatch(); await sleep(2500);
+  const out = await s.page.getByText(zh.auth.loggedOutTitle).count();
+  ok(s.state.auths === n && out > 0, `S16 PATCH 在途时登出，迟到的 401：新增 /api/auth/telegram ${s.state.auths - n}，登出页 ${out > 0}`);
+  await s.context.close();
+};
+
 try {
   for (const [name, fn] of Object.entries(cases)) {
     if (only && !only.includes(name)) continue;

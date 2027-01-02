@@ -4,3 +4,13 @@ M1 业务代码整体回退到 b58d19b     5 failed
 M2 去掉等待后的作废判断           5 failed
 M3 去掉登出时的作废               1 failed（登出请求未返回时语言包到达）
 M4 去掉离开页面时的作废           3 failed（三个离开「我的」用例）
+
+第二批（9d058bb，改 AuthContext.tsx / MePage.tsx，同一测试文件共 11 个用例）
+修复后                              11 passed
+N1 业务代码回退到 a787b0e            5 failed
+N2 去掉串行发送                      2 failed
+N3 被取代的结果仍切换界面            1 failed
+N4 去掉「有未返回保存」判断          2 failed
+N5 去掉旧会话 401 判断               1 failed
+N6 去掉登出中判断                    1 failed
+N7 排队请求登出后仍发送              1 failed

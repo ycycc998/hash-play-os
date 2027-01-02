@@ -1,4 +1,4 @@
-命令：pnpm test（退出 0）
+命令：pnpm test（退出 0；git archive 9d058bb 的隔离副本）
  Test Files  101 passed (101)
-      Tests  972 passed (972)
-   Duration  342.14s (transform 4.22s, setup 4.94s, import 57.54s, tests 248.09s, environment 18.01s)
+      Tests  978 passed (978)
+   Duration  237.09s (transform 3.13s, setup 3.98s, import 45.82s, tests 159.85s, environment 16.47s)
