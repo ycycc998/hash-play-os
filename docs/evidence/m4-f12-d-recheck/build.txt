@@ -1,0 +1,130 @@
+## web
+vite v8.4.6 building client environment for production...
+transforming...
+✓ 2471 modules transformed.
+rendering chunks...
+computing gzip size...
+../../../../../../../../../tmp/hash-f12-web/index.html                              1.26 kB │ gzip:   0.76 kB
+../../../../../../../../../tmp/hash-f12-web/assets/index-F3UD0a5u.css              72.62 kB │ gzip:  12.50 kB
+../../../../../../../../../tmp/hash-f12-web/assets/check-CgN43GIl.js                0.15 kB │ gzip:   0.16 kB
+../../../../../../../../../tmp/hash-f12-web/assets/chevron-right-e2PqPXbW.js        0.16 kB │ gzip:   0.16 kB
+../../../../../../../../../tmp/hash-f12-web/assets/points-Cj4CaW6N.js               0.16 kB │ gzip:   0.13 kB
+../../../../../../../../../tmp/hash-f12-web/assets/clock-C41K8844.js                0.19 kB │ gzip:   0.18 kB
+../../../../../../../../../tmp/hash-f12-web/assets/skeleton-D8sD6G0g.js             0.22 kB │ gzip:   0.19 kB
+../../../../../../../../../tmp/hash-f12-web/assets/lock-qkb9Ch0w.js                 0.23 kB │ gzip:   0.21 kB
+../../../../../../../../../tmp/hash-f12-web/assets/target-CwEziv8k.js               0.25 kB │ gzip:   0.18 kB
+../../../../../../../../../tmp/hash-f12-web/assets/log-out-BFvTaPWI.js              0.26 kB │ gzip:   0.21 kB
+../../../../../../../../../tmp/hash-f12-web/assets/message-square-BrYoRTQe.js       0.26 kB │ gzip:   0.22 kB
+../../../../../../../../../tmp/hash-f12-web/assets/flag-C5WV_yRY.js                 0.28 kB │ gzip:   0.23 kB
+../../../../../../../../../tmp/hash-f12-web/assets/chart-column-BU5vts7x.js         0.30 kB │ gzip:   0.23 kB
+../../../../../../../../../tmp/hash-f12-web/assets/list-checks-CJS40dWq.js          0.30 kB │ gzip:   0.21 kB
+../../../../../../../../../tmp/hash-f12-web/assets/coins-0vWJdtpS.js                0.31 kB │ gzip:   0.24 kB
+../../../../../../../../../tmp/hash-f12-web/assets/user-plus-BJEUx-0T.js            0.34 kB │ gzip:   0.25 kB
+../../../../../../../../../tmp/hash-f12-web/assets/shield-check-CE1qoEwj.js         0.35 kB │ gzip:   0.27 kB
+../../../../../../../../../tmp/hash-f12-web/assets/megaphone-RSCouYF-.js            0.37 kB │ gzip:   0.26 kB
+../../../../../../../../../tmp/hash-f12-web/assets/gift-D1Ikz1JK.js                 0.37 kB │ gzip:   0.27 kB
+../../../../../../../../../tmp/hash-f12-web/assets/v05-DAHoGsva.js                  0.39 kB │ gzip:   0.27 kB
+../../../../../../../../../tmp/hash-f12-web/assets/calendar-range-Dgq1dNEY.js       0.44 kB │ gzip:   0.27 kB
+../../../../../../../../../tmp/hash-f12-web/assets/Avatar-CYfq3UQM.js               0.44 kB │ gzip:   0.31 kB
+../../../../../../../../../tmp/hash-f12-web/assets/star-BE-zdNMS.js                 0.49 kB │ gzip:   0.30 kB
+../../../../../../../../../tmp/hash-f12-web/assets/textarea-AMWKpgYU.js             0.52 kB │ gzip:   0.35 kB
+../../../../../../../../../tmp/hash-f12-web/assets/trophy-Cq3CZJ8c.js               0.53 kB │ gzip:   0.30 kB
+../../../../../../../../../tmp/hash-f12-web/assets/sparkles-DWKOgpzw.js             0.54 kB │ gzip:   0.31 kB
+../../../../../../../../../tmp/hash-f12-web/assets/swords-CNcUY5FQ.js               0.57 kB │ gzip:   0.32 kB
+../../../../../../../../../tmp/hash-f12-web/assets/puzzle-D_OHb1RO.js               0.60 kB │ gzip:   0.29 kB
+../../../../../../../../../tmp/hash-f12-web/assets/PageHeader-COc-3CUP.js           0.62 kB │ gzip:   0.38 kB
+../../../../../../../../../tmp/hash-f12-web/assets/badge-CPxPa-jX.js                0.90 kB │ gzip:   0.45 kB
+../../../../../../../../../tmp/hash-f12-web/assets/animated-number-BbEJtC1n.js      1.16 kB │ gzip:   0.67 kB
+../../../../../../../../../tmp/hash-f12-web/assets/CopyButton-DEgpZnd7.js           1.28 kB │ gzip:   0.75 kB
+../../../../../../../../../tmp/hash-f12-web/assets/v11-DW4yISG1.js                  1.49 kB │ gzip:   0.81 kB
+../../../../../../../../../tmp/hash-f12-web/assets/QrImage-BUr82y6w.js              2.01 kB │ gzip:   1.04 kB
+../../../../../../../../../tmp/hash-f12-web/assets/dialog-u8nXbS9F.js               2.02 kB │ gzip:   0.91 kB
+../../../../../../../../../tmp/hash-f12-web/assets/ComingSoonPage-CrQAby25.js       2.13 kB │ gzip:   0.95 kB
+../../../../../../../../../tmp/hash-f12-web/assets/CosmeticIcon-BFFqvcQn.js         2.60 kB │ gzip:   1.02 kB
+../../../../../../../../../tmp/hash-f12-web/assets/SharePage-DOB-3Sbn.js            2.82 kB │ gzip:   1.10 kB
+../../../../../../../../../tmp/hash-f12-web/assets/FeaturedTodayCard-BF_5ATGn.js    4.25 kB │ gzip:   1.85 kB
+../../../../../../../../../tmp/hash-f12-web/assets/AchievementsPage-BS9J2ANT.js     4.46 kB │ gzip:   1.80 kB
+../../../../../../../../../tmp/hash-f12-web/assets/FriendsPage-ByvxxNNv.js          4.92 kB │ gzip:   2.03 kB
+../../../../../../../../../tmp/hash-f12-web/assets/FeedbackPage-B1fNXK3E.js         5.66 kB │ gzip:   2.11 kB
+../../../../../../../../../tmp/hash-f12-web/assets/NotificationsPage-A_PYH3RG.js    5.99 kB │ gzip:   2.37 kB
+../../../../../../../../../tmp/hash-f12-web/assets/CampaignsPage-qmrbkw07.js        6.08 kB │ gzip:   2.30 kB
+../../../../../../../../../tmp/hash-f12-web/assets/PuzzlesPage-DczerByS.js          6.49 kB │ gzip:   2.23 kB
+../../../../../../../../../tmp/hash-f12-web/assets/switch-DYoKk8WX.js               6.97 kB │ gzip:   2.85 kB
+../../../../../../../../../tmp/hash-f12-web/assets/dist-efk_z_ao.js                 9.06 kB │ gzip:   3.54 kB
+../../../../../../../../../tmp/hash-f12-web/assets/RewardsPage-Cf6dl8Xz.js          9.29 kB │ gzip:   3.28 kB
+../../../../../../../../../tmp/hash-f12-web/assets/CollectionPage-DRCekAab.js       9.34 kB │ gzip:   2.55 kB
+../../../../../../../../../tmp/hash-f12-web/assets/ChestPage-DOJ1QET5.js            9.78 kB │ gzip:   3.31 kB
+../../../../../../../../../tmp/hash-f12-web/assets/LeaderboardPage-DKC8PwlM.js     10.40 kB │ gzip:   3.15 kB
+../../../../../../../../../tmp/hash-f12-web/assets/TeamPage-zyMpaqi-.js            11.13 kB │ gzip:   3.40 kB
+../../../../../../../../../tmp/hash-f12-web/assets/SeasonPage-BdCltER4.js          11.70 kB │ gzip:   3.64 kB
+../../../../../../../../../tmp/hash-f12-web/assets/SupportPage-B2P5NbDm.js         12.23 kB │ gzip:   3.67 kB
+../../../../../../../../../tmp/hash-f12-web/assets/PointsPage-U3I9ak2M.js          13.80 kB │ gzip:   4.26 kB
+../../../../../../../../../tmp/hash-f12-web/assets/DuelPage-CTXwrdod.js            15.56 kB │ gzip:   4.10 kB
+../../../../../../../../../tmp/hash-f12-web/assets/StagesPage-CjkPk89N.js          16.71 kB │ gzip:   4.28 kB
+../../../../../../../../../tmp/hash-f12-web/assets/HomePage-DHsHQWGc.js            19.63 kB │ gzip:   5.63 kB
+../../../../../../../../../tmp/hash-f12-web/assets/MePage-zvorAFga.js              21.70 kB │ gzip:   6.03 kB
+../../../../../../../../../tmp/hash-f12-web/assets/GamesPage-Bsns5NF8.js           27.01 kB │ gzip:   7.85 kB
+../../../../../../../../../tmp/hash-f12-web/assets/dist-B1nN0txG.js                44.81 kB │ gzip:  15.13 kB
+../../../../../../../../../tmp/hash-f12-web/assets/en-SZZ22AOe.js                  47.27 kB │ gzip:  15.50 kB
+../../../../../../../../../tmp/hash-f12-web/assets/index-C2FxKBWQ.js              460.84 kB │ gzip: 150.24 kB
+
+✓ built in 204ms
+exit 0
+## admin
+vite v8.4.6 building client environment for production...
+transforming...
+✓ 2424 modules transformed.
+rendering chunks...
+computing gzip size...
+../../../../../../../../../tmp/hash-f12-admin/index.html                               0.53 kB │ gzip:   0.34 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/index-CD1cNIeM.css               42.85 kB │ gzip:   8.07 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/plus-5dKctbpm.js                  0.18 kB │ gzip:   0.16 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/x-DKF8n2G3.js                     0.18 kB │ gzip:   0.17 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/reply-BAMKj-ad.js                 0.20 kB │ gzip:   0.18 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/ban-B5I8i7Ka.js                   0.21 kB │ gzip:   0.18 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/rotate-ccw-DRYwSIiE.js            0.23 kB │ gzip:   0.20 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/lock-BVeuIsAj.js                  0.23 kB │ gzip:   0.21 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/activity-DE0K8GLx.js              0.26 kB │ gzip:   0.22 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/user-check-C6-VLVtF.js            0.27 kB │ gzip:   0.22 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/link-horizontal-B3QWDnI_.js       0.30 kB │ gzip:   0.24 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/funnel-DJ07qfF8.js                0.30 kB │ gzip:   0.24 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/pencil-DsbcpavR.js                0.30 kB │ gzip:   0.24 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/trash-BUeh4waS.js                 0.37 kB │ gzip:   0.24 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/calendar-clock-DQc0S7pU.js        0.41 kB │ gzip:   0.28 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/rocket-Ciy08ZHO.js                0.48 kB │ gzip:   0.32 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/textarea-CbcPpPZU.js              0.49 kB │ gzip:   0.32 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/PageHeader-CQTJmkUR.js            0.56 kB │ gzip:   0.32 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/FeatureGate-DKTxMJ29.js           1.04 kB │ gzip:   0.63 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/Pagination-CDVg08GY.js            1.23 kB │ gzip:   0.66 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/v05-Dqo0IWU7.js                   1.89 kB │ gzip:   1.04 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/v10-5uKgu-B6.js                   1.92 kB │ gzip:   1.04 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/States-Z5LA8Sas.js                2.62 kB │ gzip:   1.25 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/GamesPage-DgQQUcHr.js             5.20 kB │ gzip:   2.31 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/ChannelsPage-DMVrOdxG.js          5.37 kB │ gzip:   1.93 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/AchievementsPage-ClYHucr2.js      5.60 kB │ gzip:   2.22 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/TagsPage-Dv3utV0F.js              6.80 kB │ gzip:   3.02 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/AuditLogsPage-C5K3Iku9.js         7.04 kB │ gzip:   2.53 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/MembershipPage-NFc43fbO.js        8.18 kB │ gzip:   3.45 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/PointsPage-D3ltMEUi.js            8.51 kB │ gzip:   3.46 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/DashboardPage-Bt7Zmzlj.js         8.84 kB │ gzip:   3.28 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/UsersPage--mzPVuzJ.js             9.01 kB │ gzip:   3.48 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/FeedbackPage-DKC0K1_C.js         10.14 kB │ gzip:   3.81 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/GrowthPage-B5-whkRh.js           10.31 kB │ gzip:   3.68 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/AdsPage-BI3qpPxy.js              10.87 kB │ gzip:   4.39 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/CosmeticsPage-BwKEyr5-.js        10.91 kB │ gzip:   3.70 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/ThirdPartyAppsPage-BSKtULkH.js   12.01 kB │ gzip:   4.80 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/RiskPage-BimlS7_B.js             13.22 kB │ gzip:   4.45 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/FeaturesPage-DYvlhRf_.js         13.68 kB │ gzip:   5.00 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/FactoryPage-LsTpZdJt.js          13.85 kB │ gzip:   4.70 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/CampaignsPage-DLbKSOMU.js        14.09 kB │ gzip:   4.88 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/SupportPage-DaJj6lnZ.js          14.47 kB │ gzip:   4.86 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/AnalyticsPage-nrMEw4Ht.js        14.77 kB │ gzip:   4.26 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/RewardsPage-PXxHZFdo.js          14.85 kB │ gzip:   4.51 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/MessagesPage-BS06uQmA.js         16.65 kB │ gzip:   5.50 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/SeasonsPage-DcaqTZar.js          18.31 kB │ gzip:   6.39 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/UserDetailPage-ByiOpWAT.js       18.52 kB │ gzip:   6.37 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/ConfirmDialog-BkIfEvGj.js        55.87 kB │ gzip:  18.74 kB
+../../../../../../../../../tmp/hash-f12-admin/assets/index-DtP5pWNe.js               358.17 kB │ gzip: 115.02 kB
+
+✓ built in 145ms
+exit 0

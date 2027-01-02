@@ -1,0 +1,8 @@
+4bcd54e8c9839604fcc69c3a8d884dd765d99e1dd2b764161af9789fd3882b60  .env
+e5d12adaa0ae06fb3319993fe3ade500113d9e2960e9b9f129163baed6a6a411  apps/web/dist/index.html
+7287994a864c2949bf5c91a76ea4d676a3ef7d15fd104dc1db3296fdd0436da5  apps/admin/dist/index.html
+Dec 30 16:18:38 2026 .env
+Jan  2 03:12:54 2027 apps/web/dist/index.html
+Jan  2 03:12:54 2027 apps/admin/dist/index.html
+node    31019 herry   97u  IPv4 0xc517fda2ebf3e0b6      0t0  TCP 127.0.0.1:4000 (LISTEN)
+Sat Jan  2 03:12:55 2027     31019

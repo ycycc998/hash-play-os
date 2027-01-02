@@ -1,0 +1,8 @@
+== web
+assets/index-C2FxKBWQ.js
+460840 /tmp/hash-f12-web/assets/index-C2FxKBWQ.js
+47278 /tmp/hash-f12-web/assets/en-SZZ22AOe.js
+over500k:
+== admin
+assets/index-DtP5pWNe.js
+over500k:

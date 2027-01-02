@@ -1,0 +1,15 @@
+cd <scratch>/copy
+export pnpm_config_verify_deps_before_run=false
+run(){ # label file python-replacement
+  cp "$2" ../bak
+  python3 -I -c 'import sys;p,a,b=sys.argv[1:];s=open(p).read();assert a in s,"pattern missing";open(p,"w").write(s.replace(a,b,1))' "$2" "$3" "$4"
+  echo "## $1"; pnpm exec vitest run tests/web/i18n-load.test.ts tests/web/web-app.test.tsx 2>&1 | grep -E '✓|✗|×|Tests ' | grep -E '×|Tests '
+  cp ../bak "$2"
+}
+run "M1 去掉首屏超时" apps/web/src/i18n/index.ts "  FIRST_RENDER_TIMEOUT_MS,
+  undefined," "  60_000,
+  undefined,"
+run "M2 reloadResources 换成 loadLanguages" apps/web/src/i18n/index.ts "i18n.reloadResources([code], ['translation'])" "i18n.loadLanguages([code])"
+run "M3 选中态改回取 user.languageCode" apps/web/src/pages/MePage.tsx "normalizeLanguage(i18n.language);" "normalizeLanguage(user.languageCode);"
+run "M4 迟到包不作废" apps/web/src/i18n/index.ts "if (wanted === code && i18n.language" "if (i18n.language"
+run "还原后" apps/web/src/i18n/index.ts "export" "export"

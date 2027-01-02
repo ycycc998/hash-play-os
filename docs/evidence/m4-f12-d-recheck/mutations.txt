@@ -1,0 +1,19 @@
+## M1 去掉首屏超时
+     × en 包挂起时超时后按中文就绪，到达后切英文 15ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 33 passed (34)
+## M2 reloadResources 换成 loadLanguages
+     × 挂起期间直接 changeLanguage 选中文，迟到的 en 包同样不抢占 30008ms
+     × 加载失败保持中文，下一次切换重新请求并成功 20ms
+     × 语言包加载失败时不保存偏好、界面与选中态保持一致，再次点击可重试 1043ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  3 failed | 31 passed (34)
+## M3 选中态改回取 user.languageCode
+      Tests  34 passed (34)
+## M4 迟到包不作废
+     × 挂起期间改选中文，迟到的 en 包不再抢占界面 4ms
+     × 挂起期间直接 changeLanguage 选中文，迟到的 en 包同样不抢占 2ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  2 failed | 32 passed (34)
+## 还原后
+      Tests  34 passed (34)

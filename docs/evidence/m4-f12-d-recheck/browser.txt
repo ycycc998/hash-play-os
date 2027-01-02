@@ -1,0 +1,47 @@
+Chrome 159.0.8154.113
+delay 1500: [{"h":"Me","t":1958}]
+PASS D1 1500ms：首个标题即英文，无中文闪现
+delay 4000: [{"h":"我的","t":2911},{"h":"Me","t":4058}]
+PASS D1 4000ms：先中文（2911ms）后切英文
+PASS D1 /：挂起时中文 142 字，到达后 0 字（正常英文首屏 0）
+PASS D1 /games：挂起时中文 125 字，到达后 0 字（正常英文首屏 0）
+PASS D1 /puzzles：挂起时中文 21 字，到达后 0 字（正常英文首屏 0）
+PASS D1 /achievements：挂起时中文 17 字，到达后 0 字（正常英文首屏 0）
+PASS D1 /rewards：挂起时中文 19 字，到达后 0 字（正常英文首屏 0）
+PASS D1 /me：挂起时中文 161 字，到达后 2 字（正常英文首屏 2）
+PASS D1 /share：挂起时中文 130 字，到达后 0 字（正常英文首屏 0）
+PASS D1 /friends：挂起时中文 62 字，到达后 0 字（正常英文首屏 0）
+PASS D1 /notifications：挂起时中文 50 字，到达后 0 字（正常英文首屏 0）
+PASS 首屏挂起超时后: 一致为 zh {"lang":"zh-CN","h1":"我的","zh":"true","en":"false"}
+PASS 挂起时点中文：偏好存为 zh
+PASS 改选中文后 en 包迟到不抢占: 一致为 zh {"lang":"zh-CN","h1":"我的","zh":"true","en":"false"}
+PASS 首屏挂起中点 English 超时后: 一致为 zh {"lang":"zh-CN","h1":"我的","zh":"true","en":"false"}
+PASS 之后包到达，按已存偏好 en 切换: 一致为 en {"lang":"en","h1":"Me","zh":"false","en":"true"}
+PASS 复用同一请求：en 1 次，PATCH 0
+PASS D2 abort 第 1 次失败: 一致为 zh {"lang":"zh-CN","h1":"我的","zh":"true","en":"false"}
+PASS D2 abort 第 2 次失败: 一致为 zh {"lang":"zh-CN","h1":"我的","zh":"true","en":"false"}
+PASS D2 abort：en 请求 2，PATCH 0，偏好 zh
+PASS D2 abort 同页重试: 一致为 en {"lang":"en","h1":"Me","zh":"false","en":"true"}
+PASS D2 abort：en 3，PATCH 1，pageerror 0
+PASS D2 404 第 1 次失败: 一致为 zh {"lang":"zh-CN","h1":"我的","zh":"true","en":"false"}
+PASS D2 404 第 2 次失败: 一致为 zh {"lang":"zh-CN","h1":"我的","zh":"true","en":"false"}
+PASS D2 404：en 请求 2，PATCH 0，偏好 zh
+PASS D2 404 同页重试: 一致为 en {"lang":"en","h1":"Me","zh":"false","en":"true"}
+PASS D2 404：en 3，PATCH 1，pageerror 0
+PASS D2 500 第 1 次失败: 一致为 zh {"lang":"zh-CN","h1":"我的","zh":"true","en":"false"}
+PASS D2 500 第 2 次失败: 一致为 zh {"lang":"zh-CN","h1":"我的","zh":"true","en":"false"}
+PASS D2 500：en 请求 2，PATCH 0，偏好 zh
+PASS D2 500 同页重试: 一致为 en {"lang":"en","h1":"Me","zh":"false","en":"true"}
+PASS D2 500：en 3，PATCH 1，pageerror 0
+PASS 永久挂起第 1 次: 一致为 zh {"lang":"zh-CN","h1":"我的","zh":"true","en":"false"}
+PASS 永久挂起第 2 次: 一致为 zh {"lang":"zh-CN","h1":"我的","zh":"true","en":"false"}
+PASS 永久挂起：两次点击只发 1 个请求（已记录的限制）
+PASS 刷新后恢复: 一致为 en {"lang":"en","h1":"Me","zh":"false","en":"true"}
+PASS PATCH 失败: 一致为 zh {"lang":"zh-CN","h1":"我的","zh":"true","en":"false"}
+PASS PATCH 恢复后重试: 一致为 en {"lang":"en","h1":"Me","zh":"false","en":"true"}
+PASS zh 用户 9 个路由 en 请求 0
+PASS 挂起 8 秒: 一致为 zh {"lang":"zh-CN","h1":"我的","zh":"true","en":"false"}
+PASS 放行后: 一致为 en {"lang":"en","h1":"Me","zh":"false","en":"true"}
+PASS 偏好 zh + Telegram en，en 包迟到: 一致为 zh {"lang":"zh-CN","h1":"我的","zh":"true","en":"false"}
+PASS 切换失败截图时: 一致为 zh {"lang":"zh-CN","h1":"我的","zh":"true","en":"false"}
+TOTAL 43 PASS / 0 FAIL

@@ -1,0 +1,17 @@
+Chrome 159.0.8154.113
+首屏 abort: h1 870 ms
+PASS 首屏 abort 回退: 一致为 zh {"lang":"zh-CN","h1":"我的","zh":"true","en":"false"}
+PASS 首屏 abort：偏好仍 en，PATCH 0，pageerror 0，en 请求 2
+PASS 首屏 abort 网络恢复后不自动重试: 一致为 zh {"lang":"zh-CN","h1":"我的","zh":"true","en":"false"}
+PASS 首屏 abort 同页点 English 恢复: 一致为 en {"lang":"en","h1":"Me","zh":"false","en":"true"}
+首屏 404: h1 820 ms
+PASS 首屏 404 回退: 一致为 zh {"lang":"zh-CN","h1":"我的","zh":"true","en":"false"}
+PASS 首屏 404：偏好仍 en，PATCH 0，pageerror 0，en 请求 2
+PASS 首屏 404 网络恢复后不自动重试: 一致为 zh {"lang":"zh-CN","h1":"我的","zh":"true","en":"false"}
+PASS 首屏 404 同页点 English 恢复: 一致为 en {"lang":"en","h1":"Me","zh":"false","en":"true"}
+首屏 500: h1 816 ms
+PASS 首屏 500 回退: 一致为 zh {"lang":"zh-CN","h1":"我的","zh":"true","en":"false"}
+PASS 首屏 500：偏好仍 en，PATCH 0，pageerror 0，en 请求 2
+PASS 首屏 500 网络恢复后不自动重试: 一致为 zh {"lang":"zh-CN","h1":"我的","zh":"true","en":"false"}
+PASS 首屏 500 同页点 English 恢复: 一致为 en {"lang":"en","h1":"Me","zh":"false","en":"true"}
+TOTAL 12 PASS / 0 FAIL
