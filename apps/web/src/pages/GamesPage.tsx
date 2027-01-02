@@ -15,6 +15,7 @@ import { API_PATHS, type GamesResponse, type GameRound, type GameCommitmentRespo
 import { NotFoundPage } from '@web/pages/NotFoundPage';
 import { useAuth } from '@web/contexts/AuthContext';
 import { useFeatureFlags } from '@web/contexts/FeatureFlagsContext';
+import { AdsSlot } from '@web/components/AdsSlot';
 import { Badge } from '@web/components/ui/badge';
 import { Button } from '@web/components/ui/button';
 import { CopyButton } from '@web/components/CopyButton';
@@ -452,6 +453,7 @@ function GameSession({ code }: {
       <RoundCard round={round} />{round.gameCode === 'hash-racing' ? <RacingTracePanel round={round} /> : null}<Link className="apple-press apple-grouped flex items-center justify-between gap-2 px-4 py-3.5 text-[14px] font-semibold text-primary hover:bg-secondary/40" to="/tasks">{t('points.go')}<ChevronRight className="size-4" aria-hidden="true" /></Link>
       <Button className="w-full" size="lg" onClick={() => { setRound(undefined); setOption(''); void load(); }}>{t('games.again')}
       </Button>
+      <AdsSlot slotType="rewarded_placeholder" />
     </> : <>
       <section className={cn(panel, 'relative overflow-hidden')}>
         <div className="flex items-center gap-2">

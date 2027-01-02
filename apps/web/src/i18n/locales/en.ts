@@ -1270,6 +1270,14 @@ const en = {
     direct: 'Entered invite code',
     unknown: 'Unknown source',
   },
+  ads: {
+    label: 'Ad space',
+    close: 'Close',
+    bannerTitle: 'In-house placeholder',
+    bannerBody: 'Our own placeholder content. No third-party ads.',
+    rewardedTitle: 'In-house placeholder ad',
+    rewardedBody: 'Display only. No HP / XP is granted and nothing is required of you.',
+  },
   notFound: {
     title: 'Page not found',
     desc: 'The page you are looking for does not exist or has moved.',

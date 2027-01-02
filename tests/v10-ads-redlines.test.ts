@@ -13,6 +13,7 @@ const AD_FILES = [
   'apps/admin/src/pages/AdsPage.tsx',
   'apps/admin/src/lib/ads-i18n.ts',
   'database/migrations/0026_v10_ads.sql',
+  'apps/web/src/components/AdsSlot.tsx',
 ];
 const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true })
   .flatMap((entry) => (entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)]));
@@ -27,11 +28,13 @@ describe('广告位红线', () => {
     }
   });
 
-  it('用户端与入口页不渲染广告、不调用广告接口、依赖里没有广告 SDK', () => {
+  it('用户端只有 AdsSlot 调用广告接口；入口页与依赖里没有广告 SDK', () => {
     for (const file of [...walk('apps/web/src'), 'apps/web/index.html', 'apps/admin/index.html']) {
       const text = readFileSync(file, 'utf8');
       expect(text, file).not.toMatch(AD_SDK);
-      expect(text, file).not.toMatch(/adsPlacements|adsEvents|\/api\/ads/);
+      if (file !== join('apps/web/src/components', 'AdsSlot.tsx')) {
+        expect(text, file).not.toMatch(/adsPlacements|adsEvents|\/api\/ads/);
+      }
     }
     for (const manifest of ['package.json', 'apps/web/package.json', 'apps/admin/package.json', 'apps/api/package.json']) {
       expect(readFileSync(manifest, 'utf8'), manifest).not.toMatch(AD_SDK);

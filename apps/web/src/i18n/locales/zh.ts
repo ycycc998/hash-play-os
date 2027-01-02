@@ -1270,6 +1270,14 @@ const zh = {
     direct: '直接输入邀请码',
     unknown: '未知来源',
   },
+  ads: {
+    label: '广告位',
+    close: '关闭',
+    bannerTitle: '站内自营占位',
+    bannerBody: '本站自营的占位内容，不含第三方广告。',
+    rewardedTitle: '站内占位广告',
+    rewardedBody: '仅为占位展示，不发放 HP / XP，无需任何操作。',
+  },
   notFound: {
     title: '页面不存在',
     desc: '你访问的页面不存在或已移动。',

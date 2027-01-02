@@ -2,6 +2,7 @@ import { PointsSummary } from './PointsPage';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { BarChart3, Copy, Gamepad2, Globe, Send, Trophy } from 'lucide-react';
+import { AdsSlot } from '@web/components/AdsSlot';
 import { Avatar } from '@web/components/Avatar';
 import { CopyButton } from '@web/components/CopyButton';
 import { FeaturedTodayCard } from '@web/components/FeaturedTodayCard';
@@ -233,6 +234,9 @@ export function HomePage() {
           />
         </div>
       </section>
+
+      {/* M4-F11：放在页面末尾，异步出现也不会推动已有内容；flag 关闭时不渲染、不发请求 */}
+      <AdsSlot slotType="banner" />
     </div>
   );
 }

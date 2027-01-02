@@ -16,6 +16,7 @@ import {
   TrendingUp,
   UserPlus,
 } from 'lucide-react';
+import { AdsSlot } from '@web/components/AdsSlot';
 import { useAuth } from '@web/contexts/AuthContext';
 import { PageHeader } from '@web/components/PageHeader';
 import { AnimatedNumber } from '@web/components/ui/animated-number';
@@ -190,6 +191,7 @@ export function TasksPage() {
   const [error, setError] = React.useState<unknown>();
   const [busy, setBusy] = React.useState(false);
   const lock = React.useRef(false);
+  const [claimed, setClaimed] = React.useState(false);
   const load = React.useCallback(async () => {
     setError(undefined);
     try {
@@ -215,6 +217,7 @@ export function TasksPage() {
       setPoints(r.points);
       setData(d => d && ({ ...d, items: d.items.map(x => x.code === code ? r.task : x) }));
       toast(t('points.reward', { ...r.granted }), 'success');
+      setClaimed(true);
       await load();
     }
     catch (e) {
@@ -271,6 +274,7 @@ export function TasksPage() {
         })}
       </section>)}
     </>}
+    {claimed && <AdsSlot slotType="rewarded_placeholder" />}
   </div>;
 }
 
