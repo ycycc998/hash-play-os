@@ -1,0 +1,7 @@
+$ vitest run --reporter=default --reporter=json --outputFile=artifacts/vitest-results.json && node scripts/write-test-summary.mjs
+ Test Files  100 passed (100)
+      Tests  967 passed (967)
+   Duration  331.16s (transform 4.12s, setup 5.47s, import 64.66s, tests 221.04s, environment 25.42s)
+[test-summary] PASS — 967 passed, 0 failed, 0 skipped in 100 files
+[test-summary] Wrote artifacts/test-summary.md
+exit 0

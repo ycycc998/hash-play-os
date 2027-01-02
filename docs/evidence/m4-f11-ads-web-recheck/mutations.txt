@@ -1,0 +1,22 @@
+M1 interstitial 挂到首页（放宽类型+页面接线）: vitest exit 0 ['Tests  28 passed (28)'] | web typecheck exit 0 => 漏过
+M2 banner 组件顺带接受 interstitial: vitest exit 1 ['Tests  1 failed | 27 passed (28)'] | web typecheck exit 0 => 拦住
+     FAIL  tests/web/ads-slot.test.tsx > AdsSlot 门禁 > interstitial 广告位不渲染
+M3 曝光成功后发 complete: vitest exit 1 ['Tests  3 failed | 25 passed (28)'] | web typecheck exit 0 => 拦住
+     FAIL  tests/web/ads-slot.test.tsx > AdsSlot 渲染与事件 > 关闭：收起并发 skip；再次挂载不再出现
+     FAIL  tests/web/ads-slot.test.tsx > AdsSlot 渲染与事件 > 激励位只展示占位，写明不发 HP/XP，不发 complete
+     FAIL  tests/web/ads-slot.test.tsx > AdsSlot 渲染与事件 > 进入视口过半才发 impression，且只发一次
+M4 仅激励位关闭时发 complete: vitest exit 0 ['Tests  28 passed (28)'] | web typecheck exit 0 => 漏过
+M5 其它页面直接调广告接口: vitest exit 1 ['Tests  1 failed | 27 passed (28)'] | web typecheck exit 0 => 拦住
+     FAIL  tests/v10-ads-redlines.test.ts > 广告位红线 > 用户端只有 AdsSlot 调用广告接口；入口页与依赖里没有广告 SDK
+M6 AdsSlot 改 HP（调别的写接口）: vitest exit 0 ['Tests  28 passed (28)'] | web typecheck exit 0 => 漏过
+M7 协议相对外链图片: vitest exit 1 ['Tests  2 failed | 26 passed (28)'] | web typecheck exit 0 => 拦住
+     FAIL  tests/web/ads-slot.test.tsx > AdsSlot 渲染与事件 > 声明按纯文本渲染，不注入标签，无任何外链资源
+     FAIL  tests/web/ads-slot.test.tsx > 静态检查 > 组件源码没有外链、脚本注入或 dangerouslySetInnerHTML
+M8 动态插入第三方脚本: vitest exit 0 ['Tests  28 passed (28)'] | web typecheck exit 0 => 漏过
+M9 删掉三个页面接线: vitest exit 0 ['Tests  28 passed (28)'] | web typecheck exit 0 => 漏过
+M10 任务页领取前就展示: vitest exit 0 ['Tests  28 passed (28)'] | web typecheck exit 0 => 漏过
+M11 忽略 flag: vitest exit 1 ['Tests  1 failed | 27 passed (28)'] | web typecheck exit 0 => 拦住
+     FAIL  tests/web/ads-slot.test.tsx > AdsSlot 门禁 > flag 关闭：不请求广告接口、不渲染容器
+M12 去掉曝光去重: vitest exit 1 ['Tests  1 failed | 27 passed (28)'] | web typecheck exit 0 => 拦住
+     FAIL  tests/web/ads-slot.test.tsx > AdsSlot 渲染与事件 > 进入视口过半才发 impression，且只发一次
+还原后 ['Tests  28 passed (28)'] 0

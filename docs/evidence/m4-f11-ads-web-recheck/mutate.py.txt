@@ -1,0 +1,38 @@
+"""F11 复核变异：逐个改坏副本，跑广告相关测试（+需要时 typecheck），然后还原。"""
+import subprocess,sys,pathlib,os
+root=pathlib.Path(sys.argv[1]).resolve()
+A='apps/web/src/components/AdsSlot.tsx'; H='apps/web/src/pages/HomePage.tsx'; G='apps/web/src/pages/GamesPage.tsx'; P='apps/web/src/pages/PointsPage.tsx'
+T=['tests/web/ads-slot.test.tsx','tests/v10-ads-redlines.test.ts']
+M={
+ 'M1 interstitial 挂到首页（放宽类型+页面接线）':[(A,"'banner' | 'rewarded_placeholder';","'banner' | 'rewarded_placeholder' | 'interstitial';"),(H,'<AdsSlot slotType="banner" />','<AdsSlot slotType="banner" />\n      <AdsSlot slotType="interstitial" />')],
+ 'M2 banner 组件顺带接受 interstitial':[(A,'p.slotType === slotType &&',"(p.slotType === slotType || p.slotType === 'interstitial') &&"),(A,'loaded.item.slotType !== slotType) return null;',"(loaded.item.slotType !== slotType && loaded.item.slotType !== 'interstitial')) return null;")],
+ 'M3 曝光成功后发 complete':[(A,"if (ok) item.remainingToday -= 1;","if (ok) { item.remainingToday -= 1; void report('complete'); }")],
+ 'M4 仅激励位关闭时发 complete':[(A,"if (ok) void report('skip');","if (ok) void report(item.slotType === 'rewarded_placeholder' ? 'complete' : 'skip');")],
+ 'M5 其它页面直接调广告接口':[(H,"export function HomePage() {","export const leak = '/api/ads/events';\nexport function HomePage() {")],
+ 'M6 AdsSlot 改 HP（调别的写接口）':[(A,"if (ok) void report('skip');","if (ok) { void report('skip'); void request('/api/points/tasks/daily_checkin/claim', { method: 'POST' }); }")],
+ 'M7 协议相对外链图片':[(A,'<div className="flex items-center justify-between gap-2">','<img src="//cdn.example.invalid/a.png" alt="" />\n      <div className="flex items-center justify-between gap-2">')],
+ 'M8 动态插入第三方脚本':[(A,"const close = () => {","const s = document.querySelector('head'); if (s && item.code === 'never') { const e = new Image(); e.src = '//ads.example.invalid/p'; }\n  const close = () => {")],
+ 'M9 删掉三个页面接线':[(H,'<AdsSlot slotType="banner" />',''),(G,'<AdsSlot slotType="rewarded_placeholder" />',''),(P,'{claimed && <AdsSlot slotType="rewarded_placeholder" />}','')],
+ 'M10 任务页领取前就展示':[(P,'{claimed && <AdsSlot slotType="rewarded_placeholder" />}','<AdsSlot slotType="rewarded_placeholder" />'),(P,'const [claimed, setClaimed]','const [, setClaimed]')],
+ 'M11 忽略 flag':[(A,'flags.enabled(AD_FLAG) && ','')],
+ 'M12 去掉曝光去重':[(A,'if (impression.current || !entries','if (!entries'),(A,'observer.disconnect();\n        impression','impression'),(A,'if (!node || impression.current) return;','if (!node) return;')],
+}
+only=sys.argv[2:]
+for name,edits in M.items():
+    if only and name.split()[0] not in only: continue
+    orig={f:(root/f).read_text() for f,_,_ in edits}
+    try:
+        cur=dict(orig)
+        for f,a,b in edits:
+            assert cur[f].count(a)==1,(name,a,cur[f].count(a)); cur[f]=cur[f].replace(a,b)
+        for f,t in cur.items(): (root/f).write_text(t)
+        r=subprocess.run(['pnpm','exec','vitest','run',*T],cwd=root,capture_output=True,text=True)
+        tc=subprocess.run(['pnpm','--filter','web','typecheck'],cwd=root,capture_output=True,text=True).returncode
+        summ=[l.strip() for l in r.stdout.splitlines() if l.strip().startswith('Tests ')]
+        fails=sorted({l.strip()[:150] for l in (r.stdout+r.stderr).splitlines() if l.strip().startswith('FAIL')})[:4]
+        print(f"{name}: vitest exit {r.returncode} {summ} | web typecheck exit {tc} => {'拦住' if r.returncode or tc else '漏过'}")
+        for x in fails: print('    ',x)
+    finally:
+        for f,t in orig.items(): (root/f).write_text(t)
+r=subprocess.run(['pnpm','exec','vitest','run',*T],cwd=root,capture_output=True,text=True)
+print('还原后', [l.strip() for l in r.stdout.splitlines() if l.strip().startswith('Tests ')], r.returncode)

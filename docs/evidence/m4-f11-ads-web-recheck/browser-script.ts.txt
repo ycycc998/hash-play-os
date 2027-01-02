@@ -1,0 +1,278 @@
+/** M4-F11 广告位独立复核：4010 隔离实例 + 独立 PGlite + Chrome 390×844。只记录实测值。 */
+import { rmSync } from 'node:fs';
+import { sql } from 'drizzle-orm';
+import { chromium, type Page } from 'playwright-core';
+import { queryRows } from '@hash-play/database';
+import { createTestApp, makeInitData, loginTelegram, TEST_ADMIN_PASSWORD, TEST_ADMIN_USERNAME } from '../tests/helpers';
+import zh from '../apps/web/src/i18n/locales/zh';
+import en from '../apps/web/src/i18n/locales/en';
+
+const S = process.env.S!;
+const BASE = 'http://127.0.0.1:4010';
+const DB = `${S}/pglite-f11`;
+rmSync(DB, { recursive: true, force: true });
+const ctx = await createTestApp({ PGLITE_DIR: DB, WEB_DIST_DIR: `${S}/web-dist` });
+const db = ctx.bundle.db;
+let pass = 0, fail = 0;
+const check = (name: string, ok: boolean, extra: unknown = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${extra === '' ? '' : ' ' + JSON.stringify(extra)}`); };
+const note = (name: string, v: unknown) => console.log(`NOTE ${name} ${JSON.stringify(v)}`);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const api = async (method: string, path: string, token?: string, body?: object) => {
+  const res = await fetch(BASE + path, { method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  return { status: res.status, body: (await res.json()) as any };
+};
+await ctx.bundle.app.listen({ host: '127.0.0.1', port: 4010 });
+const admin = (await api('POST', '/api/admin/login', undefined, { username: TEST_ADMIN_USERNAME, password: TEST_ADMIN_PASSWORD })).body.token as string;
+const adm = async (method: string, path: string, body?: object) => { const r = await api(method, path, admin, body); if (r.status >= 300) throw new Error(`${path} ${r.status} ${JSON.stringify(r.body)}`); return r.body; };
+const flag = async (key: string, enabled: boolean) => { if (enabled) await api('POST', `/api/admin/features/${key}/approve`, admin, {}); await adm('PATCH', `/api/admin/features/${key}`, { enabled }); };
+const DISCLAIMER = '本位置为站内自营占位，不含第三方广告。';
+const place = (code: string, body: object) => adm('PATCH', `/api/admin/ads/placements/${code}`, body);
+await flag('v10.ads', true);
+for (const code of ['home_banner', 'rewarded_slot', 'interstitial_slot']) await place(code, { enabled: true, dailyCap: 10, config: { disclaimer: DISCLAIMER } });
+
+const events = (userId: string) => queryRows<any>(db, sql`SELECT placement_code p, event_type e, count(*)::int n FROM ad_events WHERE user_id = ${userId} GROUP BY 1,2 ORDER BY 1,2`);
+const evs = async (userId: string) => (await events(userId)).map((r) => `${r.p}:${r.e}=${r.n}`).join(' ');
+const ledger = async (userId: string) => (await queryRows<any>(db, sql`SELECT count(*)::int n FROM point_ledger WHERE user_id = ${userId}`))[0].n as number;
+
+const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true });
+const allUrls: string[] = [];
+let nextId = 991000;
+async function session(lang: 'zh' | 'en' = 'zh', scheme: 'light' | 'dark' = 'light', before?: (userId: string) => Promise<void>) {
+  const profile = { id: ++nextId, first_name: 'QA', language_code: lang === 'zh' ? 'zh-hans' : 'en' };
+  const me = await loginTelegram(ctx, profile);
+  await before?.(me.userId);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+  await context.route(`${BASE}/telegram-web-app.js`, (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
+  await context.addInitScript({ content: `window.Telegram={WebApp:{initData:${JSON.stringify(makeInitData(profile))},initDataUnsafe:{user:${JSON.stringify(profile)}},colorScheme:'${scheme}',version:'7.0',platform:'web',ready(){},expand(){},setHeaderColor(){},setBackgroundColor(){},HapticFeedback:{impactOccurred(){},notificationOccurred(){}}}};` });
+  await context.addInitScript({ content: 'window.__name=(f)=>f;' });
+  const page = await context.newPage();
+  const log = { sent: [] as string[], lists: 0, ads: 0, errors: [] as string[] };
+  page.on('pageerror', (e) => log.errors.push(e.message));
+  page.on('request', (r) => {
+    allUrls.push(r.url());
+    const p = new URL(r.url()).pathname;
+    if (p.startsWith('/api/ads')) log.ads++;
+    if (p === '/api/ads/placements') log.lists++;
+    if (p === '/api/ads/events') { const b = r.postDataJSON(); log.sent.push(`${b.placementCode}:${b.eventType}`); }
+  });
+  const points = async () => { const b = (await api('GET', '/api/points/me', me.token)).body; return JSON.stringify([b.hp ?? b.points?.hp ?? b.balance, b.xp ?? b.points?.xp, b.level]); };
+  return { context, page, log, me, points };
+}
+const card = (p: Page) => p.locator('[data-testid^="ad-slot-"]');
+const settle = () => sleep(700);
+const nav = async (p: Page, path: string) => { await p.evaluate((x) => { history.pushState({}, '', x); dispatchEvent(new PopStateEvent('popstate')); }, path); await settle(); };
+const open = async (p: Page, path: string) => { await p.goto(BASE + path, { waitUntil: 'networkidle' }); await settle(); };
+const center = async (p: Page) => { await card(p).evaluate((e) => e.scrollIntoView({ block: 'center' })); await settle(); };
+const geo = (p: Page) => p.evaluate(() => {
+  const c = document.querySelector('[data-testid^="ad-slot-"]')!; const r = c.getBoundingClientRect(); const nav = [...document.querySelectorAll('nav')].pop()!.getBoundingClientRect();
+  return { top: Math.round(r.top + scrollY), h: Math.round(r.height), w: Math.round(r.width), left: Math.round(r.left), isLast: c === c.parentElement!.lastElementChild, prev: (c.previousElementSibling?.textContent ?? '').slice(0, 30), bottomAtEnd: Math.round(r.bottom), navTop: Math.round(nav.top) };
+});
+const overflow = (p: Page) => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+const shot = (p: Page, n: string) => p.screenshot({ path: `${S}/ev/shots/${n}.png`, animations: 'disabled' });
+const claimFirst = async (p: Page, dict: typeof zh) => p.getByRole('button', { name: dict.points.claim, exact: true }).first().click();
+const playParity = async (p: Page, dict: typeof zh) => { await p.locator('button[aria-pressed]').first().click(); await p.getByRole('button', { name: dict.games.start, exact: true }).click(); };
+
+try {
+  // ---------- 主矩阵 zh/en × light/dark ----------
+  for (const lang of ['zh', 'en'] as const) for (const scheme of ['light', 'dark'] as const) {
+    const tag = `${lang}-${scheme}`; const dict = lang === 'zh' ? zh : en;
+    const s = await session(lang, scheme); const p = s.page; const id = s.me.userId;
+    const flow = async (where: string, code: string) => {
+      await card(p).waitFor();
+      const before = { pts: await s.points(), led: await ledger(id), n: s.log.sent.length };
+      const inView = await card(p).evaluate((e) => { const r = e.getBoundingClientRect(); return r.top < innerHeight - 72 && r.bottom > 56; });
+      note(`${tag} ${where} 挂载时是否已在视口`, { inView, sentAlready: s.log.sent.slice(before.n - (inView ? 1 : 0)) });
+      if (!inView) check(`${tag} ${where} 滚动前无事件`, !s.log.sent.includes(`${code}:impression`) || where === 'tasks', s.log.sent);
+      await center(p);
+      check(`${tag} ${where} 曝光一次`, s.log.sent.at(-1) === `${code}:impression`, s.log.sent);
+      const g = await geo(p); note(`${tag} ${where} 位置`, g);
+      const text = await card(p).innerText();
+      check(`${tag} ${where} 文案/主题`, text.includes(dict.ads.label) && text.includes(DISCLAIMER) && (await p.evaluate(() => document.documentElement.classList.contains('dark'))) === (scheme === 'dark'));
+      check(`${tag} ${where} 横向溢出 0`, (await overflow(p)) <= 0, await overflow(p));
+      check(`${tag} ${where} 卡内无外链元素`, (await card(p).locator('a,img,iframe,script,video').count()) === 0);
+      await shot(p, `${where}-${tag}`);
+      await p.getByRole('button', { name: dict.ads.close, exact: true }).click(); await settle();
+      check(`${tag} ${where} 关闭→skip 且移除`, s.log.sent.at(-1) === `${code}:skip` && (await card(p).count()) === 0, s.log.sent.slice(-2));
+      check(`${tag} ${where} 曝光/关闭不改 HP/XP/账本`, (await s.points()) === before.pts && (await ledger(id)) === before.led, { pts: before.pts, led: before.led });
+    };
+    await open(p, '/');
+    await flow('home', 'home_banner');
+    await nav(p, '/me'); await nav(p, '/');
+    check(`${tag} 关闭后换页返回不再出现、列表只拉一次`, (await card(p).count()) === 0 && s.log.lists === 1, s.log.lists);
+    await nav(p, '/games/parity');
+    check(`${tag} 开局前无卡片`, (await card(p).count()) === 0);
+    await playParity(p, dict);
+    await flow('game-result', 'rewarded_slot');
+    await open(p, '/tasks'); // 整页刷新：同一广告位本会话已关闭
+    check(`${tag} 任务领取前无卡片`, (await card(p).count()) === 0);
+    await claimFirst(p, dict);
+    await flow('tasks', 'rewarded_slot');
+    check(`${tag} 入库事件`, (await evs(id)) === 'home_banner:impression=1 home_banner:skip=1 rewarded_slot:impression=2 rewarded_slot:skip=2', await evs(id));
+    check(`${tag} 无 interstitial、无 complete`, !s.log.sent.some((x) => /interstitial|complete/.test(x)));
+    check(`${tag} 无页面异常`, s.log.errors.length === 0, s.log.errors);
+    await s.context.close();
+  }
+
+  // ---------- 可见比例阈值、重复曝光、上限 ----------
+  {
+    const s = await session(); const p = s.page; await open(p, '/'); await card(p).waitFor();
+    const at = async (ratio: number) => { await card(p).evaluate((e, k) => { const r = e.getBoundingClientRect(); const navTop = [...document.querySelectorAll('nav')].pop()!.getBoundingClientRect().top; scrollBy(0, r.top - (Math.min(navTop, innerHeight - 72) - r.height * k)); }, ratio); await settle(); };
+    await at(0.35); check('露出约 35%（扣底栏）不计曝光', s.log.sent.length === 0, s.log.sent);
+    await at(0.9); check('露出约 90% 计一次', s.log.sent.length === 1, s.log.sent);
+    for (let i = 0; i < 4; i++) { await p.evaluate(() => scrollTo(0, 0)); await sleep(250); await center(p); }
+    check('同一挂载反复滚入滚出只计一次', s.log.sent.length === 1, s.log.sent);
+    await nav(p, '/me'); await nav(p, '/'); await center(p);
+    check('换页返回算新的一次展示（文档已知）', s.log.sent.length === 2 && (await evs(s.me.userId)) === 'home_banner:impression=2', await evs(s.me.userId));
+    await s.context.close();
+  }
+  await place('home_banner', { dailyCap: 2 });
+  {
+    const s = await session(); const p = s.page; await open(p, '/');
+    for (let i = 0; i < 3; i++) { if (await card(p).count()) await center(p); await nav(p, '/me'); await nav(p, '/'); }
+    check('上限 2：第三次不再展示，库内 2 条', (await card(p).count()) === 0 && (await evs(s.me.userId)) === 'home_banner:impression=2', await evs(s.me.userId));
+    await open(p, '/'); check('上限用完后整页刷新仍不展示', (await card(p).count()) === 0);
+    await s.context.close();
+  }
+  await place('home_banner', { dailyCap: 10 });
+  {
+    const s = await session(); const p = s.page; await open(p, '/'); await center(p);
+    await p.getByRole('button', { name: zh.ads.close }).click(); await settle(); await open(p, '/'); 
+    check('关闭只在本次内存会话有效：整页刷新后重新出现', (await card(p).count()) === 1);
+    await s.context.close();
+  }
+
+  // ---------- 故障降级 ----------
+  {
+    const s = await session(); const p = s.page; let mode = 500;
+    await p.route(`${BASE}/api/ads/placements`, (r) => mode ? r.fulfill({ status: mode, contentType: 'application/json', body: '{"code":"INTERNAL","message":"x","requestId":"x"}' }) : r.continue());
+    await open(p, '/');
+    check('列表 500：无卡片、无弹错、页面正常', (await card(p).count()) === 0 && (await p.getByRole('alert').count()) === 0 && (await p.locator('h1,h2').count()) > 0);
+    mode = 0; await nav(p, '/me'); await nav(p, '/'); check('列表恢复后下次进页面重试', (await card(p).count()) === 1, s.log.lists);
+    await s.context.close();
+  }
+  {
+    const s = await session(); const p = s.page; await p.route(`${BASE}/api/ads/placements`, () => {});
+    await p.goto(BASE + '/', { waitUntil: 'commit' }); await p.locator('nav').first().waitFor(); await sleep(2500);
+    check('列表挂起：页面照常渲染且无占位框', (await card(p).count()) === 0 && (await p.locator('h1,h2').count()) > 0);
+    await s.context.close();
+  }
+  for (const [name, status, code] of [['500', 500, 'INTERNAL'], ['429', 429, 'AD_DAILY_CAP_REACHED'], ['断网', 0, '']] as const) {
+    const s = await session(); const p = s.page;
+    await p.route(`${BASE}/api/ads/events`, (r) => status ? r.fulfill({ status, contentType: 'application/json', body: JSON.stringify({ code, message: 'x', requestId: 'x' }) }) : r.abort());
+    await open(p, '/'); await center(p);
+    const shown = await card(p).count();
+    if (status === 429) check('上报 429：收起卡片', shown === 0);
+    else {
+      await p.getByRole('button', { name: zh.ads.close }).click(); await settle();
+      check(`上报${name}：卡片保留、可关闭、不补发 skip、无弹错`, shown === 1 && (await card(p).count()) === 0 && s.log.sent.join() === 'home_banner:impression' && (await p.getByRole('alert').count()) === 0, s.log.sent);
+    }
+    check(`上报${name}：无页面异常`, s.log.errors.length === 0, s.log.errors);
+    await s.context.close();
+  }
+  { // 慢网：曝光未返回就关闭
+    const s = await session(); const p = s.page;
+    await p.route(`${BASE}/api/ads/events`, async (r) => { await sleep(1500); await r.continue(); });
+    await open(p, '/'); await card(p).evaluate((e) => e.scrollIntoView({ block: 'center' })); await sleep(300);
+    await p.getByRole('button', { name: zh.ads.close }).click(); await sleep(4000);
+    check('曝光未返回即关闭：skip 排在其后且两条都入库', (await evs(s.me.userId)) === 'home_banner:impression=1 home_banner:skip=1', await evs(s.me.userId));
+    await s.context.close();
+  }
+
+  // ---------- 无障碍 ----------
+  for (const scheme of ['light', 'dark'] as const) {
+    const s = await session('zh', scheme); const p = s.page; await open(p, '/'); await center(p);
+    note(`a11y ${scheme} 读屏树`, await card(p).ariaSnapshot());
+    const btn = p.getByRole('button', { name: zh.ads.close });
+    note(`a11y ${scheme} 关闭按钮尺寸`, await btn.boundingBox());
+    const contrast = await card(p).evaluate((root) => {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 1; const g = cv.getContext('2d', { willReadFrequently: true })!;
+      const rgb = (colors: string[]) => { g.clearRect(0, 0, 1, 1); for (const c of colors) { g.fillStyle = c; g.fillRect(0, 0, 1, 1); } return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+      const L = (c: number[]) => { const [r, gg, b] = c.map((v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r! + 0.7152 * gg! + 0.0722 * b!; };
+      return [...root.querySelectorAll('h2,p')].map((el) => {
+        const chain: string[] = []; for (let n: Element | null = el; n; n = n.parentElement) chain.unshift(getComputedStyle(n).backgroundColor);
+        const bg = rgb(['#fff', ...chain]); const fg = rgb([`rgb(${bg.join()})`, getComputedStyle(el).color]);
+        const [a, b] = [L(fg), L(bg)].sort((x, y) => y - x); return { tag: el.tagName, px: getComputedStyle(el).fontSize, ratio: Math.round(((a! + 0.05) / (b! + 0.05)) * 100) / 100 };
+      });
+    });
+    check(`a11y ${scheme} 文字对比度 ≥4.5`, contrast.every((c) => c.ratio >= 4.5), contrast);
+    await btn.focus(); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Tab');
+    note(`a11y ${scheme} 键盘焦点样式`, await btn.evaluate((e) => ({ focused: e === document.activeElement, ring: getComputedStyle(e).boxShadow.slice(0, 80) })));
+    await p.keyboard.press('Enter'); await settle();
+    check(`a11y ${scheme} 键盘 Enter 可关闭`, (await card(p).count()) === 0);
+    note(`a11y ${scheme} 关闭后焦点`, await p.evaluate(() => document.activeElement?.tagName));
+    await s.context.close();
+  }
+
+  // ---------- 任务页提示条遮挡时的曝光 ----------
+  {
+    const s = await session(); const p = s.page; await open(p, '/tasks'); await claimFirst(p, zh); await card(p).waitFor();
+    await card(p).evaluate((e) => e.scrollIntoView({ block: 'end' })); await sleep(200);
+    await p.evaluate(() => scrollTo(0, document.body.scrollHeight)); await sleep(400);
+    note('tasks 滚到底：卡片与提示条', await p.evaluate(() => { const c = document.querySelector('[data-testid^="ad-slot-"]')!.getBoundingClientRect(); const t = [...document.querySelectorAll('[role="status"],[role="alert"],[aria-live]')].map((e) => e.getBoundingClientRect()).filter((r) => r.height > 0); return { card: [Math.round(c.top), Math.round(c.bottom)], toasts: t.map((r) => [Math.round(r.top), Math.round(r.bottom)]) }; }));
+    await shot(p, 'tasks-toast-overlap');
+    await s.context.close();
+  }
+
+  // ---------- 语言过滤 ----------
+  await place('home_banner', { config: { disclaimer: DISCLAIMER, languages: ['zh'] } });
+  { const s = await session('en'); await open(s.page, '/'); check('languages=[zh]：en 用户无卡片、零事件', (await card(s.page).count()) === 0 && s.log.sent.length === 0); await s.context.close(); }
+  await place('home_banner', { config: { disclaimer: DISCLAIMER } });
+  await place('home_banner', { config: {} });
+  { const s = await session(); await open(s.page, '/'); check('无声明：不渲染', (await card(s.page).count()) === 0); await s.context.close(); }
+  await place('home_banner', { config: { disclaimer: DISCLAIMER } });
+
+  // ---------- adFree ----------
+  await flag('v10.membership', true);
+  await adm('POST', '/api/admin/membership/plans', { code: 'qa_adfree', name: 'QA', tier: 1, perks: { adFree: true, exclusiveCosmetics: false, prioritySupport: false } });
+  await adm('PATCH', '/api/admin/membership/plans/qa_adfree', { enabled: true });
+  const grant = (userId: string) => adm('POST', '/api/admin/membership/grants', { userId, planCode: 'qa_adfree', days: 7 }).then(() => {});
+  {
+    const s = await session('zh', 'light', grant); const p = s.page;
+    await open(p, '/'); check('adFree：首页无卡片', (await card(p).count()) === 0);
+    await nav(p, '/games/parity'); await playParity(p, zh); await sleep(1500); check('adFree：结果页无卡片', (await card(p).count()) === 0);
+    await nav(p, '/tasks'); await claimFirst(p, zh); await sleep(1500); check('adFree：任务页领取后无卡片', (await card(p).count()) === 0);
+    check('adFree：零事件', s.log.sent.length === 0 && (await evs(s.me.userId)) === '', s.log.sent);
+    await s.context.close();
+  }
+  {
+    const s = await session(); const p = s.page; await open(p, '/'); await card(p).waitFor(); await grant(s.me.userId);
+    await center(p);
+    check('会话中途开通 adFree：上报被拒、卡片收起、不入库', (await card(p).count()) === 0 && (await evs(s.me.userId)) === '', s.log.sent);
+    await nav(p, '/games/parity'); await playParity(p, zh); await sleep(1500);
+    note('会话中途开通 adFree 后，另一广告位仍按缓存渲染的卡片数', await card(p).count());
+    await s.context.close();
+  }
+  await flag('v10.membership', false);
+
+  // ---------- 停用与关开关 ----------
+  {
+    const s = await session(); const p = s.page; await open(p, '/'); await card(p).waitFor();
+    await flag('v10.ads', false); await center(p);
+    check('会话中途关总开关：上报 403、卡片收起、不入库', (await card(p).count()) === 0 && (await evs(s.me.userId)) === '', s.log.sent);
+    await s.context.close();
+  }
+  {
+    const s = await session(); const p = s.page; await open(p, '/');
+    check('总开关关：首页无卡片', (await card(p).count()) === 0);
+    await nav(p, '/games/parity'); await playParity(p, zh); await sleep(1500); check('总开关关：结果页无卡片', (await card(p).count()) === 0);
+    await nav(p, '/tasks'); await claimFirst(p, zh); await sleep(1500); check('总开关关：任务页无卡片', (await card(p).count()) === 0);
+    check('总开关关：零 /api/ads 请求', s.log.ads === 0, s.log.ads);
+    await s.context.close();
+  }
+  await flag('v10.ads', true);
+  await adm('POST', '/api/admin/ads/kill-switch', {}).catch(async () => { for (const c of ['home_banner', 'rewarded_slot', 'interstitial_slot']) await place(c, { enabled: false }); });
+  {
+    const s = await session(); const p = s.page; await open(p, '/'); check('广告位全停：无卡片', (await card(p).count()) === 0);
+    await nav(p, '/tasks'); await claimFirst(p, zh); await sleep(1200); check('广告位全停：任务页无卡片、零事件', (await card(p).count()) === 0 && s.log.sent.length === 0);
+    await s.context.close();
+  }
+
+  const total = await queryRows<any>(db, sql`SELECT placement_code, event_type, count(*)::int n FROM ad_events GROUP BY 1,2 ORDER BY 1,2`);
+  check('全库无 complete / interstitial 事件', !total.some((r) => r.event_type === 'complete' || r.placement_code === 'interstitial_slot'), total);
+  const cross = allUrls.filter((u) => !u.startsWith(BASE) && !u.startsWith('data:'));
+  check('跨源请求 0', cross.length === 0, cross.slice(0, 5)); note('请求总数', allUrls.length);
+} catch (e) { fail++; console.log('FAIL 脚本中断', String(e).slice(0, 1500)); }
+finally {
+  console.log(`结果：${pass} PASS / ${fail} FAIL`);
+  await browser.close(); await ctx.close(); rmSync(DB, { recursive: true, force: true });
+}

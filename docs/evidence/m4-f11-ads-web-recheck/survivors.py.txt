@@ -1,0 +1,18 @@
+import subprocess,sys,pathlib,re
+root=pathlib.Path(sys.argv[1]).resolve(); src=pathlib.Path(sys.argv[2]).read_text()
+ns={'pathlib':pathlib}
+M=eval(src[src.index('M={')+2:src.index('\nonly=')], dict(zip('AHGP',['apps/web/src/components/AdsSlot.tsx','apps/web/src/pages/HomePage.tsx','apps/web/src/pages/GamesPage.tsx','apps/web/src/pages/PointsPage.tsx'])))
+def run(ids):
+    orig={}
+    try:
+        for name,edits in M.items():
+            if name.split()[0] not in ids: continue
+            for f,a,b in edits:
+                t=(root/f).read_text(); orig.setdefault(f,t); assert t.count(a)==1,(name,a); (root/f).write_text(t.replace(a,b))
+        r=subprocess.run(['pnpm','exec','vitest','run'],cwd=root,capture_output=True,text=True)
+        print('全量套件叠加',ids,'exit',r.returncode,[l.strip() for l in r.stdout.splitlines() if l.strip().startswith(('Tests ','Test Files'))])
+        for l in sorted({l.strip()[:160] for l in (r.stdout+r.stderr).splitlines() if l.strip().startswith('FAIL')}): print('   ',l)
+    finally:
+        for f,t in orig.items(): (root/f).write_text(t)
+run(['M4','M8','M9'])
+run(['M1','M6','M10'])

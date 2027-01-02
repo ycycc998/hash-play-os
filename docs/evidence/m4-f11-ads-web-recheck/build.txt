@@ -1,0 +1,5 @@
+../../../web-dist/assets/index-BM4Okszs.css              72.74 kB │ gzip:  12.52 kB
+../../../web-dist/assets/index-BjdQljR9.js              461.17 kB │ gzip: 150.41 kB
+✓ built in 224ms
+exit 0
+index js bytes: 461177

@@ -1,0 +1,181 @@
+NOTE zh-light home 挂载时是否已在视口 {"inView":false,"sentAlready":[]}
+PASS zh-light home 滚动前无事件 []
+PASS zh-light home 曝光一次 ["home_banner:impression"]
+NOTE zh-light home 位置 {"top":1474,"h":171,"w":358,"left":16,"isLast":true,"prev":"快捷入口游戏大厅已开放免费娱乐挑战 · 仅限平台内娱乐Rhi","bottomAtEnd":716,"navTop":783}
+PASS zh-light home 文案/主题
+PASS zh-light home 横向溢出 0 0
+PASS zh-light home 卡内无外链元素
+PASS zh-light home 关闭→skip 且移除 ["home_banner:impression","home_banner:skip"]
+PASS zh-light home 曝光/关闭不改 HP/XP/账本 {"pts":"[0,0,1]","led":0}
+PASS zh-light 关闭后换页返回不再出现、列表只拉一次 1
+PASS zh-light 开局前无卡片
+NOTE zh-light game-result 挂载时是否已在视口 {"inView":false,"sentAlready":[]}
+PASS zh-light game-result 滚动前无事件 ["home_banner:impression","home_banner:skip"]
+PASS zh-light game-result 曝光一次 ["home_banner:impression","home_banner:skip","rewarded_slot:impression"]
+NOTE zh-light game-result 位置 {"top":986,"h":171,"w":358,"left":16,"isLast":true,"prev":"再来一次","bottomAtEnd":716,"navTop":783}
+PASS zh-light game-result 文案/主题
+PASS zh-light game-result 横向溢出 0 0
+PASS zh-light game-result 卡内无外链元素
+PASS zh-light game-result 关闭→skip 且移除 ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS zh-light game-result 曝光/关闭不改 HP/XP/账本 {"pts":"[1,2,1]","led":2}
+PASS zh-light 任务领取前无卡片
+NOTE zh-light tasks 挂载时是否已在视口 {"inView":false,"sentAlready":[]}
+PASS zh-light tasks 滚动前无事件 ["home_banner:impression","home_banner:skip","rewarded_slot:impression","rewarded_slot:skip"]
+PASS zh-light tasks 曝光一次 ["home_banner:impression","home_banner:skip","rewarded_slot:impression","rewarded_slot:skip","rewarded_slot:impression"]
+NOTE zh-light tasks 位置 {"top":1520,"h":171,"w":358,"left":16,"isLast":true,"prev":"每日任务每日签到每天来领取签到奖励可领取+2 HP · +1","bottomAtEnd":716,"navTop":783}
+PASS zh-light tasks 文案/主题
+PASS zh-light tasks 横向溢出 0 0
+PASS zh-light tasks 卡内无外链元素
+PASS zh-light tasks 关闭→skip 且移除 ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS zh-light tasks 曝光/关闭不改 HP/XP/账本 {"pts":"[6,17,1]","led":4}
+PASS zh-light 入库事件 "home_banner:impression=1 home_banner:skip=1 rewarded_slot:impression=2 rewarded_slot:skip=2"
+PASS zh-light 无 interstitial、无 complete
+PASS zh-light 无页面异常 []
+NOTE zh-dark home 挂载时是否已在视口 {"inView":false,"sentAlready":[]}
+PASS zh-dark home 滚动前无事件 []
+PASS zh-dark home 曝光一次 ["home_banner:impression"]
+NOTE zh-dark home 位置 {"top":1474,"h":171,"w":358,"left":16,"isLast":true,"prev":"快捷入口游戏大厅已开放免费娱乐挑战 · 仅限平台内娱乐Rhi","bottomAtEnd":716,"navTop":783}
+PASS zh-dark home 文案/主题
+PASS zh-dark home 横向溢出 0 0
+PASS zh-dark home 卡内无外链元素
+PASS zh-dark home 关闭→skip 且移除 ["home_banner:impression","home_banner:skip"]
+PASS zh-dark home 曝光/关闭不改 HP/XP/账本 {"pts":"[0,0,1]","led":0}
+PASS zh-dark 关闭后换页返回不再出现、列表只拉一次 1
+PASS zh-dark 开局前无卡片
+NOTE zh-dark game-result 挂载时是否已在视口 {"inView":false,"sentAlready":[]}
+PASS zh-dark game-result 滚动前无事件 ["home_banner:impression","home_banner:skip"]
+PASS zh-dark game-result 曝光一次 ["home_banner:impression","home_banner:skip","rewarded_slot:impression"]
+NOTE zh-dark game-result 位置 {"top":986,"h":171,"w":358,"left":16,"isLast":true,"prev":"再来一次","bottomAtEnd":716,"navTop":783}
+PASS zh-dark game-result 文案/主题
+PASS zh-dark game-result 横向溢出 0 0
+PASS zh-dark game-result 卡内无外链元素
+PASS zh-dark game-result 关闭→skip 且移除 ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS zh-dark game-result 曝光/关闭不改 HP/XP/账本 {"pts":"[1,2,1]","led":2}
+PASS zh-dark 任务领取前无卡片
+NOTE zh-dark tasks 挂载时是否已在视口 {"inView":false,"sentAlready":[]}
+PASS zh-dark tasks 滚动前无事件 ["home_banner:impression","home_banner:skip","rewarded_slot:impression","rewarded_slot:skip"]
+PASS zh-dark tasks 曝光一次 ["home_banner:impression","home_banner:skip","rewarded_slot:impression","rewarded_slot:skip","rewarded_slot:impression"]
+NOTE zh-dark tasks 位置 {"top":1520,"h":171,"w":358,"left":16,"isLast":true,"prev":"每日任务每日签到每天来领取签到奖励可领取+2 HP · +1","bottomAtEnd":716,"navTop":783}
+PASS zh-dark tasks 文案/主题
+PASS zh-dark tasks 横向溢出 0 0
+PASS zh-dark tasks 卡内无外链元素
+PASS zh-dark tasks 关闭→skip 且移除 ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS zh-dark tasks 曝光/关闭不改 HP/XP/账本 {"pts":"[6,17,1]","led":4}
+PASS zh-dark 入库事件 "home_banner:impression=1 home_banner:skip=1 rewarded_slot:impression=2 rewarded_slot:skip=2"
+PASS zh-dark 无 interstitial、无 complete
+PASS zh-dark 无页面异常 []
+NOTE en-light home 挂载时是否已在视口 {"inView":false,"sentAlready":[]}
+PASS en-light home 滚动前无事件 []
+PASS en-light home 曝光一次 ["home_banner:impression"]
+NOTE en-light home 位置 {"top":1562,"h":192,"w":358,"left":16,"isLast":true,"prev":"Quick linksGame lobbyAvailable","bottomAtEnd":716,"navTop":783}
+PASS en-light home 文案/主题
+PASS en-light home 横向溢出 0 0
+PASS en-light home 卡内无外链元素
+PASS en-light home 关闭→skip 且移除 ["home_banner:impression","home_banner:skip"]
+PASS en-light home 曝光/关闭不改 HP/XP/账本 {"pts":"[0,0,1]","led":0}
+PASS en-light 关闭后换页返回不再出现、列表只拉一次 1
+PASS en-light 开局前无卡片
+NOTE en-light game-result 挂载时是否已在视口 {"inView":false,"sentAlready":[]}
+PASS en-light game-result 滚动前无事件 ["home_banner:impression","home_banner:skip"]
+PASS en-light game-result 曝光一次 ["home_banner:impression","home_banner:skip","rewarded_slot:impression"]
+NOTE en-light game-result 位置 {"top":986,"h":192,"w":358,"left":16,"isLast":true,"prev":"Play again","bottomAtEnd":716,"navTop":783}
+PASS en-light game-result 文案/主题
+PASS en-light game-result 横向溢出 0 0
+PASS en-light game-result 卡内无外链元素
+PASS en-light game-result 关闭→skip 且移除 ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS en-light game-result 曝光/关闭不改 HP/XP/账本 {"pts":"[1,2,1]","led":2}
+PASS en-light 任务领取前无卡片
+NOTE en-light tasks 挂载时是否已在视口 {"inView":false,"sentAlready":[]}
+PASS en-light tasks 滚动前无事件 ["home_banner:impression","home_banner:skip","rewarded_slot:impression","rewarded_slot:skip"]
+PASS en-light tasks 曝光一次 ["home_banner:impression","home_banner:skip","rewarded_slot:impression","rewarded_slot:skip","rewarded_slot:impression"]
+NOTE en-light tasks 位置 {"top":1624,"h":192,"w":358,"left":16,"isLast":true,"prev":"Daily tasksDaily check-inClaim","bottomAtEnd":716,"navTop":783}
+PASS en-light tasks 文案/主题
+PASS en-light tasks 横向溢出 0 0
+PASS en-light tasks 卡内无外链元素
+PASS en-light tasks 关闭→skip 且移除 ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS en-light tasks 曝光/关闭不改 HP/XP/账本 {"pts":"[6,17,1]","led":4}
+PASS en-light 入库事件 "home_banner:impression=1 home_banner:skip=1 rewarded_slot:impression=2 rewarded_slot:skip=2"
+PASS en-light 无 interstitial、无 complete
+PASS en-light 无页面异常 []
+NOTE en-dark home 挂载时是否已在视口 {"inView":false,"sentAlready":[]}
+PASS en-dark home 滚动前无事件 []
+PASS en-dark home 曝光一次 ["home_banner:impression"]
+NOTE en-dark home 位置 {"top":1562,"h":192,"w":358,"left":16,"isLast":true,"prev":"Quick linksGame lobbyAvailable","bottomAtEnd":716,"navTop":783}
+PASS en-dark home 文案/主题
+PASS en-dark home 横向溢出 0 0
+PASS en-dark home 卡内无外链元素
+PASS en-dark home 关闭→skip 且移除 ["home_banner:impression","home_banner:skip"]
+PASS en-dark home 曝光/关闭不改 HP/XP/账本 {"pts":"[0,0,1]","led":0}
+PASS en-dark 关闭后换页返回不再出现、列表只拉一次 1
+PASS en-dark 开局前无卡片
+NOTE en-dark game-result 挂载时是否已在视口 {"inView":false,"sentAlready":[]}
+PASS en-dark game-result 滚动前无事件 ["home_banner:impression","home_banner:skip"]
+PASS en-dark game-result 曝光一次 ["home_banner:impression","home_banner:skip","rewarded_slot:impression"]
+NOTE en-dark game-result 位置 {"top":986,"h":192,"w":358,"left":16,"isLast":true,"prev":"Play again","bottomAtEnd":716,"navTop":783}
+PASS en-dark game-result 文案/主题
+PASS en-dark game-result 横向溢出 0 0
+PASS en-dark game-result 卡内无外链元素
+PASS en-dark game-result 关闭→skip 且移除 ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS en-dark game-result 曝光/关闭不改 HP/XP/账本 {"pts":"[1,2,1]","led":2}
+PASS en-dark 任务领取前无卡片
+NOTE en-dark tasks 挂载时是否已在视口 {"inView":false,"sentAlready":[]}
+PASS en-dark tasks 滚动前无事件 ["home_banner:impression","home_banner:skip","rewarded_slot:impression","rewarded_slot:skip"]
+PASS en-dark tasks 曝光一次 ["home_banner:impression","home_banner:skip","rewarded_slot:impression","rewarded_slot:skip","rewarded_slot:impression"]
+NOTE en-dark tasks 位置 {"top":1624,"h":192,"w":358,"left":16,"isLast":true,"prev":"Daily tasksDaily check-inClaim","bottomAtEnd":716,"navTop":783}
+PASS en-dark tasks 文案/主题
+PASS en-dark tasks 横向溢出 0 0
+PASS en-dark tasks 卡内无外链元素
+PASS en-dark tasks 关闭→skip 且移除 ["rewarded_slot:impression","rewarded_slot:skip"]
+PASS en-dark tasks 曝光/关闭不改 HP/XP/账本 {"pts":"[6,17,1]","led":4}
+PASS en-dark 入库事件 "home_banner:impression=1 home_banner:skip=1 rewarded_slot:impression=2 rewarded_slot:skip=2"
+PASS en-dark 无 interstitial、无 complete
+PASS en-dark 无页面异常 []
+PASS 露出约 35%（扣底栏）不计曝光 []
+PASS 露出约 90% 计一次 ["home_banner:impression"]
+PASS 同一挂载反复滚入滚出只计一次 ["home_banner:impression"]
+PASS 换页返回算新的一次展示（文档已知） "home_banner:impression=2"
+PASS 上限 2：第三次不再展示，库内 2 条 "home_banner:impression=2"
+PASS 上限用完后整页刷新仍不展示
+PASS 关闭只在本次内存会话有效：整页刷新后重新出现
+PASS 列表 500：无卡片、无弹错、页面正常
+PASS 列表恢复后下次进页面重试 2
+PASS 列表挂起：页面照常渲染且无占位框
+PASS 上报500：卡片保留、可关闭、不补发 skip、无弹错 ["home_banner:impression"]
+PASS 上报500：无页面异常 []
+PASS 上报 429：收起卡片
+PASS 上报429：无页面异常 []
+PASS 上报断网：卡片保留、可关闭、不补发 skip、无弹错 ["home_banner:impression"]
+PASS 上报断网：无页面异常 []
+PASS 曝光未返回即关闭：skip 排在其后且两条都入库 "home_banner:impression=1 home_banner:skip=1"
+NOTE a11y light 读屏树 "- region \"站内自营占位\":\n  - text: 广告位\n  - button \"关闭\"\n  - heading \"站内自营占位\" [level=2]\n  - paragraph: 本站自营的占位内容，不含第三方广告。\n  - paragraph: 本位置为站内自营占位，不含第三方广告。"
+NOTE a11y light 关闭按钮尺寸 {"x":321,"y":554.09375,"width":44,"height":44}
+PASS a11y light 文字对比度 ≥4.5 [{"tag":"H2","px":"15px","ratio":16.61},{"tag":"P","px":"13px","ratio":5.69},{"tag":"P","px":"12px","ratio":6.2}]
+NOTE a11y light 键盘焦点样式 {"focused":true,"ring":"rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0"}
+PASS a11y light 键盘 Enter 可关闭
+NOTE a11y light 关闭后焦点 "BODY"
+NOTE a11y dark 读屏树 "- region \"站内自营占位\":\n  - text: 广告位\n  - button \"关闭\"\n  - heading \"站内自营占位\" [level=2]\n  - paragraph: 本站自营的占位内容，不含第三方广告。\n  - paragraph: 本位置为站内自营占位，不含第三方广告。"
+NOTE a11y dark 关闭按钮尺寸 {"x":321,"y":554.09375,"width":44,"height":44}
+PASS a11y dark 文字对比度 ≥4.5 [{"tag":"H2","px":"15px","ratio":14.91},{"tag":"P","px":"13px","ratio":7.05},{"tag":"P","px":"12px","ratio":7.9}]
+NOTE a11y dark 键盘焦点样式 {"focused":true,"ring":"rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0"}
+PASS a11y dark 键盘 Enter 可关闭
+NOTE a11y dark 关闭后焦点 "BODY"
+NOTE tasks 滚到底：卡片与提示条 {"card":[545,716],"toasts":[[698,748],[698,748]]}
+PASS languages=[zh]：en 用户无卡片、零事件
+PASS 无声明：不渲染
+PASS adFree：首页无卡片
+PASS adFree：结果页无卡片
+PASS adFree：任务页领取后无卡片
+PASS adFree：零事件 []
+PASS 会话中途开通 adFree：上报被拒、卡片收起、不入库 ["home_banner:impression"]
+NOTE 会话中途开通 adFree 后，另一广告位仍按缓存渲染的卡片数 1
+PASS 会话中途关总开关：上报 403、卡片收起、不入库 ["home_banner:impression"]
+PASS 总开关关：首页无卡片
+PASS 总开关关：结果页无卡片
+PASS 总开关关：任务页无卡片
+PASS 总开关关：零 /api/ads 请求 0
+PASS 广告位全停：无卡片
+PASS 广告位全停：任务页无卡片、零事件
+PASS 全库无 complete / interstitial 事件 [{"placement_code":"home_banner","event_type":"impression","n":12},{"placement_code":"home_banner","event_type":"skip","n":8},{"placement_code":"rewarded_slot","event_type":"impression","n":9},{"placement_code":"rewarded_slot","event_type":"skip","n":8}]
+PASS 跨源请求 0 []
+NOTE 请求总数 1303
+结果：145 PASS / 0 FAIL
