@@ -1,0 +1,8 @@
+命令（git archive f2610e8 临时副本）：pnpm_config_verify_deps_before_run=false pnpm test
+test exit 0
+ Test Files  99 passed (99)
+      Tests  943 passed (943)
+   Start at  09:57:06
+   Duration  321.28s (transform 6.02s, setup 5.15s, import 63.37s, tests 210.93s, environment 27.09s)
+ ✓ tests/v10-ads.test.ts (9 tests) 19074ms
+ ✓ tests/v10-ads-redlines.test.ts (4 tests) 5564ms

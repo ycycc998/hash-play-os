@@ -1,0 +1,112 @@
+import { afterEach, beforeEach, expect, it } from 'vitest';
+import { eq, sql } from 'drizzle-orm';
+import { adEvents, userMemberships } from '@hash-play/database';
+import { authHeader, createTestApp, loginTelegram, TEST_ADMIN_PASSWORD, TEST_ADMIN_USERNAME, type TestContext } from './helpers';
+
+let ctx: TestContext;
+let admin: string;
+const CODES = ['home_banner', 'rewarded_slot', 'interstitial_slot'];
+const TYPES = ['impression', 'complete', 'skip'];
+const call = (method: 'GET' | 'POST' | 'PATCH', url: string, token?: string, payload?: object) =>
+  ctx.bundle.app.inject({ method, url, payload, headers: token ? authHeader(token) : {} });
+const send = async (token: string, eventType: string, placementCode = 'home_banner') => {
+  const r = await call('POST', '/api/ads/events', token, { placementCode, eventType });
+  const b = r.json();
+  return r.statusCode === 200 ? `200 accepted=${b.accepted} ${b.reason}` : `${r.statusCode} ${b.code}`;
+};
+const flag = async (key: string, enabled: boolean) => {
+  await call('POST', `/api/admin/features/${key}/approve`, admin, {});
+  expect((await call('PATCH', `/api/admin/features/${key}`, admin, { enabled })).statusCode).toBe(200);
+};
+const plan = async (code: string, perks: object) => {
+  expect((await call('POST', '/api/admin/membership/plans', admin, { code, name: code, tier: 1, perks })).statusCode).toBe(201);
+  await call('PATCH', `/api/admin/membership/plans/${code}`, admin, { enabled: true });
+};
+const grant = async (userId: string, planCode: string) =>
+  (await call('POST', '/api/admin/membership/grants', admin, { userId, planCode, days: 30 })).json().membership.id as string;
+const rows = async () => (await ctx.bundle.db.select().from(adEvents)).length;
+// 全库逐表行数与内容摘要（last_seen_at 除外），证明被拒请求没有任何写入
+const points = async () => {
+  const q = async (x: string) => { const r = await ctx.bundle.db.execute(sql.raw(x)) as unknown as { rows?: Record<string, unknown>[] }; return (r.rows ?? r) as Record<string, unknown>[]; };
+  const out: string[] = [];
+  for (const { t } of await q("select tablename as t from pg_tables where schemaname='public' and tablename <> 'sessions' order by 1")) {
+    const [r] = await q(`select count(*)::int as n, md5(coalesce(string_agg((to_jsonb(x) - 'last_seen_at' - 'updated_at' - 'last_used_at' - 'last_seen' - 'last_activity_at')::text, ',' order by (to_jsonb(x) - 'last_seen_at' - 'updated_at' - 'last_used_at' - 'last_seen' - 'last_activity_at')::text), '')) as h from "${t}" x`);
+    out.push(`${t}:${r!.n}:${r!.h}`);
+  }
+  return out.join('\n');
+};
+const stats = async () => JSON.stringify((await call('GET', '/api/admin/ads/stats', admin)).json().items);
+const log = (...a: unknown[]) => process.stdout.write(`PROBE ${a.map(String).join(' ')}\n`);
+
+beforeEach(async () => {
+  ctx = await createTestApp();
+  admin = (await call('POST', '/api/admin/login', undefined, { username: TEST_ADMIN_USERNAME, password: TEST_ADMIN_PASSWORD })).json().token;
+  await flag('v10.ads', true);
+  await flag('v10.membership', true);
+  for (const c of CODES) expect((await call('PATCH', `/api/admin/ads/placements/${c}`, admin, { enabled: true, dailyCap: 2 })).statusCode).toBe(200);
+  await plan('noads', { adFree: true });
+  await plan('other', { adFree: false, prioritySupport: true });
+});
+afterEach(async () => { await ctx.close(); });
+
+it('members: all placements/types, replay, counts and stats unchanged', async () => {
+  const m = await loginTelegram(ctx, { id: 990001 });
+  await grant(m.userId, 'noads');
+  const before = [await points(), await stats()];
+  for (const c of CODES) for (const t of TYPES) for (let i = 0; i < 3; i++) expect(await send(m.token, t, c), `${c} ${t} ${i}`).toBe('403 AD_PLACEMENT_DISABLED');
+  const burst = await Promise.all(Array.from({ length: 10 }, () => send(m.token, 'impression')));
+  expect(new Set(burst)).toEqual(new Set(['403 AD_PLACEMENT_DISABLED']));
+  expect(await rows()).toBe(0);
+  const after = [await points(), await stats()];
+  const diff = after[0]!.split('\n').filter((l) => !before[0]!.split('\n').includes(l));
+  log('changed tables:', diff.join(';') || 'none', 'stats same', after[1] === before[1]);
+  expect(after).toEqual(before);
+  log('members: 27 sequential + 10 concurrent rejected, rows=0, stats unchanged, all public tables unchanged, tables=', before[0]!.split('\n').length);
+});
+
+it('non-affected users and expiry / cancel / flag off', async () => {
+  const none = await loginTelegram(ctx, { id: 990002 });
+  const other = await loginTelegram(ctx, { id: 990003 });
+  const expired = await loginTelegram(ctx, { id: 990004 });
+  const future = await loginTelegram(ctx, { id: 990005 });
+  const off = await loginTelegram(ctx, { id: 990006 });
+  await grant(other.userId, 'other');
+  const eid = await grant(expired.userId, 'noads');
+  const fid = await grant(future.userId, 'noads');
+  const oid = await grant(off.userId, 'noads');
+  await ctx.bundle.db.update(userMemberships).set({ startsAt: sql`now() - interval '2 days'`, endsAt: sql`now() - interval '1 day'` }).where(eq(userMemberships.id, eid));
+  await ctx.bundle.db.update(userMemberships).set({ startsAt: sql`now() + interval '1 day'` }).where(eq(userMemberships.id, fid));
+  for (const [name, u] of [['non-member', none], ['other-plan', other], ['expired', expired], ['not-started', future]] as const) {
+    const out = [await send(u.token, 'impression'), await send(u.token, 'complete'), await send(u.token, 'skip'), await send(u.token, 'impression'), await send(u.token, 'impression')];
+    log(name, out.join(' | '));
+    expect(out).toEqual(['200 accepted=true null', '200 accepted=true null', '200 accepted=false no_impression', '200 accepted=true null', '429 AD_DAILY_CAP_REACHED']);
+  }
+  expect(await send(off.token, 'impression')).toBe('403 AD_PLACEMENT_DISABLED');
+  await flag('v10.membership', false);
+  expect(await send(off.token, 'impression')).toBe('200 accepted=true null');
+  await flag('v10.membership', true);
+  expect(await send(off.token, 'complete')).toBe('403 AD_PLACEMENT_DISABLED');
+  await call('POST', `/api/admin/membership/grants/${oid}/cancel`, admin, {});
+  expect(await send(off.token, 'complete')).toBe('200 accepted=true null');
+  log('membership flag off -> accepted; on -> 403; cancelled -> accepted');
+});
+
+it('upgrade between impression and outcome; precedence; ads off', async () => {
+  const u = await loginTelegram(ctx, { id: 990007 });
+  expect(await send(u.token, 'impression')).toBe('200 accepted=true null');
+  expect(await send(u.token, 'impression')).toBe('200 accepted=true null');
+  expect(await send(u.token, 'impression', 'rewarded_slot')).toBe('200 accepted=true null');
+  await grant(u.userId, 'noads');
+  const out = [await send(u.token, 'complete'), await send(u.token, 'skip', 'rewarded_slot'), await send(u.token, 'impression'), await send(u.token, 'complete', 'interstitial_slot')];
+  log('after upgrade (complete, skip, capped impression, unpaired complete):', out.join(' | '));
+  expect(new Set(out)).toEqual(new Set(['403 AD_PLACEMENT_DISABLED']));
+  expect(await rows()).toBe(3);
+  log('stats after upgrade', await stats());
+  log('unknown placement', await send(u.token, 'impression', 'nope_slot'), '| bad type', await send(u.token, 'click'), '| anon', (await call('POST', '/api/ads/events', undefined, { placementCode: 'home_banner', eventType: 'impression' })).statusCode);
+  await flag('v10.ads', false);
+  const n = await loginTelegram(ctx, { id: 990008 });
+  log('ads off member', await send(u.token, 'impression'), '| non-member', await send(n.token, 'impression'));
+  expect(await send(u.token, 'impression')).toBe('403 AD_PLACEMENT_DISABLED');
+  expect(await send(n.token, 'impression')).toBe('403 AD_PLACEMENT_DISABLED');
+  expect(await rows()).toBe(3);
+});

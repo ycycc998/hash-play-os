@@ -1,0 +1,66 @@
+第一轮（M11–M13 的变异 SQL 把列名写成 perks，实际是 perks_json，报 500，作废；以第二轮为准）
+M1 删除 adFree 判断 | 现有: exit 1 Tests  1 failed | 12 passed (13) | 探针: exit 1 Tests  3 failed (3)
+    AssertionError: impression: expected [ 200, undefined ] to deeply equal [ 403, 'AD_PLACEMENT_DISABLED' ]
+    ❯ tests/v10-ads.test.ts:211:60
+M2 只拒 impression | 现有: exit 1 Tests  1 failed | 12 passed (13) | 探针: exit 1 Tests  3 failed (3)
+    AssertionError: complete: expected [ 200, undefined ] to deeply equal [ 403, 'AD_PLACEMENT_DISABLED' ]
+    ❯ tests/v10-ads.test.ts:211:60
+M3 只拒 complete/skip | 现有: exit 1 Tests  1 failed | 12 passed (13) | 探针: exit 1 Tests  3 failed (3)
+    AssertionError: impression: expected [ 200, undefined ] to deeply equal [ 403, 'AD_PLACEMENT_DISABLED' ]
+    ❯ tests/v10-ads.test.ts:211:60
+M4 只拒 home_banner | 现有: exit 0 Tests  13 passed (13) | 探针: exit 1 Tests  2 failed | 1 passed (3)
+M5 判断移到 no_impression 与写入之间 | 现有: exit 1 Tests  1 failed | 12 passed (13) | 探针: exit 1 Tests  2 failed | 1 passed (3)
+    AssertionError: complete: expected [ 200, undefined ] to deeply equal [ 403, 'AD_PLACEMENT_DISABLED' ]
+    ❯ tests/v10-ads.test.ts:211:60
+M6 判断移到每日上限之后 | 现有: exit 0 Tests  13 passed (13) | 探针: exit 1 Tests  1 failed | 2 passed (3)
+M7 改为 200 accepted=false | 现有: exit 1 Tests  1 failed | 12 passed (13) | 探针: exit 1 Tests  3 failed (3)
+    AssertionError: impression: expected [ 200, undefined ] to deeply equal [ 403, 'AD_PLACEMENT_DISABLED' ]
+    ❯ tests/v10-ads.test.ts:211:60
+M8 事务外先写入再拒收 | 现有: exit 1 Tests  1 failed | 12 passed (13) | 探针: exit 1 Tests  3 failed (3)
+    Error: Test timed out in 20000ms.
+    ❯ tests/v10-ads.test.ts:189:3
+    Error: Hook timed out in 20000ms.
+    ❯ tests/v10-ads.test.ts:28:1
+M9 事务内写入后拒收(回滚,等价) | 现有: exit 0 Tests  13 passed (13) | 探针: exit 0 Tests  3 passed (3)
+M10 任何生效会员一律拒 | 现有: exit 1 Tests  1 failed | 12 passed (13) | 探针: exit 1 Tests  1 failed | 2 passed (3)
+    AssertionError: expected undefined to be true // Object.is equality
+    ❯ tests/v10-ads.test.ts:225:69
+M11 忽略到期时间(只看 active) | 现有: exit 1 Tests  4 failed | 9 passed (13) | 探针: exit 1 Tests  3 failed (3)
+    AssertionError: expected 500 to be 200 // Object.is equality
+    AssertionError: expected { code: 'INTERNAL_ERROR', …(2) } to deeply equal { accepted: false, …(1) }
+    ❯ tests/v10-ads.test.ts:70:45
+    AssertionError: A 1: expected 500 to be 200 // Object.is equality
+    ❯ tests/v10-ads.test.ts:177:101
+    AssertionError: impression: expected [ 500, 'INTERNAL_ERROR' ] to deeply equal [ 403, 'AD_PLACEMENT_DISABLED' ]
+    ❯ tests/v10-ads.test.ts:211:60
+M12 忽略取消状态(只看时间) | 现有: exit 1 Tests  4 failed | 9 passed (13) | 探针: exit 1 Tests  3 failed (3)
+    AssertionError: expected 500 to be 200 // Object.is equality
+    AssertionError: expected { code: 'INTERNAL_ERROR', …(2) } to deeply equal { accepted: false, …(1) }
+    ❯ tests/v10-ads.test.ts:70:45
+    AssertionError: A 1: expected 500 to be 200 // Object.is equality
+    ❯ tests/v10-ads.test.ts:177:101
+    AssertionError: impression: expected [ 500, 'INTERNAL_ERROR' ] to deeply equal [ 403, 'AD_PLACEMENT_DISABLED' ]
+    ❯ tests/v10-ads.test.ts:211:60
+M13 忽略 v10.membership 开关 | 现有: exit 1 Tests  4 failed | 9 passed (13) | 探针: exit 1 Tests  3 failed (3)
+    AssertionError: expected 500 to be 200 // Object.is equality
+    AssertionError: expected { code: 'INTERNAL_ERROR', …(2) } to deeply equal { accepted: false, …(1) }
+    ❯ tests/v10-ads.test.ts:70:45
+    AssertionError: A 1: expected 500 to be 200 // Object.is equality
+    ❯ tests/v10-ads.test.ts:177:101
+    AssertionError: impression: expected [ 500, 'INTERNAL_ERROR' ] to deeply equal [ 403, 'AD_PLACEMENT_DISABLED' ]
+    ❯ tests/v10-ads.test.ts:211:60
+M14 拒收改用另一错误码 | 现有: exit 1 Tests  1 failed | 12 passed (13) | 探针: exit 1 Tests  3 failed (3)
+    AssertionError: impression: expected [ 403, 'ADMIN_FORBIDDEN' ] to deeply equal [ 403, 'AD_PLACEMENT_DISABLED' ]
+    ❯ tests/v10-ads.test.ts:211:60
+还原 | 现有: exit 0 Tests  13 passed (13) | 探针: exit 0 Tests  3 passed (3)
+
+第二轮（仅把列名改为 p.perks_json，重跑 M10–M13 与还原）
+M10 任何生效会员一律拒 | 现有: exit 1 Tests  1 failed | 12 passed (13) | 探针: exit 1 Tests  1 failed | 2 passed (3)
+    AssertionError: expected undefined to be true // Object.is equality
+    ❯ tests/v10-ads.test.ts:225:69
+M11 忽略到期时间(只看 active) | 现有: exit 0 Tests  13 passed (13) | 探针: exit 1 Tests  1 failed | 2 passed (3)
+M12 忽略取消状态(只看时间) | 现有: exit 1 Tests  1 failed | 12 passed (13) | 探针: exit 1 Tests  1 failed | 2 passed (3)
+    AssertionError: expected undefined to be true // Object.is equality
+    ❯ tests/v10-ads.test.ts:237:56
+M13 忽略 v10.membership 开关 | 现有: exit 0 Tests  13 passed (13) | 探针: exit 1 Tests  1 failed | 2 passed (3)
+还原 | 现有: exit 0 Tests  13 passed (13) | 探针: exit 0 Tests  3 passed (3)

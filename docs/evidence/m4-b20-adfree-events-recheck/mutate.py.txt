@@ -1,0 +1,45 @@
+import subprocess, os, sys
+T='<临时目录>'
+F=T+'/repo/apps/api/src/services/ads.ts'
+orig=open(F).read()
+chk="    if ((await usersWithPerk(scoped, [userId], 'adFree')).has(userId)) throw disabled();\n"
+cnt="    const { impressions, outcomes } = await todayCounts(scoped, userId, code);\n"
+cap_end="      throw new AppError(429, ERROR_CODES.AD_DAILY_CAP_REACHED, 'Daily cap reached for this placement');\n    }\n"
+ins="    await tx.insert(adEvents).values({ userId, placementCode: code, eventType });\n"
+assert chk in orig
+def rep(new): return orig.replace(chk,new)
+direct="""    const held = await scoped.execute(sql`SELECT 1 FROM user_memberships m JOIN membership_plans p ON p.code = m.plan_code WHERE m.user_id = ${userId} AND p.perks->>'adFree' = 'true' AND %s`) as unknown as { rows: unknown[] };
+    if (held.rows.length) throw disabled();
+"""
+M={
+ 'M1 删除 adFree 判断': rep(''),
+ 'M2 只拒 impression': rep(chk.replace("if (","if (eventType === 'impression' && ")),
+ 'M3 只拒 complete/skip': rep(chk.replace("if (","if (eventType !== 'impression' && ")),
+ 'M4 只拒 home_banner': rep(chk.replace("if (","if (code === 'home_banner' && ")),
+ 'M5 判断移到 no_impression 与写入之间': rep('').replace(ins,chk+ins),
+ 'M6 判断移到每日上限之后': rep('').replace(cap_end,cap_end+chk),
+ 'M7 改为 200 accepted=false': rep(chk.replace("throw disabled();","return { accepted: false, reason: 'no_impression' };")),
+ 'M8 事务外先写入再拒收': rep(chk.replace("throw disabled();","{ await db.insert(adEvents).values({ userId, placementCode: code, eventType }); throw disabled(); }")),
+ 'M9 事务内写入后拒收(回滚,等价)': rep(chk.replace("throw disabled();","{ await tx.insert(adEvents).values({ userId, placementCode: code, eventType }); throw disabled(); }")),
+ 'M10 任何生效会员一律拒': rep(direct % "m.status = 'active' AND m.ends_at > now()").replace(" AND p.perks->>'adFree' = 'true'",""),
+ 'M11 忽略到期时间(只看 active)': rep(direct % "m.status = 'active' AND (SELECT enabled FROM feature_flags WHERE key = 'v10.membership')"),
+ 'M12 忽略取消状态(只看时间)': rep(direct % "m.ends_at > now() AND (SELECT enabled FROM feature_flags WHERE key = 'v10.membership')"),
+ 'M13 忽略 v10.membership 开关': rep(direct % "m.status = 'active' AND m.ends_at > now()"),
+ 'M14 拒收改用另一错误码': rep(chk.replace("throw disabled();","throw new AppError(403, ERROR_CODES.ADMIN_FORBIDDEN, 'x');")),
+}
+def run(files, tag):
+    r=subprocess.run(['npx','vitest','run','--testTimeout=20000','--hookTimeout=20000']+files,cwd=T+'/repo',capture_output=True,text=True,env={**os.environ,'pnpm_config_verify_deps_before_run':'false','NO_COLOR':'1'},timeout=500)
+    out=r.stdout+r.stderr
+    summ=' '.join(l.strip() for l in out.splitlines() if l.strip().startswith('Tests '))
+    return r.returncode,summ,out
+try:
+    for name,src in list(M.items())+[('还原',orig)]:
+        assert name=='还原' or src!=orig, name
+        open(F,'w').write(src)
+        a=run(['tests/v10-ads.test.ts','tests/v10-ads-redlines.test.ts'],'e')
+        b=run(['tests/zz-a03-probe.test.ts'],'p')
+        print(f"{name} | 现有: exit {a[0]} {a[1]} | 探针: exit {b[0]} {b[1]}",flush=True)
+        for l in a[2].splitlines():
+            if any(k in l for k in ('AssertionError','Error:','v10-ads.test.ts:')): print('    '+l.strip()[:200]); 
+finally:
+    open(F,'w').write(orig)

@@ -1,0 +1,14 @@
+PROBE changed tables: none stats same true
+PROBE members: 27 sequential + 10 concurrent rejected, rows=0, stats unchanged, all public tables unchanged, tables= 67
+PROBE non-member 200 accepted=true null | 200 accepted=true null | 200 accepted=false no_impression | 200 accepted=true null | 429 AD_DAILY_CAP_REACHED
+PROBE other-plan 200 accepted=true null | 200 accepted=true null | 200 accepted=false no_impression | 200 accepted=true null | 429 AD_DAILY_CAP_REACHED
+PROBE expired 200 accepted=true null | 200 accepted=true null | 200 accepted=false no_impression | 200 accepted=true null | 429 AD_DAILY_CAP_REACHED
+PROBE not-started 200 accepted=true null | 200 accepted=true null | 200 accepted=false no_impression | 200 accepted=true null | 429 AD_DAILY_CAP_REACHED
+PROBE membership flag off -> accepted; on -> 403; cancelled -> accepted
+PROBE after upgrade (complete, skip, capped impression, unpaired complete): 403 AD_PLACEMENT_DISABLED | 403 AD_PLACEMENT_DISABLED | 403 AD_PLACEMENT_DISABLED | 403 AD_PLACEMENT_DISABLED
+PROBE stats after upgrade [{"code":"home_banner","impressions":2,"completes":0,"skips":0,"uniqueUsers":1},{"code":"interstitial_slot","impressions":0,"completes":0,"skips":0,"uniqueUsers":0},{"code":"rewarded_slot","impressions":1,"completes":0,"skips":0,"uniqueUsers":1}]
+PROBE unknown placement 403 AD_PLACEMENT_DISABLED | bad type 400 VALIDATION_ERROR | anon 401
+PROBE ads off member 403 AD_PLACEMENT_DISABLED | non-member 403 AD_PLACEMENT_DISABLED
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+probe exit 0
