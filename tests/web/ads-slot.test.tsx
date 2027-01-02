@@ -52,6 +52,13 @@ const tree = (slot: AdsSlotType = 'banner') => (
     <AdsSlot slotType={slot} />
   </FeatureFlagsProvider>
 );
+const closeButton = () => screen.getByRole('button', { name: new RegExp(`^${zh.ads.close} `) });
+const rewarded = () => banner({ code: 'rewarded_slot', slotType: 'rewarded_placeholder' });
+
+// 组件允许发出的请求只有这几个；任务领取等任何其它调用都算失败
+const ALLOWED_PATHS = ['/api/features', '/api/ads/placements', '/api/ads/events'];
+let outbound: unknown[];
+
 async function mount(slot?: AdsSlotType) {
   const view = render(tree(slot));
   await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
@@ -75,11 +82,25 @@ beforeEach(async () => {
     return { accepted: true, reason: null };
   });
   m.auth = { status: 'authenticated', user: { id: 'u1' }, sessionVersion: 1, request };
+  outbound = [];
+  const record = (...args: unknown[]) => { outbound.push(args); };
+  // 绕过 request 的出网途径：fetch / XHR / beacon / 图片 src（含 new Image()）
+  vi.stubGlobal('fetch', vi.fn(async (...args: unknown[]) => { record('fetch', ...args); return new Response(); }));
+  vi.spyOn(XMLHttpRequest.prototype, 'open').mockImplementation((...args: unknown[]) => record('xhr', ...args));
+  Object.defineProperty(navigator, 'sendBeacon', { configurable: true, value: (url: unknown) => { record('beacon', url); return true; } });
+  for (const key of ['src', 'srcset'] as const) {
+    vi.spyOn(HTMLImageElement.prototype, key, 'set').mockImplementation((value) => record(key, value));
+  }
   await i18n.changeLanguage('zh');
 });
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  Reflect.deleteProperty(navigator, 'sendBeacon');
+  expect(outbound).toEqual([]);
+  for (const [path] of request.mock.calls) expect(ALLOWED_PATHS).toContain(path);
+  for (const type of events()) expect(['impression', 'skip']).toContain(type);
 });
 
 describe('AdsSlot 门禁', () => {
@@ -111,6 +132,14 @@ describe('AdsSlot 门禁', () => {
     items = [banner({ code: 'interstitial_slot', slotType: 'interstitial' })];
     const { container } = await mount();
     expect(container.innerHTML).toBe('');
+  });
+
+  it('即使类型被放宽、直接挂载 interstitial，也不请求、不渲染', async () => {
+    items = [banner({ code: 'interstitial_slot', slotType: 'interstitial' })];
+    const { container } = await mount('interstitial' as AdsSlotType);
+    await intersect();
+    expect(container.innerHTML).toBe('');
+    expect(calls('/api/ads/placements')).toHaveLength(0);
   });
 
   it('语言匹配随界面语言切换', async () => {
@@ -171,7 +200,7 @@ describe('AdsSlot 渲染与事件', () => {
   it('关闭：收起并发 skip；再次挂载不再出现', async () => {
     const view = await mount();
     await intersect();
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: zh.ads.close })); });
+    await act(async () => { fireEvent.click(closeButton()); });
     expect(view.container.innerHTML).toBe('');
     expect(events()).toEqual(['impression', 'skip']);
     view.unmount();
@@ -180,7 +209,7 @@ describe('AdsSlot 渲染与事件', () => {
 
   it('尚未曝光就关闭：不发任何事件', async () => {
     await mount();
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: zh.ads.close })); });
+    await act(async () => { fireEvent.click(closeButton()); });
     expect(events()).toEqual([]);
   });
 
@@ -210,7 +239,7 @@ describe('AdsSlot 渲染与事件', () => {
     await mount();
     await intersect();
     expect(screen.getByTestId('ad-slot-banner')).toBeTruthy();
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: zh.ads.close })); });
+    await act(async () => { fireEvent.click(closeButton()); });
     expect(events()).toEqual(['impression']);
   });
 
@@ -220,6 +249,59 @@ describe('AdsSlot 渲染与事件', () => {
     await intersect();
     expect(screen.getByTestId('ad-slot-rewarded_placeholder').textContent).toContain(zh.ads.rewardedBody);
     expect(events()).toEqual(['impression']);
+  });
+
+  it('激励位关闭：只发 skip，不发 complete', async () => {
+    items = [rewarded()];
+    const view = await mount('rewarded_placeholder');
+    await intersect();
+    await act(async () => { fireEvent.click(closeButton()); });
+    expect(view.container.innerHTML).toBe('');
+    expect(events()).toEqual(['impression', 'skip']);
+  });
+});
+
+describe('关闭按钮无障碍', () => {
+  it.each([
+    ['zh', 'banner', '关闭 广告位 · 站内自营占位'],
+    ['zh', 'rewarded_placeholder', '关闭 广告位 · 站内占位广告'],
+    ['en', 'banner', 'Close Ad space · In-house placeholder'],
+  ] as const)('%s %s 的按钮名带上下文', async (lang, slot, name) => {
+    await i18n.changeLanguage(lang);
+    items = [banner(), rewarded()];
+    await mount(slot);
+    expect(screen.getByRole('button', { name })).toBeTruthy();
+  });
+
+  const inMain = async () => {
+    render(<main><FeatureFlagsProvider><AdsSlot slotType="banner" /></FeatureFlagsProvider></main>);
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    return screen.getByRole('main');
+  };
+
+  it('焦点在关闭按钮上时关闭：焦点移到页面主区域，离开后还原 tabindex', async () => {
+    const main = await inMain();
+    closeButton().focus();
+    await act(async () => { fireEvent.click(closeButton()); });
+    expect(document.activeElement).toBe(main);
+    act(() => main.blur());
+    expect(main.hasAttribute('tabindex')).toBe(false);
+  });
+
+  it('焦点不在卡内时关闭：不抢焦点', async () => {
+    const main = await inMain();
+    await act(async () => { fireEvent.click(closeButton()); });
+    expect(document.activeElement).toBe(document.body);
+    expect(main.hasAttribute('tabindex')).toBe(false);
+  });
+
+  it('上报被拒导致卡片收起时，卡内焦点同样移到主区域', async () => {
+    eventError = new ApiError(429, 'AD_DAILY_CAP_REACHED');
+    const main = await inMain();
+    closeButton().focus();
+    await intersect();
+    expect(screen.queryByTestId('ad-slot-banner')).toBeNull();
+    expect(document.activeElement).toBe(main);
   });
 });
 
@@ -235,5 +317,9 @@ describe('静态检查', () => {
   it('组件源码没有外链、脚本注入或 dangerouslySetInnerHTML', () => {
     const source = readFileSync(resolve(__dirname, '../../apps/web/src/components/AdsSlot.tsx'), 'utf8');
     expect(source).not.toMatch(/https?:\/\/|<script|<iframe|<img|dangerouslySetInnerHTML|createElement/);
+    expect(source).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|new (Image|Audio)\b|\.src(set)?\s*=|url\(|import\(/);
+    // 只用两个广告接口，不写任何接口路径字面量
+    expect([...new Set(source.match(/API_PATHS\.\w+/g))].sort()).toEqual(['API_PATHS.adsEvents', 'API_PATHS.adsPlacements']);
+    expect(source).not.toMatch(/\/api\/|API_PATHS\[/);
   });
 });

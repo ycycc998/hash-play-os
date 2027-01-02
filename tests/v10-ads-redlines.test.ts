@@ -41,6 +41,37 @@ describe('广告位红线', () => {
     }
   });
 
+  it('AdsSlot 只挂在三个页面、只用固定的两种位置，不挂插屏', () => {
+    const mounts: Record<string, string[]> = {};
+    for (const file of walk('apps/web/src')) {
+      if (file === join('apps/web/src/components', 'AdsSlot.tsx')) continue;
+      const text = readFileSync(file, 'utf8');
+      expect(text, file).not.toMatch(/interstitial|AdsSlot\s+as\s/);
+      if (!/\bAdsSlot\b/.test(text)) continue;
+      mounts[file] = text.match(/<AdsSlot\b[^>]*>/g) ?? [];
+    }
+    expect(mounts).toEqual({
+      [join('apps/web/src/pages', 'GamesPage.tsx')]: ['<AdsSlot slotType="rewarded_placeholder" />'],
+      [join('apps/web/src/pages', 'HomePage.tsx')]: ['<AdsSlot slotType="banner" />'],
+      [join('apps/web/src/pages', 'PointsPage.tsx')]: ['<AdsSlot slotType="rewarded_placeholder" />'],
+    });
+  });
+
+  it('用户端源码不发起外链资源请求', () => {
+    // 既有的正当外链：Telegram 分享、首页官网卡片、DuelPage 解析链接用的占位基址
+    const allowedHosts = ['t.me', 'www.rhinoxcoin.com', 'localhost'];
+    for (const file of [...walk('apps/web/src'), 'apps/web/index.html']) {
+      // index.html 的内联 SVG 图标带有 xmlns 命名空间，不是请求
+      const text = readFileSync(file, 'utf8').replaceAll("xmlns='http://www.w3.org/2000/svg'", '');
+      expect(text, file).not.toMatch(/new (Image|Audio)\b|sendBeacon|new (WebSocket|EventSource|XMLHttpRequest)\b/);
+      // 协议相对地址：'//host、"//host、`//host、url(//host
+      expect(text, file).not.toMatch(/(['"`]|url\()\/\/[\w-]/);
+      for (const [, host] of text.matchAll(/(?:https?|wss?):\/\/([^/'"`\s?#)]+)/g)) {
+        expect(allowedHosts, `${file}: ${host}`).toContain(host);
+      }
+    }
+  });
+
   it('迁移 0026 可重复执行，不改动既有数据', async () => {
     const handle = await connectDb();
     try {
