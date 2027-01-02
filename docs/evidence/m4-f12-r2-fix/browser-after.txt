@@ -1,0 +1,10 @@
+chrome 159.0.8154.113
+NOTE S7 已登出；此时 auth 调用 0
+PASS S7 语言包迟到后应保持登出：新增 /api/auth/telegram 0，登出页仍在 true，PATCH 0，storage=[]
+NOTE S7 页面文本：HASH PLAY / 邀请好友，一起玩 / 你已退出登录 / 点击下方按钮重新登录。 / 重新登录 / HASH PLAY · v1.1.0
+NOTE S8 返回后按钮可点 true，点中文后 PATCH 0
+PASS S8 最后一次选择为中文应保持中文：server=zh PATCH=[] {"lang":"zh-CN","h1":"我的","zh":"true","en":"false","root":330}
+PASS S7c 对照：普通登出保持登出
+PASS S7b 登出请求未返回时放行语言包：PATCH 0
+PASS S7b 最终保持登出：新增 /api/auth/telegram 0，登出页 true
+TOTAL 5 PASS / 0 FAIL

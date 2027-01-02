@@ -1,0 +1,9 @@
+命令：pnpm typecheck（退出 0）
+apps/admin typecheck$ tsc --noEmit -p tsconfig.json
+apps/api typecheck$ tsc --noEmit
+apps/web typecheck$ tsc --noEmit -p tsconfig.json
+apps/bot typecheck$ tsc --noEmit
+apps/bot typecheck: Done
+apps/admin typecheck: Done
+apps/web typecheck: Done
+apps/api typecheck: Done

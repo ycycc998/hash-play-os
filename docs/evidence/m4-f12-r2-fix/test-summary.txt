@@ -1,0 +1,4 @@
+命令：pnpm test（退出 0）
+ Test Files  101 passed (101)
+      Tests  972 passed (972)
+   Duration  342.14s (transform 4.22s, setup 4.94s, import 57.54s, tests 248.09s, environment 18.01s)

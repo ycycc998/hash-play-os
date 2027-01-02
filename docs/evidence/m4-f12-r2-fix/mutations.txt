@@ -1,0 +1,6 @@
+反向验证：只改 apps/web/src/pages/MePage.tsx，跑 tests/web/web-app-language-abandon.test.tsx（5 个用例），每组跑完还原。
+修复后                          5 passed
+M1 业务代码整体回退到 b58d19b     5 failed
+M2 去掉等待后的作废判断           5 failed
+M3 去掉登出时的作废               1 failed（登出请求未返回时语言包到达）
+M4 去掉离开页面时的作废           3 failed（三个离开「我的」用例）

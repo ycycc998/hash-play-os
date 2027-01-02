@@ -1,0 +1,11 @@
+web / admin：vite build --outDir <临时目录>，均退出 0；无 >500 kB 告警
+web/assets/index-BM4Okszs.css              72.74 kB │ gzip:  12.52 kB
+web/assets/en-Czcj_DqY.js                  47.53 kB │ gzip:  15.59 kB
+web/assets/index-BMhXBL93.js              461.17 kB │ gzip: 150.40 kB
+✓ built in 277ms
+admin/assets/index-CD1cNIeM.css               42.85 kB │ gzip:   8.07 kB
+admin/assets/index-DtP5pWNe.js               358.17 kB │ gzip: 115.02 kB
+✓ built in 186ms
+461177 web/assets/index-BMhXBL93.js
+47535 web/assets/en-Czcj_DqY.js
+358179 admin/assets/index-DtP5pWNe.js
