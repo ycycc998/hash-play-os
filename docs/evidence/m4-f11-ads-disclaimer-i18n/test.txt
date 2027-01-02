@@ -1,0 +1,9 @@
+test exit 0
+      Tests  1036 passed (1036)
+   Start at  13:24:42
+   Duration  174.17s (transform 1.96s, setup 2.23s, import 28.40s, tests 123.77s, environment 12.03s)
+
+JSON report written to /Users/herry/Documents/Alma/2026-12-29/chat-my7lbv6b/hash-play-os/artifacts/vitest-results.json
+
+[test-summary] PASS — 1036 passed, 0 failed, 0 skipped in 105 files
+[test-summary] Wrote artifacts/test-summary.md

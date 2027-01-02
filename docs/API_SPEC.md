@@ -1357,14 +1357,16 @@ RBAC：全部管理员（含 viewer）可读；写操作仅 `super_admin`/`opera
 
 | 接口 | 权限 | 说明 |
 | --- | --- | --- |
-| `GET /api/ads/placements` | 用户 | `{ items: [{ code, slotType, dailyCap, remainingToday, languages, disclaimer }] }`，只含已启用广告位；`languages: []` 表示不限。调用者有生效中的 `adFree` 会员权益时返回 `{ items: [] }`，其事件上报返回 403 `AD_PLACEMENT_DISABLED` 且不落库（D-87） |
+| `GET /api/ads/placements` | 用户 | `{ items: [{ code, slotType, dailyCap, remainingToday, languages, disclaimer, disclaimerEn }] }`，只含已启用广告位；`languages: []` 表示不限。`disclaimer` 是中文声明，`disclaimerEn` 是英文声明，缺失为 `null`；客户端按界面语言取用，缺当前语言的声明不展示、不回退。调用者有生效中的 `adFree` 会员权益时返回 `{ items: [] }`，其事件上报返回 403 `AD_PLACEMENT_DISABLED` 且不落库（D-87） |
 | `POST /api/ads/events` | 用户，60/min | `{ placementCode, eventType: impression\|complete\|skip }` → `{ accepted, reason }` |
 | `GET /api/admin/ads/placements`、`GET .../placements/:code` | 全部管理员 | `{ items }` / `{ placement }`：`code, slotType, provider, dailyCap, enabled, config, updatedAt, updatedBy`（后台用户名，未改过为 `null`） |
-| `PATCH /api/admin/ads/placements/:code` | `super_admin` | `enabled` / `dailyCap`(0–100) / `provider`(`none`\|`house`) / `config`（整体替换：`languages`(`zh`\|`en`)、`disclaimer` ≤200 字纯文本）。声明规则（前后端共用 `isPlainTextAdDisclaimer`）：拒绝 `<`/`>`、任何协议（`javascript:`、`data:`、`tg:` 等）、`//`、裸域名（含 `t.me/`、邮箱，含非拉丁顶级域如 `例子.在线`、`пример.рф`）、IPv4、Markdown 链接，违反返回 400。判断前剔除零宽、变体选择符、填充符等不可见字符；`。` 按点处理；`@用户名` 与营销/赌博用语不过滤。误伤边界：英文冒号紧跟非空格字符（`Note:x`）、`.` 紧跟两个以上字母（`end.No`、`Node.js`）会被拒，冒号后加空格或用中文标点即可。半角 `.` 后紧跟任意两个以上文字（含中文、俄文）同样会被拒；中文句号后接汉字/假名/谚文时，仅当其后恰是一个到此为止的顶级域才拒绝（`展示。游戏内…` 放行，`展示。游戏！` 会被拒）；`。` 后接英文单词（两个以上字母）且单词到此为止（后面是空格、标点或结尾，如 `活动。APP 内`）会被拒；`。` 前是 ASCII 字母、数字或连字符时，后接英文单词一律拒绝（`v2。APP内` 400，`活动。APP内` 200）。改写办法：在 `。` 或 `.` 后面加空格，或换成逗号。误拒清单见 `DECISIONS.md` D-86 |
+| `PATCH /api/admin/ads/placements/:code` | `super_admin` | `enabled` / `dailyCap`(0–100) / `provider`(`none`\|`house`) / `config`（整体替换：`languages`(`zh`\|`en`)、`disclaimer`（中文，沿用旧字段）、`disclaimerEn`（英文），各 ≤200 字纯文本。启用门禁见下文）。声明规则（前后端共用 `isPlainTextAdDisclaimer`）：拒绝 `<`/`>`、任何协议（`javascript:`、`data:`、`tg:` 等）、`//`、裸域名（含 `t.me/`、邮箱，含非拉丁顶级域如 `例子.在线`、`пример.рф`）、IPv4、Markdown 链接，违反返回 400。判断前剔除零宽、变体选择符、填充符等不可见字符；`。` 按点处理；`@用户名` 与营销/赌博用语不过滤。误伤边界：英文冒号紧跟非空格字符（`Note:x`）、`.` 紧跟两个以上字母（`end.No`、`Node.js`）会被拒，冒号后加空格或用中文标点即可。半角 `.` 后紧跟任意两个以上文字（含中文、俄文）同样会被拒；中文句号后接汉字/假名/谚文时，仅当其后恰是一个到此为止的顶级域才拒绝（`展示。游戏内…` 放行，`展示。游戏！` 会被拒）；`。` 后接英文单词（两个以上字母）且单词到此为止（后面是空格、标点或结尾，如 `活动。APP 内`）会被拒；`。` 前是 ASCII 字母、数字或连字符时，后接英文单词一律拒绝（`v2。APP内` 400，`活动。APP内` 200）。改写办法：在 `。` 或 `.` 后面加空格，或换成逗号。误拒清单见 `DECISIONS.md` D-86 |
 | `POST /api/admin/ads/kill-switch` | `super_admin` | 空请求体（或 `{}`），一键关停全部 → `{ disabled: code[] }`；受 `v10.ads` 门禁 |
 | `GET /api/admin/ads/stats?days=7` | 全部管理员 | `days` 1–90（UTC+7 自然日，含今日）→ `{ days, items: [{ code, impressions, completes, skips, uniqueUsers }] }` |
 
 门禁与错误：用户端接口在开关关闭或未审批时统一 403 `AD_PLACEMENT_DISABLED`（不返回空列表）；事件指向停用或不存在的广告位同样返回该码。管理端 403 `FEATURE_DISABLED`，已开启但无审批记录时 403 `FEATURE_APPROVAL_REQUIRED`。非 `super_admin` 写：先写审计 `admin.ads.write_denied` 再 403 `ADMIN_FORBIDDEN`。单个修改审计 `admin.ads.placement_updated`（含 before/after），一键关停 `admin.ads.all_disabled`。
+
+**启用门禁（双语声明）**：`PATCH` 结果为启用状态时（本次传 `enabled:true`，或原本已启用且本次未传 `enabled:false`），更新后的 `config` 必须同时带合规的 `disclaimer` 与 `disclaimerEn`，否则返回 400 `AD_DISCLAIMER_REQUIRED`，`message` 形如 `Enabled ad placement requires a valid disclaimer for: en`（`zh`、`en` 或 `zh, en`），不改数据、不写修改审计。缺失、空白、超长或含标签/链接都算缺。与 `languages` 限制无关，只投放一种语言也要两份齐全。停用和一键关停不受限；停用状态下可以只存一份。已启用但只有中文的旧配置，补齐英文前除停用外的修改都会被拒。
 
 事件规则：`impression` 超过当日 `dailyCap`（每用户每广告位）返回 429 `AD_DAILY_CAP_REACHED` 且不落库；`dailyCap=0` 即不可展示。`complete`/`skip` 须对应当日一条未结束的展示，否则 `reason:'no_impression'`。事件由客户端上报，服务端只能限频与配对，**不能证明广告真的被看到**，不得用作结算依据。
 
@@ -1382,8 +1384,8 @@ RBAC：全部管理员（含 viewer）可读；写操作仅 `super_admin`/`opera
 
 - 请求：`v10.ads` 开启且已登录时，首个广告位挂载时 `GET /api/ads/placements`，按「用户 + 会话」缓存在内存。flag 关闭时零请求零容器。401 后该用户不再重试（刷新页面恢复）；403 `AD_PLACEMENT_DISABLED` 缓存为空；网络/5xx 下次进入页面再试。
 - 位置：`banner` 在首页末尾（快捷入口分组之后）；`rewarded_placeholder` 在游戏结果「再来一次」之下、任务页本次领取成功后的页末；`interstitial` **本期不渲染**，不弹窗、不发事件。
-- 不渲染条件：接口未下发（停用或 adFree）、`dailyCap=0`、`remainingToday=0`、`languages` 非空且不含当前界面语言、**`disclaimer` 为空**（每张卡必须带声明）、运行环境没有 `IntersectionObserver`。
-- 内容：本地固定文案 + 接口 `disclaimer`（React 文本节点）。无图片、链接、脚本、iframe，不发 HP/XP，文案写明无奖励。
+- 不渲染条件：接口未下发（停用或 adFree）、`dailyCap=0`、`remainingToday=0`、`languages` 非空且不含当前界面语言、**当前界面语言的声明为空**（zh 取 `disclaimer`，en 取 `disclaimerEn`；每张卡必须带声明）、运行环境没有 `IntersectionObserver`。
+- 内容：本地固定文案 + 接口下发的当前语言声明（React 文本节点）。无图片、链接、脚本、iframe，不发 HP/XP，文案写明无奖励。
 - 事件：卡片过半进入视口（扣除顶栏、底部导航）发一次 `impression`；关闭发 `skip`（仅当本次 `impression` 成功，且在其后发出），本会话内不再展示。**不发 `complete`**（占位内容没有可完成的行为）。429 `AD_DAILY_CAP_REACHED` 或 403 `AD_PLACEMENT_DISABLED` 收起该广告位；其它错误静默。
 - 已知限制：缓存期间跨自然日（UTC+7）或后台改配置，需刷新页面才重新读取；重新挂载（换页返回、切换语言）算一次新的展示。
 

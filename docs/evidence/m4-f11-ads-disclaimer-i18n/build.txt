@@ -1,0 +1,7 @@
+web exit 0
+../../../../../../../../../private/tmp/claude-501/s/293577020294/scratchpad/dist-web/assets/index-CXB2AGCW.js              462.01 kB │ gzip: 150.70 kB
+✓ built in 231ms
+admin exit 0
+../../../../../../../../../private/tmp/claude-501/s/293577020294/scratchpad/dist-admin/assets/index-BeXfcIJk.js               358.31 kB │ gzip: 115.07 kB
+✓ built in 148ms
+462010 dist-web/assets/index-CXB2AGCW.js

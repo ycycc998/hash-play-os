@@ -147,3 +147,12 @@
 - 决定：迁移 `0027` 增加 `users.language_manual`。`PATCH /api/me/settings` 带 `languageCode` 时置真；此后 Telegram 登录不再用 `language_code` 覆盖。未手动选过的用户照旧跟随 Telegram。
 - 限制：历史选择无法识别（默认 false），需再选一次；点击当前已选中的语言不发请求，不算手动选择；暂无「恢复跟随 Telegram」入口。
 - 回滚：只回滚代码即可，旧代码忽略该列。
+
+## D-90 开广告位前补上英文版声明（2027-01-02）
+
+- 依据：创始人 2027-01-02 13:15（Asia/Phnom_Penh）决定「开广告位前补上英文版」（复核缺陷 5）。本决定不启用任何广告位。
+- 存储：`config.disclaimer` 视为中文声明，新增 `config.disclaimerEn`。`config` 是 jsonb，无迁移，旧数据不改写。
+- 门禁：启用中的广告位必须两份声明齐全且合规（400 `AD_DISCLAIMER_REQUIRED`），与 `languages` 限制无关。
+- 展示：客户端按界面语言取声明，缺当前语言不展示，不回退到另一种语言。
+- 公共接口保留 `disclaimer`（中文）并新增 `disclaimerEn`。旧版前端不认识新字段，英文界面仍会显示中文，启用广告位前须发布新前端。
+- 门禁只校验纯文本规则，不校验内容语种与中英含义是否一致，由填写人与审核把关。

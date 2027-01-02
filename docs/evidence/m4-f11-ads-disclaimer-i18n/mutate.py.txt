@@ -1,0 +1,22 @@
+import subprocess, re, sys
+M=[
+ ('M1 撤掉启用门禁','apps/api/src/services/ads.ts','if (missing.length > 0) {','if (missing.length < 0) {'),
+ ('M2 门禁只查中文','packages/shared-types/src/index.ts','return AD_LANGUAGES.filter((lang) => {',"return (['zh'] as AdLanguage[]).filter((lang) => {"),
+ ('M3 门禁只看本次请求的 enabled','apps/api/src/services/ads.ts','if (patch.enabled ?? before.enabled) {','if (patch.enabled) {'),
+ ('M4 公共接口英文下发中文','apps/api/src/services/ads.ts','disclaimerEn: config.disclaimerEn ?? null,','disclaimerEn: config.disclaimer ?? null,'),
+ ('M5 前端总读中文','apps/web/src/components/AdsSlot.tsx','item[AD_DISCLAIMER_FIELDS[lang]]?.trim()','item.disclaimer?.trim()'),
+ ('M6 前端缺语言时回退中文','apps/web/src/components/AdsSlot.tsx','item[AD_DISCLAIMER_FIELDS[lang]]?.trim()','(item[AD_DISCLAIMER_FIELDS[lang]]?.trim() || item.disclaimer?.trim())'),
+ ('M7 英文不做纯文本校验','apps/api/src/routes/ads.ts','disclaimerEn: disclaimer.optional()','disclaimerEn: z.string().optional()'),
+ ('M8 管理页不提交英文','apps/admin/src/pages/AdsPage.tsx','...(disclaimerEn ? { disclaimerEn } : {}),',''),
+]
+files=['tests/v10-ads-disclaimer.test.ts','tests/web/ads-disclaimer.test.tsx','tests/admin/ads.test.tsx']
+def run():
+    out=subprocess.run(['npx','vitest','run',*files],capture_output=True,text=True).stdout
+    return re.sub(r'\x1b\[[0-9;]*m','',re.findall(r'^.*Tests +.*$',out,re.M)[-1]).strip()
+print('基线:',run())
+for name,f,a,b in M:
+    s=open(f).read(); assert s.count(a)==1,name
+    try:
+        open(f,'w').write(s.replace(a,b)); print(name,'→',run(),flush=True)
+    finally: open(f,'w').write(s)
+print('还原后:',run())
