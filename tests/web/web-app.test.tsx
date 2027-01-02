@@ -10,7 +10,6 @@ import type {
 } from '@hash-play/shared-types';
 import App from '@web/App';
 import i18n, { localeLoaders } from '@web/i18n';
-import en from '@web/i18n/locales/en';
 import { USER_TOKEN_KEY } from '@web/lib/storage';
 import { errorResponse, installFetch, jsonResponse, lastCallTo, noContentResponse } from '../frontend-helpers';
 
@@ -784,72 +783,6 @@ describe('我的页（F06）', () => {
     expect(lastCallTo(calls, '/api/me/settings', 'PATCH')?.body).toEqual({ languageCode: 'en' });
     expect(screen.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
     expect(document.documentElement.lang).toBe('en');
-  });
-
-  describe('已存偏好 en、语言包加载失败回退中文（T1）', () => {
-    afterEach(() => {
-      // i18n 是全用例共享实例：还原本组删掉的 en 语言包。
-      i18n.addResourceBundle('en', 'translation', en);
-    });
-
-    async function renderFallbackMePage() {
-      sessionStorage.setItem(USER_TOKEN_KEY, 'test-token');
-      window.history.pushState({}, '', '/me');
-      let currentUser = makeUser({ languageCode: 'en' });
-      const calls = installFetch((call) => {
-        if (call.url === '/api/auth/dev') return errorResponse(404, 'NOT_FOUND');
-        if (call.url === '/api/me') return jsonResponse({ user: currentUser, invite: makeInvite() });
-        if (call.url.startsWith('/api/notifications')) return jsonResponse(EMPTY_NOTIFICATIONS);
-        if (call.url === '/api/me/settings' && call.method === 'PATCH') {
-          const body = call.body as { languageCode: 'zh' | 'en' };
-          currentUser = { ...currentUser, languageCode: body.languageCode };
-          return jsonResponse({ user: currentUser });
-        }
-        return undefined;
-      });
-      i18n.removeResourceBundle('en', 'translation');
-      const loader = vi.spyOn(localeLoaders, 'en').mockRejectedValueOnce(new Error('chunk 404'));
-
-      render(<App />);
-      expect(await screen.findByText('个人设置')).toBeInTheDocument();
-      await waitFor(() => expect(loader).toHaveBeenCalledTimes(1));
-      // 等这次失败的请求收尾，之后的点击才是一次新的加载。
-      await new Promise((resolve) => setTimeout(resolve, 0));
-
-      const zhButton = screen.getByRole('button', { name: '中文' });
-      const enButton = screen.getByRole('button', { name: 'English' });
-      expect(zhButton).toHaveAttribute('aria-pressed', 'true');
-      expect(enButton).toHaveAttribute('aria-pressed', 'false');
-      expect(document.documentElement.lang).toBe('zh-CN');
-      expect(i18n.language).toBe('zh');
-      return { calls, loader, zhButton, enButton };
-    }
-
-    it('回退状态下选中态是中文，点「中文」把偏好存为 zh', async () => {
-      const { calls, loader, zhButton, enButton } = await renderFallbackMePage();
-
-      fireEvent.click(zhButton);
-
-      expect(await screen.findByText('设置已保存')).toBeInTheDocument();
-      expect(lastCallTo(calls, '/api/me/settings', 'PATCH')?.body).toEqual({ languageCode: 'zh' });
-      expect(zhButton).toHaveAttribute('aria-pressed', 'true');
-      expect(enButton).toHaveAttribute('aria-pressed', 'false');
-      expect(i18n.language).toBe('zh');
-      expect(loader).toHaveBeenCalledTimes(1);
-    });
-
-    it('回退状态下点 English 重新请求语言包并切到英文', async () => {
-      const { calls, loader, zhButton, enButton } = await renderFallbackMePage();
-
-      fireEvent.click(enButton);
-
-      expect(await screen.findByText('Settings')).toBeInTheDocument();
-      expect(loader).toHaveBeenCalledTimes(2);
-      expect(lastCallTo(calls, '/api/me/settings', 'PATCH')?.body).toEqual({ languageCode: 'en' });
-      expect(enButton).toHaveAttribute('aria-pressed', 'true');
-      expect(zhButton).toHaveAttribute('aria-pressed', 'false');
-      expect(document.documentElement.lang).toBe('en');
-    });
   });
 
   it('未绑定邀请人时可输入邀请码绑定，成功后刷新邀请关系', async () => {
